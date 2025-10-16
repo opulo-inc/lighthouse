@@ -6,10 +6,13 @@
 
 import { useSelector } from "@glimmer/common/yrsa";
 import "@glimmer/dogfood/components/host-error";
+import type { ButtonClickEvent } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html } from "@glimmer/lit";
 
-import type { ButtonClickEvent } from "@glimmer/elements";
+import "../components/flight-layout";
+
+import Formatters from "@glimmer/dogfood/common/formatters";
 import styles from "./review-feed.styles";
 import { store } from "./store";
 
@@ -23,62 +26,79 @@ export class DfReviewFeed extends GlimmerElement {
     );
 
     override render() {
-        const { board_name, name, part_name, nozzle, feed_result } = this.placement.get();
+        const { board_name, name, part_name, nozzle, feed_result, pick_xyz } = this.placement.get();
 
         const fedPart = feed_result?.value ?? null;
         const error = feed_result?.error ?? null;
+        const [x, y, z] = pick_xyz ?? [null, null, null];
+        const didSucceed = !error;
 
-        const isFailed = !!error;
+        const badgeParts = didSucceed
+            ? html`<gl-badge variant="success"> <gl-icon>check</gl-icon> Will be placed </gl-badge>`
+            : html`<gl-badge variant="danger"> <gl-icon>warning</gl-icon> Will be cancelled</gl-badge>`;
 
-        const statusPart = isFailed
-            ? html`<gl-host-error .error=${error}></gl-host-error>`
-            : html`<gl-message variant="success">
+        const statusPart = didSucceed
+            ? html`<gl-message variant="success">
                   Fed <code>${fedPart?.part_name}</code> from <code>${fedPart?.feeder_name}</code>
-              </gl-message>`;
+              </gl-message>`
+            : html`<gl-host-error .error=${error}></gl-host-error>`;
 
-        return html`<gl-panel title="Review feed" icon="measuring_tape">
-            <gl-stack>
-                <gl-field label="Status"> ${statusPart} </gl-field>
-                <gl-field label="Board">
-                    <gl-text-input readonly value="${board_name}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Placement">
-                    <gl-text-input readonly value="${name}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Part">
-                    <gl-text-input readonly value="${part_name}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Nozzle">
-                    <gl-text-input readonly value="${nozzle}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Feeder">
-                    <gl-text-input readonly value="${feed_result?.value?.feeder_name ?? ""}"></gl-text-input>
-                </gl-field>
-            </gl-stack>
-            <gl-stack
-                horizontal
-                slot="footer"
-                justify-content="space-between"
+        return html` <df-flight-layout>
+            <gl-panel title="Review feed" icon="measuring_tape">
+                <gl-stack>
+                    <gl-field> ${statusPart} </gl-field>
+                    <gl-field label="Board">
+                        <gl-text-input readonly value="${board_name}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Placement">
+                        <gl-text-input readonly value="${name}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Part">
+                        <gl-text-input readonly value="${part_name}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Nozzle">
+                        <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Feeder">
+                        <gl-text-input readonly value="${feed_result?.value?.feeder_name ?? ""}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Pick location">
+                        <label for="x">X</label>
+                        <gl-text-input name="x" readonly value=${Formatters.mm(x)}></gl-text-input>
+                        <label for="y">Y</label>
+                        <gl-text-input name="y" readonly value=${Formatters.mm(y)}></gl-text-input>
+                        <label for="z">Z</label>
+                        <gl-text-input name="z" readonly value=${Formatters.mm(z)}></gl-text-input>
+                    </gl-field>
+                </gl-stack>
+            </gl-panel>
+
+            <gl-button slot="left" name="skip" variant="danger" quiet @--button-click=${this._handleActionClick}>
+                Skip
+            </gl-button>
+            <gl-button slot="left" name="retry_feed" @--button-click=${this._handleActionClick}> Retry feed </gl-button>
+            <gl-button-group
+                slot="right"
+                part="continue-buttons"
+                align="right"
                 @--button-click=${this._handleActionClick}>
-                <gl-button-group>
-                    <gl-button name="cancel_placement" variant="danger" quiet>Cancel placement</gl-button>
-                </gl-button-group>
-                <gl-button-group align="right">
-                    <gl-button name="retry_feed">Retry feed</gl-button>
-                    <gl-button name="continue" variant="success" ?disabled=${isFailed}>Continue</gl-button>
-                </gl-button-group>
-            </gl-stack>
-        </gl-panel>`;
+                <gl-stack part="badges" horizontal spacing="3"> ${badgeParts} </gl-stack>
+                <gl-button name="resume" icon="resume" variant="success"> Resume </gl-button>
+                <gl-button trailing-icon="step" variant="accent"> Step </gl-button>
+            </gl-button-group>
+        </df-flight-layout>`;
     }
 
     private async _handleActionClick({ source: { name } }: ButtonClickEvent) {
         switch (name) {
-            case "cancel_placement":
+            case "skip":
                 return await store.get().cancelPlacement();
             case "retry_feed":
                 return await store.get().retryFeed();
-            case "continue":
+            case "resume":
                 return await store.get().resume();
+            case "step":
+                return await store.get().stepOut();
         }
     }
 }

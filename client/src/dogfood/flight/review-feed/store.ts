@@ -16,6 +16,7 @@ export type Store = ReviewFeed & {
     busy: boolean;
 
     resume: () => Promise<void>;
+    stepOut: () => Promise<void>;
     retryFeed: () => Promise<void>;
     cancelPlacement: () => Promise<void>;
 };
@@ -32,6 +33,7 @@ export const store = create<Store>(({ get, set }) => {
         busy: false,
 
         resume: () => run("resume"),
+        stepOut: () => run("step_out"),
         retryFeed: () => run("retry_feed"),
         cancelPlacement: () => run("cancel_placement"),
     };
