@@ -16,6 +16,7 @@ export type Store = {
     setPlacementEnabled: (board_name: string, placement_name: string, enabled: boolean) => Promise<void>;
     setFeederEnabled: (feeeder_name: string, enabled: boolean) => Promise<void>;
     startPreflight: () => Promise<void>;
+    startFlight: () => Promise<void>;
 };
 
 export const store = create<Store>(({ get, set }) => {
@@ -36,5 +37,6 @@ export const store = create<Store>(({ get, set }) => {
             await run("set_fiducial_enabled", { board_name, placement_name, enabled }),
         setFeederEnabled: async (feeder_name, enabled) => await run("set_feeder_enabled", { feeder_name, enabled }),
         startPreflight: async () => await run("start_preflight"),
+        startFlight: async () => await run("start_flight"),
     };
 });

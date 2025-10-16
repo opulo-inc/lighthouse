@@ -39,6 +39,9 @@ export class DfSetupJob extends GlimmerElement {
                     <gl-tabnav-item value="feeders" icon="measuring_tape">Feeders</gl-tabnav-item>
                     <gl-tabnav-item value="parts" icon="memory">Parts</gl-tabnav-item>
                 </gl-tabnav>
+                <gl-button slot="actions" variant="danger" icon="list_alt_check" @click=${this._handleStartFlightClick}>
+                    Start Flight
+                </gl-button>
                 <gl-button
                     slot="actions"
                     variant="accent"
@@ -61,6 +64,10 @@ export class DfSetupJob extends GlimmerElement {
 
     private _handleStartPreflightClick = async () => {
         await store.get().startPreflight();
+    };
+
+    private _handleStartFlightClick = async () => {
+        await store.get().startFlight();
     };
 
     private _renderBoardTable(boardConfig: BoardConfig) {
