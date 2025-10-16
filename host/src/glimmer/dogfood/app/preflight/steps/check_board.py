@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from glimmer.common import logging
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.app.common.jogger import IRobotXY
 from glimmer.dogfood.app.preflight.steps.measure_fiducial_workflow import (
@@ -57,6 +58,8 @@ class CheckBoard(ChangeNotifier):
     confirmed: ConfirmedBoard | None = field(default=None, init=False, repr=False)
 
     checks: dict[str, MeasureFiducialWorkflow] = field(default_factory=dict, init=False, repr=False)
+
+    log: logging.Logger = field(default_factory=lambda: logging.prefix("check_board"), init=False, repr=False)
 
     def __post_init__(self):
         self.pending = self.initial.as_pending()
@@ -138,6 +141,7 @@ class CheckBoard(ChangeNotifier):
             (self.pending.can_calculate_pose, "must have enough fiducials to calculate pose"),
         )
         self.posed = self.pending.as_posed_with_calculated_pose()
+        self.log.info("calculated board pose", board=self.posed.name, pose=self.posed.pose)
 
     @notify_listeners
     def confirm(self):
@@ -147,6 +151,8 @@ class CheckBoard(ChangeNotifier):
             (self.posed is not None, "board pose must be calculated"),
         )
         assert self.posed is not None
+
+        self.log.info("confirmed board pose", board=self.posed.name, pose=self.posed.pose)
 
         return self._finish(self.posed)
 

@@ -87,6 +87,7 @@ class Provider(IProvider):
     @override
     def confirm_visual_home(self, xy):
         self.pnp.save_visual_home_position(xy)
+        self.log.success("saved visual home position", xy=xy)
 
     @override
     def create_visual_home_robot(self):
@@ -111,6 +112,7 @@ class Provider(IProvider):
         # NOTE: We're not currently saving the Z offset for the nozzle. This doesn't appear to be necessary for
         # dogfooding, but might be useful to do in the future.
         self.pnp.save_nozzle_xy_offset(nozzle, offset_xy)
+        self.log.success("saved primary nozzle offset", nozzle=nozzle, offset_xy=offset_xy)
 
     @override
     def create_primary_nozzle_robot(self, nozzle):
@@ -147,6 +149,7 @@ class Provider(IProvider):
     @override
     def save_secondary_nozzle_offset(self, nozzle, offset_xy):
         self.pnp.save_nozzle_xy_offset(nozzle, offset_xy)
+        self.log.success("saved secondary nozzle offset", nozzle=nozzle, offset_xy=offset_xy)
 
     @override
     def create_secondary_nozzle_robot(self, nozzle):
@@ -179,6 +182,7 @@ class Provider(IProvider):
             calibrator.step_1_seek_nozzle_to_camera_center()
             calibrator.step_2_measure_camera_transform()
             calibrator.step_3_apply_results()
+            self.log.success("calibrated bottom camera", result=calibrator.calculated_calibration())
         except DetectionError as err:
             return Err(err)
         except PickAndPlaceError as err:
@@ -211,6 +215,7 @@ class Provider(IProvider):
         photon_feeder = self.feeders.feeders[feeder]
         # TODO: This should be persisted in the feeder configuration as well.
         photon_feeder.pick_xyz = pick_xyz
+        self.log.success("saved feeder pick xyz", feeder=feeder, pick_xyz=pick_xyz)
 
     @override
     def create_feeder_pick_xyz_robot(self, nozzle: str):
