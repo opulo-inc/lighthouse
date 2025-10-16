@@ -52,7 +52,7 @@ class Runner(ChangeNotifier):
         self._task.pause()
 
         # NOTE: Since this starts paused, we set the initial pause point as if the operator called "pause"
-        self.pause_point = StepPausePoint()
+        self.current_pause_point = StepPausePoint()
 
     @property
     def is_completed(self):
