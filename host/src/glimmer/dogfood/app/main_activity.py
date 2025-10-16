@@ -25,7 +25,10 @@ from .setup_job import SetupJobActivity
 @dataclass(kw_only=True)
 class MainActivity(BaseActivity):
     provider: AppProvider
+
     job_config: JobConfig = field(init=False, repr=False)
+    preflight: Preflight | None = field(default=None, init=False, repr=False)
+    flight: Flight | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
         self.job_config = JobConfig.load()
@@ -37,20 +40,26 @@ class MainActivity(BaseActivity):
 
     @override
     def on_start(self) -> None:
+        self._start_setup_job()
+
+    def _start_setup_job(self):
         self.context.push_activity(
             SetupJobActivity(
                 job_config=self.job_config,
             ),
-            on_popped=self.handle_setup_job_popped,
+            on_popped=self._handle_setup_job_popped,
         )
 
-    def handle_setup_job_popped(self, activity, value):
+    def _handle_setup_job_popped(self, activity, value):
         if value == "preflight":
-            # TODO: This is hacked in to go straight to flight for testing.
-            self.go_directly_to_flight()
-            # self.go_to_preflight()
+            self._start_preflight()
+            return
+        # TODO: This is hacked in to go straight to flight for testing.
+        if value == "flight":
+            self._go_directly_to_flight()
+            return
 
-    def go_to_preflight(self):
+    def _start_preflight(self):
         self.provider.update_photon_feeders(self.job_config)
 
         provider = PreflightProvider(
@@ -68,21 +77,35 @@ class MainActivity(BaseActivity):
         self.context.push_activity(
             PreflightActivity(
                 preflight=preflight_sequence,
-            )
+            ),
+            on_popped=self._handle_preflight_popped,
         )
 
-    def go_directly_to_flight(self):
-        self.provider.update_photon_feeders(self.job_config)
-        self.provider.photon_feeders.initialize_feeders()
+    def _handle_preflight_popped(self, activity, value):
+        if value == "completed":
+            self._start_flight()
+            return
 
-        self.provider.pnp.set_homed()
-        self.provider.pnp.set_xy_calibrated()
+        self._start_setup_job()
+        return
 
+    def _start_flight(self):
+        repository = FlightRepository.create(
+            job_config=self.job_config,
+            preflight=self.preflight,
+        )
         provider = FlightProvider(pnp_=self.provider.pnp, feeders_=self.provider.photon_feeders)
-        repository = FlightRepository.create(job_config=self.job_config)
-
         flight = Flight.create(provider=provider, repository=repository)
 
         self.context.push_activity(
             FlightActivity(flight=flight),
         )
+
+    def _go_directly_to_flight(self):
+        self.provider.update_photon_feeders(self.job_config)
+        self.provider.photon_feeders.initialize_feeders()
+
+        self.provider.pnp.home()
+        self.provider.pnp.calibrate_xy()
+
+        self._start_flight()

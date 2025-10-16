@@ -51,3 +51,7 @@ class SetupJobActivity(BaseActivity):
     @action
     def start_preflight(self):
         self.context.pop_activity(value="preflight")
+
+    @action
+    def start_flight(self):
+        self.context.pop_activity(value="flight")
