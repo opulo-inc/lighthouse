@@ -184,8 +184,9 @@
     },
     "current_board_name": "ring-light",
     "current_placement_name": "R1",
-    "sequencer_state": "paused",
-    "pause_after_failure": true,
+    "state": "paused",
+    "paused_reason": "failed",
+    "failure_pause_point": true,
     "placement_pause_points": {
         "ring-light,R1,align": true
     },

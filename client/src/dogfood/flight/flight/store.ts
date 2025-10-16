@@ -13,14 +13,15 @@ export type Flight = {
     boards: Record<string, BoardSummary>;
     current_board_name: string | null;
     current_placement_name: string | null;
-    runner_state: RunnerState;
-    runner_paused_reason: string | null;
+    state: FlightState;
+    paused_reason: PausedReason | null;
     failed_pause_point: boolean;
     placement_pause_points: Record<string, boolean>;
     part_pause_points: Record<string, boolean>;
 };
 
-export type RunnerState = "running" | "paused" | "stopped" | "completed";
+export type PausedReason = "step" | "failed" | "placement" | "part";
+export type FlightState = "running" | "paused" | "stopped" | "completed";
 
 export type Store = Flight & {
     busy: boolean;
@@ -69,8 +70,8 @@ export const store = create<Store>(({ get, set }) => {
         boards: {},
         current_board_name: null,
         current_placement_name: null,
-        runner_state: "paused",
-        runner_paused_reason: null,
+        state: "paused",
+        paused_reason: null,
         failed_pause_point: true,
         placement_pause_points: {},
         part_pause_points: {},
