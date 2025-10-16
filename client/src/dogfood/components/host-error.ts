@@ -17,6 +17,12 @@ export class GlHostError extends GlimmerElement {
             :host {
                 max-width: var(--size-container-4);
             }
+
+            [part="message"] {
+                gl-button {
+                    height: 1lh;
+                }
+            }
         `,
     ];
 
