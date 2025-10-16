@@ -7,7 +7,27 @@
 import { css } from "@glimmer/lit";
 
 export default css`
-    gl-panel {
-        width: var(--size-container-4);
+    :host {
+        height: 100%;
+        width: 100%;
+    }
+
+    gl-message {
+        width: 100%;
+    }
+
+    gl-host-error {
+        width: 100%;
+        &::part(message) {
+            width: 100%;
+        }
+    }
+
+    [part="continue-buttons"] {
+        align-items: center;
+    }
+
+    [part="badges"] {
+        width: 100%;
     }
 `;

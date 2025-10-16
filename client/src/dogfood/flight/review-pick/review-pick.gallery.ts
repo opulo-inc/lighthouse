@@ -7,15 +7,27 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import exampleData from "./example-data.json";
+import _exampleData from "./example-data.json";
 
 import "./review-pick";
 import { store, type ReviewPick } from "./store";
 
+const exampleData = _exampleData as unknown as ReviewPick;
+
 export default {
-    default: {
+    success: {
         setup() {
-            store.set(exampleData as unknown as ReviewPick);
+            store.set(store.getInitial());
+            store.set(exampleData);
+        },
+        render() {
+            return html`<df-review-pick></df-review-pick>`;
+        },
+    },
+    "success + adjust": {
+        setup() {
+            store.set(store.getInitial());
+            store.set({ ...exampleData, did_adjust_position: true });
         },
         render() {
             return html`<df-review-pick></df-review-pick>`;

@@ -14,12 +14,15 @@ export type ReviewPick = {
     placement: PlacementSummary;
     jogger: JoggerXYZ;
     is_vacuum_enabled: boolean;
+    did_adjust_position: boolean;
+    did_discard: boolean;
 };
 
 export type Store = ReviewPick & {
     busy: boolean;
 
     resume: () => Promise<void>;
+    stepOut: () => Promise<void>;
     retryFeedAndPick: () => Promise<void>;
     retryPick: () => Promise<void>;
     discard: () => Promise<void>;
@@ -40,10 +43,13 @@ export const store = create<Store>(({ get, set }) => {
         placement: emptyPlacementSummary(),
         jogger: emptyJoggerXYZ(),
         is_vacuum_enabled: false,
+        did_adjust_position: false,
+        did_discard: false,
 
         busy: false,
 
         resume: () => run("resume"),
+        stepOut: () => run("step_out"),
         retryFeedAndPick: () => run("retry_feed_and_pick"),
         retryPick: () => run("retry_pick"),
         discard: () => run("discard"),

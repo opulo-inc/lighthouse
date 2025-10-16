@@ -5,12 +5,14 @@
  */
 
 import { useSelector } from "@glimmer/common/yrsa";
+import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/preflight/components/jogger";
+import type { ButtonClickEvent, GlSwitch } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html } from "@glimmer/lit";
 
-import Formatters from "@glimmer/dogfood/common/formatters";
-import type { ButtonClickEvent, GlSwitch } from "@glimmer/elements";
+import "../components/flight-layout";
+
 import styles from "./review-pick.styles";
 import { store } from "./store";
 
@@ -30,90 +32,106 @@ export class DfReviewPick extends GlimmerElement {
         this,
         store.select(({ is_vacuum_enabled: vacuum_enabled }) => vacuum_enabled),
     );
+    private didAdjustPosition = useSelector(
+        this,
+        store.select(({ did_adjust_position }) => did_adjust_position),
+    );
 
     override render() {
         const { board_name, name, part_name, nozzle, feeder_name, pick_xyz } = this.placement.get();
         const jogger = this.jogger.get();
         const isVacuumEnabled = this.isVacuumEnabled.get();
+        const didAdjustPosition = this.didAdjustPosition.get();
 
-        return html`<gl-panel title="Review pick" icon="colorize">
-            <gl-stack>
-                <gl-center>
-                    <df-jogger-xyz
-                        .jogger=${jogger}
-                        .adjustPosition=${store.get().adjustPosition}
-                        name="${nozzle} nozzle">
-                        <gl-stack slot="extras" horizontal justify-content="space-between">
-                            <gl-field label="Vacuum" @change=${this._handleVacuumChange}>
-                                <gl-switch name="vacuum" ?checked=${isVacuumEnabled}></gl-switch>
-                            </gl-field>
-                            <gl-button name="move_to_pick" @--button-click=${this._handleActionClick}>
-                                Move to pick location
-                            </gl-button>
-                        </gl-stack>
-                    </df-jogger-xyz>
-                </gl-center>
-                <gl-field label="Board">
-                    <gl-text-input readonly value="${board_name}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Placement">
-                    <gl-text-input readonly value="${name}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Part">
-                    <gl-text-input readonly value="${part_name}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Nozzle">
-                    <gl-text-input readonly value="${nozzle}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Feeder">
-                    <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
-                </gl-field>
-                <gl-field label="Pick location">
-                    <label for="x">X</label>
-                    <gl-text-input name="x" readonly value=${Formatters.mm(pick_xyz?.[0])}></gl-text-input>
-                    <label for="y">Y</label>
-                    <gl-text-input name="y" readonly value=${Formatters.mm(pick_xyz?.[1])}></gl-text-input>
-                    <label for="z">Z</label>
-                    <gl-text-input name="z" readonly value=${Formatters.mm(pick_xyz?.[2])}></gl-text-input>
-                </gl-field>
-            </gl-stack>
-            <gl-stack slot="footer" @--button-click=${this._handleActionClick}>
-                <gl-stack horizontal justify-content="space-between">
-                    <gl-button-group>
-                        <gl-button name="discard" variant="secondary" quiet>Discard</gl-button>
-                    </gl-button-group>
-                    <gl-button-group align="right">
-                        <gl-button name="retry_feed">Retry feed</gl-button>
-                        <gl-button name="retry_pick">Retry pick</gl-button>
-                        <gl-button name="save_and_continue" variant="accent" ?disabled=${!jogger.was_moved}>
-                            Save & continue
-                        </gl-button>
-                    </gl-button-group>
+        const badgesPart = [
+            didAdjustPosition
+                ? html`<gl-badge variant="primary"> <gl-icon>joystick</gl-icon> Pick position modified </gl-badge>`
+                : html`<gl-badge variant="success"> <gl-icon>check</gl-icon> Will be placed </gl-badge>`,
+        ];
+
+        const continueButtonsPart = didAdjustPosition
+            ? html`<gl-button name="confirm" icon="colorize" variant="success"> Confirm </gl-button>`
+            : html`<gl-button name="resume" icon="resume" variant="success"> Resume </gl-button>
+                  <gl-button trailing-icon="step" variant="accent"> Step </gl-button>`;
+
+        return html` <df-flight-layout>
+            <gl-panel title="Review pick" icon="colorize">
+                <gl-stack>
+                    <gl-center> </gl-center>
+                    <gl-field label="Board">
+                        <gl-text-input readonly value="${board_name}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Placement">
+                        <gl-text-input readonly value="${name}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Part">
+                        <gl-text-input readonly value="${part_name}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Nozzle">
+                        <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Feeder">
+                        <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Pick location">
+                        <label for="x">X</label>
+                        <gl-text-input name="x" readonly value=${Formatters.mm(pick_xyz?.[0])}></gl-text-input>
+                        <label for="y">Y</label>
+                        <gl-text-input name="y" readonly value=${Formatters.mm(pick_xyz?.[1])}></gl-text-input>
+                        <label for="z">Z</label>
+                        <gl-text-input name="z" readonly value=${Formatters.mm(pick_xyz?.[2])}></gl-text-input>
+                    </gl-field>
                 </gl-stack>
-                <gl-stack horizontal justify-content="space-between">
-                    <gl-button name="cancel" variant="danger" quiet>Cancel</gl-button>
-                    <gl-button name="continue" variant="success">Continue</gl-button>
+            </gl-panel>
+
+            <df-jogger-xyz .jogger=${jogger} .adjustPosition=${store.get().adjustPosition} name="${nozzle} nozzle">
+                <gl-stack slot="extras" horizontal justify-content="space-between">
+                    <gl-button name="discard" variant="danger" @--button-click=${this._handleActionClick}>
+                        Discard
+                    </gl-button>
+                    <gl-field label="Vacuum" @change=${this._handleVacuumChange}>
+                        <gl-switch name="vacuum" ?checked=${isVacuumEnabled}></gl-switch>
+                    </gl-field>
+                    <gl-button name="move_to_pick" @--button-click=${this._handleActionClick}>
+                        Move to pick location
+                    </gl-button>
                 </gl-stack>
-            </gl-stack>
-        </gl-panel>`;
+            </df-jogger-xyz>
+
+            <gl-button slot="left" name="skip" variant="danger" quiet @--button-click=${this._handleActionClick}>
+                Skip
+            </gl-button>
+            <gl-button slot="left" name="retry_feed" @--button-click=${this._handleActionClick}> Retry feed </gl-button>
+            <gl-button slot="left" name="retry_pick" @--button-click=${this._handleActionClick}> Retry pick </gl-button>
+            <gl-button-group
+                slot="right"
+                part="continue-buttons"
+                align="right"
+                @--button-click=${this._handleActionClick}>
+                <gl-stack part="badges" horizontal spacing="3"> ${badgesPart} </gl-stack>
+                ${continueButtonsPart}
+            </gl-button-group>
+        </df-flight-layout>`;
     }
 
     private async _handleActionClick({ source: { name } }: ButtonClickEvent) {
         switch (name) {
-            case "cancel":
+            case "skip":
                 return await store.get().cancelPlacement();
-            case "continue":
+            case "resume":
                 return await store.get().resume();
+            case "step":
+                return await store.get().stepOut();
             case "discard":
                 return await store.get().discard();
+            case "move_to_pick":
+                return await store.get().moveToPickLocation();
             case "retry_feed":
                 return await store.get().retryFeedAndPick();
             case "retry_pick":
                 return await store.get().retryPick();
-            case "save_and_continue":
+            case "confirm":
                 return await store.get().confirmPick();
-            case "move_to_pick":
-                return await store.get().moveToPickLocation();
         }
     }
 
