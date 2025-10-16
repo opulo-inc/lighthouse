@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.dogfood.framework import BaseActivity, action
+from glimmer.dogfood.framework.result import Err, Ok
 
 from .flight import Flight
 from .pause_points import AnyPhase, PausablePhase
@@ -74,10 +75,16 @@ class FlightActivity(BaseActivity):
         # this.
         for board in boards.values():
             for placement in board.placements.values():
-                object.__setattr__(placement, "align_result", None)
+                match placement.align_result:
+                    case None:
+                        continue
+                    case Ok(value):
+                        object.__setattr__(value, "image", None)
+                    case Err(error):
+                        object.__setattr__(error, "image", None)
 
         return State(
-            boards={k: BoardSummary.create(b) for k, b in repository.boards.items()},
+            boards=boards,
             current_board_name=current_placement.info.board_name if current_placement else None,
             current_placement_name=current_placement.info.name if current_placement else None,
             state=runner.state,
