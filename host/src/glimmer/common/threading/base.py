@@ -122,7 +122,7 @@ class BaseThread:
             self.log.warn("promise settled outside of thread flow")
             pass
         except BaseException as exc:  # noqa: BLE001
-            self.log.warn("work failed, rejecting promise")
+            self.log.warn("work failed, rejecting promise", err=exc)
             self.promise.reject(exc)
         finally:
             # Avoid a refcycle if the thread is running a function with
