@@ -4,6 +4,18 @@
 
 ## Pre-release sprints
 
+## October 17th, 2025
+
+Highlights:
+
+-   More progress on _flight_, bringing it closer to feature complete for dogfooding. Flight's _runner_ now manages a background worker that handles automatically stepping through the job, updating the client, and listening for pause events. This means it's possible for the first time to _start_ flight and have it autonomously complete the entire job without operator input. The Flight UI, including the operator-in-the-loop review screens, has been updated to expose the new functionality.
+-   Flight can now be started from the end of _Preflight_. For the purposes of testing, flight can also be started directly from the _setup job_ screen, though that will likely cause some gremlins!
+
+Noteworthy:
+
+-   Dogfood's `framework` was reworked to better accommodate the needs of _flight_. Changes include easier access to activity context, simplier and more robust navigation between activities, simplier activity metadata and state types, consistent lifecycle callback ordering, simplier and more type safe testing, and better code organization. (See 728865a8)
+-   `glimmer.common.threading` was updated to ease debugging and fix a few issues: Logging was added to `BaseThread`, A race condition in `LoopingThread` was fixed, `shutdown` and `events` now show more useful information when logging, a deadlock condition in `CallQueue` was fixed, `CallQueue` was further simplified, and `deferred` gained `defer_lazy()` to allow for non-eager task scheduling, and a threadsafe `itertools.count()` helper was added.
+
 ## October 3rd, 2025
 
 -   Initial buildout of _flight_'s functionality and user interface, including special workflows for operator-in-the-loop oversight of the _feed_, _pick_, and _align_ phases. It's now possible to complete a placement job! There is still work to do, as it currently requires the operator to manually click through one step at a time and there's other bits of polish that need to be done, but the vast majority is in!
