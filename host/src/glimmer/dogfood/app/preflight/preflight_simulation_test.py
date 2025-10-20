@@ -49,6 +49,7 @@ from .steps import (
     CheckSecondaryNozzleActivity,
     CheckVisualHome,
     CheckVisualHomeActivity,
+    ReviewPreflight,
     ReviewPreflightActivity,
 )
 from .types import MeasureFiducialOptions
@@ -194,10 +195,8 @@ def test_happy_path(
     pnp: PickAndPlace,
     helper: Helper,
 ):
-    # Helpers
-
     # Launch app
-    app.launch(helper.create_activity())
+    preflight_activity = app.launch(helper.create_activity())
 
     #
     # Mechanical home
@@ -452,6 +451,20 @@ def test_happy_path(
     assert preflight.confirmed_secondary_nozzle is not None
     assert preflight.confirmed_feeders is not None
     assert preflight.confirmed_boards is not None
+
+    #
+    # Confirming should unwind the activity stack and signal for flight to start.
+    #
+
+    activity.actions.confirm()
+
+    helper.assert_completed(StepName.REVIEW, ReviewPreflight)
+    assert activity.is_current is False
+
+    assert helper.sequence.completed is True
+
+    assert preflight_activity.is_current is False
+    assert preflight_activity.meta.value == "completed"
 
 
 def test_optional_homing(

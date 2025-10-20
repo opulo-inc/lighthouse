@@ -72,15 +72,18 @@ class PreflightActivity(WithChild, BaseActivity):
     def on_resume(self) -> None:
         if self.was_child_cancelled:
             self.log.warn("preflight cancelled")
-            self.context.pop_activity(value="cancelled")
+            self.context.pop_activity(value="cancelled, exiting activity")
             return
 
+        next_step = self._advance()
+
         if self.preflight.completed:
-            self.log.success("preflight complete")
+            self.log.success("complete, exiting activity")
             self.context.pop_activity(value="completed")
             return
 
-        self.maybe_start_child(self._advance())
+        self.log.info("still in progress, launching step")
+        self.maybe_start_child(next_step)
 
     def _advance(self):
         step = self.preflight.step_once()
