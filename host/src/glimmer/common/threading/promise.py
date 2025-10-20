@@ -112,6 +112,15 @@ class Promise[T: Any]:
     def cancelled(self) -> bool:
         return self._state == _PromiseState.CANCELLED
 
+    @property
+    def cancel_reason(self) -> str | None:
+        if not self.cancelled:
+            return None
+        err = self.error
+        if not isinstance(err, CancelledError) or not err.args:
+            return None
+        return err.args[0]
+
     def resolve(self, value: Any):
         with self._cond:
             self._settle(_PromiseState.FULFILLED, value)
