@@ -43,6 +43,7 @@ class ActivityMeta:
     running_action: RunningAction | None
     completed_action: CompletedAction | FailedAction | None
     failed_actions: dict[str, FailedAction]
+    value: Any | None
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)

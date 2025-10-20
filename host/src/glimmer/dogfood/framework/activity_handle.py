@@ -60,7 +60,8 @@ class ActivityHandle(ChangeNotifier):
     _is_current: bool = field(default=False, init=False)
     _running_action: RunningAction | None = field(default=None, init=False)
     _completed_action: CompletedAction | FailedAction | None = field(default=None, init=False)
-    _failed_actions: dict[str, FailedAction] = field(default_factory=dict)
+    _failed_actions: dict[str, FailedAction] = field(default_factory=dict, init=False)
+    _value: Any | None = field(default=None, init=False)
 
     _lifecycle: Lifecycle = field(init=False)
     _log: Logger = field(init=False, repr=False)
@@ -97,6 +98,7 @@ class ActivityHandle(ChangeNotifier):
             running_action=self._running_action,
             completed_action=self._completed_action,
             failed_actions=self._failed_actions,
+            value=self._value,
         )
 
     #
@@ -165,9 +167,11 @@ class ActivityHandle(ChangeNotifier):
 
         self.manager.push(activity=activity, on_popped=on_popped)
 
-    def pop_activity(self, *, value=None):
+    def pop_activity(self, *, value: Any | None = None):
         if not self._check_is_current("pop_activity"):
             return
+
+        self._value = value
 
         self.manager.pop(value=value)
 

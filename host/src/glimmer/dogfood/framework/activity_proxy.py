@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Protocol, cast, override
 
 from glimmer.common.change_notifier import RemoveListener, VoidCallback
-from glimmer.dogfood.framework.activity_state import ActivityState, ActivitySummary
+from glimmer.dogfood.framework.activity_state import ActivityMeta, ActivityState, ActivitySummary
 from glimmer.dogfood.framework.lifecycle import Lifecycle
 
 from .activity import IActivity
@@ -74,6 +74,10 @@ class ActivityProxy[A: IActivity]:
     @property
     def summary(self) -> ActivitySummary:
         return self.handle.summary
+
+    @property
+    def meta(self) -> ActivityMeta:
+        return self.handle.meta
 
     # NOTE: This is a method instead of property due to how limitations with Python's type system. Without this, state
     # would be untyped, which isn't very useful for tests.
