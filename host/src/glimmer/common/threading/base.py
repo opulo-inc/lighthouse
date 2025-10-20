@@ -7,8 +7,10 @@ import threading
 import traceback
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import InitVar, dataclass, field
+from functools import partial
 from types import FrameType, MappingProxyType
 from typing import Any, override
+from warnings import warn
 
 from glimmer.common import logging
 
@@ -47,7 +49,7 @@ class BaseThread:
         self._kwargs = kwargs or {}
 
         if name_ is None:
-            name_ = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", None))
+            name_ = _get_callable_name(self._fn)
 
         self.log = logging.prefix(f"thread:{name_}")
 
@@ -227,3 +229,16 @@ def active_threads() -> MappingProxyType[int, BaseThread]:
     as immutable.
     """
     return MappingProxyType({} | _active_threads)
+
+
+def _get_callable_name(fn: Callable | partial) -> str:
+    match fn:
+        case partial():
+            return _get_callable_name(fn.func)
+        case Callable() if hasattr(fn, "__qualname__"):
+            return fn.__qualname__
+        case Callable() if hasattr(fn, "__name__"):
+            return fn.__name__
+        case _:
+            warn(f"could not determine name for thread target function {type(fn)!r}", stacklevel=2)
+            return "unknown"
