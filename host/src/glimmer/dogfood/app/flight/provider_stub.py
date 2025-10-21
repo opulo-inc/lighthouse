@@ -53,19 +53,19 @@ def create_align_result(part_info: PartInfo | None = None, pose: PlacementPose |
                 PartAlignmentStepResult(
                     image=IMAGE,
                     detected=create_part_detection_result(),
-                    target_position=Vec2.zero(),
-                    target_rotation=Angle(degrees=0),
-                    nozzle_position=Vec2.zero(),
-                    nozzle_rotation=Angle(degrees=0),
-                    delta_position=Vec2.zero(),
-                    delta_rotation=Angle(degrees=0),
-                    axis_of_rotation=Vec2.zero(),
-                    post_rotation_position=Vec2.zero(),
-                    next_nozzle_position=Vec2.zero(),
-                    next_nozzle_rotation=Angle(degrees=0),
+                    target_position=Vec2(),
+                    target_rotation=Angle(),
+                    nozzle_position=Vec2(),
+                    nozzle_rotation=Angle(),
+                    delta_position=Vec2(),
+                    delta_rotation=Angle(),
+                    axis_of_rotation=Vec2(),
+                    post_rotation_position=Vec2(),
+                    next_nozzle_position=Vec2(),
+                    next_nozzle_rotation=Angle(),
                 )
             ],
-            target_rotation=pose.world_rotation if pose is not None else Angle(degrees=0),
+            target_rotation=pose.world_rotation if pose is not None else Angle(),
             angular_tolerance=0,
             linear_tolerance=0,
         )
@@ -73,7 +73,7 @@ def create_align_result(part_info: PartInfo | None = None, pose: PlacementPose |
 
 
 def create_manual_align_result():
-    return Ok(ManualPartAlignment(offset=Vec2.zero(), rotation=Angle(degrees=0)))
+    return Ok(ManualPartAlignment(offset=Vec2(), rotation=Angle()))
 
 
 @dataclass
@@ -128,11 +128,11 @@ class ProviderStub(IProvider):
 
     @override
     def create_part_alignment_robot(self, nozzle: str) -> IRobotXYR:
-        return PartAlignmentRobotStub(position_=(Vec2.zero(), Angle(degrees=0)))
+        return PartAlignmentRobotStub(position_=(Vec2(), Angle()))
 
     @override
     def create_pick_robot(self, nozzle):
-        return PickRobotStub(position_=Vec3.zero())
+        return PickRobotStub(position_=Vec3())
 
     @override
     def save_pick_xyz(self, feeder_name: str, pick_xyz: Vec3):

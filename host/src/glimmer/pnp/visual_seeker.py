@@ -170,12 +170,12 @@ class VisualSeekResult:
 
     @cached_property
     def total_motion(self) -> Vec2:
-        return reduce(lambda x, y: x + y, (step.offset for step in self.steps[:-1]), Vec2(0, 0))
+        return reduce(lambda x, y: x + y, (step.offset for step in self.steps[:-1]), Vec2())
 
     @cached_property
     def remaining_motion(self) -> Vec2:
         if len(self.steps) == 0:
-            return Vec2(0, 0)
+            return Vec2()
         return self.steps[-1].offset
 
     @property
@@ -324,7 +324,7 @@ class MotionCompensationResult:
     measurement_position: Vec2
     measured_offset: Vec2
     adjusted_offset: Vec2
-    expected_motion: Vec2 = field(default_factory=lambda: Vec2(0, 0))
-    apparent_motion: Vec2 = field(default_factory=lambda: Vec2(0, 0))
+    expected_motion: Vec2 = field(default_factory=lambda: Vec2())
+    apparent_motion: Vec2 = field(default_factory=lambda: Vec2())
     motion_error: float = 1
     no_apparent_motion: bool = False

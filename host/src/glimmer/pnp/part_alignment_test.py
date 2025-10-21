@@ -34,8 +34,8 @@ def test_solve_alignment_idempotent():
         result = solve_alignment(
             detected=detected,
             target_rotation=target_rotation,
-            nozzle_position=Vec2(0, 0),
-            nozzle_rotation=Angle(degrees=0),
+            nozzle_position=Vec2(),
+            nozzle_rotation=Angle(),
         )
 
         assert result.delta_position == (0, 0)
@@ -58,8 +58,8 @@ def test_solve_alignment_angular_error():
             result = solve_alignment(
                 detected=detected,
                 target_rotation=target_rotation,
-                nozzle_position=Vec2(0, 0),
-                nozzle_rotation=Angle(degrees=0),
+                nozzle_position=Vec2(),
+                nozzle_rotation=Angle(),
             )
 
             assert result.delta_position == (0, 0)
@@ -73,7 +73,7 @@ def test_solve_alignment_angular_error_range():
     # This case keeps the target rotation at 0° and sweeps the angular error from -360° to +360° and checks that the
     # result snaps to a multiple of 90°.
 
-    target_rotation = Angle(degrees=0)
+    target_rotation = Angle()
 
     for j in range(-360, 360):
         angular_error = Angle(degrees=j)
@@ -83,8 +83,8 @@ def test_solve_alignment_angular_error_range():
         result = solve_alignment(
             detected=detected,
             target_rotation=target_rotation,
-            nozzle_position=Vec2(0, 0),
-            nozzle_rotation=Angle(degrees=0),
+            nozzle_position=Vec2(),
+            nozzle_rotation=Angle(),
         )
 
         assert result.delta_position == (0, 0)
@@ -107,8 +107,8 @@ def test_solve_alignment_positional_error():
             result = solve_alignment(
                 detected=detected,
                 target_rotation=target_rotation,
-                nozzle_position=Vec2(0, 0),
-                nozzle_rotation=Angle(degrees=0),
+                nozzle_position=Vec2(),
+                nozzle_rotation=Angle(),
             )
 
             assert result.delta_position == -positional_error
@@ -125,14 +125,14 @@ def test_solve_alignment_combined_error():
     # Since the center starts at (5, 0) so it ends up at (4.6, -1.9), therefore, the nozzle should move by (-4.6, 1.9)
     # to center the part.
 
-    target_rotation = Angle(degrees=0)
+    target_rotation = Angle()
     detected = create_part_detection_result(OBBox2((5, 0), (10, 10), target_rotation + Angle(degrees=22.5)))
 
     result = solve_alignment(
         detected=detected,
         target_rotation=target_rotation,
-        nozzle_position=Vec2(0, 0),
-        nozzle_rotation=Angle(degrees=0),
+        nozzle_position=Vec2(),
+        nozzle_rotation=Angle(),
     )
 
     assert result.delta_position.is_close((-4.6, 1.9), 1e-2)
@@ -142,7 +142,7 @@ def test_solve_alignment_combined_error():
 @dataclass(kw_only=True, slots=True)
 class RobotStub(IRobot):
     position_: Vec2 = field(default_factory=Vec2.zero)
-    rotation_: Angle = field(default_factory=lambda: Angle(degrees=0))
+    rotation_: Angle = field(default_factory=lambda: Angle())
     captures_: list[VisionImage] = field(default_factory=list)
     moves_: list[Vec2 | Angle] = field(default_factory=list, init=False)
 
@@ -195,13 +195,13 @@ def test_part_aligner_align_once_no_op():
 
     step_result = aligner.align_once(
         target_rotation=0,
-        nozzle_position=Vec2(0, 0),
+        nozzle_position=Vec2(),
         nozzle_rotation=0,
     )
 
     assert step_result.delta_position == (0, 0)
     assert step_result.delta_rotation.degrees == 0
-    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=0)]
+    assert robot.moves_ == [Vec2(), Angle()]
 
 
 def test_part_aligner_align_once_detection_failure():
@@ -212,11 +212,11 @@ def test_part_aligner_align_once_detection_failure():
     with pytest.raises(PartDetectionError):
         aligner.align_once(
             target_rotation=0,
-            nozzle_position=Vec2(0, 0),
+            nozzle_position=Vec2(),
             nozzle_rotation=0,
         )
 
-    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=0)]
+    assert robot.moves_ == [Vec2(), Angle()]
 
 
 def test_part_aligner_align_no_op():
@@ -234,7 +234,7 @@ def test_part_aligner_align_no_op():
     assert len(result.steps) == 1
     assert result.total_linear_motion == (0, 0)
     assert result.total_rotational_motion.degrees == 0
-    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=0)]
+    assert robot.moves_ == [Vec2(), Angle()]
 
 
 def test_part_aligner_align_no_op_with_picked_rotation():
@@ -253,7 +253,7 @@ def test_part_aligner_align_no_op_with_picked_rotation():
     assert result.total_linear_motion == (0, 0)
     assert result.total_rotational_motion.degrees == 0
     # Should move -45 to counteract the picked rotation
-    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=-45)]
+    assert robot.moves_ == [Vec2(), Angle(degrees=-45)]
 
 
 def test_part_aligner_align_two_step():
@@ -281,11 +281,11 @@ def test_part_aligner_align_two_step():
     assert len(result.steps) == 2
     assert robot.moves_ == [
         # first move to the initial measurement location.
-        Vec2(0, 0),
-        Angle(degrees=0),
+        Vec2(),
+        Angle(),
         # second move to the adjusted part location and second measurement location.
         Vec2(-1, -2),
-        Angle(degrees=0),
+        Angle(),
     ]
 
 
@@ -316,14 +316,14 @@ def test_part_aligner_align_exhaust():
     # Check host moves
     assert robot.moves_ == [
         # first move to the initial measurement location.
-        Vec2(0, 0),
-        Angle(degrees=0),
+        Vec2(),
+        Angle(),
         # second move to the adjusted part location and second measurement location.
         Vec2(-1, -2),
-        Angle(degrees=0),
+        Angle(),
         # second move to the adjusted part location and third measurement location.
         Vec2(2, 2),
-        Angle(degrees=0),
+        Angle(),
     ]
 
     # The total linear motion should match the difference between the first and second measurement and also be the
@@ -341,6 +341,6 @@ def test_part_aligner_align_detection_failure():
         aligner.align(target_rotation=0)
 
     assert robot.moves_ == [
-        Vec2(0, 0),
-        Angle(degrees=0),
+        Vec2(),
+        Angle(),
     ]

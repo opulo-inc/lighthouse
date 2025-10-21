@@ -44,7 +44,7 @@ def test_init():
 
 
 def test_move_save_restore():
-    start = Vec2(0, 0)
+    start = Vec2()
     robot = RobotStub(position_=start)
     jogger = Jogger(robot=robot)
 
@@ -88,7 +88,7 @@ def test_move_save_restore():
 
 
 def test_checkpoint():
-    start = Vec2(0, 0)
+    start = Vec2()
     robot = RobotStub(position_=start)
     jogger = Jogger(robot=robot)
 

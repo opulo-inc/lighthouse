@@ -14,7 +14,7 @@ from .visual_seeker import VisualSeeker
 class TargetStub:
     def __init__(self, *, target: Vec2, measure_error_factor: float = 1):
         super().__init__()
-        self.position = Vec2(0, 0)
+        self.position = Vec2()
         self.target = target
         self.moves = []
         self.measure_error_factor = measure_error_factor
@@ -63,7 +63,7 @@ def test_visual_seek_without_motion_comp_undershoot():
     tolerance = 0.01
 
     result = seeker.seek(
-        starting_position=Vec2(0, 0),
+        starting_position=Vec2(),
         tolerance=0.01,
         apply_motion_compensation=False,
     )
@@ -82,7 +82,7 @@ def test_visual_seek_with_motion_comp_undershoot():
     stub = TargetStub(target=Vec2(1, 1), measure_error_factor=0.8)
     seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
-    result = seeker.seek(starting_position=Vec2(0, 0))
+    result = seeker.seek(starting_position=Vec2())
 
     assert result.final_position == (1, 1), "should report that the final position is (1, 1)"
     assert result.total_motion == (1, 1), "should report that the overall motion from start to end is (1, 1)"
@@ -97,7 +97,7 @@ def test_visual_seek_with_motion_comp_overshoot():
     stub = TargetStub(target=Vec2(1, 1), measure_error_factor=1.2)
     seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
-    result = seeker.seek(starting_position=Vec2(0, 0))
+    result = seeker.seek(starting_position=Vec2())
 
     assert result.final_position == (1, 1), "should report that the final position is (1, 1)"
     assert result.total_motion == (1, 1), "should report that the overall motion from start to end is (1, 1)"

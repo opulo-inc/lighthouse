@@ -97,7 +97,7 @@ class PickAndPlace:
         if not state.connected:
             state.homed = False
             state.xy_calibrated = False
-            state.xy_offset = Vec2(0, 0)
+            state.xy_offset = Vec2()
 
         self._set_state(state)
 
@@ -163,7 +163,7 @@ class PickAndPlace:
 
         self._update_state(
             xy_calibrated=False,
-            xy_offset=Vec2(0, 0),
+            xy_offset=Vec2(),
         )
 
     def set_homed(self) -> None:
@@ -628,8 +628,8 @@ class PickAndPlace:
         nozzles = self.state().nozzles
         nozzle_ = nozzles[nozzle]
         nozzle_.has_part = True
-        nozzle_.part_offset = Vec2(0, 0)
-        nozzle_.part_rotation = Angle(degrees=0)
+        nozzle_.part_offset = Vec2()
+        nozzle_.part_rotation = Angle()
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
 
@@ -641,8 +641,8 @@ class PickAndPlace:
         nozzles = self.state().nozzles
         nozzle_ = nozzles[nozzle]
         nozzle_.has_part = False
-        nozzle_.part_offset = Vec2(0, 0)
-        nozzle_.part_rotation = Angle(degrees=0)
+        nozzle_.part_offset = Vec2()
+        nozzle_.part_rotation = Angle()
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
 
@@ -665,8 +665,8 @@ class PickAndPlace:
         This is called by `place_part()`, `discard_part()`, etc., it's rarely necessary to call it manually."""
         nozzles = self.state().nozzles
         nozzle_ = nozzles[nozzle]
-        nozzle_.part_offset = Vec2(0, 0)
-        nozzle_.part_rotation = Angle(degrees=0)
+        nozzle_.part_offset = Vec2()
+        nozzle_.part_rotation = Angle()
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
 

@@ -92,7 +92,7 @@ class NozzleMarkOffsetCalibrator:
         self._log = logging.bind(prefix="nozzle-mark-offset-calibration")
 
     def step_1_move_nozzle_above_mark_position(self):
-        if self.initial_nozzle_offset == Vec2(0, 0):
+        if self.initial_nozzle_offset == Vec2():
             msg = "nozzle must have a rough, initial offset"
             raise NotCalibratedError(msg)
 

@@ -75,7 +75,7 @@ class Board:
         return PlacementPose(
             name=fiducial.name,
             local_position=fiducial.position,
-            local_rotation=Angle(degrees=0),
+            local_rotation=Angle(),
         )
 
     @property

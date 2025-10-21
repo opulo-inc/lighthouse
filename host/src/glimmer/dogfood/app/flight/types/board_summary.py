@@ -34,6 +34,6 @@ class BoardSummary:
             state=cast(BoardStateName, board.state.value),
             name=board.name,
             # TODO: Add world position to summary
-            world_xyr=(Vec2(0, 0), Angle(degrees=0)),
+            world_xyr=(Vec2(), Angle()),
             placements={name: PlacementSummary.create(placement) for name, placement in board.placements.items()},
         )

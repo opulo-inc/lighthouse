@@ -36,7 +36,7 @@ def create_board_and_placement_pose(
 
 
 def test_with_board_pose():
-    pp0 = PlacementPose(name="FID1", local_position=Vec2(62.5, 5.0), local_rotation=Angle(degrees=0))
+    pp0 = PlacementPose(name="FID1", local_position=Vec2(62.5, 5.0), local_rotation=Angle())
 
     assert pp0.board.forward.is_identity(), "should be identity transform if no board pose is set"
     assert pp0.world_position == Vec2(62.5, 5.0), "should be at local position if no board pose is set"

@@ -10,7 +10,7 @@ from glimmer.common.geometry import Angle, CameraPose, Matrix3, Vec2, Vec3
 
 
 class NozzleSettings(pydantic.BaseModel):
-    offset: Vec2 = Vec2(0, 0)
+    offset: Vec2 = Vec2()
     pick_z: float = 4.8
     place_z: float = 4.8
 
@@ -18,7 +18,7 @@ class NozzleSettings(pydantic.BaseModel):
 class CameraSettings(pydantic.BaseModel):
     matrix: Matrix3 | None = None
     image_size: tuple[int, int] = (1280, 720)
-    position: Vec2 = Vec2(0, 0)
+    position: Vec2 = Vec2()
     pixels_per_mm: float = 1
     flip_y: bool = True
     settle_time: float = 0.5
@@ -29,7 +29,7 @@ class CameraSettings(pydantic.BaseModel):
     def create_default_top(cls) -> CameraSettings:
         return CameraSettings(
             image_size=(1280, 720),
-            position=Vec2(0, 0),
+            position=Vec2(),
             pixels_per_mm=76.800,
             flip_y=True,
         )
@@ -63,9 +63,9 @@ class PickAndPlaceSettings(pydantic.BaseModel):
     """Container for all pick and place related settings, loaded/saved to the `[pnp]` section of the
     settings.toml file."""
 
-    park_position: Vec2 = Vec2(0, 0)
+    park_position: Vec2 = Vec2()
     homing_fiducial_position: Vec2 = Vec2(218, 187)
-    discard_position: Vec2 = Vec2(0, 0)
+    discard_position: Vec2 = Vec2()
     staging_plate_z: float = -5
     workplane_z: float = 5
     top_camera: CameraSettings = pydantic.Field(default_factory=CameraSettings.create_default_top)
@@ -82,23 +82,23 @@ class PickAndPlaceSettings(pydantic.BaseModel):
 
 class NozzleState(pydantic.BaseModel):
     position: Vec3 = Vec3(0, 0, 0)
-    rotation: Angle = Angle(degrees=0)
+    rotation: Angle = Angle()
     is_vacuum_enabled: bool = False
     has_part: bool = False
     has_part_pose: bool = False
     # This is offset from the *head* to the part. This is done to avoid cumulative errors with going from head -> nozzle
     # part.
-    part_offset: Vec2 = Vec2(0, 0)
-    part_rotation: Angle = Angle(degrees=0)
+    part_offset: Vec2 = Vec2()
+    part_rotation: Angle = Angle()
 
 
 class PickAndPlaceState(pydantic.BaseModel):
     connected: bool = False
     homed: bool = False
     xy_calibrated: bool = False
-    xy_offset: Vec2 = Vec2(0, 0)
-    machine_position: Vec2 = Vec2(0, 0)
-    head_position: Vec2 = Vec2(0, 0)
+    xy_offset: Vec2 = Vec2()
+    machine_position: Vec2 = Vec2()
+    head_position: Vec2 = Vec2()
     nozzles: dict[str, NozzleState] = pydantic.Field(
         default_factory=lambda: dict(left=NozzleState(), right=NozzleState())
     )

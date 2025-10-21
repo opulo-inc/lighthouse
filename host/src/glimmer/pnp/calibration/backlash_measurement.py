@@ -219,7 +219,7 @@ class BacklashMeasurer:
 
         results.append(
             BacklashResultItem(
-                movements=[Vec2(0, 0)],
+                movements=[Vec2()],
                 fiducial=reference_result.fiducial,
             )
         )

@@ -315,7 +315,7 @@ def test_draw_reticle_options():
         50,
         50,
         radius=20,
-        direction=Angle(degrees=0),
+        direction=Angle(),
         stroke_color="#f00",
         thickness=2,
     )

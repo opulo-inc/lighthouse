@@ -77,7 +77,7 @@ class PlacementPose:
 
     @property
     def world_rotation(self) -> Angle:
-        return self.board_local.reverse.map_direction(Angle(degrees=0))
+        return self.board_local.reverse.map_direction(Angle())
 
     def world_to_local(self, v: Vec2Like) -> Vec2:
         """Maps a point from world to local space."""

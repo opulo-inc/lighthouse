@@ -255,7 +255,7 @@ class PartAlignmentResult:
 
     @cached_property
     def total_rotational_motion(self) -> Angle:
-        return reduce(lambda x, y: x + y, (step.delta_rotation for step in self.steps[:-1]), Angle(degrees=0))
+        return reduce(lambda x, y: x + y, (step.delta_rotation for step in self.steps[:-1]), Angle())
 
     @property
     def remaining_motion(self) -> tuple[Vec2, Angle]:
@@ -270,7 +270,7 @@ class PartAlignmentResult:
     @cached_property
     def remaining_rotational_motion(self) -> Angle:
         if len(self.steps) == 0:
-            return Angle(degrees=0)
+            return Angle()
         return self.final_step.delta_rotation
 
     @cached_property

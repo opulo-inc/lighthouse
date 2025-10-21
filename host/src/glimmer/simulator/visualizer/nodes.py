@@ -293,7 +293,7 @@ class NozzleNode(ContainerNode):
         runout_phase = state.runout_phase
         runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
         part = state.part()
-        part_center = part.xy() if part else Vec2(0, 0)
+        part_center = part.xy() if part else Vec2()
         part_orbit_radius = (part_center - runout_center).magnitude()
         camera_position = self.state.bottom_camera.xy()
         relative_position = state.xy() - camera_position

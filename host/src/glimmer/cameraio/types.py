@@ -54,7 +54,7 @@ class CameraTransforms(pydantic.BaseModel):
     flip_vertical: bool = False
     flip_horizontal: bool = False
     scale: Vec2 = Vec2(1, 1)
-    translate: Vec2 = Vec2(0, 0)
+    translate: Vec2 = Vec2()
 
     # Note: this would be annotated as Literal[0, 90, 180, 270], but Pydantic doesn't try to coerce strings to numbers
     # for Literal fields, so we just accept any number here.
@@ -73,7 +73,7 @@ class CameraTransforms(pydantic.BaseModel):
             and self.flip_horizontal is False
             and self.scale == Vec2(1, 1)
             and self.rotate == 0
-            and self.translate == Vec2(0, 0)
+            and self.translate == Vec2()
         )
 
     def to_image_transforms(self):

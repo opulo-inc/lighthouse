@@ -64,7 +64,7 @@ class Part:
         return part
 
     def r(self) -> Angle:
-        return self.pose().map_direction(Angle(degrees=0))
+        return self.pose().map_direction(Angle())
 
     def xy(self) -> Vec2:
         return self.pose().map_origin()

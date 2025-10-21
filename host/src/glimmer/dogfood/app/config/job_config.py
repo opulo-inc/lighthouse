@@ -132,8 +132,8 @@ class BoardConfig:
 
     @property
     def rough_pose(self) -> BoardPose:
-        position = self.rough_position or Vec2.zero()
-        rotation = self.rough_rotation or Angle(degrees=0)
+        position = self.rough_position or Vec2()
+        rotation = self.rough_rotation or Angle()
         return BoardPose.create_from_position_and_rotation(position=position, rotation=rotation)
 
     @property

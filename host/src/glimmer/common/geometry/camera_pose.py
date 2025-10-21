@@ -132,7 +132,7 @@ class CameraPose:
         `position`.
         """
         if position is None:
-            position = Vec2(0, 0)
+            position = Vec2()
 
         world_r = Matrix3.create_translation(position)
 

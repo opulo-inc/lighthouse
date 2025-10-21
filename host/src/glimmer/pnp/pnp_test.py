@@ -38,7 +38,7 @@ def create_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2 
 
     pnp._update_state(  # pyright: ignore[reportPrivateUsage]
         xy_calibrated=bool(xy_offset),
-        xy_offset=xy_offset if xy_offset else Vec2(0, 0),
+        xy_offset=xy_offset if xy_offset else Vec2(),
     )
 
     return pnp, motion, cameraio
@@ -72,7 +72,7 @@ def test_connect_disconnect():
     assert not state.connected
     assert not state.homed
     assert not state.xy_calibrated
-    assert state.xy_offset == Vec2(0, 0)
+    assert state.xy_offset == Vec2()
 
 
 def test_uncalibrated_move_not_connected():
@@ -142,14 +142,14 @@ def test_move():
 
 
 def test_move_nozzle_invalid_nozzle():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2())
 
     with pytest.raises(InvalidNozzleError):
         pnp.move_nozzle_xy("invalid", 0, 0)
 
 
 def test_move_nozzle():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2())
 
     result = pnp.move_nozzle_xy("left", 100, 100)
 
@@ -161,7 +161,7 @@ def test_move_nozzle():
 
 
 def test_move_nozzle_z():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2())
 
     result = pnp.move_nozzle_z("left", 42)
 
@@ -176,7 +176,7 @@ def test_move_nozzle_z():
 
 
 def test_rotate_nozzle():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2())
 
     result = pnp.rotate_nozzle("left", 180)
 
@@ -205,8 +205,8 @@ def test_home():
     state = pnp.state()
     assert state.homed
     assert not state.xy_calibrated
-    assert state.xy_offset == Vec2(0, 0)
-    assert state.head_position == Vec2(0, 0)
+    assert state.xy_offset == Vec2()
+    assert state.head_position == Vec2()
 
     events = iter(motion.events)
     assert next(events) == "enable_movement"
@@ -218,7 +218,7 @@ def test_home():
 
 
 def test_pick_already_has_part():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2())
     pnp.state().nozzles["left"].has_part = True
 
     with pytest.raises(NozzleAlreadyHasPartError):
@@ -254,14 +254,14 @@ def test_pick():
 
 
 def test_place_no_part():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2())
 
     with pytest.raises(NozzleDoesntHavePartError):
         pnp.place_part("left", 100, 100, 10, 0)
 
 
 def test_place():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2())
     pnp.state().nozzles["left"].has_part = True
 
     pnp.place_part("left", 100, 100, 10, 180)

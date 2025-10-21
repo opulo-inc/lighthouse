@@ -145,7 +145,7 @@ class PhotonFeeder:
         if not self.uuid:
             self.uuid = bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])
 
-        if self.pick_xyz == Vec3.zero():
+        if self.pick_xyz == Vec3():
             self.pick_xyz = Vec3(50, 100, 5) + Vec3((self.addr - 1) * 15, 0, 0)
 
     def start_moving(self, distance: int) -> int:

@@ -302,7 +302,7 @@ class GCodeShell:
             case "ADD_BOARD":
                 definition = cmd.string("definition")
                 name = cmd.string("name", None)
-                position = cmd.vec2("position", Vec2(0, 0))
+                position = cmd.vec2("position", Vec2())
                 rotation = cmd.angle("rotation", 0)
 
                 board = self.lumen.add_board(definition=definition, name=name, position=position, rotation=rotation)

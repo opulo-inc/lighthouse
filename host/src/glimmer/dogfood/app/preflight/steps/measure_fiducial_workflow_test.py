@@ -60,7 +60,7 @@ class ProviderStub(IProvider):
     measurement_result: MeasureResult = field(
         default_factory=lambda: Ok(
             Measurement(
-                position=Vec2.zero(),
+                position=Vec2(),
                 image=SupportsToImageStub(),
             )
         )
@@ -95,7 +95,7 @@ class Helper:
                 name="fid1",
                 board_name="board1",
                 position=Vec2(10, 20),
-                board_position=Vec2.zero(),
+                board_position=Vec2(),
             ),
         )
 
