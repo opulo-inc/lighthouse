@@ -370,7 +370,7 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
         return pydantic_core.core_schema.with_info_after_validator_function(
-            function=lambda v, _: cls(radians=v),
+            function=lambda v, _: cls(degrees=v),
             schema=pydantic_core.core_schema.float_schema(),
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
                 function=cls._serialize_pydantic
@@ -379,7 +379,7 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
 
     @staticmethod
     def _serialize_pydantic(value: Angle) -> float:
-        return value.radians
+        return value.degrees
 
     # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
     __pydantic_serializer__: ClassVar[pydantic_core.SchemaSerializer] = create_pydantic_serializer(_serialize_pydantic)

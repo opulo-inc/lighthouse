@@ -282,7 +282,7 @@ def test_str_format():
 
 
 def test_pydantic():
-    a = Angle(radians=3)
+    a = Angle(degrees=3)
     adapter = TypeAdapter(a)
 
     assert adapter.validate_python(3) == a
