@@ -13,24 +13,13 @@ from typing import cast
 import numpy as np
 from rich import print
 
+import glimmer.vision.ground_truth as gt
 from glimmer.common import resources
 from glimmer.common.geometry import CameraPose
 from glimmer.common.itertools_ext import intersperse_even
 from glimmer.vision import Annotator, ImageGridChart, VisionImage, filters
-from glimmer.vision.ground_truth import (
-    IInput,
-    InputSet2D,
-    IResult,
-    ResultSet2D,
-    try_all,
-)
 
 from . import nozzle_detection_validation, part_detection_validation
-
-
-@dataclass(slots=True, kw_only=True, frozen=True)
-class Input(IInput):
-    ground_truth: part_detection_validation.GroundTruth | nozzle_detection_validation.GroundTruth
 
 
 def load_dataset():
@@ -90,7 +79,12 @@ def _load_itemset_images(root: Path, exposure_range: list[str], camera_pose: Cam
     return images
 
 
-def try_one(input_: nozzle_detection_validation.Input | part_detection_validation.Input) -> IResult:
+@dataclass(slots=True, kw_only=True, frozen=True)
+class Input(gt.Input):
+    ground_truth: part_detection_validation.GroundTruth | nozzle_detection_validation.GroundTruth
+
+
+def try_one(input_: nozzle_detection_validation.Input | part_detection_validation.Input) -> gt.Result:
     match input_:
         case part_detection_validation.Input():
             return part_detection_validation.try_one(input_)
@@ -100,7 +94,7 @@ def try_one(input_: nozzle_detection_validation.Input | part_detection_validatio
     raise ValueError()
 
 
-def input_histogram_grid_chart_with_threshold(inputs: InputSet2D):
+def input_histogram_grid_chart_with_threshold(inputs: gt.InputSet2D):
     rows = list(intersperse_even(inputs.rows, "Histogram"))
     chart = ImageGridChart(
         rows=len(rows),
@@ -147,7 +141,7 @@ def _main():
             case nozzle_detection_validation.GroundTruth():
                 inputs[k] = nozzle_detection_validation.Input(ground_truth=item)
 
-    inputs_2d = InputSet2D.create(inputs)
+    inputs_2d = gt.InputSet2D.create(inputs)
 
     print("drawing inputs chart to items-inputs.png...")
     inputs_2d.grid_chart().save("items-inputs.png")
@@ -156,11 +150,11 @@ def _main():
     input_histogram_grid_chart_with_threshold(inputs_2d).save("items-histograms.png")
 
     print("running detection...")
-    results = try_all(
+    results = gt.try_all(
         try_one=try_one,
         inputs=inputs_2d,
     )
-    results_2d = ResultSet2D.create(inputs_2d, results)
+    results_2d = gt.ResultSet2D(inputs=inputs_2d, results=results)
 
     print(results_2d)
 

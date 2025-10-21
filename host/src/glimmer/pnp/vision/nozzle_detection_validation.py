@@ -8,23 +8,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import inf
 from pathlib import Path
-from typing import Any, override
+from typing import Any, ClassVar, override
 
 from rich import print
 
+import glimmer.vision.ground_truth as gt
 from glimmer.common import resources
 from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, TupleXYR, Vec2
 from glimmer.vision import Annotator, VisionImage
-from glimmer.vision.ground_truth import (
-    IInput,
-    InputSet2D,
-    IResult,
-    ResultSet2D,
-    SimpleGroundTruth,
-    ground_truth_color,
-    score_color,
-    try_all,
-)
 
 from ._test_helpers import mangle_image
 from .nozzle_detection import NozzleDetectionResult, detect_nozzle
@@ -32,28 +23,31 @@ from .nozzle_detection import NozzleDetectionResult, detect_nozzle
 NOZZLE_SIZES = ("n045", "n08", "n14", "n24", "n40", "n75")
 
 
-def load_dataset(nozzle_sizes: Sequence[str] = NOZZLE_SIZES) -> dict[str, dict[str, GroundTruth]]:
-    dataset = {}
+def load_datasets(nozzle_sizes: Sequence[str] = NOZZLE_SIZES) -> dict[str, dict[str, GroundTruth]]:
+    datasets = {}
 
     for nozzle_size in nozzle_sizes:
-        root = resources.datasets_path(f"v3/bottom-camera/nozzles/{nozzle_size}")
-        tomldata = resources.read_toml(root / "dataset.toml")
-        camera_pose = CameraPose.create_from_tomldata(tomldata)
+        datasets[nozzle_size] = load_dataset(nozzle_size)
 
-        items: dict[str, GroundTruth] = {
-            entry["img"]: GroundTruth.from_tomldata(
-                root=root, camera_pose=camera_pose, nozzle_size=nozzle_size, data=entry
-            )
-            for entry in tomldata["images"]
-        }
+    return datasets
 
-        dataset[nozzle_size] = items
 
-    return dataset
+def load_dataset(nozzle_size: str) -> dict[str, GroundTruth]:
+    root = resources.datasets_path(f"v3/bottom-camera/nozzles/{nozzle_size}")
+    tomldata = resources.read_toml(root / "dataset.toml")
+    camera_pose = CameraPose.create_from_tomldata(tomldata)
+
+    items: dict[str, GroundTruth] = {
+        entry["img"]: GroundTruth.from_tomldata(root=root, camera_pose=camera_pose, nozzle_size=nozzle_size, data=entry)
+        for entry in tomldata["images"]
+    }
+
+    return items
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GroundTruth(SimpleGroundTruth[CameraPosedValue[Circle]]):
+class GroundTruth(gt.GroundTruth):
+    value: CameraPosedValue[Circle]
     nozzle_size: str
     expected_mm: Circle
     circles_px: list[TupleXYR]
@@ -63,10 +57,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[Circle]]):
         # NOTE: The dataset is annotated such that expected obb is in image space *but* the rotation is CW instead of
         # CCW- this is because these are annotated in standard image editing software. To match our expections,
         # we need to flip handedness of the rotation.
-        if isinstance(data["img"], VisionImage):
-            img = data["img"]
-        else:
-            img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
+        img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
         circle = Circle(data["px"])
         posed = CameraPosedValue[Circle].create_from_image_space(circle, camera_pose=camera_pose)
@@ -74,38 +65,41 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[Circle]]):
         return cls(
             image=img,
             nozzle_size=nozzle_size,
-            expected=posed,
-            expected_mm=Circle(data["mm"]),
+            value=posed,
+            # The dataset includes additional circles detected other than just the tip.
             circles_px=data.get("circles_px", []),
+            # This dataset is also annotated with expected mm size of the tip, though it's not used.
+            expected_mm=Circle(data["mm"]),
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Input(IInput):
+class Input(gt.Input):
     ground_truth: GroundTruth
-    kw: dict[str, Any] = field(default_factory=dict)
     mangle_kw: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Result(IResult):
-    passing_score: float = 0.93
+class Result(gt.Result):
+    passing_score: ClassVar[float] = 0.93
+
     input: Input
-    actual: NozzleDetectionResult | None
+    actual: NozzleDetectionResult
     image: VisionImage
 
     @property
     def expected_camera_space(self) -> Circle:
-        return self.input.ground_truth.expected.camera
+        return self.expected.camera
 
     @property
     def actual_camera_space(self) -> Circle | None:
-        return self.actual.tip.camera if self.actual is not None else None
+        return self.actual.tip.camera
 
     @property
     def expected_mm(self) -> Circle:
         return self.input.ground_truth.expected_mm
 
+    @property
     @override
     def score(self) -> float:
         return max(0, 1.0 - self.positional_error)
@@ -120,9 +114,6 @@ class Result(IResult):
 
     @property
     def positional_offset_mm(self) -> Vec2:
-        if self.actual is None:
-            return Vec2(inf, inf)
-
         return self.expected_mm.xy - self.actual.tip.world.xy
 
     @property
@@ -149,7 +140,7 @@ class Result(IResult):
             *expected,
             space="camera",
             label="expected",
-            color=ground_truth_color(),
+            color=gt.ground_truth_color(),
             fill_alpha=0,
         )
 
@@ -158,7 +149,7 @@ class Result(IResult):
                 *actual,
                 space="camera",
                 label="actual",
-                color=score_color(self),
+                color=gt.score_color(self),
                 fill_alpha=0,
             )
 
@@ -167,17 +158,15 @@ class Result(IResult):
 
 
 def try_one(input_: Input) -> Result:
-    img = input_.ground_truth.image.copy()
+    img = input_.image.copy()
 
     if input_.mangle_kw:
         img = mangle_image(img, **input_.mangle_kw)
 
     actual = detect_nozzle(
         img,
-        **input_.kw,
+        **input_.kwargs,
     )
-
-    # actual.create_timeline_chart().save(img.name)
 
     return Result(
         input=input_,
@@ -187,16 +176,14 @@ def try_one(input_: Input) -> Result:
 
 
 def _main():
-    dataset = load_dataset()
+    datasets = load_datasets()
 
-    first_dataset = next(iter(dataset.values()))
-    rows = {str(x): x for x in range(len(first_dataset))}
+    inputs = {}
+    for dataset_name, dataset in datasets.items():
+        for n, item in enumerate(dataset.values()):
+            inputs[(dataset_name, n)] = Input(ground_truth=item)
 
-    inputs_2d: InputSet2D[Input] = InputSet2D.create_from(
-        rows=rows,
-        columns=dataset,
-        callback=lambda n, ds: Input(ground_truth=list(ds.values())[n]),
-    )
+    inputs_2d = gt.InputSet2D.create(inputs=inputs)
 
     print("rendering input.png...")
     inputs_2d.grid_chart().save("input.png")
@@ -204,11 +191,12 @@ def _main():
     print("rendering histogram.png...")
     inputs_2d.histogram_grid_chart().save("histogram.png")
 
-    results = try_all(
+    results = gt.try_all(
         try_one=try_one,
         inputs=inputs_2d,
     )
-    results_2d = ResultSet2D.create(inputs_2d, results)
+
+    results_2d = gt.ResultSet2D(inputs=inputs_2d, results=results)
 
     print(results_2d.rich_score_table())
 

@@ -42,7 +42,7 @@ class RobotStub(BottomCameraCalibrator.IRobot):
 
 
 def test_against_known_dataset():
-    dataset = nozzle_detection_validation.load_dataset(["n045"])["n045"]
+    dataset = nozzle_detection_validation.load_datasets(["n045"])["n045"]
     central_gt = list(dataset.values())[6]
     central_gt_camera = central_gt.image.camera_pose
 

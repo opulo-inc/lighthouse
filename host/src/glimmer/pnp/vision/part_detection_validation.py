@@ -7,27 +7,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from math import inf
 from pathlib import Path
-from typing import Any, override
+from typing import Any, ClassVar, override
 
 from rich import print
 
+import glimmer.vision.ground_truth as gt
 from glimmer.common import colormaps, resources
 from glimmer.common.geometry import Angle, CameraPose, CameraPosedValue, OBBox2, Vec2
 from glimmer.vision import Annotator, Checkpoint, VisionImage
-from glimmer.vision.ground_truth import (
-    IInput,
-    InputSet2D,
-    IResult,
-    ResultSet2D,
-    SimpleGroundTruth,
-    ground_truth_color,
-    score_color,
-    score_colormap,
-    try_all,
-)
 
 from ._test_helpers import mangle_image
-from .part_detection import PartDetectionError, PartDetectionResult, detect_part
+from .part_detection import PartDetectionResult, detect_part
 
 
 def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
@@ -44,7 +34,8 @@ def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2]]):
+class GroundTruth(gt.GroundTruth):
+    value: CameraPosedValue[OBBox2]
     size_mm: Vec2 = Vec2()
     size_name: str = ""
     part_diameter_px: float
@@ -54,10 +45,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2]]):
         # NOTE: The dataset is annotated such that expected obb is in image space *but* the rotation is CW instead of
         # CCW- this is because these are annotated in standard image editing software. To match our expections,
         # we need to flip handedness of the rotation.
-        if isinstance(data["img"], VisionImage):
-            img = data["img"]
-        else:
-            img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
+        img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
         center = Vec2(data["center_px"])
         size = Vec2(data["size_px"])
@@ -73,7 +61,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2]]):
 
         return cls(
             image=img,
-            expected=posed_obb,
+            value=posed_obb,
             part_diameter_px=max(obb.size),
             size_mm=Vec2(data.get("size_mm", (0, 0))),
             size_name=data.get("size_name", ""),
@@ -99,39 +87,28 @@ def get_representative_data(refs: dict[str, GroundTruth]) -> dict[str, GroundTru
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Input(IInput):
+class Input(gt.Input):
     ground_truth: GroundTruth
-    kw: dict[str, Any] = field(default_factory=dict)
     mangle_kw: dict[str, Any] = field(default_factory=dict)
-
-    @override
-    def __str__(self):
-        if self.mangle_kw:
-            return f"{self.ground_truth} + mangle({self.mangle_kw}) + ({self.kw})"
-        return f"{self.ground_truth} + ({self.kw})"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Result(IResult):
-    passing_score: float = 0.94
+class Result(gt.Result):
+    passing_score: ClassVar[float] = 0.94
+
     input: Input
-    actual: PartDetectionResult | PartDetectionError
+    actual: PartDetectionResult
     image: VisionImage | Checkpoint
 
     @property
-    def expected(self) -> CameraPosedValue[OBBox2]:
-        return self.input.ground_truth.expected
-
-    @property
     def expected_camera_space(self) -> OBBox2:
-        return self.input.ground_truth.expected.camera
+        return self.ground_truth.value.camera
 
     @property
     def actual_camera_space(self) -> OBBox2 | None:
-        if isinstance(self.actual, PartDetectionError):
-            return None
         return self.actual.obb.camera
 
+    @property
     @override
     def score(self) -> float:
         # Returns an overall score for this result, from 0 to 1, with 1 being the best. Note that IoU is not considered
@@ -197,14 +174,32 @@ class Result(IResult):
     def draw_bboxes(self, ann: Annotator):
         actual, expected = self.actual_camera_space, self.expected_camera_space
 
-        ann.draw_rotated_rect_marker(expected, space="camera", color=ground_truth_color(), fill_alpha=0, thickness=2)
+        ann.draw_rotated_rect_marker(
+            expected,
+            space="camera",
+            color=gt.ground_truth_color(),
+            fill_alpha=0,
+            thickness=2,
+        )
 
         if actual is not None:
-            ann.draw_rotated_rect_marker(actual, space="camera", color=score_color(self), fill_alpha=0, thickness=2)
+            ann.draw_rotated_rect_marker(
+                actual,
+                space="camera",
+                color=gt.score_color(self),
+                fill_alpha=0,
+                thickness=2,
+            )
 
         part_radius = self.input.ground_truth.part_diameter_px / 2
         cx, cy = self.image.width / 2, self.image.height / 2
-        ann.drawing.draw_circle(cx, cy, part_radius, stroke_color=ann.styles.crosshair_color, thickness=2)
+        ann.drawing.draw_circle(
+            cx,
+            cy,
+            part_radius,
+            stroke_color=ann.styles.crosshair_color,
+            thickness=2,
+        )
 
     def draw_labels(self, ann: Annotator, x: float, y: float, font_size: float = 28):
         for n, (text, color) in enumerate(
@@ -214,24 +209,24 @@ class Result(IResult):
                     ann.styles.label_color,
                 ),
                 (
-                    f"score={self.score() * 100:0.0f} %",
-                    score_color(self),
+                    f"score={self.score * 100:0.0f} %",
+                    gt.score_color(self),
                 ),
                 (
                     f"iou={self.intersection_over_union * 100:0.0f} %",
-                    colormaps.normalized(score_colormap(), self.intersection_over_union, 1.0, 0.9),
+                    colormaps.normalized(gt.score_colormap(), self.intersection_over_union, 1.0, 0.9),
                 ),
                 (
                     f"pos_error={self.positional_error * 100:0.0f} %",
-                    colormaps.normalized(score_colormap(), self.positional_error, 0, 0.1),
+                    colormaps.normalized(gt.score_colormap(), self.positional_error, 0, 0.1),
                 ),
                 (
                     f"pos_offset={self.positional_offset:0.1f} px",
-                    colormaps.normalized(score_colormap(), self.positional_error, 0, 0.1),
+                    colormaps.normalized(gt.score_colormap(), self.positional_error, 0, 0.1),
                 ),
                 (
                     f"rot_error={self.rotational_offset:0.1f~}",
-                    colormaps.normalized(score_colormap(), abs(self.rotational_offset.degrees), 0, 5),
+                    colormaps.normalized(gt.score_colormap(), abs(self.rotational_offset.degrees), 0, 5),
                 ),
             )
         ):
@@ -255,7 +250,7 @@ def try_one(input_: Input, *, save_timeline: bool = True) -> Result:
     result = detect_part(
         img,
         part_diameter_mm=diameter_mm,
-        **input_.kw,
+        **input_.kwargs,
     )
 
     pp_img = img.timeline.end() or img
@@ -277,15 +272,16 @@ def _main():
     # if True:
     #     dataset = get_representative_data(dataset)
 
-    args_set = {
+    variants = {
         "defaults": dict(),
     }
 
-    inputs_2d = InputSet2D.create_from(
-        rows=dataset,
-        columns=args_set,
-        callback=lambda gt, args: Input(ground_truth=gt, kw=args),
-    )
+    inputs = {}
+    for variant_name, variant in variants.items():
+        for name, ground_truth in dataset.items():
+            inputs[(variant_name, name)] = Input(ground_truth=ground_truth, kwargs=variant)
+
+    inputs_2d = gt.InputSet2D.create(inputs)
 
     print("rendering input.png...")
     inputs_2d.grid_chart().save("input.png")
@@ -294,8 +290,8 @@ def _main():
     inputs_2d.histogram_grid_chart().save("histogram.png")
 
     print("running detection...")
-    results = try_all(try_one=try_one, inputs=inputs_2d)
-    results_2d = ResultSet2D.create(inputs_2d, results)
+    results = gt.try_all(try_one=try_one, inputs=inputs_2d)
+    results_2d = gt.ResultSet2D(inputs=inputs_2d, results=results)
 
     print(results_2d.rich_score_table())
 

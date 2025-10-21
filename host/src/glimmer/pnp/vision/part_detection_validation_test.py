@@ -26,17 +26,14 @@ def test_detect_part_against_ground_truth(
 ):
     ground_truth = DATASET[ground_truth_name]
 
-    input_ = Input(
-        ground_truth=ground_truth,
-        kw=dict(),
-    )
+    input_ = Input(ground_truth=ground_truth)
 
     result = try_one(input_, save_timeline=save_debug_images)
 
-    record_property("score", result.score())
+    record_property("score", result.score)
 
     passing_score = EXPECTED_SCORES.get(ground_truth_name, result.passing_score)
 
     onfail(lambda: result.draw().save(ground_truth_name))
 
-    assert result.score() >= passing_score
+    assert result.score >= passing_score

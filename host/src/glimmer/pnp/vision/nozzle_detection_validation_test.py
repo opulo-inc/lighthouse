@@ -2,16 +2,16 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import numpy as np
 import pytest
 
 from glimmer.vision.ground_truth import try_all
 
-from .nozzle_detection_validation import Input, load_dataset, try_one
+from .nozzle_detection_validation import Input, load_datasets, try_one
 
-DATASET = load_dataset()
+DATASET = load_datasets()
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("nozzle_size", "min_mean_score"),
     [
@@ -29,18 +29,18 @@ def test_detect_nozzle_against_known_data(nozzle_size: str, min_mean_score: floa
     nozzle_dataset = DATASET[nozzle_size]
     inputs = [Input(ground_truth=gt) for gt in nozzle_dataset.values()]
 
-    result_set = try_all(
+    results = try_all(
         try_one=try_one,
         inputs=inputs,
     )
 
-    mean_score = np.mean(result_set.scores())
-
+    mean_score = results.mean_score
     assert mean_score >= min_mean_score, (
         f"average score for {nozzle_size} is lower than reference mininum {mean_score:.2f} < {min_mean_score:.2f}"
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mangle_method", ["darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry"])
 def test_detect_nozzle_against_mangled_images(mangle_method):
     # NOTE: This currently only runs against the n045 dataset since its the hardest to detect. It probably isn't
@@ -57,10 +57,10 @@ def test_detect_nozzle_against_mangled_images(mangle_method):
         for gt in nozzle_dataset.values()
     ]
 
-    result_set = try_all(
+    results = try_all(
         try_one=try_one,
         inputs=inputs,
     )
 
-    for result in result_set:
+    for result in results:
         assert result.passed

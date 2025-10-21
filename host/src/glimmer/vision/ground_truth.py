@@ -23,9 +23,9 @@ Terminology:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol, SupportsFloat, override
+from typing import Any, ClassVar, Protocol, SupportsFloat
 
 import numpy as np
 import rich.table
@@ -36,14 +36,14 @@ from glimmer.common.canvas2d import Canvas, Color, IImageBitmap, SupportsImageDa
 from glimmer.vision import Annotator, ImageGridChart, VisionImage, filters
 
 
-def try_all[InputT: IInput, ResultT: IResult](
+def try_all[InputT: Any, ResultT: Result, FailedResultT: FailedResult = FailedResult](
     *,
-    try_one: Callable[[InputT], ResultT],
+    try_one: Callable[[InputT], ResultT | FailedResultT],
     inputs: Iterable[InputT],
-) -> ResultSet[InputT, ResultT]:
+) -> ResultSet[InputT, ResultT, FailedResultT]:
     """Evaluate a method under test on a set of inputs and gather the results into a `ResultSet`."""
     input_list = list(inputs)
-    result_set = ResultSet(inputs=input_list)
+    result_set = ResultSet[InputT, ResultT, FailedResultT](inputs=input_list)
 
     for n, input in enumerate(inputs, 1):
         print(f"* evaluating {input} ({n} / {len(input_list)})...", end="")
@@ -56,133 +56,130 @@ def try_all[InputT: IInput, ResultT: IResult](
     return result_set
 
 
-class IGroundTruth[ExpectedT](Protocol):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GroundTruth:
     image: VisionImage
-    expected: ExpectedT
-
-    @override
-    def __str__(self) -> str:
-        return self.image.name
+    value: Any
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SimpleGroundTruth[ExpectedT](IGroundTruth):
-    """Basic ground truth container that can be used when the only data needed is the expected value."""
-
-    image: VisionImage
-    expected: ExpectedT
-
-
-class IInput[GroundTruthT: IGroundTruth](Protocol):
-    ground_truth: GroundTruthT
-
-    @override
-    def __str__(self):
-        return f"{self.ground_truth}"
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SimpleInput[GroundTruthT: IGroundTruth](IInput[GroundTruthT]):
-    """Basic input container that can be used when no additional arguments need to be passed to the method under test."""
-
-    ground_truth: GroundTruthT
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SimpleInputWithArgs[GroundTruthT: IGroundTruth, ArgsT: Any = dict[str, Any]](IInput[GroundTruthT]):
+class Input:
     """Basic input container that can be used when additional arguments need to be passed to the method under test."""
 
-    ground_truth: GroundTruthT
-    args: ArgsT
+    ground_truth: GroundTruth
+    kwargs: dict[str, Any] = field(default_factory=dict)
 
-    @override
-    def __str__(self):
-        return f"{self.ground_truth} with {self.args}"
+    @property
+    def image(self) -> VisionImage:
+        return self.ground_truth.image
 
-
-class IResult[InputT: IInput, ActualT: Any = Any](Protocol):
-    """A result from a method under test. Subclasses should implement `score`."""
-
-    passing_score: float
-    input: InputT
-    actual: ActualT
-
-    def score(self) -> float: ...
-
-    def passed(self) -> bool:
-        return self.score() >= self.passing_score
-
-    def draw(self) -> SupportsImageData | None:
-        return self.input.ground_truth.image
+    @property
+    def expected(self) -> Any:
+        return self.ground_truth.value
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class SimpleResult[InputT: IInput, ActualT: Any = Any](IResult[InputT, ActualT]):
-    """Basic result container that can be used when calculating the score is trivially calculated ahead of time and no
-    special drawing logic is needed."""
+class Result[InputT: Input, ActualT: Any = Any](Protocol):
+    """A result from a method under test. Subclasses should implement `score`."""
 
-    passing_score: float = 1
+    passing_score: ClassVar[float] = 1
+
     input: InputT
     actual: ActualT
-    score_: float
 
-    @classmethod
-    def create(cls, *, input: InputT, actual: ActualT, score: float, passing_score: float = 1):
-        return cls(
-            input=input,
-            actual=actual,
-            score_=score,
-            passing_score=passing_score,
-        )
+    @property
+    def ground_truth(self) -> GroundTruth:
+        return self.input.ground_truth
 
-    @override
+    @property
+    def expected(self) -> Any:
+        return self.ground_truth.value
+
+    @property
+    def passed(self) -> bool:
+        return self.score >= self.passing_score
+
+    @property
+    def score(self) -> float: ...
+
+    def draw(self) -> SupportsImageData:
+        return self.input.image.timeline.last_annotation()
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class FailedResult[InputT: Input]:
+    input: InputT
+    error: Exception | Any | None = None
+
+    @property
+    def passed(self) -> bool:
+        return False
+
+    @property
     def score(self) -> float:
-        return self.score_
+        return 0
+
+    def draw(self) -> SupportsImageData:
+        return self.input.image.timeline.last_annotation()
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
-class ResultSet[InputT: IInput, ResultT: IResult]:
+class ResultSet[InputT: Any, ResultT: Result = Result, FailedResultT: FailedResult = FailedResult]:
     """A collection of results from a method under test. This is used to gather and display the results from a series
     of test runs."""
 
-    inputs: Sequence[InputT]
-    results: dict[Hashable, ResultT] = field(default_factory=dict, init=False)
+    inputs: Sequence[InputT] = field(repr=False)
 
-    def add(self, result: ResultT) -> None:
-        self.results[id(result.input)] = result
+    _results: dict[int, ResultT | FailedResultT] = field(default_factory=dict, init=False, repr=False)
 
-    def get(self, input_: InputT) -> ResultT:
-        return self.results[id(input_)]
+    def add(self, result: ResultT | FailedResultT) -> None:
+        self._results[id(result.input)] = result
 
+    def get(self, input_: InputT) -> ResultT | FailedResultT:
+        return self._results[id(input_)]
+
+    @property
     def labels(self):
         for input_ in self.inputs:
             yield str(input_)
 
+    @property
     def scores(self) -> np.ndarray:
-        return np.array([result.score() for result in self], dtype=float)
+        return np.array([result.score for result in self], dtype=float)
 
+    @property
+    def mean_score(self) -> float:
+        return np.mean(self.scores, dtype=float)
+
+    @property
     def passed(self) -> np.ndarray:
-        return np.array([result.passed() for result in self], dtype=bool)
+        return np.array([result.passed for result in self], dtype=bool)
 
-    def __iter__(self) -> Generator[ResultT]:
+    @property
+    def failed(self) -> Generator[FailedResultT]:
+        for result in self:
+            if isinstance(result, FailedResult):
+                yield result
+
+    def __iter__(self) -> Generator[ResultT | FailedResultT]:
         # NOTE: It's possible to add results out of order, so this takes care to yield results in the order that
         # corresponds to the inputs order.
         for input_ in self.inputs:
             yield self.get(input_)
 
     def __len__(self) -> int:
-        return len(self.results)
+        return len(self._results)
 
     def __rich__(self):
         return self.rich_score_table()
 
     def rich_score_table(self) -> rich.table.Table:
-        scores = self.scores()
+        scores = self.scores
         average_score = np.mean(scores, axis=0)
 
         table = _rich_table(
             column_labels=["score"],
-            row_labels=list(self.labels()),
+            row_labels=list(self.labels),
             cells=np.array([[format_score(score)] for score in scores], dtype=str),
         )
         table.add_row(end_section=True)
@@ -191,11 +188,11 @@ class ResultSet[InputT: IInput, ResultT: IResult]:
         return table
 
     def grid_chart(self, *, scale=1 / 6):
-        img0 = self.inputs[0].ground_truth.image
+        img0 = self.inputs[0].image
         src_w, src_h = img0.width, img0.height
         scaled_w, scaled_h = src_w * scale, src_h * scale
 
-        row_labels = list(self.labels())
+        row_labels = list(self.labels)
 
         chart = ImageGridChart(
             columns=2,
@@ -207,10 +204,10 @@ class ResultSet[InputT: IInput, ResultT: IResult]:
         )
 
         for n, input_ in enumerate(self.inputs):
-            chart.draw_cell(0, n, image=input_.ground_truth.image)
+            chart.draw_cell(0, n, image=input_.image)
             result = self.get(input_)
 
-            border_color = "#0F0" if result.passed() else "#F00"
+            border_color = "#0F0" if result.passed else "#F00"
             chart.draw_cell(
                 1,
                 n,
@@ -228,22 +225,27 @@ def score_colormap() -> list[str]:
     return colormaps.isoluminant_blue_pink()
 
 
-def score_color(score: float | IResult) -> Color:
+def score_color(score: float | Result | FailedResult) -> Color:
     if not isinstance(score, SupportsFloat):
-        score = score.score()
+        score = score.score
     return colormaps.normalized(score_colormap(), score, vmin=1.0, vmax=0.8)
 
 
-def format_score(score: float | IResult, *, rich: bool = True) -> str:
+def format_score(score: float | Result | FailedResult, *, rich: bool = True) -> str:
     if not isinstance(score, SupportsFloat):
-        score = score.score()
+        score = score.score
     if rich:
         return f"[{score_color(score)}]{score * 100:0.0f}[/]"
     return f"{score * 100:0.0f}"
 
 
+class HasImage(Protocol):
+    @property
+    def image(self) -> VisionImage: ...
+
+
 @dataclass(slots=True, kw_only=True, frozen=True)
-class InputSet2D[InputT: IInput]:
+class InputSet2D[InputT: HasImage]:
     """A set of inputs organized in rows and columns.
 
     This is useful when testing a set of images against varying parameters or when dealing with image sets that lend
@@ -266,23 +268,6 @@ class InputSet2D[InputT: IInput]:
             inputs=inputs,
         )
 
-    @classmethod
-    def create_from[RowT, ColumnT](
-        cls,
-        rows: dict[str, RowT],
-        columns: dict[str, ColumnT],
-        callback: Callable[[RowT, ColumnT], InputT],
-    ):
-        rows_keys = list(rows.keys())
-        columns_keys = list(columns.keys())
-        inputs = {}
-
-        for row_name, row_value in rows.items():
-            for column_name, column_value in columns.items():
-                inputs[(row_name, column_name)] = callback(row_value, column_value)
-
-        return cls(rows=rows_keys, columns=columns_keys, inputs=inputs)
-
     def get(self, row, column) -> InputT | None:
         return self.inputs.get((row, column))
 
@@ -297,7 +282,7 @@ class InputSet2D[InputT: IInput]:
         for x, y, input_ in self.xy_inputs():
             if input_ is None:
                 continue
-            chart.draw_cell(x, y, image=input_.ground_truth.image)
+            chart.draw_cell(x, y, image=input_.image)
 
         return chart.draw()
 
@@ -312,7 +297,7 @@ class InputSet2D[InputT: IInput]:
         for x, y, input_ in self.xy_inputs():
             if input_ is None:
                 continue
-            image = input_.ground_truth.image
+            image = input_.image
             ann = Annotator.create(width=image.width, height=image.height)
             ann.draw_histogram(filters.histogram(image, bins=bins))
             chart.draw_cell(x, y, image=ann)
@@ -337,41 +322,31 @@ class InputSet2D[InputT: IInput]:
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
-class ResultSet2D[InputT: IInput, ResultT: IResult]:
+class ResultSet2D[InputT: HasImage, ResultT: Result, FailedResultT: FailedResult = FailedResult]:
     """A set of results organized in rows and columns, corresponding to an `InputSet2D`.
 
     This extends `ResultSet` and provides extra visualization methods that coorespond to the same methods on
     `InputSet2D`.
     """
 
-    rows: list[str]
-    columns: list[str]
-    inputs: dict[tuple[str, str], InputT]
-    results: ResultSet[InputT, ResultT]
+    inputs: InputSet2D[InputT]
+    results: ResultSet[InputT, ResultT, FailedResultT]
 
-    @classmethod
-    def create(cls, inputs: InputSet2D[InputT] | dict[tuple[str, str], InputT], results: ResultSet[InputT, ResultT]):
-        if isinstance(inputs, InputSet2D):
-            rows = inputs.rows
-            columns = inputs.columns
-            inputs = inputs.inputs
-        else:
-            rows, columns = itertools_ext.extract_axes(inputs)
+    @property
+    def rows(self):
+        return self.inputs.rows
 
-        return cls(
-            rows=list(rows),
-            columns=list(columns),
-            inputs=inputs,
-            results=results,
-        )
+    @property
+    def columns(self):
+        return self.inputs.columns
 
-    def get(self, row, column) -> ResultT | None:
-        input = self.inputs.get((row, column))
+    def get(self, row, column) -> ResultT | FailedResultT | None:
+        input = self.inputs.get(row, column)
         if input is None:
             return None
         return self.results.get(input)
 
-    def __iter__(self) -> Generator[ResultT]:
+    def __iter__(self) -> Generator[ResultT | FailedResultT]:
         # NOTE: It's possible to add results out of order, so this takes care to yield results in the order that
         # corresponds to the row and column order.
         for row in self.rows:
@@ -387,7 +362,7 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
     def __rich__(self):
         return self.rich_score_table()
 
-    def xy_results(self) -> Generator[tuple[int, int, ResultT | None]]:
+    def xy_results(self) -> Generator[tuple[int, int, ResultT | FailedResultT | None]]:
         """Yields (x, y, result) for each x in len(columns), y in len(rows), and results in the set.
 
         If no result is assigned to a given row and column, it will yield `None` for that result.
@@ -402,7 +377,7 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
         for x, y, result in self.xy_results():
             if result is None:
                 continue
-            arr[y][x] = result.score()
+            arr[y][x] = result.score
         return arr
 
     def rich_score_table(self) -> rich.table.Table:
@@ -435,7 +410,7 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
             else:
                 result_img = None
 
-            score = result.score() if result else 0
+            score = result.score if result else 0
             border_color = "#0F0" if score >= 0.95 else "#F00"
             score_color_ = score_color(score)
 
@@ -451,10 +426,10 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
         return chart.draw()
 
 
-def _first_image_in_inputs(inputs: Iterable[IInput] | Mapping[Any, IInput]) -> VisionImage:
+def _first_image_in_inputs(inputs: Iterable[HasImage] | Mapping[Any, HasImage]) -> VisionImage:
     if isinstance(inputs, Mapping):
         inputs = inputs.values()
-    return itertools_ext.first(inputs).ground_truth.image
+    return itertools_ext.first(inputs).image
 
 
 def _create_grid_chart(*, img0: IImageBitmap, rows: list, columns: list, scale: float = 1 / 6):
