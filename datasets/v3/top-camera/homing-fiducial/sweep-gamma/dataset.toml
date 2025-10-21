@@ -1,0 +1,84 @@
+[camera]
+image_size = [1280, 720]
+pixels_per_mm = 74.73
+flip_y = true
+
+[[images]]
+img = "snapshot-gamma=72.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=94.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=117.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=139.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=162.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=184.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=207.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=229.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=252.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=274.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=297.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=319.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=342.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=364.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=387.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=409.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=432.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=454.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=477.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-gamma=500.jpg"
+px = [650.7, 316.2, 37.5]

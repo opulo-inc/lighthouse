@@ -1,0 +1,84 @@
+[camera]
+image_size = [1280, 720]
+pixels_per_mm = 74.73
+flip_y = true
+
+[[images]]
+img = "snapshot-brightness=-128.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-115.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-102.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-88.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-75.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-61.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-48.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-35.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-21.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=-8.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=6.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=19.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=33.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=46.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=59.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=73.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=86.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=100.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=113.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-brightness=127.jpg"
+px = [650.7, 316.2, 37.5]

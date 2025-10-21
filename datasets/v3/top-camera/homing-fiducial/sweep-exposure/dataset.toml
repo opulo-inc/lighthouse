@@ -1,0 +1,204 @@
+[camera]
+image_size = [1280, 720]
+pixels_per_mm = 74.73
+flip_y = true
+
+[[images]]
+img = "snapshot-exposure_time_absolute=1.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=21.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=41.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=62.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=82.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=102.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=123.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=143.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=164.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=184.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=204.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=225.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=245.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=266.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=286.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=306.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=327.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=347.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=367.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=388.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=408.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=429.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=449.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=469.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=490.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=510.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=531.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=551.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=571.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=592.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=612.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=633.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=653.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=673.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=694.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=714.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=734.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=755.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=775.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=796.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=816.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=836.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=857.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=877.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=898.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=918.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=938.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=959.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=979.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-exposure_time_absolute=1000.jpg"
+px = [650.7, 316.2, 37.5]

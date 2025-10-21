@@ -1,0 +1,84 @@
+[camera]
+image_size = [1280, 720]
+pixels_per_mm = 74.73
+flip_y = true
+
+[[images]]
+img = "snapshot-contrast=0.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=13.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=26.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=40.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=53.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=67.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=80.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=93.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=107.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=120.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=134.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=147.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=161.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=174.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=187.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=201.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=214.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=228.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=241.jpg"
+px = [650.7, 316.2, 37.5]
+
+[[images]]
+img = "snapshot-contrast=255.jpg"
+px = [650.7, 316.2, 37.5]
