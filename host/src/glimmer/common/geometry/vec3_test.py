@@ -28,6 +28,9 @@ def test_basics():
 
 
 def test_create():
+    assert Vec3() == (0, 0, 0)
+    assert Vec3.zero() == (0, 0, 0)
+
     assert Vec3((1, 2, 3)) == (1, 2, 3)
     assert Vec3([1, 2, 3]) == (1, 2, 3)
     assert Vec3(1, 2, 3) == (1, 2, 3)

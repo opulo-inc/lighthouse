@@ -29,13 +29,15 @@ class Vec2(VecBase, dimensions=2):
     """
 
     @overload
-    def __init__(self, x: Vec2Like): ...
+    def __init__(self, /): ...
     @overload
-    def __init__(self, x: SupportsFloat, y: SupportsFloat): ...
+    def __init__(self, x: Vec2Like, /): ...
     @overload
-    def __init__(self, x: Vec2Like | SupportsFloat, y: SupportsFloat | None = None): ...
+    def __init__(self, x: SupportsFloat, y: SupportsFloat, /): ...
+    @overload
+    def __init__(self, x: Vec2Like | SupportsFloat, y: SupportsFloat | None = None, /): ...
 
-    def __init__(self, x: Vec2Like | SupportsFloat, y: SupportsFloat | None = None):
+    def __init__(self, x: Vec2Like | SupportsFloat | None = None, y: SupportsFloat | None = None, /):
         """Creates a Vec2 from the given arguments:
 
         - If both `x` and `y` are `float`, returns `Vec2(x, y)`.
@@ -54,6 +56,8 @@ class Vec2(VecBase, dimensions=2):
                 super().__init__(*x)
             case np.ndarray():
                 super().__init__(*x.flat)
+            case None if y is None:
+                super().__init__(0, 0)
             case _:
                 # NOTE: Always call superclass __init__ before raising exceptions to prevent errors if __repr__/__str__
                 # is called while printing the backtrace.

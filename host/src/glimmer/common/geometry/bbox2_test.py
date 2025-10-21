@@ -11,6 +11,12 @@ from .vec2 import Vec2
 
 
 def test_construct():
+    bb = BBox2()
+    assert bb.x1 == 0
+    assert bb.y1 == 0
+    assert bb.x2 == 0
+    assert bb.y2 == 0
+
     bb = BBox2(Vec2(0, 1), Vec2(2, 3))
     assert bb.x1 == bb.start.x == 0
     assert bb.y1 == bb.start.y == 1

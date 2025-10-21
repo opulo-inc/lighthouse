@@ -19,6 +19,14 @@ def test_metaclass():
 
 
 def test_construct():
+    v = Vec2()
+    assert v.x == 0
+    assert v.y == 0
+
+    v = Vec2.zero()
+    assert v.x == 0
+    assert v.y == 0
+
     v = Vec2(1, 2)
     assert v.x == 1
     assert v.y == 2

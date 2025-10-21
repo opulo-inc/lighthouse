@@ -7,7 +7,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Sequence
-from typing import Any, ClassVar, Self, cast, override
+from typing import Any, ClassVar, Self, cast, overload, override
 
 import numpy as np
 import pydantic
@@ -36,8 +36,20 @@ class BBoxBase[VecT: VecBase, VecLikeT = VecT]:
         super().__init_subclass__(**kwargs)
         cls._vectype = vectype
 
-    def __init__(self, start: VecT | VecLikeT, end: VecT | VecLikeT):
+    @overload
+    def __init__(self): ...
+
+    @overload
+    def __init__(self, start: VecT | VecLikeT, end: VecT | VecLikeT): ...
+
+    def __init__(self, start: VecT | VecLikeT | None = None, end: VecT | VecLikeT | None = None):
         super().__init__()
+
+        if start is None:
+            start = self._vectype.zero()
+        if end is None:
+            end = self._vectype.zero()
+
         # Casting to avoid unnecessarily converting VecLike.
         start_, end_ = cast(tuple[tuple[float, ...], ...], (start, end))
         self._start, self._end = _start_end_from_points(self._vectype, (start_, end_))

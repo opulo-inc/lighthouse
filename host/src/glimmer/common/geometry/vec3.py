@@ -16,6 +16,8 @@ type Vec3Like = Vec3 | TupleXYZ | tuple[float, float, float] | Sequence[float]
 
 class Vec3(VecBase, dimensions=3):
     @overload
+    def __init__(self, /): ...
+    @overload
     def __init__(self, xyz: Vec3Like, /): ...
     @overload
     def __init__(self, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat, /): ...
@@ -24,7 +26,7 @@ class Vec3(VecBase, dimensions=3):
 
     def __init__(
         self,
-        x_or_xy_or_xyz: Vec2Like | Vec3Like | SupportsFloat,
+        x_or_xy_or_xyz: Vec2Like | Vec3Like | SupportsFloat | None = None,
         y_or_z: SupportsFloat | None = None,
         z: SupportsFloat | None = None,
         /,
@@ -50,7 +52,12 @@ class Vec3(VecBase, dimensions=3):
                 super().__init__(*x_or_xy_or_xyz)
             case np.ndarray():
                 super().__init__(*x_or_xy_or_xyz.flat)
+            case None if y_or_z is None and z is None:
+                super().__init__(0, 0, 0)
             case _:
+                # NOTE: Always call superclass __init__ before raising exceptions to prevent errors if __repr__/__str__
+                # is called while printing the backtrace.
+                super().__init__(0, 0, 0)
                 clsname = self.__class__.__name__
                 msg = f"{clsname}() expects either two floats, a tuple or sequence of two floats, or a {clsname}, received x={x_or_xy_or_xyz!r} y={y_or_z!r} {z=!r}"
                 raise ValueError(msg)
