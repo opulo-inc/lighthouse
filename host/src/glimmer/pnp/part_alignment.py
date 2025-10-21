@@ -49,7 +49,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import cached_property, reduce
-from typing import Protocol
+from typing import Protocol, override
 
 from loglady import Logger
 
@@ -326,6 +326,10 @@ class PartAlignmentResult:
 
     def save_chart(self, path: canvas2d.FSPathLike):
         return self.create_chart().save(path)
+
+    @override
+    def __repr__(self):
+        return self.label()
 
 
 @dataclass(kw_only=True, frozen=True)
