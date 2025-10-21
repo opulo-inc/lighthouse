@@ -47,6 +47,8 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
     _kind: _AngleKind
 
     @overload
+    def __init__(self): ...
+    @overload
     def __init__(self, *, radians: float | Angle): ...
     @overload
     def __init__(self, *, degrees: float | Angle): ...
@@ -65,6 +67,10 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
         else:
             self._kind = _AngleKind.degrees
             self._value = 0
+
+    @classmethod
+    def zero(cls) -> Self:
+        return cls(degrees=0)
 
     def as_radians(self) -> Self:
         return self.__class__(radians=self.radians)

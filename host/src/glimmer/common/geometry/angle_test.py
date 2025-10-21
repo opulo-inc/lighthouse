@@ -24,6 +24,12 @@ def test_metaclass():
     assert Angle(degrees=a) is a
 
 
+def test_construct_zero():
+    assert Angle().degrees == 0
+    assert Angle().radians == 0
+    assert Angle.zero() == Angle()
+
+
 def test_construct_radians():
     assert Angle(radians=0).radians == 0
     assert Angle(radians=3).radians == 3
