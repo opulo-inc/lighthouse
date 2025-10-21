@@ -141,8 +141,8 @@ def test_solve_alignment_combined_error():
 
 @dataclass(kw_only=True, slots=True)
 class RobotStub(IRobot):
-    position_: Vec2 = field(default_factory=Vec2.zero)
-    rotation_: Angle = field(default_factory=lambda: Angle())
+    position_: Vec2 = Vec2()
+    rotation_: Angle = Angle()
     captures_: list[VisionImage] = field(default_factory=list)
     moves_: list[Vec2 | Angle] = field(default_factory=list, init=False)
 

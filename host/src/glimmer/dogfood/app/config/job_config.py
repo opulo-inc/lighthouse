@@ -203,7 +203,7 @@ class PartConfig:
     nozzle: Literal["left", "right"] = "left"
     light_sensitivity: float = 0.5
     use_visual_align: bool = True
-    rotation_in_tape: Angle = field(default_factory=Angle)
+    rotation_in_tape: Angle = Angle()
 
     @property
     def diameter(self) -> float:

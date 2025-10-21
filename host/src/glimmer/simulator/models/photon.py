@@ -127,7 +127,7 @@ class PhotonFeeder:
     tape_position: int = 0
     last_tape_position: int = 0
 
-    pick_xyz: Vec3 = field(default_factory=lambda: Vec3(0, 0, 0))
+    pick_xyz: Vec3 = Vec3()
     part: PartDefinition | str | None = None
     part_rotation_in_tape: AngleOrDegrees = 0
     tape_distance_needed_to_spawn_part: int = 40

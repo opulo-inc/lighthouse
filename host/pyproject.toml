@@ -184,6 +184,25 @@ ban-relative-imports = "parents"
 builtins-ignorelist = ["id", "print", "type", "input", "format"]
 builtins-allowed-modules = ["print", "types", "contextvars", "logging"]
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    # Allow using immutable geometry objects as defaults
+    "glimmer.common.geometry.angle.Angle",
+    "glimmer.common.geometry.Angle",
+    "glimmer.common.geometry.vec2.Vec2",
+    "glimmer.common.geometry.Vec2",
+    "glimmer.common.geometry.vec3.Vec3",
+    "glimmer.common.geometry.Vec3",
+    "glimmer.common.geometry.matrix3.Matrix3",
+    "glimmer.common.geometry.Matrix3",
+    "glimmer.common.geometry.bbox2.BBox2",
+    "glimmer.common.geometry.BBox2",
+    "glimmer.common.geometry.bbox3.BBox3",
+    "glimmer.common.geometry.BBox3",
+    "glimmer.common.geometry.bbox3.OBBox2",
+    "glimmer.common.geometry.OBBox2",
+]
+
 [tool.ruff.lint.per-file-ignores]
 # Tests have relaxed rules.
 "*_test.py" = [

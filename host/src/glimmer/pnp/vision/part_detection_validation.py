@@ -45,7 +45,7 @@ def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2]]):
-    size_mm: Vec2 = field(default_factory=Vec2.zero)
+    size_mm: Vec2 = Vec2()
     size_name: str = ""
     part_diameter_px: float
 

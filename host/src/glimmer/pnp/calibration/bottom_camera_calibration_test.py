@@ -19,7 +19,7 @@ from .simulated_robots import SimulatedNozzleRobot
 
 @dataclass(kw_only=True, slots=True)
 class RobotStub(BottomCameraCalibrator.IRobot):
-    bottom_camera_position_: Vec2 = field(default_factory=Vec2.zero)
+    bottom_camera_position_: Vec2 = Vec2()
     moves_: list[TupleXY] = field(default_factory=list)
     captures_: list[VisionImage] = field(default_factory=list)
     saved_calibration_: CameraCalibration | None = None

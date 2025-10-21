@@ -15,7 +15,7 @@ from .nozzle_offset_calibration import NozzleOffsetCalibrator
 
 @dataclass(kw_only=True, slots=True)
 class SimulatedRobot(simulator.SimulatedNozzleRobot, NozzleOffsetCalibrator.IRobot):
-    initial_nozzle_offset_: Vec2 = field(default_factory=Vec2.zero)
+    initial_nozzle_offset_: Vec2 = Vec2()
     saved_nozzle_offset_: Vec2 | None = field(init=False, default=None)
 
     @override

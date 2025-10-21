@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from dataclasses import dataclass, field
 from typing import Any
 
 import pydantic
@@ -174,3 +175,26 @@ def test_pydantic_as_any_field():
     val = HasVec2()
 
     assert val.model_dump_json() == '{"vec":[1.0,2.0]}'
+
+
+def test_as_dataclass_field():
+    @dataclass
+    class DataclassWithVec2Fields:
+        with_default_zero: Vec2 = Vec2()
+        with_default_value: Vec2 = Vec2(2, 3)
+        with_field_default_zero: Vec2 = field(default=Vec2())
+        with_field_default_value: Vec2 = field(default=Vec2(2, 3))
+
+    inst1 = DataclassWithVec2Fields()
+
+    assert inst1.with_default_zero == Vec2()
+    assert inst1.with_default_value == Vec2(2, 3)
+    assert inst1.with_field_default_zero == Vec2()
+    assert inst1.with_field_default_value == Vec2(2, 3)
+
+    inst2 = DataclassWithVec2Fields(
+        with_default_zero=Vec2(1, 2),
+    )
+
+    assert inst2.with_default_zero == Vec2(1, 2)
+    assert inst1.with_default_zero == Vec2()

@@ -36,7 +36,7 @@ class SupportsToImageStub(SupportsToImage):
 
 @dataclass
 class RobotStub(IRobot[Vec2]):
-    xy: Vec2 = field(default_factory=Vec2.zero)
+    xy: Vec2 = Vec2()
 
     @override
     def position(self) -> Vec2:

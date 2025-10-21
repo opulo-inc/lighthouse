@@ -324,7 +324,7 @@ class MotionCompensationResult:
     measurement_position: Vec2
     measured_offset: Vec2
     adjusted_offset: Vec2
-    expected_motion: Vec2 = field(default_factory=lambda: Vec2())
-    apparent_motion: Vec2 = field(default_factory=lambda: Vec2())
+    expected_motion: Vec2 = Vec2()
+    apparent_motion: Vec2 = Vec2()
     motion_error: float = 1
     no_apparent_motion: bool = False
