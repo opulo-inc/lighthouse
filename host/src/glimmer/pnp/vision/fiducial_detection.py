@@ -4,12 +4,17 @@
 
 from __future__ import annotations
 
+import argparse
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol, override
+
+from rich import print
 
 from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle
+from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.pnp.errors import DetectionError
 from glimmer.vision import Annotation, Annotator, VisionImage, find_nested_circles
 from glimmer.vision.circles import sort_circles_by_distance_from_point_closest_first
@@ -79,7 +84,7 @@ def detect_fiducials(
     """Detects fiducials (or fiducial-like objects) in the given image."""
     preprocess_image(
         image,
-        threshold_distribution=1.0 - (light_sensitivity * 0.1),
+        threshold_distribution=1.0 - (light_sensitivity * 0.2),
         crop_size="square",
     )
 
@@ -113,3 +118,43 @@ def detect_fiducials(
     ]
 
     return FiducialDetectionResult(image=image, fiducials=fiducials)
+
+
+def _main():
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--out", "-o", type=Path, default=Path("results.png"))
+    parser.add_argument("--diameter-mm", type=float, default=1)
+    parser.add_argument("--margin", type=float, default=0.25)
+    parser.add_argument("--light-sensitivity", type=float, default=0.5)
+    parser.add_argument("--pixels-per-mm", type=float, default=74.73)
+
+    args = parser.parse_args()
+
+    source = VisionImage.load(
+        args.source,
+        camera_pose=CameraPose.create_from_known_properties(
+            image_size=(1280, 720),
+            position=(0, 0),
+            pixels_per_mm=args.pixels_per_mm,
+            flip_y=True,
+        ),
+    )
+
+    try:
+        result = detect_fiducials(
+            source,
+            diameter_mm=args.diameter_mm,
+            margin=args.margin,
+            light_sensitivity=args.light_sensitivity,
+        )
+    except DetectionError as err:
+        result = err
+
+    print(result)
+
+    source.timeline.create_chart().save(args.out, unique=False)
+
+
+if __name__ == "__main__":
+    _main()
