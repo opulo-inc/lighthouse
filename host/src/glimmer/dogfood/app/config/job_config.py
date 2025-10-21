@@ -203,6 +203,7 @@ class PartConfig:
     nozzle: Literal["left", "right"] = "left"
     light_sensitivity: float = 0.5
     use_visual_align: bool = True
+    rotation_in_tape: Angle = field(default_factory=Angle)
 
     @property
     def diameter(self) -> float:
@@ -228,6 +229,7 @@ class PartConfig:
             nozzle=data.get("nozzle", "left"),
             light_sensitivity=data.get("light_sensitivity", 0.5),
             use_visual_align=data.get("use_visual_align", True),
+            rotation_in_tape=Angle(degrees=data.get("rotation_in_tape", 0)),
         )
 
 

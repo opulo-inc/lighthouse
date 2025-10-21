@@ -86,7 +86,6 @@ class Helper:
     flight: Flight = field(init=False)
     scenario: ApplicationScenario = field(init=False, default_factory=ApplicationScenario)
     activity: ActivityScenarioProxy[FlightActivity] = field(init=False)
-    check_placements_result: CheckBoardResult | None = field(init=False, default=None)
 
     def __post_init__(self, name: str):
         self.checker = SimulatorPlacementChecker.load(
@@ -225,6 +224,7 @@ def helper(helper_factory):
     [
         "ftp",
         "ring-light",
+        "ring-light-two",
         pytest.param("hydrogen", marks=pytest.mark.xfail(reason="diode alignment isn't quite right")),
     ],
 )

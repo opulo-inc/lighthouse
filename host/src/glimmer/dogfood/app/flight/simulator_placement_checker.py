@@ -262,7 +262,7 @@ class CheckPlacementResult:
             return f"{label} not found"
 
         delta_p_part = f"{format_units.mm(delta_p.x)}, {format_units.mm(delta_p.y)}"
-        delta_r_part = f"{delta_r.degrees::sh}"
+        delta_r_part = f"{delta_r::sh}"
 
         return f"{label} Δp={delta_p_part} Δr={delta_r_part}"
 

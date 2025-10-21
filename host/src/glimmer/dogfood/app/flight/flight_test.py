@@ -42,6 +42,7 @@ PLACEMENT_ONE: Final = InitialPlacement(
             name="part-one",
             nozzle="left",
             thickness=1,
+            rotation_in_tape=Angle(),
             detection_options=DetectionOptions(
                 size=1,
                 light_sensitivity=1,
@@ -50,7 +51,7 @@ PLACEMENT_ONE: Final = InitialPlacement(
         pose=PlacementPose(
             name="part-one",
             local_position=Vec2(10, 15),
-            local_rotation=Angle(degrees=0),
+            local_rotation=Angle(),
         ),
     )
 )
@@ -62,6 +63,7 @@ PLACEMENT_TWO: Final = InitialPlacement(
             name="part-two",
             nozzle="right",
             thickness=1,
+            rotation_in_tape=Angle(),
             detection_options=DetectionOptions(
                 size=1,
                 light_sensitivity=1,
@@ -70,7 +72,7 @@ PLACEMENT_TWO: Final = InitialPlacement(
         pose=PlacementPose(
             name="part-two",
             local_position=Vec2(20, 25),
-            local_rotation=Angle(degrees=0),
+            local_rotation=Angle(),
         ),
     )
 )

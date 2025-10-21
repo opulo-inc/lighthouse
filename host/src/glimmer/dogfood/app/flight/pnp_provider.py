@@ -46,6 +46,7 @@ class Provider(IProvider):
             light_sensitivity=detection_options.light_sensitivity,
         )
 
+        initial_rotation = part_info.rotation_in_tape
         target_rotation = pose.world_rotation
 
         try:
@@ -53,6 +54,7 @@ class Provider(IProvider):
                 nozzle=part_info.nozzle,
                 detector=detector,
                 target_rotation=target_rotation,
+                initial_rotation=initial_rotation,
             )
         except DetectionError as err:
             return Err(err)

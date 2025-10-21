@@ -97,4 +97,5 @@ class ConfigAdapter:
                 light_sensitivity=part_config.light_sensitivity,
                 size=part_config.size,
             ),
+            rotation_in_tape=part_config.rotation_in_tape,
         )

@@ -1,6 +1,7 @@
 [checker.parts]
 "R-0805-330R" = "R_0603_1608Metric"
 "WS2812B" = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+"74AHCT1G32" = "SOT-353_SC-70-5"
 
 [checker.boards]
 "ring-light" = "ring-light:0"
@@ -18,3 +19,9 @@ address = 1
 [[simulator.photon_feeders]]
 part = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
 address = 3
+part_rotation_in_tape = 180
+
+[[simulator.photon_feeders]]
+part = "SOT-353_SC-70-5"
+address = 4
+part_rotation_in_tape = 180

@@ -35,6 +35,7 @@ class PartInfo:
     nozzle: str
     thickness: float
     detection_options: DetectionOptions
+    rotation_in_tape: Angle
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
