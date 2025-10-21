@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from .pnp import PickAndPlace
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
 class BasicRobot:
     """Common `IRobot` methods used by most calibrators."""
 
@@ -45,7 +45,7 @@ class BasicRobot:
         return self.pnp.settings.homing_fiducial_position
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
 class NozzleRobot(BasicRobot):
     """An `IRobot` that moves a nozzle around."""
 
@@ -118,7 +118,7 @@ class PartAlignRobot(PartAligner.IRobot):
         return self.pnp.capture_image("bottom")
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
 class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
     z: float | None = None
 
@@ -149,7 +149,7 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
         current.flip_y = calibration.flip_y
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
 class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
     z: float | None = None
 
@@ -182,7 +182,7 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
         return self.pnp.capture_image("bottom")
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
 class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
     @override
     def default_nozzle_mark_position(self) -> Vec3:
@@ -193,7 +193,7 @@ class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.I
         return self.pnp.capture_image("bottom")
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
 class BacklashMeasurerRobot(NozzleRobot, BacklashMeasurer.IRobot):
     @override
     def disable_backlash_compensation(self) -> None:
