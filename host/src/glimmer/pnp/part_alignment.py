@@ -60,15 +60,37 @@ from glimmer.vision import Annotation, Annotator, Checkpoint, ImageGridChart, Vi
 from .vision.part_detection import PartDetectionFn, PartDetectionResult
 
 
+class IRobot(Protocol):
+    def position(self) -> Vec2:
+        """The nozzle position in **camera space**"""
+        ...
+
+    def move(self, xy: Vec2) -> None:
+        """Move the nozzle to the given **camera space** x, y."""
+        ...
+
+    def rotation(self) -> Angle:
+        """The nozzle rotation, counter-clockwise in **camera space**."""
+        ...
+
+    def rotate(self, angle: Angle) -> None:
+        """Rotate the nozzle counter-clockwise in camera space."""
+        ...
+
+    def capture_image(self) -> VisionImage: ...
+
+
 @dataclass(kw_only=True)
 class PartAligner:
-    """Part aligner attempts to pose a part as close as possible to the target pose by iteratively:
+    """Part aligner attempts to pose a part as close as possible to the target pose by:
 
-    1. Moving the part over the botttom camera.
-    2. Taking an image of the part.
-    3. Measuring the part's pose.
-    4. Calculating a motion plan to correct for the difference between the measured and target pose.
-    5. Rotating and moving the nozzle to apply corrections.
+    1. Moving the part over the bottom camera.
+    2. Pre-rotating the part to undo any rotation in tape.
+    3. Iteratively:
+        1. Taking an image of the part.
+        2. Measuring the part's pose.
+        3. Calculating a motion plan to correct for the difference between the measured and target pose.
+        4. Rotating and moving the nozzle to apply corrections.
 
     It stops either when it has exhausted all iterations or when the part's pose is within a given tolerance. It is
     *very* similar to `VisualSeeker`.
@@ -77,12 +99,10 @@ class PartAligner:
     NOTE: All rotations are *counter-clockwise* in **camera**/**world** space. This matches KiCAD and the machine.
     """
 
-    # TODO: Consider consolidating these function types into a single Robot protocol.
-    move_fn: MoveFn
-    """Should move the nozzle to the given **camera space** x, y, and rotation."""
-    capture_image_fn: SnapshotFn
-    """Should return a `VisionImage` taken from the bottom camera."""
-    detect_fn: PartDetectionFn
+    IRobot = IRobot
+
+    robot: IRobot
+    detector: PartDetectionFn
     """Should typically be an instance of `PartDetector`."""
 
     _log: Logger = field(default_factory=lambda: logging.bind(prefix="part-aligner"), init=False, repr=False)
@@ -91,42 +111,59 @@ class PartAligner:
         self,
         target_rotation: AngleOrDegrees = 0,
         *,
+        initial_rotation: AngleOrDegrees = 0,
         iterations: int = 3,
-        # NOTE: Stepper motors are typically 1.8 degrees per step, so accounting for image result and microstepping this
-        # is about as much as can be expected.
         angular_tolerance: AngleOrDegrees = 0.2,
-        # NOTE: The typical bottom camera is about 0.03 mm per pixel, so this is about the best we can expect without
-        # attemping subpixel alignment.
         linear_tolerance: float = 0.05,
     ) -> PartAlignmentResult:
         """Iteratively align the part.
 
-        NOTE: Alignment always starts at position (0, 0) with the nozzle rotated to `target_rotation`.
+        Args:
+            target_rotation: The target rotation of the part, counter-clockwise in camera space.
+            initial_rotation: Any initial rotation that needs to be undone to get the part to 0° rotation, for example,
+                if the part is rotated 90° in its tape, pass 90° here to have that undone before attempting to align
+                to target rotation.
+            iterations: The maximum number of measure and adjust iterations to perform. Generally this converges on a
+                solution within 3 steps. For well calibrated motion systems, convergence can happen in 1 or 2 steps.
+            angular_tolerance: If the part is within this amount of rotation from the target rotation, it is considered
+                rotationally aligned. This is to accommodate physical limitations and prevent oscillating between
+                over/undershooting rotational alignment. Rotational resolution is limited both by the stepper motors
+                and the vision system. Stepper motors are typically 1.8° per step with some degree of microstepping,
+                and our camera resolution is typically somewhere between 20-50 pixels/mm. The default of 0.2° was chosen
+                based on testing against reference datasets and is close to the rotational resolution possible with a
+                1.8° stepper motor with 64 microsteps (0.028125°/step)
+            linear_tolerance: If a part is within this amount of distance from the target position, it is considered
+                aligned. Similar to `angular_tolerance`, the linear resolution is limited by the mechanical and vision
+                systems, so this serves a similar purpose to avoid unnecessary iterations when we can't get any closer
+                to a perfect solution. The default of 50 μm was chosen based on testing against our reference dataset
+                with on our cameras giving between 20-50 pixels/mm (or 50-20 μm/px) of resolution. Better tolerance
+                would require subpixel alignment approaches.
         """
 
         step_results: list[PartAlignmentStepResult] = []
 
         target_rotation = Angle(degrees=target_rotation)
+        initial_rotation = Angle(degrees=initial_rotation)
         angular_tolerance = Angle(degrees=angular_tolerance)
 
-        self._log.info(f"starting alignment, target={target_rotation::sh}")
+        nozzle_position = Vec2(0, 0)
+        nozzle_rotation = -initial_rotation + target_rotation
 
-        measure_position = Vec2(0, 0)
-        nozzle_rotation = target_rotation
+        self._log.info(f"starting alignment {target_rotation=::sh}, {initial_rotation=::sh}")
 
         for n in range(iterations):
             self._log.info(f"aligning (iteration {n + 1}/{iterations})")
 
-            self._log.debug(f"measuring at {measure_position::s} mm {nozzle_rotation::sh}")
+            self._log.debug(f"measuring at {nozzle_position::s} mm {nozzle_rotation::sh}")
 
             step_result = self.align_once(
                 target_rotation=target_rotation,
-                nozzle_position=measure_position,
+                nozzle_position=nozzle_position,
                 nozzle_rotation=nozzle_rotation,
             )
             step_results.append(step_result)
 
-            self._log.debug(f"step complete. {step_result.label()}")
+            self._log.debug(f"step complete: {step_result.label()}")
 
             if step_result.is_below_tolerance(linear_tolerance=linear_tolerance, angular_tolerance=angular_tolerance):
                 self._log.success(
@@ -134,7 +171,7 @@ class PartAligner:
                 )
                 break
 
-            measure_position = step_result.next_nozzle_position
+            nozzle_position = step_result.next_nozzle_position
             nozzle_rotation = step_result.next_nozzle_rotation
 
         else:
@@ -147,7 +184,7 @@ class PartAligner:
             linear_tolerance=linear_tolerance,
         )
 
-        self._log.success(f"alignment complete. {result.label()}")
+        self._log.success(f"alignment complete: {result.label()}")
         return result
 
     def align_once(
@@ -164,11 +201,12 @@ class PartAligner:
         nozzle_position = Vec2(nozzle_position)
 
         # Move the nozzle, take a picture.
-        self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_rotation.degrees)
-        image = self.capture_image_fn()
+        self.robot.move(nozzle_position)
+        self.robot.rotate(nozzle_rotation)
+        image = self.robot.capture_image()
 
         # Detect the part and get its pose
-        detected = self.detect_fn(image)
+        detected = self.detector(image)
 
         # Figure out a motion plan to align the pose
         step_result = solve_alignment(
@@ -179,20 +217,6 @@ class PartAligner:
         )
 
         return step_result
-
-
-class MoveFn(Protocol):
-    def __call__(self, x: float, y: float, a: float) -> None:
-        """Moves and rotates the nozzle in camera space, where:
-
-        - `x` & `y` are relative to the camera's position.
-        - `a` is rotation counter-clockwise.
-        """
-        ...
-
-
-class SnapshotFn(Protocol):
-    def __call__(self) -> VisionImage: ...
 
 
 @dataclass(kw_only=True, frozen=True)

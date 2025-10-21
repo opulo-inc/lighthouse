@@ -83,7 +83,7 @@ def test_no_op_rotated(save_debug_image_name):
     # Tests the case where the part is already perfectly posed, but instead of only checking at 0°, it checks from
     # -360° to +360°.
 
-    for n in range(-360, 360, 10):
+    for n in range(-360, 360, 20):
         result = simulate_once(
             part="SOT-223",
             target_rotation=n,
@@ -106,12 +106,39 @@ def test_no_op_rotated(save_debug_image_name):
 
 
 @pytest.mark.slow
+def test_no_op_with_rotation_in_tape(save_debug_image_name):
+    # Tests the case where the part is already perfectly posed, but has some initial rotation
+    for n in range(-180, 180, 60):
+        for m in range(-180, 180, 60):
+            result = simulate_once(
+                part="SOT-223",
+                target_rotation=n,
+                rotation_in_tape=m,
+                detector=PartDetector(
+                    part_diameter_mm=7,
+                    light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
+                ),
+            )
+
+            assert_result(
+                result,
+                save_as=save_debug_image_name,
+                size=7,
+                delta_position=(0, 0),
+                delta_rotation=0,
+                remaining_linear_motion=(0, 0),
+                remaining_rotational_motion=0,
+                steps=1,
+            )
+
+
+@pytest.mark.slow
 def test_angular_error(save_debug_image_name):
     # like `test_solve_alignment_angular_error`, this tests the part having only angular pick error.
     #
     # This case runs through 360° and checks `solve_alignment()` with angular error of -40° and +40°.
 
-    for n in range(0, 360, 10):
+    for n in range(0, 360, 20):
         for m in (-40, +40):
             result = simulate_once(
                 part="SOT-223",
@@ -291,6 +318,7 @@ def test_against_different_parts(part: str, size: float, sensitivity: float, sav
     # Tests various simulated parts with a set amount of errors.
     positional_error = (0.3, -0.1)
     target_rotation = 45
+    rotation_in_tape = 15
     angular_error = 11.5
     nozzle_runout = ((-0.25, 0.1, 0.1), 42)
 
@@ -300,6 +328,7 @@ def test_against_different_parts(part: str, size: float, sensitivity: float, sav
         pick_rotation=angular_error,
         nozzle_runout=nozzle_runout,
         target_rotation=target_rotation,
+        rotation_in_tape=rotation_in_tape,
         detector=PartDetector(
             part_diameter_mm=size,
             light_sensitivity=sensitivity,

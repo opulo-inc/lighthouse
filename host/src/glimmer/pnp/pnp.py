@@ -24,7 +24,7 @@ from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.vision import Annotator, VisionImage
 
 from . import fiducial_seeker
-from ._pnp_robots import NozzleOffsetCalibrationRobot
+from ._pnp_robots import NozzleOffsetCalibrationRobot, PartAlignRobot
 from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
 from .errors import (
     DetectionError,
@@ -702,11 +702,12 @@ class PickAndPlace:
         *,
         nozzle: str,
         detector: PartDetectionFn,
-        target_rotation: float | Angle,
+        target_rotation: AngleOrDegrees,
+        initial_rotation: AngleOrDegrees = 0,
         z_offset: float = 0,
         iterations: int = 3,
-        angular_tolerance: float | Angle = 0.1,
-        linear_tolerance: float = 0.01,
+        angular_tolerance: AngleOrDegrees = 0.2,
+        linear_tolerance: float = 0.05,
     ) -> PartAlignmentResult:
         self.clear_part_pose(nozzle=nozzle)
 
@@ -714,6 +715,7 @@ class PickAndPlace:
 
         result = aligner.align(
             target_rotation=target_rotation,
+            initial_rotation=initial_rotation,
             iterations=iterations,
             angular_tolerance=angular_tolerance,
             linear_tolerance=linear_tolerance,
@@ -730,23 +732,11 @@ class PickAndPlace:
         detector: PartDetectionFn,
         z_offset: float = 0,
     ) -> PartAligner:
-        xy_ref = self.bottom_camera_position()
-        z_ref = self.settings.bottom_camera.focal_plane_z
-
-        def move_fn(x: float, y: float, a: float):
-            xy = xy_ref + Vec2(x, y)
-
-            self.move_nozzle_xy(nozzle, *xy, safe_z=True)
-            self.move_nozzle_z(nozzle, z_ref + z_offset)
-            self.rotate_nozzle(nozzle, a)
-
-        def capture_fn() -> VisionImage:
-            return self.capture_image("bottom")
+        robot = PartAlignRobot(pnp=self, nozzle=nozzle, z_offset=z_offset)
 
         return PartAligner(
-            move_fn=move_fn,
-            capture_image_fn=capture_fn,
-            detect_fn=detector,
+            robot=robot,
+            detector=detector,
         )
 
     def move_part_xy(

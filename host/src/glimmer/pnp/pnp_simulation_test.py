@@ -187,12 +187,22 @@ def test_pick_align_place_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace
     place_xyz = pick_xyz
 
     # Pick
-    lumen.add_part(definition="SOT-223", position=lumen.datum_xy() + Vec2(-1, 1), rotation=-10)
+    lumen.add_part(
+        definition="SOT-223",
+        position=lumen.datum_xy() + Vec2(-1, 1),
+        # 90 degrees for rotation in tape, 10 degrees for wiggle in tape.
+        rotation=90 - 10,
+    )
     pnp.pick_part("left", *pick_xyz)
 
     # Align
     detector = PartDetector(part_diameter_mm=200, light_sensitivity=0.01)
-    result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
+    result = pnp.align_part(
+        nozzle="left",
+        detector=detector,
+        target_rotation=45,
+        initial_rotation=90,
+    )
 
     if save_debug_image_name:
         result.save_chart(save_debug_image_name)

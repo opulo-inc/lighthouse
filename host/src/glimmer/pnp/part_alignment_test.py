@@ -3,13 +3,16 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from dataclasses import dataclass, field
+from typing import override
+
 import pytest
 
 from glimmer.common.geometry import Angle, CameraPose, OBBox2, Vec2
 from glimmer.vision.image import VisionImage
 
-from .part_alignment import PartAligner, solve_alignment
-from .vision.part_detection import PartDetectionError, PartDetectionResult
+from .part_alignment import IRobot, PartAligner, solve_alignment
+from .vision.part_detection import PartDetectionError, PartDetectionFn, PartDetectionResult
 
 CAMERA_POSE = CameraPose.create_from_known_properties(image_size=(1, 1), position=(0, 0), pixels_per_mm=10)
 IMAGE = VisionImage.create_empty(camera_pose=CAMERA_POSE)
@@ -136,39 +139,59 @@ def test_solve_alignment_combined_error():
     assert result.delta_rotation.degrees == -22.5
 
 
-class HostStub:
-    def __init__(self):
-        super().__init__()
-        self.moves: list[tuple[float, float, float]] = []
-        self.captures = []
-        self.detect_results = []
+@dataclass(kw_only=True, slots=True)
+class RobotStub(IRobot):
+    position_: Vec2 = field(default_factory=Vec2.zero)
+    rotation_: Angle = field(default_factory=lambda: Angle(degrees=0))
+    captures_: list[VisionImage] = field(default_factory=list)
+    moves_: list[Vec2 | Angle] = field(default_factory=list, init=False)
 
-    def move(self, x: float, y: float, a: float):
-        self.moves.append((x, y, a))
+    @override
+    def move(self, xy: Vec2):
+        self.position_ = xy
+        self.moves_.append(xy)
 
-    def capture_image(self) -> VisionImage:
-        return self.captures.pop(0)
+    @override
+    def position(self):
+        return self.position_
 
-    def detect(self, image: VisionImage) -> PartDetectionResult:
-        result = self.detect_results.pop(0)
+    @override
+    def rotate(self, angle: Angle):
+        self.moves_.append(angle)
+
+    @override
+    def rotation(self):
+        return self.rotation_
+
+    @override
+    def capture_image(self):
+        return self.captures_.pop(0)
+
+
+@dataclass(kw_only=True, slots=True)
+class DetectorStub(PartDetectionFn):
+    results_: list[PartDetectionResult | Exception] = field(default_factory=list)
+
+    @override
+    def __call__(self, image: VisionImage) -> PartDetectionResult:
+        result = self.results_.pop(0)
         if isinstance(result, Exception):
             raise result
         return result
 
 
-def create_aligner() -> tuple[HostStub, PartAligner]:
-    host = HostStub()
-    aligner = PartAligner(move_fn=host.move, capture_image_fn=host.capture_image, detect_fn=host.detect)
-    return host, aligner
-
-
 def test_part_aligner_align_once_no_op():
-    host, aligner = create_aligner()
-
-    host.captures = [VisionImage.create(1, 1, camera_pose=CAMERA_POSE)]
-    host.detect_results = [
-        create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
-    ]
+    robot = RobotStub(
+        captures_=[
+            VisionImage.create(1, 1, camera_pose=CAMERA_POSE),
+        ],
+    )
+    detector = DetectorStub(
+        results_=[
+            create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
+        ]
+    )
+    aligner = PartAligner(robot=robot, detector=detector)
 
     step_result = aligner.align_once(
         target_rotation=0,
@@ -178,14 +201,13 @@ def test_part_aligner_align_once_no_op():
 
     assert step_result.delta_position == (0, 0)
     assert step_result.delta_rotation.degrees == 0
-    assert host.moves == [(0, 0, 0)]
+    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=0)]
 
 
 def test_part_aligner_align_once_detection_failure():
-    host, aligner = create_aligner()
-
-    host.captures = [IMAGE]
-    host.detect_results = [PartDetectionError(image=IMAGE)]
+    robot = RobotStub(captures_=[IMAGE])
+    detector = DetectorStub(results_=[PartDetectionError(image=IMAGE)])
+    aligner = PartAligner(robot=robot, detector=detector)
 
     with pytest.raises(PartDetectionError):
         aligner.align_once(
@@ -194,38 +216,60 @@ def test_part_aligner_align_once_detection_failure():
             nozzle_rotation=0,
         )
 
-    assert host.moves == [(0, 0, 0)]
+    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=0)]
 
 
 def test_part_aligner_align_no_op():
     # tests the case where the part is already at the target pose. It should move and measure once and return.
-    host, aligner = create_aligner()
-
-    host.captures = [IMAGE]
-    host.detect_results = [
-        create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
-    ]
+    robot = RobotStub(captures_=[IMAGE])
+    detector = DetectorStub(
+        results_=[
+            create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
+        ]
+    )
+    aligner = PartAligner(robot=robot, detector=detector)
 
     result = aligner.align(target_rotation=0)
 
     assert len(result.steps) == 1
     assert result.total_linear_motion == (0, 0)
     assert result.total_rotational_motion.degrees == 0
-    assert host.moves == [(0, 0, 0)]
+    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=0)]
+
+
+def test_part_aligner_align_no_op_with_picked_rotation():
+    # like test_part_aligner_align_no_op, but includes a picked rotation
+    robot = RobotStub(captures_=[IMAGE])
+    detector = DetectorStub(
+        results_=[
+            create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
+        ]
+    )
+    aligner = PartAligner(robot=robot, detector=detector)
+
+    result = aligner.align(target_rotation=0, initial_rotation=45)
+
+    assert len(result.steps) == 1
+    assert result.total_linear_motion == (0, 0)
+    assert result.total_rotational_motion.degrees == 0
+    # Should move -45 to counteract the picked rotation
+    assert robot.moves_ == [Vec2(0, 0), Angle(degrees=-45)]
 
 
 def test_part_aligner_align_two_step():
     # tests the case where the part reaches the target pose before the number of iterations is exhausted. in this case,
     # the part is aligned to the target pose after the first iteration, so it will do two iterations and exit.
-    host, aligner = create_aligner()
 
-    host.captures = [IMAGE, IMAGE]
-    host.detect_results = [
-        # First result slightly off center
-        create_part_detection_result(OBBox2((1, 2), (5, 10), 0)),
-        # Second result perfectly aligned
-        create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
-    ]
+    robot = RobotStub(captures_=[IMAGE, IMAGE])
+    detector = DetectorStub(
+        results_=[
+            # First result slightly off center
+            create_part_detection_result(OBBox2((1, 2), (5, 10), 0)),
+            # Second result perfectly aligned
+            create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
+        ]
+    )
+    aligner = PartAligner(robot=robot, detector=detector)
 
     result = aligner.align(target_rotation=0)
 
@@ -235,27 +279,31 @@ def test_part_aligner_align_two_step():
 
     # Should have done two iterations.
     assert len(result.steps) == 2
-    assert host.moves == [
+    assert robot.moves_ == [
         # first move to the initial measurement location.
-        (0, 0, 0),
+        Vec2(0, 0),
+        Angle(degrees=0),
         # second move to the adjusted part location and second measurement location.
-        (-1, -2, 0),
+        Vec2(-1, -2),
+        Angle(degrees=0),
     ]
 
 
 def test_part_aligner_align_exhaust():
     # tests the case where the iterations are exhausted before the target pose is reached.
-    host, aligner = create_aligner()
 
-    host.captures = [IMAGE, IMAGE, IMAGE]
-    host.detect_results = [
-        # First result slightly off center
-        create_part_detection_result(OBBox2((1, 2), (5, 10), 0)),
-        # Second result still off center
-        create_part_detection_result(OBBox2((-3, -4), (5, 10), 0)),
-        # Third result still off center
-        create_part_detection_result(OBBox2((5, 6), (5, 10), 0)),
-    ]
+    robot = RobotStub(captures_=[IMAGE, IMAGE, IMAGE])
+    detector = DetectorStub(
+        results_=[
+            # First result slightly off center
+            create_part_detection_result(OBBox2((1, 2), (5, 10), 0)),
+            # Second result still off center
+            create_part_detection_result(OBBox2((-3, -4), (5, 10), 0)),
+            # Third result still off center
+            create_part_detection_result(OBBox2((5, 6), (5, 10), 0)),
+        ]
+    )
+    aligner = PartAligner(robot=robot, detector=detector)
 
     result = aligner.align(target_rotation=0)
 
@@ -266,13 +314,16 @@ def test_part_aligner_align_exhaust():
     assert result.steps[2].delta_position == (-5, -6)
 
     # Check host moves
-    assert host.moves == [
+    assert robot.moves_ == [
         # first move to the initial measurement location.
-        (0, 0, 0),
+        Vec2(0, 0),
+        Angle(degrees=0),
         # second move to the adjusted part location and second measurement location.
-        (-1, -2, 0),
+        Vec2(-1, -2),
+        Angle(degrees=0),
         # second move to the adjusted part location and third measurement location.
-        (2, 2, 0),
+        Vec2(2, 2),
+        Angle(degrees=0),
     ]
 
     # The total linear motion should match the difference between the first and second measurement and also be the
@@ -282,12 +333,14 @@ def test_part_aligner_align_exhaust():
 
 
 def test_part_aligner_align_detection_failure():
-    host, aligner = create_aligner()
-
-    host.captures = [IMAGE]
-    host.detect_results = [PartDetectionError(image=IMAGE)]
+    robot = RobotStub(captures_=[IMAGE])
+    detector = DetectorStub(results_=[PartDetectionError(image=IMAGE)])
+    aligner = PartAligner(robot=robot, detector=detector)
 
     with pytest.raises(PartDetectionError):
         aligner.align(target_rotation=0)
 
-    assert host.moves == [(0, 0, 0)]
+    assert robot.moves_ == [
+        Vec2(0, 0),
+        Angle(degrees=0),
+    ]

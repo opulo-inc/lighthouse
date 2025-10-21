@@ -7,9 +7,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, override
 
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.pnp.part_alignment import PartAligner
 from glimmer.vision.image import VisionImage
 
 from .calibration.backlash_measurement import BacklashMeasurer
@@ -21,12 +23,11 @@ if TYPE_CHECKING:
     from .pnp import PickAndPlace
 
 
+@dataclass(kw_only=True, frozen=True, slots=True)
 class BasicRobot:
     """Common `IRobot` methods used by most calibrators."""
 
-    def __init__(self, pnp: PickAndPlace):
-        super().__init__()
-        self.pnp = pnp
+    pnp: PickAndPlace
 
     def is_homed(self) -> bool:
         return self.pnp.is_homed()
@@ -44,12 +45,11 @@ class BasicRobot:
         return self.pnp.settings.homing_fiducial_position
 
 
+@dataclass(kw_only=True, frozen=True, slots=True)
 class NozzleRobot(BasicRobot):
     """An `IRobot` that moves a nozzle around."""
 
-    def __init__(self, pnp: PickAndPlace, nozzle: str):
-        super().__init__(pnp)
-        self.nozzle = nozzle
+    nozzle: str
 
     def nozzle_offset(self) -> Vec2:
         return self.pnp.settings.nozzles[self.nozzle].offset
@@ -77,10 +77,50 @@ class NozzleRobot(BasicRobot):
         self.pnp.save_nozzle_xy_offset(self.nozzle, offset)
 
 
+@dataclass(kw_only=True, frozen=True, slots=True)
+class PartAlignRobot(PartAligner.IRobot):
+    pnp: PickAndPlace
+    nozzle: str
+    z_offset: float = 0
+
+    @property
+    def _origin(self) -> Vec2:
+        return self.pnp.bottom_camera_position()
+
+    @property
+    def _focal_z(self) -> float:
+        return self.pnp.settings.bottom_camera.focal_plane_z
+
+    @property
+    def _z(self) -> float:
+        return self._focal_z + self.z_offset
+
+    @override
+    def position(self):
+        return self.pnp.nozzle_position(self.nozzle).xy - self._origin
+
+    @override
+    def move(self, xy):
+        xy = self._origin + xy
+        self.pnp.move_nozzle_xy(self.nozzle, *xy)
+        self.pnp.move_nozzle_z(self.nozzle, self._z)
+
+    @override
+    def rotation(self):
+        return self.pnp.nozzle_rotation(self.nozzle)
+
+    @override
+    def rotate(self, angle):
+        self.pnp.rotate_nozzle(self.nozzle, angle)
+
+    @override
+    def capture_image(self):
+        return self.pnp.capture_image("bottom")
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
 class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
-    def __init__(self, pnp: PickAndPlace, nozzle: str, z: float | None = None):
-        super().__init__(pnp=pnp, nozzle=nozzle)
-        self.z = z
+    z: float | None = None
 
     @override
     def camera_position(self) -> Vec2:
@@ -109,11 +149,18 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
         current.flip_y = calibration.flip_y
 
 
+@dataclass(kw_only=True, frozen=True, slots=True)
 class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
-    def __init__(self, pnp: PickAndPlace, nozzle: str, z: float | None = None):
-        super().__init__(pnp=pnp, nozzle=nozzle)
-        self.z = z
-        self._initial_nozzle_offset = pnp.settings.nozzles[nozzle].offset
+    z: float | None = None
+
+    _initial_nozzle_offset: Vec2 = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(
+            self,
+            "_initial_nozzle_offset",
+            self.pnp.settings.nozzles[self.nozzle].offset,
+        )
 
     @override
     def initial_nozzle_offset(self) -> Vec2:
@@ -135,6 +182,7 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
         return self.pnp.capture_image("bottom")
 
 
+@dataclass(kw_only=True, frozen=True, slots=True)
 class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
     @override
     def default_nozzle_mark_position(self) -> Vec3:
@@ -145,6 +193,7 @@ class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.I
         return self.pnp.capture_image("bottom")
 
 
+@dataclass(kw_only=True, frozen=True, slots=True)
 class BacklashMeasurerRobot(NozzleRobot, BacklashMeasurer.IRobot):
     @override
     def disable_backlash_compensation(self) -> None:
