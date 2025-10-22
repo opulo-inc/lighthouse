@@ -30,6 +30,7 @@ from glimmer.common.canvas2d import (
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.geometry import (
     Angle,
+    AngleOrDegrees,
     BBox2,
     CameraPose,
     Circle,
@@ -39,7 +40,6 @@ from glimmer.common.geometry import (
     Vec2,
     Vec2Like,
 )
-from glimmer.common.geometry.angle import AngleOrDegrees
 
 from .drawing import Drawing, DrawingKw
 from .image import VisionImage
@@ -220,6 +220,40 @@ class Annotator(ImageEncodingWithToImageMixin):
         matrix = self.matrix_for_space(space)
         center = matrix.map_point(center)
         self.zoom_px(scale=scale, center=center)
+
+    #
+    # Routines for drawing images on top of the image
+    #
+
+    def draw_posed_image(
+        self,
+        image: VisionImage | Checkpoint,
+        *,
+        blend: GlobalCompositeOperation = "source-over",
+        alpha: float = 1,
+    ):
+        """Draws an image overlaid with its camera-space coordinates matched up to the base image."""
+        src_pose = image.camera_pose
+
+        # Pluck the bounding box in camera space for the source image.
+        top_left = src_pose.image_to_camera((0, 0))
+        bottom_right = src_pose.image_to_camera((image.width, image.height))
+        src_bb = BBox2(top_left, bottom_right)
+
+        # Use those to figure out destination image space coordinates
+        dst_bb = src_bb.transform(self.camera_pose.camera.forward)
+        dx, dy = dst_bb.start
+        dw, dh = dst_bb.size
+
+        context = self.drawing.context
+
+        context.save()
+        context.global_alpha = alpha
+        context.global_composite_operation = blend
+
+        context.draw_image(image, dx=dx, dy=dy, dwidth=dw, dheight=dh)
+
+        context.restore()
 
     #
     # Routines for drawing simple shapes, thin wrappers over Drawing.
