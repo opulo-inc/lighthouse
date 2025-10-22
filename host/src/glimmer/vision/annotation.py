@@ -58,6 +58,11 @@ class AnnotationStyles:
 
     polyline_thickness: float = 3
 
+    camera_scale_ruler_color = "rgb(0% 100% 100%)"
+    camera_scale_ruler_thickness = 2
+    camera_scale_ruler_outline_color = "#000"
+    camera_scale_ruler_outline_thickness = 2
+
     grid_color: Color = "rgb(0% 100% 100% / 30%)"
     grid_thickness: float = 1
     grid_blend: GlobalCompositeOperation = "source-over"
@@ -439,8 +444,60 @@ class Annotator(ImageEncodingWithToImageMixin):
     def draw_camera_pose(self):
         # Avoid having the grid be far too dense for low pixels/mm camera spaces
         spacing = 1 if self.camera_pose.pixels_per_mm > 50 else 100
+
         self.draw_grid(center=(0, 0), spacing=spacing, space="camera")
         self.draw_crosshairs(0, 0, space="camera")
+
+    def draw_camera_scale_ruler(self):
+        color = self.styles.camera_scale_ruler_color
+        thickness = self.styles.camera_scale_ruler_thickness
+        outline_color = self.styles.camera_scale_ruler_outline_color
+        outline_thickness = self.styles.camera_scale_ruler_outline_thickness
+
+        matrix = self.matrix_for_space(space="camera")
+
+        origin = matrix.inverse().map_point(15, 20)
+        matrix = matrix.translate(origin)
+
+        kw = DrawingKw(
+            fill_color=None,
+            stroke_color=color,
+            thickness=thickness,
+            outline_color=outline_color,
+            outline_thickness=outline_thickness,
+        )
+        kw = self._process_drawing_kw(kw, space=matrix)
+
+        steps = 2
+
+        points = []
+        for n in range(steps):
+            points.append((n, 0))
+            points.append((n, 0.1))
+            points.append((n, 0))
+
+        self.drawing.draw_polyline(points, closed=False, **kw)
+
+        for n in range(steps):
+            x, y = matrix.map_point(n, 0)
+            self.draw_label(
+                x,
+                y + 3,
+                text=f"{n}",
+                align="center",
+                color=color,
+                outline_color=outline_color,
+            )
+
+        x, y = matrix.map_point(steps - 1, 0)
+        self.draw_label(
+            x + 6,
+            y + 3,
+            text="mm",
+            align="left",
+            color=color,
+            outline_color=outline_color,
+        )
 
     def draw_histogram(
         self,

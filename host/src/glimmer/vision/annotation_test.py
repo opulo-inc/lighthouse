@@ -29,6 +29,15 @@ def test_draw_camera_pose():
     assert_images("auto", ann)
 
 
+def test_draw_camera_scale_ruler():
+    img = load_fiducial_image()
+
+    ann = Annotator(img)
+    ann.draw_camera_scale_ruler()
+
+    assert_images("auto", ann)
+
+
 def test_draw_label():
     coins = load_coins_image()
 
