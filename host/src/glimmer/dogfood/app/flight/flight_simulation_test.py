@@ -195,8 +195,6 @@ type HelperFactory = Callable[..., Helper]
 
 @pytest.fixture
 def helper_factory(simulator: Simulator, provider: Provider, save_debug_image_name: str | None) -> HelperFactory:
-    print(f"{save_debug_image_name=}")
-
     def factory(name: str = "ring-light-two") -> Helper:
         return Helper(
             name=name,
@@ -448,7 +446,6 @@ def test_operator_in_the_loop_manual_pick(helper: Helper):
     # Check the simulator to make sure the nozzle has a part now and that it's the correct part
     helper.assert_nozzle_has_part("left", part=r1.info.part.name)
     helper.simulator.lumen.left_nozzle.move_to_camera()
-    helper.simulator.visualizer.render_bottom().save("bottom.png")
 
     # Confirm the new pick position
     review_activity.actions.confirm_pick()
@@ -467,7 +464,6 @@ def test_operator_in_the_loop_manual_pick(helper: Helper):
     # It should now run until complete and should have placed everything correctly!
     helper.run_until_complete()
     helper.check_placements().assert_succeeded()
-    helper.check_placements().save_images("pick.png")
 
 
 def _setup_align_failure(helper: Helper):
