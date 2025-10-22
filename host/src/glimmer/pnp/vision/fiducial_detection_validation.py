@@ -77,8 +77,6 @@ class Result(gt.Result):
 
     @property
     def actual_camera_space(self) -> Circle | None:
-        if isinstance(self.actual, DetectionError):
-            return None
         return self.actual.fiducials[0].camera
 
     @property

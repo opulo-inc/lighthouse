@@ -6,8 +6,9 @@
 import pytest
 
 from glimmer.common.testing import assert_images
+from glimmer.pnp.errors import DetectionError
 
-from ._test_helpers import load_fiducial_image
+from ._test_helpers import load_fiducial_image, load_plated_through_hole_image
 from .fiducial_detection import detect_fiducials
 
 
@@ -31,5 +32,31 @@ def test_detect_fiducial_simple():
     assert y == pytest.approx(0, 1e-1, 1e-1)
 
     assert r == pytest.approx(0.5, 1e-1, 1e-1)
+
+    assert_images("auto", result.create_chart())
+
+
+def test_detect_fiducial_multiple():
+    img = load_plated_through_hole_image()
+
+    result = detect_fiducials(
+        image=img,
+    )
+
+    assert len(result.fiducials) == 4
+
+    assert_images("auto", result.create_chart())
+
+
+def test_detect_fiducial_failure():
+    img = load_fiducial_image()
+
+    result = detect_fiducials(
+        image=img,
+        diameter_mm=5.0,
+    )
+
+    with pytest.raises(DetectionError):
+        assert result.fiducial
 
     assert_images("auto", result.create_chart())

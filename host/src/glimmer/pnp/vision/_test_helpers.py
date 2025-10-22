@@ -16,6 +16,12 @@ def load_fiducial_image():
     return img
 
 
+def load_plated_through_hole_image():
+    img = VisionImage.load(resources.path("v3/top-camera/misc/plated-through-hole.webp"))
+    img.camera_pose = create_top_camera_pose(img)
+    return img
+
+
 def load_nozzle_image():
     img = VisionImage.load(resources.path("v3/bottom-camera/nozzles/n045/snapshot-n-6-x-241.891-y-211.564.webp"))
     img.camera_pose = create_bottom_camera_pose(img)

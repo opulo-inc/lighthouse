@@ -30,7 +30,6 @@ def create_fiducial_measure_fn(
     detection_fn: fiducial_detection.FiducialDetectionFn,
 ) -> visual_seeker.MeasureFn:
     def measure_fn(image: VisionImage):
-        result = None
         result = detection_fn(image)
         return result.fiducial.camera.xy
 
