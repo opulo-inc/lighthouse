@@ -73,16 +73,19 @@ rough_rotation = 0
 reference = "FID1"
 position = [15.7500, 31.0000]
 diameter = 1.0000
+light_sensitivity = 0.4
 
 [[boards.fiducials]]
 reference = "FID2"
 position = [9.2500, 15.2500]
 diameter = 1.0000
+light_sensitivity = 0.4
 
 [[boards.fiducials]]
 reference = "FID3"
 position = [31.0000, 15.4000]
 diameter = 1.0000
+light_sensitivity = 0.4
 
 [[boards.placements]]
 reference = "C1"
