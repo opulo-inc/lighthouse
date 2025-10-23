@@ -49,7 +49,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <th class="progress-marker" scope="rowgroup"></th>
                     <th class="name" scope="rowgroup">Board</th>
                     <th class="empty" scope="rowgroup" colspan="1"></th>
-                    <th class="nozzle" scope="rowgroup" colspan="1"></th>
+                    <th class="empty" scope="rowgroup" colspan="1"></th>
+                    <th class="empty" scope="rowgroup" colspan="1"></th>
                     <th class="x" scope="rowgroup" align="right">X</th>
                     <th class="y" scope="rowgroup" align="right">Y</th>
                     <th class="rotation" scope="rowgroup" align="right">Rotation</th>
@@ -58,7 +59,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 </tr>
                 <tr>
                     <td></td>
-                    <td colspan="3">${board.name}</td>
+                    <td colspan="4">${board.name}</td>
                     <td align="right">
                         <code>${Formatters.mm(x)}</code>
                     </td>
@@ -66,7 +67,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                         <code>${Formatters.mm(y)}</code>
                     </td>
                     <td align="right">
-                        <code>${Formatters.angle(r)}°</code>
+                        <code>${Formatters.degrees(r)}°</code>
                     </td>
                     <td align="right">${humanize(board.state)}</td>
                     <td align="right">
@@ -90,7 +91,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         const placementPausePoints = this.pausePoints.get();
 
         const rows = placements.map((placement) => {
-            const { board_name, name, part_name, nozzle, state, world_xyr } = placement;
+            const { board_name, name, part_name, nozzle, rotation_in_tape, state, world_xyr } = placement;
             const { feedStatus, pickStatus, alignStatus, isCancellable, isInProgress, humanizedState, getPausePoints } =
                 extras(placement);
 
@@ -110,13 +111,16 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                         <td>${part_name}</td>
                         <td>${nozzle}</td>
                         <td align="right">
+                            <code>${Formatters.degrees(rotation_in_tape)}°</code>
+                        </td>
+                        <td align="right">
                             <code>${Formatters.mm(wX)}</code>
                         </td>
                         <td align="right">
                             <code>${Formatters.mm(wY)}</code>
                         </td>
                         <td align="right">
-                            <code>${Formatters.angle(wR)}</code>
+                            <code>${Formatters.degrees(wR)}°</code>
                         </td>
                         <td align="right">
                             ${humanizedState}
@@ -172,6 +176,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <th class="placement" scope="rowgroup">Placement</th>
                     <th class="part" scope="rowgroup">Part</th>
                     <th class="nozzle" scope="rowgroup">Nozzle</th>
+                    <th class="rotation_in_tape" scope="rowgroup" align="right">Rotation in tape</th>
                     <th class="x" scope="rowgroup" align="right">X</th>
                     <th class="y" scope="rowgroup" align="right">Y</th>
                     <th class="rotation" scope="rowgroup" align="right">Rotation</th>

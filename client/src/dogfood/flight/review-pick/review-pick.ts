@@ -38,7 +38,7 @@ export class DfReviewPick extends GlimmerElement {
     );
 
     override render() {
-        const { board_name, name, part_name, nozzle, feeder_name, pick_xyz } = this.placement.get();
+        const { board_name, name, part_name, nozzle, rotation_in_tape, feeder_name, pick_xyz } = this.placement.get();
         const jogger = this.jogger.get();
         const isVacuumEnabled = this.isVacuumEnabled.get();
         const didAdjustPosition = this.didAdjustPosition.get();
@@ -69,6 +69,9 @@ export class DfReviewPick extends GlimmerElement {
                     </gl-field>
                     <gl-field label="Nozzle">
                         <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Rotation in tape">
+                        <gl-text-input readonly value="${rotation_in_tape}"></gl-text-input>
                     </gl-field>
                     <gl-field label="Feeder">
                         <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>

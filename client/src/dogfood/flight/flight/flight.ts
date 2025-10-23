@@ -236,6 +236,12 @@ export class DfFlight extends GlimmerElement {
                     <gl-field label="Nozzle">
                         <gl-text-input readonly value=${placement?.nozzle ?? ""}></gl-text-input>
                     </gl-field>
+                    <gl-field label="Rotation in tape">
+                        <gl-text-input
+                            readonly
+                            value=${Formatters.degrees(placement?.rotation_in_tape)}
+                            suffix="°"></gl-text-input>
+                    </gl-field>
                     <gl-field label="Feeder">
                         <gl-text-input readonly value=${placement?.feeder_name ?? ""}></gl-text-input>
                     </gl-field>
@@ -254,7 +260,7 @@ export class DfFlight extends GlimmerElement {
                         <gl-text-input
                             name="r"
                             readonly
-                            value=${Formatters.angle(placement?.board_xyr[1])}
+                            value=${Formatters.degrees(placement?.board_xyr[1])}
                             suffix="°"></gl-text-input>
                     </gl-field>
                     <gl-field label="Location on machine">
@@ -272,7 +278,7 @@ export class DfFlight extends GlimmerElement {
                         <gl-text-input
                             name="r"
                             readonly
-                            value=${Formatters.angle(placement?.world_xyr[1])}
+                            value=${Formatters.degrees(placement?.world_xyr[1])}
                             suffix="°"></gl-text-input>
                     </gl-field>
                 </gl-stack>

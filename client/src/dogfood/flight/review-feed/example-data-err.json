@@ -5,8 +5,9 @@
         "board_name": "ring-light",
         "part_name": "R-0805-330R",
         "nozzle": "left",
-        "board_xyr": [[25.3, 36.3], 3.141592653589793],
-        "world_xyr": [[325.3, 236.3], 3.141592653589793],
+        "rotation_in_tape": 0,
+        "board_xyr": [[25.3, 36.3], 180],
+        "world_xyr": [[325.3, 236.3], 180],
         "feed_result": {
             "error": {
                 "summary": "Timed out when reading to bus\nrequest: 0x01000802C30428\nresponse: 'rs485-reply: TIMEOUT'",

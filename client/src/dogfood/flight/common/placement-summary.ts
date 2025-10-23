@@ -42,6 +42,7 @@ export type PlacementSummary = {
     board_name: string;
     part_name: string;
     nozzle: string;
+    rotation_in_tape: number;
     board_xyr: [Vec2, number];
     world_xyr: [Vec2, number];
 
@@ -62,6 +63,7 @@ export const emptyPlacementSummary = (): PlacementSummary => ({
     board_name: "",
     part_name: "",
     nozzle: "",
+    rotation_in_tape: 0,
     board_xyr: [[0, 0], 0],
     world_xyr: [[0, 0], 0],
     feed_result: null,

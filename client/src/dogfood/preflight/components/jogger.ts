@@ -6,7 +6,6 @@
 
 import { attribute, customElement, dotProperty, html, ifDefined, live, nothing, property } from "@glimmer/lit";
 
-import { degrees } from "@glimmer/common/math";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { ButtonClickEvent, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
 import type { Jogger, JoggerXY, JoggerXYR, JoggerXYZ } from "../common/jogger";
@@ -77,9 +76,7 @@ export class DfJoggerXYR extends DfJoggerBase<JoggerXYR> {
 
     protected override render() {
         const [[x, y], r] = this.jogger?.position || [[0, 0], 0];
-        // TODO: The host always encodes angles as radians, but adjustPosition accepts angle as degrees, which is gross.
-        const r_ = degrees(r);
-        return this.joggerController.render({ x, y, r: r_ });
+        return this.joggerController.render({ x, y, r });
     }
 
     override async handlePositionChanged(values: AxisValues) {

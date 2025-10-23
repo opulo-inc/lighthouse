@@ -26,7 +26,7 @@ export class DfReviewFeed extends GlimmerElement {
     );
 
     override render() {
-        const { board_name, name, part_name, nozzle, feed_result, pick_xyz } = this.placement.get();
+        const { board_name, name, part_name, nozzle, rotation_in_tape, feed_result, pick_xyz } = this.placement.get();
 
         const fedPart = feed_result?.value ?? null;
         const error = feed_result?.error ?? null;
@@ -58,6 +58,9 @@ export class DfReviewFeed extends GlimmerElement {
                     </gl-field>
                     <gl-field label="Nozzle">
                         <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Rotation in tape">
+                        <gl-text-input readonly value="${rotation_in_tape}"></gl-text-input>
                     </gl-field>
                     <gl-field label="Feeder">
                         <gl-text-input readonly value="${feed_result?.value?.feeder_name ?? ""}"></gl-text-input>

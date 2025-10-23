@@ -5,8 +5,9 @@
         "board_name": "ring-light",
         "part_name": "R-0805-330R",
         "nozzle": "left",
-        "board_xyr": [[25.3, 36.3], 3.141592653589793],
-        "world_xyr": [[325.3, 236.3], 3.141592653589793],
+        "rotation_in_tape": 0,
+        "board_xyr": [[25.3, 36.3], 180],
+        "world_xyr": [[325.3, 236.3], 180],
         "feed_result": {
             "value": {
                 "feeder_name": "photon:1",
@@ -51,9 +52,9 @@
     "jogger": {
         "name": "R-0805-330R pose",
         "was_moved": false,
-        "saved": [[200.0, 150.0], 3.141592653589793],
-        "target": [[200.0, 150.0], 3.141592653589793],
-        "position": [[200.0, 150.0], 3.141592653589793],
+        "saved": [[200.0, 150.0], 180],
+        "target": [[200.0, 150.0], 180],
+        "position": [[200.0, 150.0], 180],
         "is_moving": false
     }
 }

@@ -52,6 +52,7 @@ export class DfReviewAlign extends GlimmerElement {
             name,
             part_name,
             nozzle,
+            rotation_in_tape,
             align_result,
             world_xyr: [[_xy], targetRotation],
         } = this.placement.get();
@@ -113,8 +114,17 @@ export class DfReviewAlign extends GlimmerElement {
                         <gl-field label="Nozzle">
                             <gl-text-input readonly value="${nozzle}"></gl-text-input>
                         </gl-field>
+                        <gl-field label="Rotation in tape">
+                            <gl-text-input
+                                readonly
+                                value=${Formatters.degrees(rotation_in_tape)}
+                                suffix="°"></gl-text-input>
+                        </gl-field>
                         <gl-field label="Target rotation">
-                            <gl-text-input readonly value="${Formatters.angle(targetRotation)}"></gl-text-input>
+                            <gl-text-input
+                                readonly
+                                value="${Formatters.degrees(targetRotation)}"
+                                suffix="°"></gl-text-input>
                         </gl-field>
                     </gl-stack>
                 </gl-panel>

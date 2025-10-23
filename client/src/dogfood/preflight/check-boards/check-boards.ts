@@ -16,6 +16,7 @@ import { baseStepStyles } from "../components/step-layout";
 
 import { store, type Board } from "./store";
 
+import Formatters from "@glimmer/dogfood/common/formatters";
 import "../check-board/check-board";
 
 @element
@@ -99,16 +100,16 @@ export class DfCheckBoards extends GlimmerElement {
                     <td>${name}</td>
                     <td>${Object.keys(fiducials).length}</td>
                     <td align="right">
-                        <code>${x.toFixed(2)}</code>
+                        <code>${Formatters.mm(x)}</code>
                     </td>
                     <td align="right">
-                        <code>${y.toFixed(2)}</code>
+                        <code>${Formatters.mm(y)}</code>
                     </td>
                     <td align="right">
-                        <code>${z.toFixed(2)}</code>
+                        <code>${Formatters.mm(z)}</code>
                     </td>
                     <td align="right">
-                        <code>${measuredRotation.toFixed(1)} °</code>
+                        <code>${Formatters.degrees(measuredRotation)}°</code>
                     </td>
                 </tr>`;
             }),
