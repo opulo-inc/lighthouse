@@ -95,9 +95,8 @@ class PendingBoard:
             msg = "At least 2 fiducial measurements are required to calculate the board pose."
             raise ValueError(msg)
 
-        board_positions, world_positions = itertools_ext.transpose(
-            (fid.position, fid.initial.board_position) for fid in self.fiducials.values()
-        )
+        board_positions = tuple(fid.initial.board_position for fid in self.fiducials.values())
+        world_positions = tuple(fid.position for fid in self.fiducials.values())
 
         pose = BoardPose.create_from_corresponding_points(
             board_points=board_positions,
