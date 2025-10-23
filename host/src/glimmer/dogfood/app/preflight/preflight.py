@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from glimmer.dogfood.app.config.job_config import JobConfig
+from glimmer.dogfood.app.preflight.types.placement import PlacementInfo
 from glimmer.pnp import PickAndPlace
 
 from . import pnp_adapters
@@ -81,8 +82,15 @@ def create_boards_from_job_config(job_config: JobConfig) -> Sequence[Board]:
             )
             fids[fid.name] = fid
 
-        # TODO: Having the placements available in preflight is useful for the preflight review step, eventually we
-        # should copy over basic info about placements.
+        placements = {}
+        for p in b.placeable_placements.values():
+            placement = PlacementInfo(
+                name=p.name,
+                part_name=p.part,
+                position=p.position,
+                rotation=p.rotation,
+            )
+            placements[placement.name] = placement
 
         boards.append(
             Board(
@@ -91,6 +99,7 @@ def create_boards_from_job_config(job_config: JobConfig) -> Sequence[Board]:
                 # TODO: Eventually, this should allow loading a previously-measured pose, making the board location
                 # step optional.
                 fiducials=fids,
+                placements=placements,
             )
         )
 

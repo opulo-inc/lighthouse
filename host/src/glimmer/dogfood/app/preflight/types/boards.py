@@ -11,6 +11,7 @@ from glimmer.common import itertools_ext
 from glimmer.pnp.board_pose import BoardPose
 
 from .fiducials import ConfirmedFiducial, Fiducial
+from .placement import PlacementInfo
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -58,6 +59,7 @@ class Board:
     name: str
     rough_pose: BoardPose
     fiducials: dict[str, Fiducial]
+    placements: dict[str, PlacementInfo]
     pose: BoardPose | None = None
 
     @property
