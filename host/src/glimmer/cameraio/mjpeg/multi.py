@@ -46,7 +46,7 @@ class MJPEGMultiStream:
         manager = MJPEGStream(log=log)
         _ = app.add_routes(manager.routes())
         runner = WebAppRunner(app, log=log, port=port)
-        thread = RunnerThread(runner)
+        thread = RunnerThread(runner, name_=f"mjpeg:{name}")
 
         self._instances[name] = (thread, runner, manager)
 
