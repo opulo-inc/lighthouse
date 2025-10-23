@@ -4,9 +4,11 @@
 
 from __future__ import annotations
 
+import argparse
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal, Protocol, cast, override
 
 import numpy as np
@@ -14,6 +16,7 @@ import numpy as np
 from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, OBBox2, Vec2Like
+from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.numpy_ext import Float64x2Array
 from glimmer.pnp.errors import DetectionError
 from glimmer.vision import (
@@ -73,31 +76,60 @@ class _ResultCommon:
     contours: _ContoursArray | None = field(default=None, repr=False)
     corners: _PointsArray | None = field(default=None, repr=False)
     max_distance_from_center: float = 0
+    option_part_diameter_mm: float = 0
 
     def __post_init__(self):
         self.image.timeline.add(annotation=self._create_keypoints_annotation, key="keypoints", label="keypoints")
 
     def _create_keypoints_annotation(self):
-        ann = Annotator(self.image)
-        ann.darken(0.5)
+        ann = Annotator(self.image.timeline.end())
 
         if self.contours is not None:
             for contour in self.contours:
-                ann.draw_polyline(contour, closed=False, stroke_color="auto", thickness=1)
-                ann.draw_crosshairs(*contour.centroid, radius=3, color="last", thickness=1.5)
+                ann.draw_polyline(contour, closed=False, stroke_color="auto", thickness=4)
+                ann.draw_crosshairs(*contour.centroid, radius=3, color="last", thickness=4)
         if self.corners is not None:
             for x, y in self.corners:
-                ann.draw_circle(x, y, 2, fill_color="auto")
+                ann.draw_circle(x, y, 4, fill_color="auto")
 
+        return ann
+
+    def _start_annotation(self):
+        ann = Annotator(self.image.timeline.start())
+        search_radius = ann.camera_pose.px_to_mm(self.max_distance_from_center)
+
+        # Basics
+        ann.darken(0.75)
+        ann.draw_posed_image(self.image.timeline.end(), blend="screen")
+        ann.zoom_px(1.5)
+        ann.draw_camera_pose()
+        ann.draw_camera_scale_ruler()
+
+        # Draw search radius
         ann.draw_circle(
-            *ann.camera_pose.image_center,
-            radius=self.max_distance_from_center,
+            0,
+            0,
+            radius=search_radius,
             stroke_color="#f0f",
-            thickness=3,
-            space="image",
+            thickness=1,
+            space="camera",
+        )
+        ann.draw_circle(
+            0,
+            0,
+            radius=self.option_part_diameter_mm / 2,
+            stroke_color="#faa",
+            thickness=1,
+            space="camera",
         )
 
         return ann
+
+    def _create_failed_annotation(self):
+        return self._start_annotation()
+
+    def add_failed_annotation(self):
+        self.image.timeline.add(annotation=self._create_failed_annotation, key="result", label="no part detected")
 
     def annotated_image(self) -> Annotation:
         return self.image.timeline.last_annotation()
@@ -121,7 +153,14 @@ class PartDetectionResult(_ResultCommon):
 
     @classmethod
     def create(
-        cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None, max_distance_from_center: float = 0
+        cls,
+        *,
+        image: VisionImage,
+        obb: OBBox2,
+        contours=None,
+        corners=None,
+        max_distance_from_center: float = 0,
+        option_part_diameter_mm: float = 0,
     ):
         return cls(
             image=image,
@@ -129,11 +168,19 @@ class PartDetectionResult(_ResultCommon):
             contours=contours,
             corners=corners,
             max_distance_from_center=max_distance_from_center,
+            option_part_diameter_mm=option_part_diameter_mm,
         )
 
     @classmethod
     def create_from_camera_space(
-        cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None, max_distance_from_center: float = 0
+        cls,
+        *,
+        image: VisionImage,
+        obb: OBBox2,
+        contours=None,
+        corners=None,
+        max_distance_from_center: float = 0,
+        option_part_diameter_mm: float = 0,
     ):
         return cls(
             image=image,
@@ -141,15 +188,14 @@ class PartDetectionResult(_ResultCommon):
             contours=contours,
             corners=corners,
             max_distance_from_center=max_distance_from_center,
+            option_part_diameter_mm=option_part_diameter_mm,
         )
 
     def _create_annotation(self):
-        ann = Annotator(self.image.timeline.start())
-        ann.darken(0.5)
-        ann.zoom_px(1.5)
-        ann.draw_camera_pose()
+        ann = self._start_annotation()
 
-        ann.draw_rotated_rect_marker(self.obb.camera, space="camera", color="#0f0")
+        # Draw detected
+        ann.draw_rotated_rect_marker(self.obb.camera, space="camera", color="#0f0", fill_alpha=0)
 
         return ann
 
@@ -161,13 +207,16 @@ class PartDetectionError(DetectionError):
         contours: _ContoursArray | None = None,
         corners: _PointsArray | None = None,
         max_distance_from_center: float = 0,
+        option_part_diameter_mm: float = 0,
     ):
         self.result = _ResultCommon(
             image=image,
             contours=contours,
             corners=corners,
             max_distance_from_center=max_distance_from_center,
+            option_part_diameter_mm=option_part_diameter_mm,
         )
+        self.result.add_failed_annotation()
         super().__init__("could not detect part", image=image)
 
 
@@ -255,6 +304,7 @@ def detect_part(
             image=image,
             contours=contours,
             corners=corners,
+            option_part_diameter_mm=part_diameter_mm,
             max_distance_from_center=max_dist,
         )
 
@@ -263,6 +313,7 @@ def detect_part(
         obb=obb,
         contours=contours,
         corners=corners,
+        option_part_diameter_mm=part_diameter_mm,
         max_distance_from_center=max_dist,
     )
 
@@ -369,3 +420,46 @@ def _filter_points_by_distance_mask(
     offsets = points - center_
     distances_2 = np.vecdot(offsets, offsets)
     return distances_2 < max_distance_2
+
+
+def _main():
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--out", "-o", type=Path, default=Path("results.png"))
+    parser.add_argument("--pixels-per-mm", type=float, default=74.73)
+    parser.add_argument("--diameter-mm", type=float, default=1)
+    parser.add_argument("--light-sensitivity", type=float, default=0.5)
+    parser.add_argument("--speckle-filter-size", type=int, default=3)
+    parser.add_argument("--speckle-filter-iterations", type=int, default=3)
+
+    args = parser.parse_args()
+
+    source = VisionImage.load(
+        args.source,
+        camera_pose=CameraPose.create_from_known_properties(
+            image_size=(1280, 720),
+            position=(0, 0),
+            pixels_per_mm=args.pixels_per_mm,
+            flip_y=True,
+        ),
+    )
+
+    try:
+        result = detect_part(
+            source,
+            part_diameter_mm=args.diameter_mm,
+            light_sensitivity=args.light_sensitivity,
+            speckle_filter_size=args.speckle_filter_size,
+            speckle_filter_iterations=args.speckle_filter_iterations,
+            create_detailed_checkpoints=True,
+        )
+    except DetectionError as err:
+        print("failed to detect part", err)
+    else:
+        print(result)
+
+    source.timeline.create_chart().save(args.out, unique=False)
+
+
+if __name__ == "__main__":
+    _main()

@@ -177,7 +177,7 @@ def _create_align_summary(
                 AlignErrorSummary(
                     args=err.args,
                     detection_options=detection_options,
-                    image=err.image,
+                    image=err.image.timeline.last_annotation().to_image(),
                 )
             )
         case Err(err):
