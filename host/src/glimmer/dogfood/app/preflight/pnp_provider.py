@@ -274,3 +274,12 @@ class Provider(IProvider):
     @override
     def workplane_z(self) -> float:
         return self.pnp.settings.workplane_z
+
+    @override
+    def move_nozzle_xyz(self, nozzle: str, xyz: Vec3):
+        self.pnp.move_nozzle_xy(nozzle, xyz.x, xyz.y, safe_z=True)
+        self.pnp.move_nozzle_z(nozzle, z=xyz.z)
+
+    @override
+    def move_head_xy(self, xy: Vec2):
+        self.pnp.move_xy(*xy, safe_z=True)

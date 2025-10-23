@@ -8,7 +8,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.dogfood.app.preflight.types import ConfirmedBoard, FeederSummary
+from glimmer.dogfood.app.preflight.types import FeederSummary
+from glimmer.dogfood.app.preflight.types.boards import ConfirmedBoardSummary
 from glimmer.dogfood.framework import action
 
 from .base_step_activity import BaseStepActivity
@@ -18,7 +19,7 @@ from .review_preflight import ReviewPreflight
 @dataclass(kw_only=True, slots=True, frozen=True)
 class State:
     feeders: Mapping[str, FeederSummary]
-    boards: Mapping[str, ConfirmedBoard]
+    boards: Mapping[str, ConfirmedBoardSummary]
 
 
 @dataclass(kw_only=True)
@@ -29,7 +30,7 @@ class ReviewPreflightActivity(BaseStepActivity):
     @override
     def state(self) -> State:
         return State(
-            feeders={name: FeederSummary.create(feeder) for name, feeder in self.review_preflight.feeders.items()},
+            feeders=self.review_preflight.feeders,
             boards=self.review_preflight.boards,
         )
 
@@ -53,3 +54,11 @@ class ReviewPreflightActivity(BaseStepActivity):
     @action
     def move_nozzle_to_fiducial(self, nozzle: str, board_name: str, fiducial_name: str):
         return self.review_preflight.move_nozzle_to_fiducial(nozzle, board_name, fiducial_name)
+
+    @action
+    def move_head_to_placement(self, board_name: str, placement_name: str):
+        return self.review_preflight.move_head_to_placement(board_name, placement_name)
+
+    @action
+    def move_nozzle_to_placement(self, nozzle: str, board_name: str, placement_name: str):
+        return self.review_preflight.move_nozzle_to_placement(nozzle, board_name, placement_name)

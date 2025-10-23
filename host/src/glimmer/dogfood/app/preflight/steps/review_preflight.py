@@ -9,17 +9,17 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.common.jogger import IRobotXY, IRobotXYZ
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.preflight.preflight import Preflight
-from glimmer.dogfood.app.preflight.types import ConfirmedBoard, ConfirmedFeeder
+from glimmer.dogfood.app.preflight.types.boards import ConfirmedBoardSummary
+from glimmer.dogfood.app.preflight.types.feeders import FeederSummary
 
 
 class IProvider(Protocol):
     def move_to_park(self) -> None: ...
     def workplane_z(self) -> float: ...
-    def create_fiducial_xy_robot(self) -> IRobotXY: ...
-    def create_feeder_pick_xyz_robot(self, nozzle: str) -> IRobotXYZ: ...
+    def move_nozzle_xyz(self, nozzle: str, xyz: Vec3): ...
+    def move_head_xy(self, xy: Vec2): ...
 
 
 @dataclass
@@ -27,23 +27,24 @@ class ReviewPreflight(ChangeNotifier):
     provider: IProvider
     preflight: Preflight
 
+    boards: Mapping[str, ConfirmedBoardSummary] = field(init=False, repr=False)
+    feeders: Mapping[str, FeederSummary] = field(init=False, repr=False)
     _completed: bool = field(init=False, default=False)
+
+    def __post_init__(self):
+        assert self.preflight.confirmed_boards is not None
+        self.boards = {
+            name: ConfirmedBoardSummary.create(board) for name, board in self.preflight.confirmed_boards.boards.items()
+        }
+
+        assert self.preflight.confirmed_feeders is not None
+        self.feeders = {
+            name: FeederSummary.create(feeder) for name, feeder in self.preflight.confirmed_feeders.feeders.items()
+        }
 
     @property
     def completed(self) -> bool:
         return self._completed
-
-    @property
-    def feeders(self) -> Mapping[str, ConfirmedFeeder]:
-        if self.preflight.confirmed_feeders is None:
-            return {}
-        return self.preflight.confirmed_feeders.feeders
-
-    @property
-    def boards(self) -> Mapping[str, ConfirmedBoard]:
-        if self.preflight.confirmed_boards is None:
-            return {}
-        return self.preflight.confirmed_boards.boards
 
     @notify_listeners
     def confirm(self):
@@ -58,25 +59,27 @@ class ReviewPreflight(ChangeNotifier):
 
         assert xyz is not None
 
-        robot = self.provider.create_feeder_pick_xyz_robot(nozzle=nozzle)
-        robot.move(xyz)
+        self.provider.move_nozzle_xyz(nozzle, xyz)
 
     def move_head_to_fiducial(self, board_name: str, fiducial_name: str):
-        xy = self._get_fiducial_position(board_name=board_name, fiducial_name=fiducial_name)
-        robot = self.provider.create_fiducial_xy_robot()
-        robot.move(xy)
+        xy = self.boards[board_name].fiducials[fiducial_name].calculated_position
+
+        self.provider.move_head_xy(xy)
 
     def move_nozzle_to_fiducial(self, nozzle: str, board_name: str, fiducial_name: str):
-        xy = self._get_fiducial_position(board_name=board_name, fiducial_name=fiducial_name)
+        xy = self.boards[board_name].fiducials[fiducial_name].calculated_position
         z = self.provider.workplane_z() + 1
-
         xyz = Vec3(xy, z)
 
-        robot = self.provider.create_feeder_pick_xyz_robot(nozzle=nozzle)
-        robot.move(xyz)
+        self.provider.move_nozzle_xyz(nozzle, xyz)
 
-    def _get_fiducial_position(self, board_name: str, fiducial_name: str):
-        board = self.boards[board_name]
-        fiducial = board.posed.fiducials[fiducial_name]
-        xy = fiducial.position
-        return xy
+    def move_head_to_placement(self, board_name: str, placement_name: str):
+        xy = self.boards[board_name].placements[placement_name].calculated_position
+        self.provider.move_head_xy(xy)
+
+    def move_nozzle_to_placement(self, nozzle: str, board_name: str, placement_name: str):
+        xy = self.boards[board_name].placements[placement_name].calculated_position
+        z = self.provider.workplane_z()
+        xyz = Vec3(xy, z)
+
+        self.provider.move_nozzle_xyz(nozzle, xyz)

@@ -7,8 +7,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 
-from glimmer.common import itertools_ext
+from glimmer.common.geometry.angle import Angle
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.pnp.board_pose import BoardPose
+from glimmer.pnp.placement_pose import PlacementPose
 
 from .fiducials import ConfirmedFiducial, Fiducial
 from .placement import PlacementInfo
@@ -149,3 +151,82 @@ class ConfirmedBoard:
     @property
     def name(self) -> str:
         return self.posed.name
+
+
+@dataclass(slots=True, kw_only=True, frozen=True)
+class ConfirmedBoardSummary:
+    @dataclass(slots=True, kw_only=True, frozen=True)
+    class FiducialSummary:
+        name: str
+        board_position: Vec2
+        measured_position: Vec2
+        calculated_position: Vec2
+
+        @classmethod
+        def create(cls, info: ConfirmedFiducial, board_pose: BoardPose):
+            pose = PlacementPose(
+                name="",
+                local_position=info.initial.board_position,
+                local_rotation=Angle(),
+                board_pose=board_pose,
+            )
+            return cls(
+                name=info.name,
+                board_position=info.initial.board_position,
+                measured_position=info.position,
+                calculated_position=pose.world_position,
+            )
+
+    @dataclass(slots=True, kw_only=True, frozen=True)
+    class PlacementSummary:
+        name: str
+        part_name: str | None
+        board_position: Vec2
+        calculated_position: Vec2
+        board_rotation: Angle
+        calculated_rotation: Angle
+
+        @classmethod
+        def create(cls, info: PlacementInfo, board_pose: BoardPose):
+            pose = PlacementPose(
+                name="",
+                local_position=info.position,
+                local_rotation=info.rotation,
+                board_pose=board_pose,
+            )
+            return cls(
+                name=info.name,
+                part_name=info.part_name,
+                board_position=info.position,
+                board_rotation=info.rotation,
+                calculated_position=pose.world_position,
+                calculated_rotation=pose.world_rotation,
+            )
+
+    name: str
+    calculated_position: Vec2
+    calculated_rotation: Angle
+    fiducials: Mapping[str, FiducialSummary]
+    placements: Mapping[str, PlacementSummary]
+
+    @classmethod
+    def create(cls, board: ConfirmedBoard):
+        pose = board.posed.pose
+
+        fiducials = {
+            f.name: ConfirmedBoardSummary.FiducialSummary.create(f, board_pose=pose)
+            for f in board.posed.fiducials.values()
+        }
+
+        placements = {
+            p.name: ConfirmedBoardSummary.PlacementSummary.create(p, board_pose=pose)
+            for p in board.posed.initial.placements.values()
+        }
+
+        return cls(
+            name=board.name,
+            calculated_position=pose.world_position,
+            calculated_rotation=pose.world_rotation,
+            fiducials=fiducials,
+            placements=placements,
+        )

@@ -458,6 +458,13 @@ def test_happy_path(
     assert preflight.confirmed_feeders is not None
     assert preflight.confirmed_boards is not None
 
+    # Check the activity data
+    assert activity.state().feeders
+    boards = activity.state().boards
+
+    assert boards
+    assert boards["ring-light"].placements
+
     #
     # Confirming should unwind the activity stack and signal for flight to start.
     #
