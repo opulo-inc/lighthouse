@@ -146,6 +146,7 @@ export class DfReviewAlign extends GlimmerElement {
                                     type="number"
                                     min="0"
                                     max="100"
+                                    step="0.01"
                                     suffix="mm"
                                     value="${live(size.toFixed(2))}"></gl-text-input>
                             </gl-field>
