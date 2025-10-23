@@ -239,6 +239,8 @@ def _get_callable_name(fn: Callable | partial) -> str:
             return fn.__qualname__
         case Callable() if hasattr(fn, "__name__"):
             return fn.__name__
+        case Callable() if hasattr(fn, "__class__"):
+            return fn.__class__.__name__
         case _:
             warn(f"could not determine name for thread target function {type(fn)!r}", stacklevel=2)
             return "unknown"
