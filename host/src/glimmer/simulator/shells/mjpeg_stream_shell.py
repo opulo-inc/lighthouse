@@ -35,6 +35,7 @@ class MJPEGStreamShell:
         mjpeg_streams.add("overview")
         mjpeg_streams.add("top")
         mjpeg_streams.add("bottom")
+        mjpeg_streams.add("boardview")
 
         mjpeg_streams.start()
 
@@ -55,10 +56,16 @@ class MJPEGStreamShell:
     def overview_camera_url(self) -> str:
         return self.mjpeg_streams.url("overview")
 
+    @property
+    def boardview_camera_url(self) -> str:
+        return self.mjpeg_streams.url("boardview")
+
     def update(self):
         overview = self.simulator.visualizer.render_overview()
         top = self.simulator.visualizer.render_top()
         bottom = self.simulator.visualizer.render_bottom()
+        board = self.simulator.visualizer.render_board()
         self.mjpeg_streams.send_frame("overview", overview.encode("jpg"), copy=True)
         self.mjpeg_streams.send_frame("top", top.encode("jpg"), copy=True)
         self.mjpeg_streams.send_frame("bottom", bottom.encode("jpg"), copy=True)
+        self.mjpeg_streams.send_frame("boardview", board.encode("jpg"), copy=True)

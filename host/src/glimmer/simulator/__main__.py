@@ -49,6 +49,7 @@ def _main():
                     top_camera_url=mjpeg_shell.top_camera_url,
                     bottom_camera_url=mjpeg_shell.bottom_camera_url,
                     overview_camera_url=mjpeg_shell.overview_camera_url,
+                    boardview_camera_url=mjpeg_shell.boardview_camera_url,
                 )
             )
 

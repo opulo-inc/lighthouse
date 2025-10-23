@@ -18,6 +18,7 @@ from glimmer.common import app_paths
 _discovery_file = app_paths.runtime() / "simulator.run"
 
 
+# TODO: This should probably be a pydantic datamodel instead.
 @dataclass
 class RunningInstance:
     pid: int
@@ -25,6 +26,7 @@ class RunningInstance:
     top_camera_url: str
     bottom_camera_url: str
     overview_camera_url: str
+    boardview_camera_url: str
 
 
 def set_running_instance(instance: RunningInstance) -> Path:
@@ -49,6 +51,7 @@ def get_running_instance() -> RunningInstance | None:
         top_camera_url=data["top_camera_url"],
         bottom_camera_url=data["bottom_camera_url"],
         overview_camera_url=data["overview_camera_url"],
+        boardview_camera_url=data["boardview_camera_url"],
     )
 
     # Check if the process is alive using kill with signal 0 - this will do
