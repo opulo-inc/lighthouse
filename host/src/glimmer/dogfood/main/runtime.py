@@ -10,6 +10,7 @@ from loglady import Logger
 from loglady.thread_capture import thread_emoji
 
 from glimmer.common import logging
+from glimmer.common import app_paths
 from glimmer.common.fura import Fura
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
@@ -68,6 +69,15 @@ class Runtime:
             python=sysinfo.python_version,
             cpu_cores=sysinfo.cpu_cores,
             memory=sysinfo.memory,
+        )
+
+        self.log.debug(
+            "paths:",
+            readonly_data=app_paths.readonly_data(),
+            config=app_paths.config(),
+            state=app_paths.state(),
+            cache=app_paths.cache(),
+            runtime=app_paths.runtime(),
         )
 
         self.delegate.on_setup(fura=self.fura)
