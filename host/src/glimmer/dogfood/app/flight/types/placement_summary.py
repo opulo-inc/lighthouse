@@ -57,6 +57,7 @@ class PlacementSummary:
     board_name: str
     part_name: str
     nozzle: str
+    rotation_in_tape: Angle
     board_xyr: tuple[Vec2, Angle]
     world_xyr: tuple[Vec2, Angle]
 
@@ -84,6 +85,7 @@ class PlacementSummary:
             board_name=info.board_name,
             part_name=info.part.name,
             nozzle=info.part.nozzle,
+            rotation_in_tape=info.part.rotation_in_tape,
             board_xyr=(info.pose.local_position, info.pose.local_rotation),
             world_xyr=(info.pose.world_position, info.pose.world_rotation),
             feed_result=feed_result,
