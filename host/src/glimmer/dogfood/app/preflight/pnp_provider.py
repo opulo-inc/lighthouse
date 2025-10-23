@@ -73,7 +73,13 @@ class Provider(IProvider):
                 margin=options.margin,
             )
         except DetectionError as err:
-            return Err(MeasureError(err.message, image=err.image, error=err))
+            return Err(
+                MeasureError(
+                    err.message,
+                    image=err.image.timeline.last_annotation(),
+                    error=err,
+                )
+            )
         except PickAndPlaceError as err:
             return Err(MeasureError(err.message, error=err))
         else:
@@ -235,8 +241,13 @@ class Provider(IProvider):
                 margin=options.margin,
             )
         except DetectionError as err:
-            err.image.timeline.save_chart("error.png")
-            return Err(MeasureError(err.message, image=err.image, error=err))
+            return Err(
+                MeasureError(
+                    err.message,
+                    image=err.image.timeline.last_annotation(),
+                    error=err,
+                )
+            )
         except PickAndPlaceError as err:
             return Err(MeasureError(err.message, error=err))
         else:
