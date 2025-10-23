@@ -47,6 +47,7 @@ export type PartConfig = {
     light_sensitivity: number;
     use_visual_align: boolean;
     nozzle: "left" | "right";
+    rotation_in_tape: number;
 };
 
 export type FeederConfig = {

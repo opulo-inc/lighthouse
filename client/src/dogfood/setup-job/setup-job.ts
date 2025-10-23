@@ -54,7 +54,9 @@ export class DfSetupJob extends GlimmerElement {
                 <gl-stack grow="1" padding="3" spacing="5"> ${boardTables} </gl-stack>
             </gl-tab-panel>
             <gl-tab-panel name="feeders">
-                <gl-stack grow="1" padding="3" spacing="2"> ${this._renderFeedersTable(config.feeders)} </gl-stack>
+                <gl-stack grow="1" padding="3" spacing="2">
+                    ${this._renderFeedersTable(config.feeders, config.parts)}
+                </gl-stack>
             </gl-tab-panel>
             <gl-tab-panel name="parts">
                 <gl-stack grow="1" padding="3" spacing="2"> ${this._renderPartsTable(config.parts)} </gl-stack>
@@ -96,7 +98,7 @@ export class DfSetupJob extends GlimmerElement {
                         <code>${Formatters.mm(y)}</code>
                     </td>
                     <td align="right">
-                        <code>${Formatters.angle(boardConfig.rough_rotation)}°</code>
+                        <code>${Formatters.degrees(boardConfig.rough_rotation)}°</code>
                     </td>
                     <td align="right">
                         <gl-button
@@ -190,7 +192,7 @@ export class DfSetupJob extends GlimmerElement {
                     <code>${Formatters.mm(y)}</code>
                 </td>
                 <td align="right">
-                    <code>${Formatters.angle(rotation)}°</code>
+                    <code>${Formatters.degrees(rotation)}°</code>
                 </td>
                 <td align="right">
                     <gl-button
@@ -250,13 +252,14 @@ export class DfSetupJob extends GlimmerElement {
         }
     }
 
-    private _renderFeedersTable(feeders: Record<string, FeederConfig>) {
+    private _renderFeedersTable(feeders: Record<string, FeederConfig>, parts: Record<string, PartConfig>) {
         return renderTable({
             headers: [
                 "Name",
                 "Address",
                 "Part",
                 { text: "Feed distance", align: "right" },
+                { text: "Part rotation in tape", align: "right" },
                 { text: "X", align: "right" },
                 { text: "Y", align: "right" },
                 { text: "Z", align: "right" },
@@ -267,6 +270,10 @@ export class DfSetupJob extends GlimmerElement {
 
                 const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
 
+                const part = part_name ? parts[part_name] : null;
+
+                const rotationInTape = part?.rotation_in_tape ?? 0;
+
                 return html`<tr
                     class=${classMap({
                         feeder: true,
@@ -276,7 +283,8 @@ export class DfSetupJob extends GlimmerElement {
                     <td>${name}</td>
                     <td>${photon_address}</td>
                     <td class="ref">${part_name ?? "None"}</td>
-                    <td align="right">${feed_distance_mm.toFixed(2)} mm</td>
+                    <td align="right">${Formatters.mm(feed_distance_mm)} mm</td>
+                    <td align="right">${Formatters.degrees(rotationInTape)}°</td>
                     <td align="right">${x}</td>
                     <td align="right">${y}</td>
                     <td align="right">${z}</td>
@@ -318,6 +326,7 @@ export class DfSetupJob extends GlimmerElement {
                 { text: "Light sensitivity", align: "right" },
                 { text: "Use visual align", align: "right" },
                 { text: "Nozzle", align: "right" },
+                { text: "Rotation in tape", align: "right" },
             ],
             body: Object.values(parts).map((part) => {
                 return html`<tr class="part">
@@ -327,6 +336,7 @@ export class DfSetupJob extends GlimmerElement {
                     <td align="right">${part.light_sensitivity}</td>
                     <td align="right">${part.use_visual_align}</td>
                     <td align="right">${part.nozzle}</td>
+                    <td align="right">${part.rotation_in_tape}°</td>
                 </tr>`;
             }),
             buttonClickHandler: this._handleFeederAction,

@@ -9,8 +9,11 @@ import { create } from "@glimmer/common/yrsa";
 import { createActivityStore } from "@glimmer/dogfood/stores/framework";
 import type { JobConfig } from "./types";
 
-export type Store = {
+export type SetupJob = {
     config: JobConfig | null;
+};
+
+export type Store = SetupJob & {
     setBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
     setFiducialEnabled: (board_name: string, fiducial_name: string, enabled: boolean) => Promise<void>;
     setPlacementEnabled: (board_name: string, placement_name: string, enabled: boolean) => Promise<void>;
