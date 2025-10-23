@@ -16,6 +16,7 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.itertools_ext import first
 from glimmer.dogfood.app.config import JobConfig
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.provider import AppProvider
@@ -430,6 +431,11 @@ def test_happy_path(
 
     check_board = check_boards.checks["ring-light"]
     assert check_board.confirmed is not None
+
+    # Check that the pose is correct.
+    pose = check_board.confirmed.posed.pose
+    true_pose = first(simulator.lumen.boards.values()).pose()
+    assert pose.world_position.is_close(true_pose.world_position, 1e-4)
 
     # Since there's only one board and it's been confirmed, the check boards step should be completed.
     assert check_boards.completed is True
