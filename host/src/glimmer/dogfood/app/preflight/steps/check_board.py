@@ -141,7 +141,12 @@ class CheckBoard(ChangeNotifier):
             (self.pending.can_calculate_pose, "must have enough fiducials to calculate pose"),
         )
         self.posed = self.pending.as_posed_with_calculated_pose()
-        self.log.info("calculated board pose", board=self.posed.name, pose=self.posed.pose)
+        self.log.info(
+            "calculated board pose",
+            board=self.posed.name,
+            world_position=self.posed.pose.world_position,
+            world_rotation=self.posed.pose.world_rotation,
+        )
 
     @notify_listeners
     def confirm(self):
