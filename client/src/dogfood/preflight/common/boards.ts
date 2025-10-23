@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { emptyBoardPose, type BoardPose } from "@glimmer/dogfood/common/pnp";
 import type { ConfirmedFiducial, Fiducial } from "./fiducials";
 
@@ -41,6 +42,32 @@ export type PosedBoard = {
 
 export type ConfirmedBoard = {
     posed: PosedBoard;
+};
+
+export type ConfirmedBoardSummary = {
+    name: string;
+    calculated_position: Vec2;
+    calculated_rotation: number;
+    fiducials: Record<
+        string,
+        {
+            name: string;
+            board_position: Vec2;
+            measured_position: Vec2;
+            calculated_position: Vec2;
+        }
+    >;
+    placements: Record<
+        string,
+        {
+            name: string;
+            part_name: string;
+            board_position: Vec2;
+            board_rotation: number;
+            calculated_position: Vec2;
+            calculated_rotation: number;
+        }
+    >;
 };
 
 export const emptyBoard = (): Board => ({
