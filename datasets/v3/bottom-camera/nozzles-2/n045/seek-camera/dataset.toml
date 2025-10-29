@@ -1,0 +1,17 @@
+[camera]
+image_size = [1280, 720]
+world_position = [220.062, 144.58]
+pixels_per_mm = 29.226
+flip_y = true
+
+[[images]]
+img = "initial-0-x-220.06-y-144.58.jpg"
+px = [656.6, 375.6, 14.4]
+
+[[images]]
+img = "initial-1-x-219.51-y-145.1.jpg"
+px = [641.2, 360.3, 14.4]
+
+[[images]]
+img = "initial-2-x-219.49-y-145.08.jpg"
+px = [640.6, 360.7, 14.4]
