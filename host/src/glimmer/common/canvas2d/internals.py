@@ -56,6 +56,7 @@ class Canvas2DState:
     stroke_style: Color = (0, 0, 0, 1)
     text_align: TextAlign = "left"
     text_baseline: TextBaseline = "alphabetic"
+    image_smoothing_enabled: bool = True
 
     @classmethod
     def from_context(cls, context: ICanvasRenderingContext2D):

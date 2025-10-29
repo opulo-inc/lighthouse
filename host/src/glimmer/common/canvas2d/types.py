@@ -489,6 +489,8 @@ class ICanvasRenderingContext2D(Protocol):
 
     # Drawing images
 
+    image_smoothing_enabled: bool = True
+
     def draw_image(
         self,
         image: SupportsImageData | ImageData,

@@ -648,12 +648,17 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         drect = skia.Rect.MakeXYWH(dx, dy, dwidth or w, dheight or h)
         paint = self._create_image_paint()
 
+        if self.image_smoothing_enabled:
+            options = skia.SamplingOptions(skia.FilterMode(skia.FilterMode.kLinear))
+        else:
+            options = skia.SamplingOptions(skia.FilterMode(skia.FilterMode.kNearest))
+
         self.skia_canvas.drawImageRect(
             image=skia_image,
             src=srect,
             dst=drect,
             paint=paint,
-            options=skia.SamplingOptions(skia.FilterMode(skia.FilterMode.kLinear)),
+            options=options,
             constraint=skia.Canvas.SrcRectConstraint.kFast_SrcRectConstraint,
         )
 
