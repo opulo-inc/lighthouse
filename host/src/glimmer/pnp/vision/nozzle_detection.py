@@ -62,13 +62,22 @@ class NozzleDetectionResult:
 
     def _create_annotation(self):
         ann = Annotator(self.image.timeline.start())
+
+        # Basics
         ann.darken(0.5)
+        ann.draw_posed_image(self.image.timeline.end(), blend="screen")
         ann.draw_camera_pose()
+        ann.draw_camera_scale_ruler()
 
+        # Draw detected circles
         for c in self.circles:
-            ann.draw_circle(*c, space="camera", stroke_color="auto", fill_color=None, thickness=2)
+            ann.draw_circle(*c, space="camera", stroke_color="auto", fill_color=None, thickness=1.25)
 
-        ann.draw_circle_marker(*self.tip.camera, space="camera", label=f"{self.tip.camera:0.2f:ds} mm", color="#0f0")
+        # Draw detected nozzle tip position
+        ann.draw_crosshairs(*self.tip.camera.center, space="camera", color="#0f0", radius=5, thickness=1.5)
+        ann.draw_circle_marker(
+            *self.tip.camera, space="camera", label=f"{self.tip.camera:0.2f:ds} mm", color="#0f0", thickness=1.5
+        )
 
         return ann
 
