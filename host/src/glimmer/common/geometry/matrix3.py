@@ -385,14 +385,14 @@ class Matrix3:
     def is_identity(self) -> bool:
         return bool(self._flags & _IS_IDENTITY)
 
-    def is_nearly_identity(self, tolerance=1e-6) -> bool:
+    def is_nearly_identity(self, tolerance: float = 1e-6) -> bool:
         return np.allclose(self._elements, _IDENTITY_ELEMENTS, tolerance)
 
     def has_perspective(self) -> bool:
         """True if this matrix has any perspective factors."""
         return not np.array_equal(self._elements[6:], [0, 0, 1])
 
-    def is_uniform_scale_translate(self, tolerance=1e-6):
+    def is_uniform_scale_translate(self, tolerance: float = 1e-6):
         """True if this transformation *at most* scales uniformly and translates.
 
         NOTE: Reflection is still considered uniform as long as the scale preserves sizes.
@@ -406,7 +406,7 @@ class Matrix3:
         skew_y = self._elements[_SKEWY]
         return np.allclose([skew_x, skew_y, abs(scale_x)], [0, 0, abs(scale_y)], rtol=tolerance, atol=tolerance)
 
-    def is_scale_translate(self, tolerance=1e-6):
+    def is_scale_translate(self, tolerance: float = 1e-6):
         """True if this transformation *at most* scales and translates. Non-uniform scale and reflection is allowed."""
         if self.has_perspective():
             return False
@@ -415,19 +415,12 @@ class Matrix3:
         skew_y = self._elements[_SKEWY]
         return np.allclose([skew_x, skew_y], [0, 0], atol=tolerance)
 
-    def is_similarity(self, tolerance: float = 1e-6) -> bool:
-        """True if this transformation only applies rotation, translation, reflection, and uniform scale.
-
-        Visually this means that circles remain circles and right angles are preserved, shapes are **similar**.
-        """
-        if self.has_perspective():
-            return False
-
-        # Check if the scale factors are uniform
+    def is_uniform_scale(self, tolerance: float = 1e-6):
         mx, my = self._elements[_SCALEX], self._elements[_SCALEY]
-        if not np.isclose(abs(mx), abs(my), tolerance):
-            return False
+        return np.isclose(abs(mx), abs(my), tolerance)
 
+    def does_preserve_right_angles(self, tolerance: float = 1e-6):
+        mx, my = self._elements[_SCALEX], self._elements[_SCALEY]
         # Check if the 2x2 rotation matrix preserves orthogonality (rotation/reflection)
         sx, sy = self._elements[_SKEWX], self._elements[_SKEWY]
         perp_dot = mx * my - sx * sy
@@ -443,6 +436,22 @@ class Matrix3:
             return True
 
         return False
+
+    def is_similarity(self, tolerance: float = 1e-6) -> bool:
+        """True if this transformation only applies rotation, translation, reflection, and uniform scale.
+
+        Visually this means that circles remain circles and right angles are preserved, shapes are **similar**.
+        """
+        if self.has_perspective():
+            return False
+
+        if not self.is_uniform_scale(tolerance=tolerance):
+            return False
+
+        if not self.does_preserve_right_angles(tolerance=tolerance):  # noqa: SIM103
+            return False
+
+        return True
 
     def get_scale(self) -> tuple[float, float]:
         """Returns the affine scale factors."""
