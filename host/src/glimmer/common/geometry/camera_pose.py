@@ -98,7 +98,7 @@ class CameraPose:
             world_camera=SpatialTransform(forward=camera.forward @ world.forward),
             position=world.reverse.map_origin(),
             pixels_per_mm=camera.forward.map_radius(1),
-            image_center=Vec2(image_size[0] / 2, image_size[1] / 2),
+            image_center=Vec2(image_center(image_size)),
         )
 
     @classmethod
@@ -110,11 +110,12 @@ class CameraPose:
         """Creates a 'passthrough' pose, where *most* transformations are essentially no-ops- pixels per mm is 1, world and
         image space are the same, however, camera space still has its origin at the center of the image."""
 
-        world = Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2).inverse()
-        camera = Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2)
+        cx, cy = image_center(image_size)
+        matrix = Matrix3.create_translation(cx, cy)
+
         return cls.create(
-            camera=SpatialTransform(forward=camera),
-            world=SpatialTransform(forward=world),
+            camera=SpatialTransform(forward=matrix),
+            world=SpatialTransform(forward=matrix.inverse()),
             image_size=image_size,
         )
 
@@ -157,13 +158,18 @@ class CameraPose:
         NOTE:
         - `flip_y` is almost always necessary since machine coordinates have Y+ pointing up, whereas images have Y+
            pointing down.
+
+        See:
+        - https://docs.opencv.org/4.12.0/d9/d0c/group__calib3d.html#ga744529385e88ef7bc841cbe04b35bfbf
         """
         position = Vec2(position or (0, 0))
+
+        cx, cy = image_center(image_size)
 
         world_r = Matrix3.create_translation(position)
         camera = (
             Matrix3.create_identity()
-            @ Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2)
+            @ Matrix3.create_translation(cx, cy)
             @ Matrix3.create_scale(pixels_per_mm, pixels_per_mm)
             @ Matrix3.create_scale(1, -1 if flip_y else 1)
         )
@@ -357,6 +363,11 @@ class CameraPose:
         return self.world_camera.reverse.map_point(v)
 
 
+def image_center(image_size: ImageSize):
+    w, h = image_size
+    return w / 2, h / 2
+
+
 def decompose_world_image(world_image: Matrix3, image_size: tuple[int, int]):
     """Given an estimated world -> image transformation, decomposes it into separate world -> camera and
     camera -> image transformations.
@@ -366,17 +377,16 @@ def decompose_world_image(world_image: Matrix3, image_size: tuple[int, int]):
     split it into two parts: the first to go from world to camera space and a second for camera to image space.
 
     In this case, "camera space" is in world coordinates (typically mm) and its origin (0, 0) is the *image center*,
-    `M @ (0, 0) = (w / 2, h / 2)`. As such, the `world -> camera` matrix only encodes translation, all other properties
-    are encoded in the `camera -> image` matrix. Combining the two decomposed matrices should produce the original
-    matrix provided.
+    `M @ (0, 0) = (w / 2, h / 2)`. As such, the `world -> camera` matrix only encodes translation, all other
+    properties are encoded in the `camera -> image` matrix. Combining the two decomposed matrices should produce the
+    original matrix provided.
     """
     image_world = world_image.inverse()
 
     # The transform is offset by the camera's position in world space. This decomposes it to a position and a
-    # normalized transform where the origin maps to the image center ()).
+    # normalized transform where the origin maps to the image center.
     # NOTE: We do not decompose rotation, scale, or skew here. That's left in the camera matrix.
-    image_center = Vec2(image_size[0] / 2, image_size[1] / 2)
-    position = image_world.map_point(image_center)
+    position = image_world.map_point(image_center(image_size))
 
     camera_world = Matrix3.create_translation(position)
     world_camera = camera_world.inverse()
