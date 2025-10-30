@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from glimmer.common import colormaps
@@ -29,7 +29,7 @@ class BoardPosedPlacements:
     """
 
     board_pose: BoardPose
-    placement_poses: dict[str, PlacementPose]
+    placement_poses: dict[str, PlacementPose] = field(repr=False)
 
     def __post_init__(self):
         for p in self.placement_poses.values():
