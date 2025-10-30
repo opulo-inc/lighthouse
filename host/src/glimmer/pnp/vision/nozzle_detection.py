@@ -4,13 +4,16 @@
 
 from __future__ import annotations
 
+import argparse
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, Protocol, override
 
 from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle, Vec2
+from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.geometry.circle import TupleXYR
 from glimmer.pnp.errors import DetectionError
 from glimmer.pnp.vision.image_processing import preprocess_image
@@ -163,3 +166,36 @@ def detect_nozzle(
         raise DetectionError(msg, image=image)
 
     return NozzleDetectionResult.create(image=image, circles=circles)
+
+
+def _main():
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--out", "-o", type=Path, default=Path("results.png"))
+    parser.add_argument("--light-sensitivity", type=float, default=0.5)
+    parser.add_argument("--pixels-per-mm", type=float, default=29)
+
+    args = parser.parse_args()
+
+    source = VisionImage.load(
+        args.source,
+        camera_pose=CameraPose.create_from_known_properties(
+            image_size=(1280, 720),
+            position=(0, 0),
+            pixels_per_mm=args.pixels_per_mm,
+            flip_y=True,
+        ),
+    )
+
+    result = detect_nozzle(
+        source,
+        light_sensitivity=args.light_sensitivity,
+    )
+
+    print(result)
+
+    source.timeline.create_chart().save(args.out, unique=False)
+
+
+if __name__ == "__main__":
+    _main()
