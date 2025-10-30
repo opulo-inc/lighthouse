@@ -192,11 +192,12 @@ class Annotator(ImageEncodingWithToImageMixin):
     def zoom_px(self, scale: float, center: Vec2Like | None = None) -> Matrix3:
         src = self.canvas.to_image()
         src_w, src_h = src.width, src.height
-        src_w_2, src_h_2 = (src_w / 2), (src_h / 2)
-        center = Vec2(center or (src_w_2, src_h_2))
+        src_cx, src_cy = (src_w / 2), (src_h / 2)
+
+        center = Vec2(center or (src_cx, src_cy))
 
         zoom_matrix = (
-            Matrix3.create_translation(src_w_2, src_h_2)
+            Matrix3.create_translation(src_cx, src_cy)
             @ Matrix3.create_scale(scale, scale)
             @ Matrix3.create_translation(-center.x, -center.y)
         )
@@ -214,6 +215,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         w, h = zoom_matrix.map_point(src_w, src_h) - Vec2(x, y)
 
         self.context.reset_transform()
+        self.context.image_smoothing_enabled = False
         self.context.clear_rect(0, 0, src.width, src.height)
         self.context.draw_image(src, dx=x, dy=y, dwidth=w, dheight=h)
 
@@ -253,6 +255,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         context.save()
         context.global_alpha = alpha
         context.global_composite_operation = blend
+        context.image_smoothing_enabled = False
 
         context.draw_image(image, dx=dx, dy=dy, dwidth=dw, dheight=dh)
 
