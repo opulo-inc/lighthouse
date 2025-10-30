@@ -3,34 +3,86 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
+from glimmer.common.geometry.matrix3 import Matrix3
 
-from .homography import estimate_affine_2d
+from . import homography
 from .vec2 import Vec2
 
-
-def test_estimate_affine_2d():
-    # Visual representation of the coordinate spaces:
-    #        world                      image
-    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)
-    #     ┌─────────┐               ┌─────────┐
-    #     │         │               │         │
-    #     │         │               │         │
-    #     │         │               │         │
-    #     └─────────┘               └─────────┘
-    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)
-    #
-    world_points = [Vec2(-1, 1), Vec2(-1, -1), Vec2(1, -1), Vec2(1, 1)]
-    image_points = [Vec2(0, 0), Vec2(0, 720), Vec2(1280, 720), Vec2(1280, 0)]
-
-    mat = estimate_affine_2d(src_points=world_points, dst_points=image_points)
-    mat_inv = mat.inverse()
-
-    for world, image in zip(world_points, image_points, strict=True):
-        assert mat @ world == image
-        assert mat_inv @ image == world
+# Normalized square coordinates:
+#  (-1, 1)     (1, 1)
+#    a┌─────────┐d
+#     │         │
+#     │         │
+#     │         │
+#    b└─────────┘c
+#  (-1, -1)    (1, -1)
+#
+NORMALIZED_Q1_SQUARE_POINTS = ((-1, 1), (-1, -1), (1, -1), (1, 1))
 
 
-def test_estimate_affine_2d_from_known_dataset():
+# Modified square coordinates:
+#  (0, 100)    (100, 100)
+#    a┌─────────┐d
+#     │         │
+#     │         │
+#     │         │
+#    b└─────────┘c
+#  (0, 0)      (100, 0)
+#
+MODIFIED_Q1_SQUARE_POINTS = ((0, 100), (0, 0), (100, 0), (100, 100))
+
+# Modified square coordinates:
+#  (0, 0)      (100, 0)
+#    a┌─────────┐d
+#     │         │
+#     │         │
+#     │         │
+#    b└─────────┘c
+#  (0, 100)    (100, 100)
+#
+MODIFIED_Q4_SQUARE_POINTS = ((0, 0), (0, 100), (100, 100), (100, 0))
+
+
+# Simple image space coordinates:
+#         image
+#  (0, 0)      (1280, 0)
+#    a┌─────────┐d
+#     │         │
+#     │         │
+#     │         │
+#    b└─────────┘c
+#  (0, 720)    (1280, 720)
+#
+IMAGE_Q4_SPACE_POINTS = ((0, 0), (0, 720), (1280, 720), (1280, 0))
+
+
+def _check_matrix(src, dst, mat: Matrix3, tol: float = 1e-9):
+    inv = mat.inverse()
+    for world, image in zip(src, dst, strict=True):
+        assert mat.map_point(world).is_close(image, tol)
+        assert inv.map_point(image).is_close(world, tol)
+
+
+def test_estimate_similarity_transform():
+    world_points = NORMALIZED_Q1_SQUARE_POINTS
+    image_points = MODIFIED_Q1_SQUARE_POINTS
+
+    mat = homography.estimate_similarity_transform(src_points=world_points, dst_points=image_points)
+
+    _check_matrix(world_points, image_points, mat)
+
+
+def test_estimate_affine_transform():
+    # estimate affine can handle the mirror/flip of Q1 -> Q4 transformation
+    world_points = NORMALIZED_Q1_SQUARE_POINTS
+    image_points = MODIFIED_Q4_SQUARE_POINTS
+
+    mat = homography.estimate_affine_transform(src_points=world_points, dst_points=image_points)
+
+    _check_matrix(world_points, image_points, mat)
+
+
+def test_estimate_affine_transform_against_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
     camera_info = tomldata["camera"]
     camera_position = camera_info["world_position"]
@@ -38,13 +90,9 @@ def test_estimate_affine_2d_from_known_dataset():
     world_points = [Vec2(*entry["mm"][:2]) for entry in tomldata["images"]]
     image_points = [Vec2(*entry["px"][:2]) for entry in tomldata["images"]]
 
-    mat = estimate_affine_2d(src_points=world_points, dst_points=image_points)
-    mat_inv = mat.inverse()
+    mat = homography.estimate_affine_transform(src_points=world_points, dst_points=image_points)
 
     # Check that the center of the image corresponds to the camera's world position.
-    assert mat_inv.map_point(image_center).is_close(camera_position, rel=1e-2)
+    assert mat.inverse().map_point(image_center).is_close(camera_position, rel=1e-2)
 
-    # Check transforming between image and world space.
-    for world, image in zip(world_points, image_points, strict=True):
-        assert mat.map_point(world).is_close(image, rel=1e-02)
-        assert mat_inv.map_point(image).is_close(world, rel=1e-02)
+    _check_matrix(world_points, image_points, mat, tol=1e-2)
