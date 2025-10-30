@@ -20,27 +20,42 @@ from glimmer.vision import Annotator, VisionImage
 from ._test_helpers import mangle_image
 from .nozzle_detection import NozzleDetectionResult, detect_nozzle
 
-NOZZLE_SIZES = ("n045", "n08", "n14", "n24", "n40", "n75")
+DATASET_NAME_TO_PATH = {
+    "n045": "v3/bottom-camera/nozzles/n045",
+    "n08": "v3/bottom-camera/nozzles/n08",
+    "n14": "v3/bottom-camera/nozzles/n14",
+    "n24": "v3/bottom-camera/nozzles/n24",
+    "n40": "v3/bottom-camera/nozzles/n40",
+    "n75": "v3/bottom-camera/nozzles/n75",
+    "n045-2": "v3/bottom-camera/nozzles-2/n045/calibration-pattern",
+}
 
 
-def load_datasets(nozzle_sizes: Sequence[str] = NOZZLE_SIZES) -> dict[str, dict[str, GroundTruth]]:
+def load_datasets(names: Sequence[str] | None = None) -> dict[str, dict[str, GroundTruth]]:
+    if names is None:
+        names = list(DATASET_NAME_TO_PATH.keys())
+
     datasets = {}
 
-    for nozzle_size in nozzle_sizes:
-        datasets[nozzle_size] = load_dataset(nozzle_size)
+    for name in names:
+        datasets[name] = load_dataset(name)
 
     return datasets
 
 
-def load_dataset(nozzle_size: str, root: Path | None = None) -> dict[str, GroundTruth]:
-    if root is None:
-        root = resources.datasets_path(f"v3/bottom-camera/nozzles/{nozzle_size}")
+def load_dataset(name: str) -> dict[str, GroundTruth]:
+    root = resources.datasets_path(DATASET_NAME_TO_PATH[name])
 
     tomldata = resources.read_toml(root / "dataset.toml")
     camera_pose = CameraPose.create_from_tomldata(tomldata)
 
     items: dict[str, GroundTruth] = {
-        entry["img"]: GroundTruth.from_tomldata(root=root, camera_pose=camera_pose, nozzle_size=nozzle_size, data=entry)
+        entry["img"]: GroundTruth.from_tomldata(
+            root=root,
+            camera_pose=camera_pose,
+            nozzle_size=name,
+            data=entry,
+        )
         for entry in tomldata["images"]
     }
 
@@ -129,30 +144,37 @@ class Result(gt.Result):
         return min(radial_error / d_expected, 1)
 
     @override
-    def draw(self) -> Annotator:
-        actual, expected = self.actual_camera_space, self.expected_camera_space
+    def draw(self):
+        actual, expected = self.actual_camera_space, self.expected_mm
 
         ann = Annotator(self.image)
         ann.darken(0.6)
+        ann.zoom_px(2)
+        ann.draw_camera_scale_ruler()
+        ann.draw_camera_pose()
+        ann.draw_label(10, 50, f"score={self.score:%}\nerror={self.positional_error_mm:0.4f} mm")
+
+        # breakpoint()
 
         ann.draw_circle_marker(
             *expected,
-            space="camera",
-            label="expected",
+            space="world",
+            label="expected*",
             color=gt.ground_truth_color(),
             fill_alpha=0,
+            thickness=1.5,
         )
 
         if actual is not None:
             ann.draw_circle_marker(
-                *actual,
-                space="camera",
+                *self.actual.tip.world,
+                space="world",
                 label="actual",
                 color=gt.score_color(self),
                 fill_alpha=0,
+                thickness=2,
             )
 
-        ann.zoom_px(2)
         return ann
 
 

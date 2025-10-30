@@ -8,7 +8,9 @@ import argparse
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Protocol, override
+from typing import Protocol, override
+
+from rich import print
 
 from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
@@ -38,7 +40,7 @@ class NozzleDetector(NozzleDetectionFn):
     blur_ksize: int = 7
     circle_filter_position_tolerance: float = 10
     circle_filter_radius_tolerance: float = 10
-    crop_size: int | None = 700
+    crop: bool = True
 
     @override
     def __call__(self, image: VisionImage) -> NozzleDetectionResult:
@@ -57,7 +59,11 @@ class NozzleDetectionResult:
     @classmethod
     def create(cls, *, image: VisionImage, circles: Sequence[TupleXYR]):
         tip_px = Circle(circles[-1])
-        tip = CameraPosedValue[Circle].create_from_image_space(tip_px, camera_pose=image.camera_pose)
+
+        tip = CameraPosedValue[Circle].create_from_image_space(
+            tip_px,
+            camera_pose=image.camera_pose,
+        )
 
         camera_circles = [Circle(c).transform(image.camera_pose.camera.reverse) for c in circles]
 
@@ -68,18 +74,23 @@ class NozzleDetectionResult:
 
         # Basics
         ann.darken(0.5)
+        ann.zoom_px(3)
         ann.draw_posed_image(self.image.timeline.end(), blend="screen")
         ann.draw_camera_pose()
         ann.draw_camera_scale_ruler()
 
         # Draw detected circles
         for c in self.circles:
-            ann.draw_circle(*c, space="camera", stroke_color="auto", fill_color=None, thickness=1.25)
+            ann.draw_circle(*c, space="camera", stroke_color="auto", fill_color=None, thickness=1.8)
 
         # Draw detected nozzle tip position
-        ann.draw_crosshairs(*self.tip.camera.center, space="camera", color="#0f0", radius=5, thickness=1.5)
+        ann.draw_crosshairs(*self.tip.camera.center, space="camera", color="#0f0", radius=5, thickness=2)
         ann.draw_circle_marker(
-            *self.tip.camera, space="camera", label=f"{self.tip.camera:0.2f:ds} mm", color="#0f0", thickness=1.5
+            *self.tip.camera,
+            space="camera",
+            label=f"{self.tip.camera:0.2f:ds} mm",
+            color="#0f0",
+            thickness=3,
         )
 
         return ann
@@ -105,7 +116,7 @@ def detect_nozzle(
     blur_ksize: int = 7,
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
-    crop_size: int | Literal["square"] | None = "square",
+    crop: bool = True,
 ) -> NozzleDetectionResult:
     """Nozzle tip detection using nested circle analysis.
 
@@ -119,7 +130,7 @@ def detect_nozzle(
     """
     preprocess_image(
         image,
-        crop_size=int(max_radius),
+        crop_size=image.height if crop else None,
         threshold_distribution=1.0 - (light_sensitivity * 0.14),
     )
 
@@ -192,7 +203,11 @@ def _main():
         light_sensitivity=args.light_sensitivity,
     )
 
-    print(result)
+    print("# Result")
+
+    print("Detected circles:")
+    for circle in result.circles:
+        print(f"- {circle:0.4z:s}")
 
     source.timeline.create_chart().save(args.out, unique=False)
 
