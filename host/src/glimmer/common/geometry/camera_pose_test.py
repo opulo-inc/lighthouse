@@ -10,134 +10,158 @@ from .camera_pose import CameraPose
 from .vec2 import Vec2
 
 
-def test_passthrough():
-    camera = CameraPose.create_passthrough(image_size=(1280, 720))
-
-    assert camera.image_size == (1280, 720)
-    assert camera.image_center == (640, 360)
-    assert camera.pixels_per_mm == 1
-    assert camera.position == Vec2(640, 360)
-    assert not camera.is_y_fliped()
-    assert camera.camera.forward.map_radius(42) == 42
-    assert camera.camera.reverse.map_radius(42) == 42
-    # Image <-> World transforms should be the same.
-    assert camera.world_to_image((100, 100)) == (100, 100)
-    assert camera.image_to_world((100, 100)) == (100, 100)
-
-
-def test_create_from_known_properties():
-    camera = CameraPose.create_from_known_properties(
+def test_repr_str():
+    pose = CameraPose.create_from_known_properties(
         position=Vec2(100, 100),
         image_size=(1280, 720),
         pixels_per_mm=20,
     )
 
-    assert camera.image_size == (1280, 720)
-    assert camera.image_center == (640, 360)
-    assert camera.pixels_per_mm == 20
-    assert camera.position == Vec2(100, 100)
-    assert camera.is_y_fliped()
+    assert (
+        repr(pose)
+        == "CameraPose(position=(100, 100), image_size=(1280, 720), pixels_per_mm=20.0, flip_y=True, matrix=[20, 0, -1360, 0, -20, 2360])"
+    )
+    assert str(pose) == repr(pose)
+
+
+def test_passthrough():
+    pose = CameraPose.create_passthrough(image_size=(1280, 720))
+
+    assert pose.image_size == (1280, 720)
+    assert pose.image_center == (640, 360)
+    assert pose.pixels_per_mm == 1
+    assert pose.position == Vec2(640, 360)
+    assert not pose.is_y_flipped
+
+    # Image <-> World transforms should be the same.
+    assert pose.world_to_image((100, 100)) == (100, 100)
+    assert pose.image_to_world((100, 100)) == (100, 100)
+    assert pose.mm_to_px(42) == 42
+    assert pose.px_to_mm(42) == 42
+
+
+def test_create_from_known_properties():
+    pose = CameraPose.create_from_known_properties(
+        position=Vec2(100, 100),
+        image_size=(1280, 720),
+        pixels_per_mm=20,
+    )
+
+    assert pose.image_size == (1280, 720)
+    assert pose.image_center == (640, 360)
+    assert pose.pixels_per_mm == 20
+    assert pose.position == Vec2(100, 100)
+    assert pose.is_y_flipped
 
     # Check mapping points from camera -> image. These should be the same regardless of camera position.
-    assert camera.camera.forward.map_point(Vec2(0, 0)) == (640, 360)
-    assert camera.camera.reverse.map_point(Vec2(640, 360)) == (0, 0)
-    assert camera.camera.forward.map_radius(1) == 20
-    assert camera.camera.reverse.map_radius(20) == 1
-    assert camera.camera_to_image(Vec2(0, 0)) == (640, 360)
-    assert camera.image_to_camera(Vec2(640, 360)) == (0, 0)
+    assert pose.camera_to_image((0, 0)) == (640, 360)
+    assert pose.image_to_camera((640, 360)) == (0, 0)
+    assert pose.mm_to_px(1) == 20
+    assert pose.camera.reverse.map_radius(20) == 1
+    assert pose.camera_to_image((0, 0)) == (640, 360)
+    assert pose.image_to_camera((640, 360)) == (0, 0)
 
     # Check that y and x move in the correct direction in each space. Y is up in camera space, but down in image space.
-    assert camera.camera.forward.map_point(Vec2(1, 1)) == (660, 340)
-    assert camera.camera.forward.map_point(Vec2(-1, -1)) == (620, 380)
-    assert camera.camera.reverse.map_point(Vec2(660, 340)) == (1, 1)
-    assert camera.camera.reverse.map_point(Vec2(620, 380)) == (-1, -1)
+    assert pose.camera_to_image((1, 1)) == (660, 340)
+    assert pose.camera_to_image((-1, -1)) == (620, 380)
+    assert pose.image_to_camera((660, 340)) == (1, 1)
+    assert pose.image_to_camera((620, 380)) == (-1, -1)
 
     # Check mapping from world -> camera, these are dependent on the position.
-    assert camera.world.forward.map_point(100, 100) == (0, 0)
-    assert camera.world.reverse.map_point(0, 0) == (100, 100)
-    assert camera.world_to_camera(Vec2(100, 100)) == (0, 0)
-    assert camera.camera_to_world(Vec2(0, 0)) == (100, 100)
+    assert pose.world_to_camera((100, 100)) == (0, 0)
+    assert pose.camera_to_world((0, 0)) == (100, 100)
+    assert pose.world_to_camera((100, 100)) == (0, 0)
+    assert pose.camera_to_world((0, 0)) == (100, 100)
 
     # Finally, check mapping from world -> image.
-    assert camera.world_camera.forward.map_point(100, 100) == (640, 360)
-    assert camera.world_camera.reverse.map_point(640, 360) == (100, 100)
-    assert camera.world_to_image(Vec2(100, 100)) == (640, 360)
-    assert camera.image_to_world(Vec2(640, 360)) == (100, 100)
+    assert pose.world_to_image((100, 100)) == (640, 360)
+    assert pose.image_to_world((640, 360)) == (100, 100)
+    assert pose.world_to_image((100, 100)) == (640, 360)
+    assert pose.image_to_world((640, 360)) == (100, 100)
 
 
 def test_create_from_corresponding_points():
     # Visual representation of the coordinate spaces:
-    #        world                      image
-    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)
-    #     ┌─────────┐               ┌─────────┐
-    #     │         │               │         │
-    #     │         │               │         │
-    #     │         │               │         │
-    #     └─────────┘               └─────────┘
-    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)
+    #        world                  camera                   image
+    #  (-1, 1)     (1, 1)     (-1, 1)     (1, 1)      (0, 0)      (1280, 0)
+    #     ┌─────────┐            ┌─────────┐             ┌─────────┐
+    #     │         │            │         │             │         │
+    #     │         │            │         │             │         │
+    #     │         │            │         │             │         │
+    #     └─────────┘            └─────────┘             └─────────┘
+    #  (-1, -1)    (1, -1)    (-1, -1)    (1, -1)     (0, 720)    (1280, 720)
     #
-    world_points = [Vec2(-1, 1), Vec2(-1, -1), Vec2(1, -1), Vec2(1, 1)]
-    image_points = [Vec2(0, 0), Vec2(0, 720), Vec2(1280, 720), Vec2(1280, 0)]
+    world_points = [(-1, 1), (-1, -1), (1, -1), (1, 1)]
+    image_points = [(0, 0), (0, 720), (1280, 720), (1280, 0)]
 
-    camera = CameraPose.create_from_corresponding_points(
+    pose = CameraPose.create_from_corresponding_points(
         world_points=world_points,
         image_points=image_points,
         image_size=(1280, 720),
     )
 
-    assert camera.pixels_per_mm == 480
+    assert pose.pixels_per_mm == 480
+    assert pose.world.forward.is_identity()
 
     for world, image in zip(world_points, image_points, strict=True):
-        assert camera.camera.forward.map_point(world).is_close(image, rel=1e-07)
-        assert camera.camera.reverse.map_point(image).is_close(world, rel=1e-07)
-
-    assert camera.world.forward.is_identity()
+        assert pose.camera_to_image(world).is_close(image, rel=1e-07)
+        assert pose.image_to_camera(image).is_close(world, rel=1e-07)
 
 
 def test_create_from_corresponding_points_with_world_translation():
     # This coordinate space is the same as for test_create_from_corresponding_points, but offset by (100, 100).
-    local_points = [Vec2(-1, 1), Vec2(-1, -1), Vec2(1, -1), Vec2(1, 1)]
-    world_points = [Vec2(100, 100) + v for v in local_points]
-    image_points = [Vec2(0, 0), Vec2(0, 720), Vec2(1280, 720), Vec2(1280, 0)]
+    camera_points = [(-1, 1), (-1, -1), (1, -1), (1, 1)]
+    world_points = [Vec2(100, 100) + v for v in camera_points]
+    image_points = [(0, 0), (0, 720), (1280, 720), (1280, 0)]
 
-    camera = CameraPose.create_from_corresponding_points(
+    pose = CameraPose.create_from_corresponding_points(
         world_points=world_points,
         image_points=image_points,
         image_size=(1280, 720),
     )
 
-    assert camera.pixels_per_mm == 480
+    assert pose.pixels_per_mm == 480
 
-    # Using local should work the exact same way regardless of if the camera has a world offset.
-    for world, image in zip(local_points, image_points, strict=True):
-        assert camera.camera.forward.map_point(world).is_close(image, rel=1e-07)
-        assert camera.camera.reverse.map_point(image).is_close(world, rel=1e-07)
+    # Test world -> camera
+    for camera, world in zip(camera_points, world_points, strict=True):
+        assert pose.camera_to_world(camera).is_close(world, rel=1e-07)
+        assert pose.world_to_camera(world).is_close(camera, rel=1e-07)
 
-    # Using local should work the exact same way regardless of if the camera has a world offset.
+    # Test world -> image
     for world, image in zip(world_points, image_points, strict=True):
-        assert camera.world_camera.forward.map_point(world).is_close(image, rel=1e-07)
-        assert camera.world_camera.reverse.map_point(image).is_close(world, rel=1e-07)
+        assert pose.world_to_image(world).is_close(image, rel=1e-07)
+        assert pose.image_to_world(image).is_close(world, rel=1e-07)
+
+    # Test camera -> image
+    for camera, image in zip(camera_points, image_points, strict=True):
+        assert pose.camera_to_image(camera).is_close(image, rel=1e-07)
+        assert pose.image_to_camera(image).is_close(camera, rel=1e-07)
+
+    # Test world -> image
+    for world, image in zip(world_points, image_points, strict=True):
+        assert pose.world_to_image(world).is_close(image, rel=1e-07)
+        assert pose.image_to_world(image).is_close(world, rel=1e-07)
 
 
 def test_create_from_corresponding_points_with_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
-    known_camera = CameraPose.create_from_tomldata(tomldata)
+    known_pose = CameraPose.create_from_tomldata(tomldata)
 
     world_points = [Vec2(*entry["mm"][:2]) for entry in tomldata["images"]]
     image_points = [Vec2(*entry["px"][:2]) for entry in tomldata["images"]]
 
-    camera = CameraPose.create_from_corresponding_points(
+    pose = CameraPose.create_from_corresponding_points(
         world_points=world_points,
         image_points=image_points,
         image_size=(1280, 720),
     )
 
-    assert camera.pixels_per_mm == pytest.approx(known_camera.pixels_per_mm, rel=1e-2)
-    assert camera.position.is_close(known_camera.position, rel=1e-2)
+    assert pose.pixels_per_mm == pytest.approx(known_pose.pixels_per_mm, rel=1e-2)
+    assert pose.position.is_close(known_pose.position, rel=1e-2)
 
     for world, image in zip(world_points, image_points, strict=True):
-        assert camera.world_camera.forward.map_point(world).is_close(image, rel=1e-02)
-        assert camera.world_camera.reverse.map_point(image).is_close(world, rel=1e-02)
+        assert pose.world_to_image(world).is_close(image, rel=1e-02)
+        assert pose.image_to_world(image).is_close(world, rel=1e-02)
 
 
 def test_with_position():
@@ -178,6 +202,7 @@ def test_cropped():
     assert pose1.image_to_camera((50, 50)) == (0, 0)
     assert pose1.camera_to_image((0, 0)) == (50, 50)
     assert pose1.position == pose0.image_to_world((50, 50))
+
     # These line up nicely for the top-left corner case
     assert pose1.image_to_world((0, 0)) == pose0.image_to_world((0, 0))
     assert pose1.image_to_world((50, 50)) == pose0.image_to_world((50, 50))
@@ -189,6 +214,7 @@ def test_cropped():
     assert pose2.image_center == (50, 50)
     assert pose2.image_to_camera((50, 50)) == (0, 0)
     assert pose2.position == pose0.image_to_world((150, 150))
+
     # Since the cropped viewport x, y is at (100, 100) in the original viewport, the cropped center (50, 50) should map
     # to the same point as uncropped (50, 50) + (100, 100).
     assert pose2.image_to_world((50, 50)) == pose0.image_to_world((150, 150))
@@ -219,7 +245,7 @@ def test_tomldata():
     assert camera.position == (100, 200)
     assert camera.image_size == (1280, 720)
     assert camera.pixels_per_mm == 100
-    assert camera.is_y_fliped()
+    assert camera.is_y_flipped
 
     assert camera.to_tomldata() == dict(
         position=[100, 200],

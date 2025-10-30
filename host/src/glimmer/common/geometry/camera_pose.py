@@ -7,12 +7,12 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
-from typing import Protocol, Self
+from dataclasses import dataclass, field
+from typing import Protocol, Self, override
 
 from glimmer.common.geometry.bbox2 import BBox2
 
-from .homography import estimate_affine_2d
+from . import homography
 from .matrix3 import Matrix3
 from .spatial_transform import SpatialTransform
 from .vec2 import Vec2, Vec2Like
@@ -52,17 +52,17 @@ class CameraPose:
       to image transformation. So far, this hasn't been an issue but it's useful to know.
     """
 
-    world: SpatialTransform
+    world: SpatialTransform = field(repr=False)
     """The matrices describing transformations from world to camera space."""
 
-    camera: SpatialTransform
+    camera: SpatialTransform = field(repr=False)
     """The matrices describing transformations from camera to image space (forward) and image to camera space
     (reverse).
 
     Where `M @ (0, 0) = (w / 2, h / 2)`, that is, the origin in camera space is in the dead center of the image.
     """
 
-    world_camera: SpatialTransform
+    world_camera: SpatialTransform = field(repr=False)
     """The matrices describing the complete transformations from world to image space, essentially a combination of
     `camera` and `world`."""
 
@@ -177,30 +177,31 @@ class CameraPose:
     def create_from_corresponding_points(
         cls,
         *,
-        world_points: Sequence[Vec2],
-        image_points: Sequence[Vec2],
+        world_points: Sequence[Vec2Like],
+        image_points: Sequence[Vec2Like],
         image_size: ImageSize,
     ) -> Self:
         """Creates a camera pose by estimating the homography between a set of cooresponding world and image points
-        and then decomposing the homography into separate world and image matrices."""
+        and then decomposing the homography into separate world and image matrices.
 
-        estimated = estimate_affine_2d(src_points=world_points, dst_points=image_points)
-        estimated_inv = estimated.inverse()
+        See also:
+        - `homography.estimate_affine_transformation`
+        - `homography.decompose_world_image_to_world_camera_image`
+        """
 
-        # The transform is offset by the camera's position in world space. This decomposes it to a position and a
-        # normalized transform where the origin maps to the image center ()`M @ (0, 0) = (w / 2, h / 2)`).
-        # NOTE: We do not decompose rotation, scale, or skew here. That's left in the camera matrix.
-        image_center = Vec2(image_size[0] / 2, image_size[1] / 2)
-        position = estimated_inv.map_point(image_center)
+        world_image = homography.estimate_affine_transform(
+            src_points=world_points,
+            dst_points=image_points,
+        )
 
-        world = Matrix3.create_translation(position)
-        world_inv = world.inverse()
-
-        camera = estimated @ world
+        world_camera, camera_image = decompose_world_image(
+            world_image=world_image,
+            image_size=image_size,
+        )
 
         return cls.create(
-            camera=SpatialTransform(forward=camera),
-            world=SpatialTransform(forward=world_inv, reverse=world),
+            camera=SpatialTransform(forward=camera_image),
+            world=SpatialTransform(forward=world_camera),
             image_size=image_size,
         )
 
@@ -236,20 +237,37 @@ class CameraPose:
 
         return cls.create_from_known_properties(**kwargs)
 
+    #
+    # Serialization
+    #
+
     def to_tomldata(self):
         return dict(
             position=list(self.position),
             image_size=list(self.image_size),
             pixels_per_mm=self.pixels_per_mm,
-            flip_y=self.is_y_fliped(),
+            flip_y=self.is_y_flipped,
         )
 
     #
     # Introspection
     #
 
-    def is_y_fliped(self) -> bool:
+    @property
+    def is_y_flipped(self) -> bool:
         return self.camera.forward.get_scale()[1] < 0
+
+    @override
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}("
+            f"position={self.position::s}, "
+            f"image_size={self.image_size}, "
+            f"pixels_per_mm={self.pixels_per_mm}, "
+            f"flip_y={self.is_y_flipped}, "
+            f"matrix={self.world_camera.forward::s}"
+            f")"
+        )
 
     #
     # Operations
@@ -284,6 +302,7 @@ class CameraPose:
             world_r = Matrix3.create_translation(position)
             world_f = world_r.inverse()
             world = SpatialTransform(forward=world_f, reverse=world_r)
+
         # NOTE: It's possible that if the world matrix encoded something other than translation, it would be lost by
         # the above process.
 
@@ -336,6 +355,45 @@ class CameraPose:
     def image_to_world(self, v: Vec2Like) -> Vec2:
         """Maps a point from image to world space, shortcut for `self.world_camera.reverse.map_point()`."""
         return self.world_camera.reverse.map_point(v)
+
+
+def decompose_world_image(world_image: Matrix3, image_size: tuple[int, int]):
+    """Given an estimated world -> image transformation, decomposes it into separate world -> camera and
+    camera -> image transformations.
+
+    Using the `estimate_similarity_transformation` and `estimate_affine_transformation` generally result in a
+    transformation that describes moving from world space (mm) directly to image space (px). Sometimes it's useful to
+    split it into two parts: the first to go from world to camera space and a second for camera to image space.
+
+    In this case, "camera space" is in world coordinates (typically mm) and its origin (0, 0) is the *image center*,
+    `M @ (0, 0) = (w / 2, h / 2)`. As such, the `world -> camera` matrix only encodes translation, all other properties
+    are encoded in the `camera -> image` matrix. Combining the two decomposed matrices should produce the original
+    matrix provided.
+    """
+    image_world = world_image.inverse()
+
+    # The transform is offset by the camera's position in world space. This decomposes it to a position and a
+    # normalized transform where the origin maps to the image center ()).
+    # NOTE: We do not decompose rotation, scale, or skew here. That's left in the camera matrix.
+    image_center = Vec2(image_size[0] / 2, image_size[1] / 2)
+    position = image_world.map_point(image_center)
+
+    camera_world = Matrix3.create_translation(position)
+    world_camera = camera_world.inverse()
+
+    camera_image = world_image @ camera_world
+
+    recomposed = camera_image @ world_camera
+
+    if camera_image @ world_camera != world_image:
+        err = ValueError("expected decomposed matrices to recompose")
+        err.add_note(f"{world_image=!r}")
+        err.add_note(f"{camera_image=!r}")
+        err.add_note(f"{camera_world=!r}")
+        err.add_note(f"{recomposed=!r}")
+        raise err
+
+    return world_camera, camera_image
 
 
 class HasCameraPose(Protocol):
