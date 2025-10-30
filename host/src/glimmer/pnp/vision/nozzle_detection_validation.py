@@ -32,8 +32,10 @@ def load_datasets(nozzle_sizes: Sequence[str] = NOZZLE_SIZES) -> dict[str, dict[
     return datasets
 
 
-def load_dataset(nozzle_size: str) -> dict[str, GroundTruth]:
-    root = resources.datasets_path(f"v3/bottom-camera/nozzles/{nozzle_size}")
+def load_dataset(nozzle_size: str, root: Path | None = None) -> dict[str, GroundTruth]:
+    if root is None:
+        root = resources.datasets_path(f"v3/bottom-camera/nozzles/{nozzle_size}")
+
     tomldata = resources.read_toml(root / "dataset.toml")
     camera_pose = CameraPose.create_from_tomldata(tomldata)
 
@@ -54,9 +56,6 @@ class GroundTruth(gt.GroundTruth):
 
     @classmethod
     def from_tomldata(cls, *, root: Path, camera_pose: CameraPose, nozzle_size: str, data: Any):
-        # NOTE: The dataset is annotated such that expected obb is in image space *but* the rotation is CW instead of
-        # CCW- this is because these are annotated in standard image editing software. To match our expections,
-        # we need to flip handedness of the rotation.
         img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
         circle = Circle(data["px"])
@@ -66,10 +65,10 @@ class GroundTruth(gt.GroundTruth):
             image=img,
             nozzle_size=nozzle_size,
             value=posed,
-            # The dataset includes additional circles detected other than just the tip.
+            # The dataset can include additional circles detected other than just the tip.
             circles_px=data.get("circles_px", []),
-            # This dataset is also annotated with expected mm size of the tip, though it's not used.
-            expected_mm=Circle(data["mm"]),
+            # The dataset can also include the mm position/size of the tip
+            expected_mm=Circle(data["mm"]) if "mm" in data else Circle(0, 0, 0),
         )
 
 
