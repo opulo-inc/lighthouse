@@ -47,6 +47,8 @@ def test_create_translation():
 
     assert (m @ Vec2(100, -100)) == Vec2(200, -200)
 
+    assert Matrix3.create_translation(0, 0).is_identity()
+
 
 def test_create_scale():
     m = Matrix3.create_scale(2, -2)
@@ -54,6 +56,8 @@ def test_create_scale():
     assert list(m) == [2, 0, 0, 0, -2, 0, 0, 0, 1]
 
     assert (m @ Vec2(100, -100)) == Vec2(200, 200)
+
+    assert Matrix3.create_scale(1, 1).is_identity()
 
 
 def test_create_rotation():
@@ -80,6 +84,8 @@ def test_create_rotation():
     m = Matrix3.create_rotation(-Angle(radians=np.pi / 4), pivot=(-100, -100))
     tv = m @ Vec2(100, 0)
     assert tv.is_close((112.132, -170.711), 1e-3)
+
+    assert Matrix3.create_rotation(0).is_identity()
 
 
 def test_create_rect_to_rect_empty():

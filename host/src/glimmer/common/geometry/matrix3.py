@@ -184,7 +184,7 @@ class Matrix3:
         """
         tx, ty = Vec2(tx, ty)
         assert ty is not None
-        return cls((1, 0, tx, 0, 1, ty, 0, 0, 1), _flags=0)
+        return cls((1, 0, tx, 0, 1, ty, 0, 0, 1))
 
     @overload
     @classmethod
@@ -211,7 +211,7 @@ class Matrix3:
         """
         sx, sy = Vec2(sx, sx if sy is None and isinstance(sx, SupportsFloat) else sy)
 
-        return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1), _flags=0)
+        return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1))
 
     @classmethod
     def create_rotation(
@@ -252,7 +252,7 @@ class Matrix3:
         else:
             tx, ty = 0, 0
 
-        return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1), _flags=0)
+        return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1))
 
     #
     # Specialized creation and serialization methods
