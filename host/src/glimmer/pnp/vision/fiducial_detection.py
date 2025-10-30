@@ -128,8 +128,6 @@ class FiducialDetectionResult:
 
         return ann
 
-    circles: FindNestedCirclesResult
-
 
 def detect_fiducials(
     image: VisionImage,
