@@ -267,6 +267,7 @@ class VisualSeekStepResult:
         return self.image.timeline.create_chart()
 
 
+@dataclass(kw_only=True)
 class MotionCompensation:
     """Motion compensation helps deal with measurement errors introduced by factors such as incorrect pixels/mm or
     lens distortion near the edges of a camera's viewport.
@@ -275,13 +276,10 @@ class MotionCompensation:
     attempt re-measurement.
     """
 
-    _measurement_positions: list[Vec2]
-    _measured_offsets: list[Vec2]
+    max_compensation: float = 0.25
 
-    def __init__(self):
-        super().__init__()
-        self._measurement_positions = []
-        self._measured_offsets = []
+    _measurement_positions: list[Vec2] = field(init=False, default_factory=list)
+    _measured_offsets: list[Vec2] = field(init=False, default_factory=list)
 
     def reset(self):
         self._measurement_positions = []
@@ -306,6 +304,8 @@ class MotionCompensation:
 
         try:
             motion_error = expected_motion.magnitude() / apparent_motion.magnitude()
+            motion_error = max(1.0 - self.max_compensation, min(1.0 + self.max_compensation, motion_error))
+
             adjusted_offset = measured_offset.scale(motion_error)
 
         except ZeroDivisionError:
