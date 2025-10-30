@@ -45,7 +45,7 @@ class FindNestedCirclesResult:
     def _create_contours_annotation(self):
         ann = Annotator(self.image.timeline.get(self._edges_timeline_key))
         ann.darken(0.7)
-        ann.draw_polylines(self.contours, closed=True)
+        ann.draw_polylines(self.contours, closed=True, thickness=1)
         return ann
 
     def _create_unfiltered_circles_annotation(self):
@@ -147,7 +147,14 @@ def find_nested_circles(
     unfiltered_circles = [contour.min_enclosing_circle() for contour in contours]
     unfiltered_circles = sort_circles_largest_first(unfiltered_circles)
 
-    # Step 4: Filter circles, removing similar circles and outliers
+    # Step 4: Adjust circle centers to account for pixel coordinate space.
+    # NOTE: When working with contours, everything is treated as integer pixel-space coordinates. The minimum enclosing
+    # circle step above gives us floats, but that is still working with the assumption that (0, 0) is the top-left of
+    # the top-left pixel. This step applies an adjustment to the center of each circle to account for this, making it
+    # so that (0, 0) is the center of the top-left pixel.
+    unfiltered_circles = [(x + 0.5, y + 0.5, r) for x, y, r in unfiltered_circles]
+
+    # Step 5: Filter circles, removing similar circles and outliers
 
     filtered_circles = filter_circles_remove_similar_keep_smallest(
         unfiltered_circles,
@@ -155,7 +162,7 @@ def find_nested_circles(
         radius_tolerance=circle_filter_radius_tolerance,
     )
 
-    # Step 5: Group circles
+    # Step 6: Group circles
 
     circle_groups = group_nested_circles(
         filtered_circles,
