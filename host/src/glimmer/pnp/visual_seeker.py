@@ -44,7 +44,7 @@ class VisualSeeker:
         *,
         starting_position: Vec2Like,
         iterations: int = 5,
-        tolerance=0.01,
+        tolerance=0.0025,
         apply_motion_compensation: bool = True,
     ) -> VisualSeekResult:
         """Iteratively seek to the target."""
