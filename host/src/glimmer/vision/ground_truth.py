@@ -32,8 +32,9 @@ import rich.table
 from rich import print
 
 from glimmer.common import colormaps, itertools_ext
-from glimmer.common.canvas2d import Canvas, Color, IImageBitmap, SupportsImageData
+from glimmer.common.canvas2d import Canvas, Color, IImageBitmap
 from glimmer.vision import Annotator, ImageGridChart, VisionImage, filters
+from glimmer.vision.timeline import Annotation, Checkpoint
 
 
 def try_all[InputT: Any, ResultT: Result, FailedResultT: FailedResult = FailedResult](
@@ -102,7 +103,7 @@ class Result[InputT: Input, ActualT: Any = Any](Protocol):
     @property
     def score(self) -> float: ...
 
-    def draw(self) -> SupportsImageData:
+    def draw(self) -> IImageBitmap | Checkpoint | Annotation | Annotator:
         return self.input.image.timeline.last_annotation()
 
 
@@ -119,7 +120,7 @@ class FailedResult[InputT: Input]:
     def score(self) -> float:
         return 0
 
-    def draw(self) -> SupportsImageData:
+    def draw(self) -> IImageBitmap | Checkpoint | Annotation | Annotator:
         return self.input.image.timeline.last_annotation()
 
 
