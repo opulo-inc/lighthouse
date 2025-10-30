@@ -198,20 +198,109 @@ def test_to_canvas_image_bitmap():
 
 
 def test_crop():
-    img = load_coins_image()
-    pose0 = img.camera_pose = CameraPose.create_passthrough(image_size=(img.width, img.height))
+    src = load_coins_image()
+    pose0 = src.camera_pose
+
+    img = src.copy()
     img.crop_xywh(100, 100, 100, 100)
 
     assert img.width == 100
     assert img.height == 100
 
+    # Check the pixel values at the corners
+    assert np.all(img.mat[0, 0] == src.mat[100, 100])
+    assert np.all(img.mat[99, 0] == src.mat[199, 100])
+    assert np.all(img.mat[99, 99] == src.mat[199, 199])
+    assert np.all(img.mat[0, 99] == src.mat[100, 199])
+
     # Check that cropping *also* cropped the camera pose correctly.
     pose1 = img.camera_pose
+    assert pose1.image_center == (50, 50)
+    assert pose1.pixels_per_mm == pose0.pixels_per_mm
 
     # The new pose position should be the same as the world position of the center of the crop region.
     assert pose1.position == pose0.image_to_world((150, 150))
+
     # Likewise, the corners of the cropped image should be the same as the world position of the crop region corners.
-    assert pose1.image_to_world((0, 0)) == pose0.image_to_world((100, 100))
-    assert pose1.image_to_world((100, 100)) == pose0.image_to_world((200, 200))
+    assert pose1.image_to_world((0, 0)).is_close(pose0.image_to_world((100, 100)))
+    assert pose1.image_to_world((99, 99)).is_close(pose0.image_to_world((199, 199)))
 
     assert_images("auto", img)
+
+
+def test_crop_centered():
+    # A contrived case where the image just happens to neatly crop to integers
+    img = VisionImage.create(
+        201,
+        201,
+        camera_pose=CameraPose.create_from_known_properties(
+            image_size=(201, 201),
+            pixels_per_mm=10,
+            position=(150, 250),
+        ),
+    )
+    pose0 = img.camera_pose
+
+    img.crop_centered(100, 100)
+
+    assert img.width == 100
+    assert img.height == 100
+
+    # Check the adjusted camera pose
+    pose1 = img.camera_pose
+    assert pose1.image_center == (50, 50)
+    assert pose1.pixels_per_mm == pose0.pixels_per_mm
+
+    # Check top-left corner
+    assert pose0.image_to_world((50, 50)) == pose1.image_to_world((0, 0))
+
+    # Check bottom-right corner
+    assert pose0.image_to_world((149, 149)) == pose1.image_to_world((99, 99))
+
+    # Check center
+    assert pose0.image_to_world((99.5, 99.5)) == pose1.image_to_world((49.5, 49.5))
+
+    assert_images("auto", img)
+
+
+def test_crop_centered_subpixel():
+    # A more usual case where the crop can't neatly chop the image on integer boundaries.
+    img = VisionImage.create(
+        199,
+        199,
+        camera_pose=CameraPose.create_from_known_properties(
+            image_size=(199, 199),
+            pixels_per_mm=10,
+            position=(150, 250),
+        ),
+    )
+    pose0 = img.camera_pose
+
+    # We expect the crop to start at 49, 49, so setting a pixel value here to check later.
+    img.mat[49, 49] = [10, 20, 30, 40]
+
+    img.crop_centered(100, 100)
+
+    assert img.width == 100
+    assert img.height == 100
+
+    # Check the expected pixel
+    assert np.all(img.mat[0, 0] == [10, 20, 30, 40])
+
+    # Check the adjusted camera pose
+    pose1 = img.camera_pose
+    assert pose1.image_center == (50, 50)
+    assert pose1.pixels_per_mm == pose0.pixels_per_mm
+
+    # This is where things get tricky, since cropping must happen on integer boundaries, but the center can be a
+    # subpixel position. The cropped image is therefore quantized, with its top-left corner being rounded down to the
+    # nearest integer pixel.
+
+    # Check top-left corner
+    assert pose0.image_to_world((49, 49)).is_close(pose1.image_to_world((0, 0)))
+
+    # Check bottom-right corner
+    assert pose0.image_to_world((148, 148)).is_close(pose1.image_to_world((99, 99)))
+
+    # Check center
+    assert pose0.image_to_world((98.5, 98.5)).is_close(pose1.image_to_world((49.5, 49.5)))

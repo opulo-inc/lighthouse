@@ -14,6 +14,7 @@ libraries like scikit-image if needed.
 from __future__ import annotations
 
 import os
+from math import floor
 from pathlib import Path
 from typing import Self, override
 
@@ -143,6 +144,7 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
         self.mat = np.ascontiguousarray(self.mat[y0:y1, x0:x1])
         self.height, self.width = self.mat.shape[:2]
         self.camera_pose = self.camera_pose.crop_corners(x0, y0, x1, y1)
+
         return self
 
     def crop_xywh(self, x: int, y: int, w: int, h: int) -> Self:
@@ -152,6 +154,8 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
         return self.crop_corners(int(bb.x1), int(bb.y1), int(bb.x2), int(bb.y2))
 
     def crop_centered(self, w: int, h: int):
-        x = int((self.width / 2) - (w / 2))
-        y = int((self.height / 2) - (h / 2))
-        return self.crop_xywh(x, y, w, h)
+        cx, cy = self.width / 2, self.height / 2
+
+        bb = BBox2.create_center_and_size((cx, cy), (w, h))
+
+        return self.crop_xywh(floor(bb.x1), floor(bb.y1), w, h)
