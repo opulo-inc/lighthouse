@@ -5,8 +5,9 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
+from typing import override
 
 from glimmer.common.geometry import (
     Angle,
@@ -17,8 +18,8 @@ from glimmer.common.geometry import (
     SpatialTransform,
     Vec2,
     Vec2Like,
+    homography,
 )
-from glimmer.common.geometry.homography import estimate_affine_2d
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -48,7 +49,7 @@ class BoardPose:
           Z position, as it *should* be the same as the workplane Z due to the top camera's focal distance.
     """
 
-    world: SpatialTransform
+    world: SpatialTransform = field(repr=False)
     """The matrices describing transformations from world to board space."""
 
     @classmethod
@@ -73,9 +74,10 @@ class BoardPose:
         board_points: Sequence[Vec2],
     ):
         """Creates a board pose by estimating the homography between a set of cooresponding world and board points."""
-        estimated = estimate_affine_2d(src_points=world_points, dst_points=board_points)
+        affine = homography.estimate_affine_transform(src_points=world_points, dst_points=board_points)
+
         return cls(
-            world=SpatialTransform(estimated),
+            world=SpatialTransform(affine),
         )
 
     @cached_property
@@ -106,3 +108,7 @@ class BoardPose:
     def world_to_board(self, v: Vec2Like) -> Vec2:
         """Shortcut to `self.world.forward.map.point()`"""
         return self.world.forward.map_point(v)
+
+    @override
+    def __repr__(self) -> str:
+        return f"{self.__class__.__name__}(position={self.world_position::s}, rotation={self.world_rotation::sh}, matrix={self.world.forward::s})"
