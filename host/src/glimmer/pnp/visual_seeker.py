@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import cached_property, reduce
+from pathlib import Path
 from typing import Protocol
 
 from loglady import Logger
@@ -212,6 +213,12 @@ class VisualSeekResult:
 
     def save_chart(self, path: canvas2d.FSPathLike):
         return self.create_chart().save(path)
+
+    def save_charts(self, path: canvas2d.FSPathLike):
+        path = Path(path)
+        for n, step in enumerate(self.steps):
+            dst = path.with_suffix(f".{n}.jpg")
+            step.create_chart().save(dst)
 
 
 @dataclass(kw_only=True, frozen=True)
