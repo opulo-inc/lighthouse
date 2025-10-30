@@ -189,7 +189,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         self.context.fill_style = (0, 0, 0, amount)
         self.context.fill_rect(0, 0, self.width, self.height)
 
-    def zoom_px(self, scale: float, center: Vec2Like | None = None):
+    def zoom_px(self, scale: float, center: Vec2Like | None = None) -> Matrix3:
         src = self.canvas.to_image()
         src_w, src_h = src.width, src.height
         src_w_2, src_h_2 = (src_w / 2), (src_h / 2)
@@ -212,14 +212,17 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         x, y = zoom_matrix.map_point(0, 0)
         w, h = zoom_matrix.map_point(src_w, src_h) - Vec2(x, y)
+
         self.context.reset_transform()
         self.context.clear_rect(0, 0, src.width, src.height)
         self.context.draw_image(src, dx=x, dy=y, dwidth=w, dheight=h)
 
-    def zoom(self, scale: float, center: Vec2Like, space: CoordinateSpaceOrMatrix):
+        return zoom_matrix
+
+    def zoom(self, scale: float, center: Vec2Like, space: CoordinateSpaceOrMatrix) -> Matrix3:
         matrix = self.matrix_for_space(space)
         center = matrix.map_point(center)
-        self.zoom_px(scale=scale, center=center)
+        return self.zoom_px(scale=scale, center=center)
 
     #
     # Routines for drawing images on top of the image
