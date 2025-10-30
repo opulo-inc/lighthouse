@@ -35,4 +35,4 @@ def save_debug_image_name(save_debug_images, request) -> str | None:
     if not save_debug_images:
         return None
 
-    return sanitize_filename(f"{request.function.__name__}.png")
+    return sanitize_filename(f"{request.node.name}.png")
