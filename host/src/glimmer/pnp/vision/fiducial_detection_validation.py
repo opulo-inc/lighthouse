@@ -77,6 +77,8 @@ class Result(gt.Result):
 
     @property
     def actual_camera_space(self) -> Circle | None:
+        if not self.actual.fiducials:
+            return None
         return self.actual.fiducials[0].camera
 
     @property
