@@ -16,7 +16,7 @@ from glimmer.vision import VisionImage
 class BaseSimulatedRobot:
     """Common bits used by all 'robots' that use the Lumen simulator."""
 
-    simulator_: Simulator = field(default_factory=Simulator)
+    simulator_: Simulator = field(default_factory=Simulator, repr=False)
     is_homed_: bool = True
     is_xy_calibrated_: bool = True
 
@@ -74,7 +74,7 @@ class SimulatedCameraRobot(BaseSimulatedRobot):
 class SimulatedNozzleRobot(BaseSimulatedRobot):
     """Basic simulated robot that moves a nozzle around."""
 
-    nozzle_: Nozzle
+    nozzle_: Nozzle = field(repr=False)
 
     @classmethod
     def create_left(cls, simulator: Simulator | None = None, **kwargs):
