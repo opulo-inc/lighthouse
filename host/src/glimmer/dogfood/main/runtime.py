@@ -9,8 +9,7 @@ from typing import Protocol
 from loglady import Logger
 from loglady.thread_capture import thread_emoji
 
-from glimmer.common import logging
-from glimmer.common import app_paths
+from glimmer.common import app_paths, logging
 from glimmer.common.fura import Fura
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
