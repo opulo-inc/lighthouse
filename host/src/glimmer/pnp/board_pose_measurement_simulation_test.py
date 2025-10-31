@@ -3,16 +3,16 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from typing import cast
-
 import numpy as np
 import pytest
 
-from glimmer.common.geometry.vec2 import Vec2
-from glimmer.common.numpy_ext import Float64Array
+from glimmer.common.geometry import Angle, Vec2
 
 from . import reference_data
 from .board_pose_measurement_simulation import simulate_once
+
+POSITIONAL_TOLERANCE = (0.009, 0.009)  # mm
+ROTATIONAL_TOLERANCE = (0.001, 0.001)  # degrees
 
 
 @pytest.mark.slow
@@ -34,11 +34,13 @@ def test_no_op(save_debug_image_name):
         save_as=save_debug_image_name,
     )
 
-    assert posed.board_pose.world_position.is_close((0, 0), rel=1e-2, abs=1e-2)
-    assert posed.board_pose.world_rotation.degrees == pytest.approx(0)
+    assert posed.board_pose.world_position.is_close((0, 0), *POSITIONAL_TOLERANCE)
+    assert posed.board_pose.world_rotation.degrees == pytest.approx(0, *ROTATIONAL_TOLERANCE)
 
-    for ref in ("FID1", "FID2", "FID3"):
-        assert posed[ref].world_position.is_close(placement_poses[ref].local_position, rel=1e-2)
+    for placement in posed:
+        ref = placement_poses[placement.name]
+        assert placement.world_position.is_close(ref.world_position, *POSITIONAL_TOLERANCE)
+        assert placement.world_rotation.degrees == pytest.approx(ref.world_rotation.degrees, *ROTATIONAL_TOLERANCE)
 
 
 @pytest.mark.slow
@@ -61,8 +63,8 @@ def test_slight_rotation(save_debug_image_name):
         save_as=save_debug_image_name,
     )
 
-    assert posed.board_pose.world_position.is_close((0, 0), rel=1e-2, abs=1e-2)
-    assert posed.board_pose.world_rotation.degrees == pytest.approx(3, rel=1e-1)
+    assert posed.board_pose.world_position.is_close((0, 0), *POSITIONAL_TOLERANCE)
+    assert posed.board_pose.world_rotation.degrees == pytest.approx(3, *ROTATIONAL_TOLERANCE)
 
     # NOTE: Not checking individual fiducial poses since it'll involve unnecessary trig. test_90_deg_rotation() does
     # a better job anyway.
@@ -72,11 +74,13 @@ def test_slight_rotation(save_debug_image_name):
 def test_slight_translation(save_debug_image_name):
     # Tests the case where the board is at the world origin but slightly translated.
 
+    offset = Vec2(1, 1.5)
+
     placement_poses = reference_data.create_placement_poses()
 
     posed = simulate_once(
         board="ftp",
-        board_position=(1, 1),
+        board_position=offset,
         board_rotation=0,
         placement_poses=placement_poses,
         fiducial_world_positions={
@@ -87,12 +91,15 @@ def test_slight_translation(save_debug_image_name):
         save_as=save_debug_image_name,
     )
 
-    assert posed.board_pose.world_position.is_close((1, 1), rel=1e-2, abs=1e-2)
-    assert posed.board_pose.world_rotation.degrees == pytest.approx(0, rel=1e-1, abs=1e-1)
+    assert posed.board_pose.world_position.is_close(offset, *POSITIONAL_TOLERANCE)
+    assert posed.board_pose.world_rotation.degrees == pytest.approx(0, *ROTATIONAL_TOLERANCE)
 
-    for ref in ("FID1", "FID2", "FID3"):
-        offset_position = placement_poses[ref].local_position + Vec2(1, 1)
-        assert posed[ref].world_position.is_close(offset_position, rel=1e-2)
+    for placement in posed:
+        ref = placement_poses[placement.name]
+        offset_position = ref.world_position + offset
+        assert placement.world_position.is_close(offset_position, *POSITIONAL_TOLERANCE)
+        # Rotation should be the same.
+        assert placement.world_rotation.degrees == pytest.approx(ref.world_rotation.degrees, *ROTATIONAL_TOLERANCE)
 
 
 @pytest.mark.slow
@@ -121,12 +128,16 @@ def test_90_deg_rotation(save_debug_image_name):
         save_as=save_debug_image_name,
     )
 
-    assert posed.board_pose.world_position.is_close(offset, rel=1e-2, abs=1e-2)
-    assert posed.board_pose.world_rotation.degrees == pytest.approx(90, rel=1e-1, abs=1e-1)
+    assert posed.board_pose.world_position.is_close(offset, *POSITIONAL_TOLERANCE)
+    assert posed.board_pose.world_rotation.degrees == pytest.approx(90, *ROTATIONAL_TOLERANCE)
 
-    assert posed["FID1"].world_position.is_close(fid1_pos, rel=1e-2)
-    assert posed["FID2"].world_position.is_close(fid2_pos, rel=1e-2)
-    assert posed["FID3"].world_position.is_close(fid3_pos, rel=1e-2)
+    for placement in posed:
+        ref = placement_poses[placement.name]
+        offset_position = ref.world_position.rotate(90) + offset
+        assert placement.world_position.is_close(offset_position, *POSITIONAL_TOLERANCE)
+
+        offset_rotation = (ref.world_rotation + Angle(degrees=90)).normalize_180().degrees
+        assert placement.world_rotation.degrees == pytest.approx(offset_rotation, *ROTATIONAL_TOLERANCE)
 
 
 @pytest.mark.slow
@@ -156,12 +167,16 @@ def test_90_plus_deg_rotation(save_debug_image_name):
         save_as=save_debug_image_name,
     )
 
-    assert posed.board_pose.world_position.is_close(offset, rel=2e-2, abs=2e-2)
-    assert posed.board_pose.world_rotation.degrees == pytest.approx(93, rel=1e-1, abs=1e-1)
+    assert posed.board_pose.world_position.is_close(offset, *POSITIONAL_TOLERANCE)
+    assert posed.board_pose.world_rotation.degrees == pytest.approx(93, *ROTATIONAL_TOLERANCE)
 
 
 @pytest.mark.slow
-def test_arbitrary_rotation(save_debug_images):
+@pytest.mark.parametrize(
+    "degrees",
+    np.linspace(-180, 180, num=20, dtype=int),
+)
+def test_arbitrary_rotation(degrees: float, save_debug_image_name):
     # Similar to the other rotation tests but this tests against a range of board rotations. In each case, we have
     # "perfect" world space coordinates for the fiducials.
 
@@ -171,31 +186,38 @@ def test_arbitrary_rotation(save_debug_images):
     # space
     offset = Vec2(100, 300)
 
-    for n, deg in enumerate(cast(Float64Array, np.linspace(-180, 180, num=20))):
-        fid1_pos = placement_poses["FID1"].local_position.rotate(deg) + offset
-        fid2_pos = placement_poses["FID2"].local_position.rotate(deg) + offset
-        fid3_pos = placement_poses["FID3"].local_position.rotate(deg) + offset
+    fid1_pos = placement_poses["FID1"].local_position.rotate(degrees) + offset
+    fid2_pos = placement_poses["FID2"].local_position.rotate(degrees) + offset
+    fid3_pos = placement_poses["FID3"].local_position.rotate(degrees) + offset
 
-        posed = simulate_once(
-            board="ftp",
-            board_position=offset,
-            board_rotation=deg,
-            placement_poses=placement_poses,
-            fiducial_world_positions={
-                "FID1": fid1_pos,
-                "FID2": fid2_pos,
-                "FID3": fid3_pos,
-            },
-            save_as=f"test_arbitrary_rotation-{n:03d}.png" if save_debug_images else None,
-        )
+    posed = simulate_once(
+        board="ftp",
+        board_position=offset,
+        board_rotation=degrees,
+        placement_poses=placement_poses,
+        fiducial_world_positions={
+            "FID1": fid1_pos,
+            "FID2": fid2_pos,
+            "FID3": fid3_pos,
+        },
+        save_as=save_debug_image_name,
+    )
 
-        position = posed.board_pose.world_position
-        rotation = posed.board_pose.world_rotation
+    position = posed.board_pose.world_position
+    rotation = posed.board_pose.world_rotation
 
-        assert position.is_close(offset, rel=1e1, abs=1e1)
+    assert position.is_close(offset, *POSITIONAL_TOLERANCE)
 
-        # -180° is a special case, since it's equivalent to 180°.
-        if deg == -180 and rotation.degrees > 0:
-            deg = 180  # noqa: PLW2901
+    # -180° is a special case, since it's equivalent to 180°.
+    if degrees == -180 and rotation.degrees > 0:
+        degrees = 180
 
-        assert posed.board_pose.world_rotation.degrees == pytest.approx(deg, rel=1e-1, abs=1e-1)
+    assert posed.board_pose.world_rotation.degrees == pytest.approx(degrees, *ROTATIONAL_TOLERANCE)
+
+    for placement in posed:
+        ref = placement_poses[placement.name]
+        offset_position = ref.world_position.rotate(degrees) + offset
+        assert placement.world_position.is_close(offset_position, *POSITIONAL_TOLERANCE)
+
+        offset_rotation = (ref.world_rotation + Angle(degrees=degrees)).normalize_180().degrees
+        assert placement.world_rotation.degrees == pytest.approx(offset_rotation, *ROTATIONAL_TOLERANCE)
