@@ -68,7 +68,7 @@ class ReviewPreflight(ChangeNotifier):
 
     def move_nozzle_to_fiducial(self, nozzle: str, board_name: str, fiducial_name: str):
         xy = self.boards[board_name].fiducials[fiducial_name].calculated_position
-        z = self.provider.workplane_z() + 1
+        z = self.provider.workplane_z()
         xyz = Vec3(xy, z)
 
         self.provider.move_nozzle_xyz(nozzle, xyz)
@@ -79,7 +79,7 @@ class ReviewPreflight(ChangeNotifier):
 
     def move_nozzle_to_placement(self, nozzle: str, board_name: str, placement_name: str):
         xy = self.boards[board_name].placements[placement_name].calculated_position
-        z = self.provider.workplane_z()
+        z = self.provider.workplane_z() + 0.25
         xyz = Vec3(xy, z)
 
         self.provider.move_nozzle_xyz(nozzle, xyz)
