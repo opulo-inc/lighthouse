@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import random
 from dataclasses import dataclass
 from typing import override
 
@@ -33,6 +34,7 @@ class SimulatedNozzleRobot(simulator.SimulatedNozzleRobot):
 
     # This allows the working nozzle offset to different from the "real" offset in the model.
     nozzle_offset_: Vec2Like | None = None
+    wobble_: float | None = None
 
     def nozzle_offset(self) -> Vec2:
         return Vec2(self.nozzle_offset_ or self.nozzle_.offset)
@@ -40,7 +42,14 @@ class SimulatedNozzleRobot(simulator.SimulatedNozzleRobot):
     @override
     def move(self, x: float, y: float) -> None:
         self.lumen_.move_safe_z()
-        self.lumen_.move_xy(Vec2(x, y) - self.nozzle_offset())
+
+        dst = Vec2(x, y) - self.nozzle_offset()
+
+        if self.wobble_:
+            wobble = Vec2(random.uniform(0.0001, self.wobble_), 0).rotate(random.uniform(0, 360))
+            dst += wobble
+
+        self.lumen_.move_xy(dst)
 
     @override
     def move_relative(self, x: float, y: float) -> None:
