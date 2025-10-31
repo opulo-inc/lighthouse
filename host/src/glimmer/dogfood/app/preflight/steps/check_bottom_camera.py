@@ -13,7 +13,7 @@ from glimmer.dogfood.app.preflight.steps.measure_nozzle_xy_workflow import (
     MeasureNozzleXYOptions as NozzleMeasureOptions,
 )
 from glimmer.dogfood.framework import Err, Ok, Result, StateEnum, is_ok
-from glimmer.pnp.calibration.bottom_camera_calibration import CameraCalibration
+from glimmer.pnp.calibration.bottom_camera_calibration import CameraCalibrationResult as CameraCalibration
 
 # TODO: Narrow the exception types here.
 type CameraCalibrationResult = Result[CameraCalibration, Exception]

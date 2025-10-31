@@ -188,13 +188,16 @@ class Provider(IProvider):
             calibrator.step_1_seek_nozzle_to_camera_center()
             calibrator.step_2_measure_camera_transform()
             calibrator.step_3_apply_results()
-            self.log.success("calibrated bottom camera", result=calibrator.calculated_calibration())
+            self.log.success("calibrated bottom camera", result=calibrator.result)
+
         except DetectionError as err:
             return Err(err)
         except PickAndPlaceError as err:
             return Err(err)
+
         else:
-            return Ok(calibrator.calculated_calibration())
+            assert calibrator.result is not None
+            return Ok(calibrator.result)
 
     #
     # Feeders

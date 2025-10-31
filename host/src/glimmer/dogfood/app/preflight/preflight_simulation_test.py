@@ -286,6 +286,7 @@ def test_happy_path(
     #
 
     true_position = simulator.lumen.bottom_camera_xyz().xy
+    true_pixels_per_mm = simulator.lumen.bottom_camera.pixels_per_mm
 
     activity = app.activity(CheckBottomCameraActivity)
 
@@ -295,8 +296,11 @@ def test_happy_path(
 
     result = activity.state().result
     assert is_ok(result)
-    assert result.value.position.is_close(true_position, rel=1e-3), (
+    assert result.value.position.is_close(true_position, rel=1e-6, abs=1e-6), (
         "calibrated position should be the same as the simulator"
+    )
+    assert result.value.pixels_per_mm == pytest.approx(true_pixels_per_mm), (
+        "calibrated pixels/mm should be the same as the simulator"
     )
 
     activity.actions.confirm()
@@ -307,8 +311,13 @@ def test_happy_path(
 
     saved_position = pnp.settings.bottom_camera.position
     assert saved_position == result.value.position
-    assert saved_position.is_close(true_position, rel=1e-3), (
+    assert saved_position.is_close(true_position, rel=1e-6, abs=1e-6), (
         "pnp bottom camera position should be the same as the simulator"
+    )
+    saved_pixels_per_mm = pnp.settings.bottom_camera.pixels_per_mm
+    assert saved_pixels_per_mm == result.value.pixels_per_mm
+    assert saved_pixels_per_mm == pytest.approx(true_pixels_per_mm), (
+        "pnp bottom camera pixels/mm should be the same as the simulator"
     )
 
     #
