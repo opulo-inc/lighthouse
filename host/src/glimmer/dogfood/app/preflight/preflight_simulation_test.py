@@ -280,7 +280,7 @@ def test_happy_path(
     #
     # Bottom camera
     #
-    # Required, expected flow is:
+    # If required, expected flow is:
     #
     #   [initial -> start() -> calibrate()] -> calibrated -> confirm() -> confirmed
     #
@@ -291,6 +291,10 @@ def test_happy_path(
     activity = app.activity(CheckBottomCameraActivity)
 
     helper.assert_in_progress(StepName.BOTTOM_CAMERA)
+
+    # For now, bottom camera calibration isn't required.
+    assert activity.state().state == "initial"
+    activity.actions.start()
 
     assert activity.state().state == "calibrated"
 
@@ -323,7 +327,7 @@ def test_happy_path(
     #
     # Secondary nozzle
     #
-    # Required, expected flow is:
+    # If required, expected flow is:
     #
     #   [initial -> start() -> measure()] -> measured -> confirm() -> confirmed
     #
@@ -334,6 +338,10 @@ def test_happy_path(
     activity = app.activity(CheckSecondaryNozzleActivity)
 
     helper.assert_in_progress(StepName.SECONDARY_NOZZLE)
+
+    # For now, secondary nozzle calibration isn't required.
+    assert activity.state().state == "initial"
+    activity.actions.start()
 
     assert activity.state().state == "measured"
     assert is_ok(activity.state().result)

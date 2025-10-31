@@ -131,7 +131,7 @@ class Provider(IProvider):
     @override
     def must_calibrate_secondary_nozzle(self) -> bool:
         # TODO: Once we have "calibration stack", this should return True only when necessary
-        return True
+        return False
 
     @override
     def measure_secondary_nozzle(self, nozzle, starting_position: Vec2, options):
@@ -168,7 +168,7 @@ class Provider(IProvider):
     @override
     def must_calibrate_bottom_camera(self) -> bool:
         # TODO:  Once we have "calibration stack", this should return True only if totally necessary
-        return True
+        return False
 
     @override
     def move_calibration_nozzle_to_bottom_camera(self):
