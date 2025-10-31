@@ -1,6 +1,9 @@
 [camera]
 image_size = [1280, 720]
-world_position = [220.062, 144.58]
+# Position reported by OpenPnP
+position = [220.062, 144.58]
+# Position of nozzle in central image
+# position = [219.49, 145.08]
 pixels_per_mm = 29.226
 flip_y = true
 
