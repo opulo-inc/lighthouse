@@ -27,14 +27,14 @@ NestedCircleGroups = list[list[TupleXYR]]
 
 @dataclass(kw_only=True, frozen=True)
 class FindNestedCirclesResult:
-    image: VisionImage
+    image: VisionImage = field(repr=False)
 
-    groups: list[list[TupleXYR]] = field(default_factory=list)
-    contours: list[Contour] = field(default_factory=list)
-    unfiltered_circles: list[TupleXYR] = field(default_factory=list)
-    filtered_circles: list[TupleXYR] = field(default_factory=list)
+    groups: list[list[TupleXYR]] = field(default_factory=list, repr=False)
+    contours: list[Contour] = field(default_factory=list, repr=False)
+    unfiltered_circles: list[TupleXYR] = field(default_factory=list, repr=False)
+    filtered_circles: list[TupleXYR] = field(default_factory=list, repr=False)
 
-    _edges_timeline_key: TimelineKey
+    _edges_timeline_key: TimelineKey = field(repr=False)
 
     def __post_init__(self):
         self.image.timeline.add(annotation=self._create_contours_annotation, label="contours")
