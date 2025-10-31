@@ -7,7 +7,7 @@
 import { create } from "@glimmer/common/yrsa";
 
 import type { ExceptionInfo } from "@glimmer/dogfood/common/exception-info";
-import type { Matrix3, Vec2 } from "@glimmer/dogfood/common/geometry";
+import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import type { Result } from "@glimmer/dogfood/common/result";
 
 import { createActivityStore } from "../../stores/framework";
@@ -23,11 +23,11 @@ export type CheckBottomCamera = {
 };
 
 export type CameraCalibration = {
-    matrix: Matrix3;
+    image: string | null;
     image_size: [number, number];
-    position: Vec2;
     pixels_per_mm: number;
-    flip_y: boolean;
+    position: Vec2;
+    is_y_flipped: boolean;
 };
 
 export type CameraCalibrationError = {

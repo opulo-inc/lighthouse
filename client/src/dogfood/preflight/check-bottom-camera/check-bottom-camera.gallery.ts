@@ -17,7 +17,7 @@ const exampleCameraCalibration: CameraCalibration = {
     image_size: [1280, 720],
     position: [101, 102],
     pixels_per_mm: 42,
-    flip_y: true,
+    is_y_flipped: true,
 };
 
 const exampleException: ExceptionInfo = {

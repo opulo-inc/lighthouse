@@ -55,7 +55,7 @@ export class DfCheckBottomCamera extends GlimmerElement {
             result?.value ? this._renderPending(result.value) : nothing,
             this._renderDetectionOptions(options),
         ];
-        const cameraPart = this._renderCamera(result?.error);
+        const cameraPart = this._renderCamera(result?.value?.image ?? null, result?.error);
 
         const parts = {
             initial: [
@@ -90,15 +90,24 @@ export class DfCheckBottomCamera extends GlimmerElement {
         return html`<df-step-layout title="Bottom camera"> ${parts} </df-step-layout>`;
     }
 
-    private _renderCamera(error?: CameraCalibrationError | null) {
-        return html`<df-camera-preview slot="camera" show-bottom>
+    private _renderCamera(image: string | null, error?: CameraCalibrationError | null) {
+        return html`<df-camera-preview
+            slot="camera"
+            show-bottom
+            ?show-vision=${!!image}
+            selected=${image ? "vision" : "bottom"}>
             ${error
                 ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
                 : nothing}
         </df-camera-preview>`;
     }
 
-    private _renderPending({ position: [x, y], image_size: [w, h], pixels_per_mm, flip_y }: CameraCalibration) {
+    private _renderPending({
+        position: [x, y],
+        image_size: [w, h],
+        pixels_per_mm,
+        is_y_flipped: flip_y,
+    }: CameraCalibration) {
         return html`<gl-panel slot="sidebar" title="Bottom Camera" icon="mystery">
             <gl-stack>
                 <gl-field label="X">
