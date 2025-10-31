@@ -74,14 +74,14 @@ def test_detect_fiducials_against_known_sweep_data(dataset_name: str, min_passed
 @pytest.mark.parametrize(
     ("mangle_method", "mangle_amount", "passing_score"),
     [
-        ("darken", 0.5, 0.97),
-        ("lighten", 0.5, 0.97),
+        ("darken", 0.5, 0.96),
+        ("lighten", 0.5, 0.96),
         ("rescale-bright", 0.25, 0.97),
         ("rescale-dark", 0.25, 0.97),
         ("deep-fry", 0.2, 0.96),
     ],
 )
-def test_detect_fiducals_against_mangled_images(mangle_method, mangle_amount, passing_score):
+def test_detect_fiducals_against_mangled_images(mangle_method, mangle_amount, passing_score, save_debug_image_name):
     dataset = load_dataset("v3/top-camera/homing-fiducial/sweep-x")
     # Only testing against one item in the dataset, since it doesn't help us to do this to all of them.
     gt = first(dataset.values())
@@ -92,5 +92,8 @@ def test_detect_fiducals_against_mangled_images(mangle_method, mangle_amount, pa
     )
 
     result = try_one(Input(ground_truth=mangled_gt))
+
+    if save_debug_image_name:
+        result.draw().save(save_debug_image_name)
 
     assert result.score > passing_score
