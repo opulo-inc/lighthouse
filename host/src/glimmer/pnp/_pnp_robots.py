@@ -15,7 +15,7 @@ from glimmer.pnp.part_alignment import PartAligner
 from glimmer.vision.image import VisionImage
 
 from .calibration.backlash_measurement import BacklashMeasurer
-from .calibration.bottom_camera_calibration import BottomCameraCalibrator, CameraCalibration
+from .calibration.bottom_camera_calibration import BottomCameraCalibrator, CameraCalibrationResult
 from .calibration.nozzle_mark_offset_calibration import NozzleMarkOffsetCalibrator
 from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
 
@@ -137,16 +137,16 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
         return self.pnp.capture_image("bottom")
 
     @override
-    def save_camera_calibration(self, calibration: CameraCalibration) -> None:
+    def save_camera_calibration(self, calibration: CameraCalibrationResult) -> None:
         # TODO: This currently directly modifies the settings, which do *not* get saved automatically. We should
         # eventually make this persist the settings.
         current = self.pnp.settings.bottom_camera
+        pose = calibration.pose
 
-        current.matrix = calibration.matrix
-        current.image_size = calibration.image_size
-        current.position = calibration.position
-        current.pixels_per_mm = calibration.pixels_per_mm
-        current.flip_y = calibration.flip_y
+        current.matrix = pose.camera.forward
+        current.image_size = pose.image_size
+        current.position = pose.position
+        current.pixels_per_mm = pose.pixels_per_mm
 
 
 @dataclass(frozen=True, slots=True)
