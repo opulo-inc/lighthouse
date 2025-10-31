@@ -41,6 +41,9 @@ def simulate_once(
     if simulator is None:
         simulator = Simulator()
 
+    if save_as is not None:
+        save_as = Path(save_as)
+
     board = BoardDefinition.create(board)
 
     simulator.lumen.add_board(definition=board, position=board_position, rotation=board_rotation)
@@ -52,12 +55,15 @@ def simulate_once(
 
     for ref, world_pos in fiducial_world_positions.items():
         placement = placement_poses[ref]
-        measurer.measure_fiducial(
+        result = measurer.measure_fiducial(
             ref=placement.name,
             seeker=seeker,
             board_position=placement.local_position,
             approx_world_position=world_pos,
         )
+
+        if save_as:
+            result.save_charts(save_as.with_stem(f"{save_as.stem}-fid-{ref}"))
 
     pose = measurer.estimate_board_pose()
     posed = BoardPosedPlacements.create(
@@ -70,7 +76,7 @@ def simulate_once(
         ann = Annotator(board_view)
         for placement in posed:
             placement.draw(annotator=ann, label="name")
-        ann.save(save_as)
+        ann.save(save_as, unique=False)
 
     return posed
 

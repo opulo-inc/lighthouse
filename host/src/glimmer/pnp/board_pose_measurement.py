@@ -7,7 +7,7 @@ from glimmer.common import itertools_ext
 from glimmer.common.geometry import Vec2, Vec2Like
 
 from .board_pose import BoardPose
-from .visual_seeker import VisualSeeker
+from .visual_seeker import VisualSeeker, VisualSeekResult
 
 
 class BoardPoseMeasurer:
@@ -25,10 +25,10 @@ class BoardPoseMeasurer:
 
     def measure_fiducial(
         self, *, ref: str, seeker: VisualSeeker, board_position: Vec2Like, approx_world_position: Vec2Like
-    ) -> None | Vec2:
+    ) -> VisualSeekResult:
         result = seeker.seek(starting_position=approx_world_position)
         self.add_measurement(ref, board_position=board_position, world_position=result.final_position)
-        return result.final_position
+        return result
 
     def add_measurement(self, ref: str, *, board_position: Vec2Like, world_position: Vec2Like):
         self.measurements[ref] = (Vec2(board_position), Vec2(world_position))
