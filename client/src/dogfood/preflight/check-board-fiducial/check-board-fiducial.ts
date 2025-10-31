@@ -151,6 +151,7 @@ export class DfCheckBoardFiducial extends GlimmerElement {
                             type="number"
                             min="0"
                             max="100"
+                            step="0.001"
                             suffix="mm"
                             value="${live(diameter.toFixed(2))}"></gl-text-input>
                     </gl-field>
