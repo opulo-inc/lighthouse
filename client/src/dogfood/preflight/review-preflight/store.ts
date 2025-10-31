@@ -34,7 +34,6 @@ export const store = create<Store>(({ set }) => {
     const { run } = activity.get();
 
     activity.subscribe(({ state, meta: { running_action } }) => {
-        console.log(state);
         set({
             ...state,
             busy: !!running_action,
