@@ -84,6 +84,19 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
     worker.listen("on_stop", shutdown)
     worker.call_soon(startup)
 
+    # HACK: Exposing the PNP methods here for debugging.
+    worker.register_command("pnp.get_state", pnp.state)
+    worker.register_command("pnp.move_xy_uncalibrated", pnp.move_xy_uncalibrated)
+    worker.register_command("pnp.move_xy", pnp.move_xy)
+    worker.register_command("pnp.move_nozzle_xy", pnp.move_nozzle_xy)
+    worker.register_command("pnp.move_nozzle_z", pnp.move_nozzle_z)
+    worker.register_command("pnp.rotate_nozzle", pnp.rotate_nozzle)
+    worker.register_command("pnp.home", pnp.home)
+    worker.register_command("pnp.calibrate_xy", pnp.calibrate_xy)
+    worker.register_command("pnp.pick", pnp.pick_part)
+    worker.register_command("pnp.place", pnp.place_part)
+    worker.register_command("pnp.discard", pnp.discard_part)
+
 
 def register_activities(worker: IWorkerContext, app: Application):
     for activity_class in marked_activities():
