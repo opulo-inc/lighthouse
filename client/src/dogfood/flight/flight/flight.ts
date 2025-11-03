@@ -133,9 +133,21 @@ export class DfFlight extends GlimmerElement {
         const busyIndicator = busy ? html`<gl-button slot="right" variant="ghost" loading inert></gl-button>` : nothing;
 
         if (isCompleted) {
-            return html`<gl-button slot="right" inert variant="success" quiet>Completed</gl-button>`;
+            return html`<gl-button slot="left" variant="accent" @--button-click=${this._handleReturnToSetup}>
+                    Return to Setup
+                </gl-button>
+                <gl-button slot="left" variant="accent" @--button-click=${this._handleReturnToPreflight}>
+                    Return to Preflight
+                </gl-button>
+                <gl-button slot="right" inert variant="success" quiet>Completed</gl-button>`;
         } else if (isStopped) {
-            return html`<gl-button slot="right" inert variant="danger" quiet>Stopped</gl-button>`;
+            return html`<gl-button slot="left" variant="accent" @--button-click=${this._handleReturnToSetup}>
+                    Return to Setup
+                </gl-button>
+                <gl-button slot="left" variant="accent" @--button-click=${this._handleReturnToPreflight}>
+                    Return to Preflight
+                </gl-button>
+                <gl-button slot="right" inert variant="danger" quiet>Stopped</gl-button>`;
         } else {
             return html`<gl-button slot="left" variant="ghost" @--button-click=${this._handleCancel}>
                     Cancel
@@ -340,5 +352,13 @@ export class DfFlight extends GlimmerElement {
     private async _handleFailedPausePointChange(e: InputEvent) {
         const checked = (e.target as GlSwitch).checked;
         await store.get().setFailedPausePoint(checked);
+    }
+
+    private async _handleReturnToPreflight() {
+        await store.get().returnToPreflight();
+    }
+
+    private async _handleReturnToSetup() {
+        await store.get().returnToSetup();
     }
 }

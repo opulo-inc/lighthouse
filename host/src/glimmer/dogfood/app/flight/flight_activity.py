@@ -249,6 +249,14 @@ class FlightActivity(BaseActivity):
 
             actions.cancel_placement(placement=placement)
 
+    @action
+    def return_to_setup(self):
+        self.context.pop_activity(value="setup")
+
+    @action
+    def return_to_preflight(self):
+        self.context.pop_activity(value="preflight")
+
     @contextmanager
     def _pause_runner(self):
         runner = self.runner

@@ -44,6 +44,8 @@ export type Store = Flight & {
     cancel: () => Promise<void>;
     skipBoard: (board_name: string) => Promise<void>;
     skipPlacement: (board_name: string, placement_name: string) => Promise<void>;
+    returnToPreflight: () => Promise<void>;
+    returnToSetup: () => Promise<void>;
 };
 
 export const store = create<Store>(({ get, set }) => {
@@ -120,5 +122,7 @@ export const store = create<Store>(({ get, set }) => {
         cancel: () => run("cancel"),
         skipBoard: (board_name) => run("skip_board", { board_name }),
         skipPlacement: (board_name, placement_name) => run("skip_placement", { board_name, placement_name }),
+        returnToPreflight: async () => await run("return_to_preflight"),
+        returnToSetup: async () => await run("return_to_setup"),
     };
 });

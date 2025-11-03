@@ -79,6 +79,13 @@ class PreflightSequence(ChangeNotifier):
 
         return None
 
+    def restart_review(self):
+        # TODO: HACK: This is not a great way to do this lol
+        review_step = self.steps[StepName.REVIEW]
+        assert isinstance(review_step, CompletedStep)
+        review_step = review_step.as_not_started()
+        self.steps[review_step.name] = review_step
+
 
 type StepHandler = (
     CheckMechanicalHome
@@ -189,6 +196,10 @@ class CompletedStep:
     state = StepState.COMPLETED
     name: StepName
     handler: StepHandler
+
+    # TODO: HACK: This is a bad way to do this lol
+    def as_not_started(self):
+        return NotStartedStep(name=self.name)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)

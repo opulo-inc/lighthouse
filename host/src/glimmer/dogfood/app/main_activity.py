@@ -28,6 +28,7 @@ class MainActivity(BaseActivity):
 
     job_config: JobConfig = field(init=False, repr=False)
     preflight: Preflight | None = field(default=None, init=False, repr=False)
+    preflight_sequence: PreflightSequence | None = field(default=None, init=False, repr=False)
     flight: Flight | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
@@ -67,16 +68,22 @@ class MainActivity(BaseActivity):
             feeders=self.provider.photon_feeders,
         )
 
-        preflight = Preflight.create_from_job_config_and_pnp(
+        self.preflight = Preflight.create_from_job_config_and_pnp(
             job_config=self.job_config,
             pnp=self.provider.pnp,
         )
 
-        preflight_sequence = PreflightSequence(provider=provider, preflight=preflight)
+        self.preflight_sequence = PreflightSequence(provider=provider, preflight=self.preflight)
+
+        self._launch_preflight()
+
+    def _launch_preflight(self):
+        assert self.preflight is not None
+        assert self.preflight_sequence is not None
 
         self.context.push_activity(
             PreflightActivity(
-                preflight=preflight_sequence,
+                preflight=self.preflight_sequence,
             ),
             on_popped=self._handle_preflight_popped,
         )
@@ -87,7 +94,6 @@ class MainActivity(BaseActivity):
             return
 
         self._start_setup_job()
-        return
 
     def _start_flight(self):
         repository = FlightRepository.create(
@@ -99,7 +105,19 @@ class MainActivity(BaseActivity):
 
         self.context.push_activity(
             FlightActivity(flight=flight),
+            on_popped=self._handle_flight_popped,
         )
+
+    def _handle_flight_popped(self, activity, value):
+        self.flight = None
+
+        if value == "preflight":
+            assert self.preflight_sequence
+            self.preflight_sequence.restart_review()
+            self._launch_preflight()
+            return
+
+        self._start_setup_job()
 
     def _go_directly_to_flight(self):
         self.provider.update_photon_feeders(self.job_config)
