@@ -197,7 +197,7 @@ export class DfSetupJob extends GlimmerElement {
                 <td align="right">
                     <gl-button
                         data-board-name="${boardConfig.name}"
-                        data-placement-ref="${name}"
+                        data-placement-name="${name}"
                         name="placement.enabled"
                         toggle
                         icon="check_box_outline_blank"
