@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import copy
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -65,6 +66,25 @@ class JobConfig:
             board = BoardConfig.create_from_tomldata(board_data)
             inst.boards[board.name] = board
 
+        # TODO: HACK: This is not a great way to do board instances, but it works for now.
+        for n, board_instance_data in enumerate(data.get("board_instances", [])):
+            reference_data = None
+
+            for board_data in data["boards"]:
+                if board_data["name"] == board_instance_data["instance_of"]:
+                    reference_data = board_data
+                    break
+
+            assert reference_data is not None
+            board_data = copy.deepcopy(reference_data)
+
+            board_instance_data.setdefault("name", f"{board_data['name']}-{n + 1}")
+            board_data.update(board_instance_data)
+
+            board = BoardConfig.create_from_tomldata(board_data)
+
+            inst.boards[board.name] = board
+
         for feeder_data in data.get("feeders", []):
             feeder = FeederConfig.create_from_tomldata(feeder_data)
             inst.feeders[feeder.name] = feeder
@@ -92,12 +112,12 @@ class BoardConfig:
     @classmethod
     def create_from_tomldata(cls, data: dict[str, Any]) -> BoardConfig:
         placements = {}
-        for placement_data in data.pop("placements", []):
+        for placement_data in data.get("placements", []):
             placement = PlacementConfig.create_from_tomldata(placement_data)
             placements[placement.name] = placement
 
         fiducials = {}
-        for fiducial_data in data.pop("fiducials", []):
+        for fiducial_data in data.get("fiducials", []):
             fiducial = FiducialConfig.create_from_tomldata(fiducial_data)
             fiducials[fiducial.name] = fiducial
 
