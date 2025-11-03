@@ -29,6 +29,7 @@ from .placement import (
     InitialPlacement,
     ManualPartAlignment,
     Placement,
+    VisualPartAlignmentStub,
 )
 
 type PlacementStateName = Literal[
@@ -160,6 +161,17 @@ def _create_align_summary(
                     rotation=value.final_step.nozzle_rotation,
                     detection_options=detection_options,
                     image=value.annotated_image.to_image(),
+                )
+            )
+        # TODO: HACK: This exists solely to avoid keeping images in memory, we should figure out a better solution for this.
+        case Ok(value=VisualPartAlignmentStub() as value):
+            return Ok(
+                AlignSummary(
+                    method="visual",
+                    offset=value.offset,
+                    rotation=value.rotation,
+                    detection_options=detection_options,
+                    image=None,
                 )
             )
         case Ok(value=ManualPartAlignment() as value):

@@ -75,8 +75,20 @@ class ManualPartAlignment:
     """The absolute rotation of the nozzle"""
 
 
-type AlignOk = Ok[VisualPartAlignment | ManualPartAlignment]
-type AlignErr = Err[PartDetectionError | PickAndPlaceError | Exception]
+# TODO: HACK: This exists solely to avoid keeping images in memory, we should figure out a better solution for this.
+@dataclass(kw_only=True, frozen=True, slots=True)
+class VisualPartAlignmentStub:
+    offset: Vec2
+    rotation: Angle
+    detection_options: DetectionOptions | None
+
+
+class PartDetectionErrorStub(Exception):  # noqa: N818
+    pass
+
+
+type AlignOk = Ok[VisualPartAlignment | ManualPartAlignment | VisualPartAlignmentStub]
+type AlignErr = Err[PartDetectionError | PartDetectionErrorStub | PickAndPlaceError | Exception]
 type AlignResult = AlignOk | AlignErr
 
 
@@ -228,6 +240,23 @@ class AlignedPlacement(_PlacementCommon[PickedPlacement]):
     def aligned_part(self):
         return self.align_result.value
 
+    # TODO: HACK: This exists solely to avoid keeping images in memory, we should figure out a better solution for this.
+    def _strip_images(self) -> AlignedPlacement:
+        match self.aligned_part:
+            case PartAlignmentResult() as result:
+                return replace(
+                    self,
+                    align_result=Ok(
+                        VisualPartAlignmentStub(
+                            offset=result.final_step.nozzle_position,
+                            rotation=result.final_step.nozzle_rotation,
+                            detection_options=self.detection_options,
+                        )
+                    ),
+                )
+            case _:
+                return self
+
     def as_aligning(self) -> AligningPlacement:
         return AligningPlacement(previous=self.previous, info=self.info)
 
@@ -243,13 +272,13 @@ class AlignedPlacement(_PlacementCommon[PickedPlacement]):
         return self.previous.as_before_pick()
 
     def as_placing(self) -> PlacingPlacement:
-        return PlacingPlacement(previous=self, info=self.info)
+        return PlacingPlacement(previous=self._strip_images(), info=self.info)
 
     def as_placed(self) -> PlacedPlacement:
-        return PlacedPlacement(previous=self, info=self.info)
+        return PlacedPlacement(previous=self._strip_images(), info=self.info)
 
     def as_discarding(self, reason: str | None = None) -> DiscardingPlacement:
-        return DiscardingPlacement(previous=self, info=self.info, reason=reason)
+        return DiscardingPlacement(previous=self._strip_images(), info=self.info, reason=reason)
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -260,6 +289,14 @@ class AlignFailedPlacement(_PlacementCommon[PickedPlacement]):
     @property
     def align_error(self):
         return self.align_result.error
+
+    # TODO: HACK: This exists solely to avoid keeping images in memory, we should figure out a better solution for this.
+    def _strip_images(self) -> AlignFailedPlacement:
+        match self.align_error:
+            case PartDetectionError() as err:
+                return replace(self, align_result=Err(PartDetectionErrorStub(err.args[0])))
+            case _:
+                return self
 
     def as_aligning(self) -> AligningPlacement:
         return AligningPlacement(previous=self.previous, info=self.info)
@@ -276,7 +313,7 @@ class AlignFailedPlacement(_PlacementCommon[PickedPlacement]):
         return self.previous.as_before_pick()
 
     def as_discarding(self, reason: str | None = None) -> DiscardingPlacement:
-        return DiscardingPlacement(previous=self, info=self.info, reason=reason)
+        return DiscardingPlacement(previous=self._strip_images(), info=self.info, reason=reason)
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
