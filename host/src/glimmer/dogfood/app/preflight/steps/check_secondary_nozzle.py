@@ -107,7 +107,14 @@ class CheckSecondaryNozzle(ChangeNotifier):
             State.SKIPPED,
             (self.required is False, "required"),
         )
-        self._flow.confirm()
+
+        # TODO: HACK: This is not the best way to do this
+        confirmed = self.initial
+
+        self.provider.save_secondary_nozzle_offset(confirmed.name, confirmed.offset)
+
+        if self.repository is not None:
+            self.repository.save_confirmed_secondary_nozzle(confirmed)
 
     def start(self):
         return self._flow.prepare()
