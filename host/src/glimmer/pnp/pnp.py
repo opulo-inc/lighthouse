@@ -680,6 +680,7 @@ class PickAndPlace:
         nozzle_.part_offset = Vec2(offset)
         nozzle_.part_rotation = Angle(degrees=rotation)
         nozzle_.has_part_pose = True
+
         self._update_state(nozzles=nozzles)
 
     def capture_aligned_part_pose(self, *, nozzle: str):
@@ -687,8 +688,13 @@ class PickAndPlace:
 
         This is called by `align_part()`, it's rarely necessary to call it manually.
         """
-        offset = self.bottom_camera_position() - self.head_position()
+        bottom_camera_xy = self.bottom_camera_position()
+        head_xy = self.head_position()
+        offset = bottom_camera_xy - head_xy
         rotation = self.nozzle_rotation(nozzle)
+
+        self._log.success("captured aligned part pose", bottom_camera_xy=bottom_camera_xy, head_xy=head_xy, offset=offset, rotation=rotation)
+
         self.set_part_pose(nozzle=nozzle, offset=offset, rotation=rotation)
 
     def capture_unaligned_part_pose(self, *, nozzle: str):
@@ -758,6 +764,9 @@ class PickAndPlace:
 
         destination = Vec2(x, y)
         adjusted = destination - part_offset
+
+
+        self._log.debug("moving relative to captured part", nozzle=nozzle, part_offset=part_offset, destination=destination, adjust=adjusted)
 
         self.move_xy(
             *adjusted,
