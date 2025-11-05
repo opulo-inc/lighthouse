@@ -13,7 +13,7 @@ DATASET = load_dataset()
 # These items don't quite pass with > 95% accuracy yet without further tuning, so we check them against a different
 # minimum score for the time being.
 EXPECTED_SCORES = {
-    "sod-123-2.png": 0.84,
+    "sod-123-2.png": 0.84,  # this one has an unfortunate bright spot near the part, causing it to detect incorrectly.
 }
 
 
@@ -35,5 +35,8 @@ def test_detect_part_against_ground_truth(
     passing_score = EXPECTED_SCORES.get(ground_truth_name, result.passing_score)
 
     onfail(lambda: result.draw().save(ground_truth_name))
+
+    if save_debug_images:
+        result.draw().save(ground_truth_name)
 
     assert result.score >= passing_score

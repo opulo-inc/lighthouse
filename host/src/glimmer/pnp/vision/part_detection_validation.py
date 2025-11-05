@@ -94,7 +94,7 @@ class Input(gt.Input):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Result(gt.Result):
-    passing_score: ClassVar[float] = 0.94
+    passing_score: ClassVar[float] = 0.97
 
     input: Input
     actual: PartDetectionResult
@@ -179,7 +179,7 @@ class Result(gt.Result):
             space="camera",
             color=gt.ground_truth_color(),
             fill_alpha=0,
-            thickness=2,
+            thickness=1,
         )
 
         if actual is not None:
@@ -188,7 +188,7 @@ class Result(gt.Result):
                 space="camera",
                 color=gt.score_color(self),
                 fill_alpha=0,
-                thickness=2,
+                thickness=1,
             )
 
         part_radius = self.input.ground_truth.part_diameter_px / 2

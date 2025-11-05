@@ -14,7 +14,7 @@ import numpy as np
 from glimmer.simulator import PartDefinition, Simulator
 from glimmer.vision import VisionImage
 
-from .part_detection import PartDetectionError, PartDetector
+from .part_detection import PartDetectionError, PartDetectionResult, PartDetector
 from .part_detection_simulation import simulate_once
 
 
@@ -43,20 +43,24 @@ def _main():
             light_sensitivity=sensitivity,
         )
 
-        try:
-            result = simulate_once(
-                part=all_parts[show_part],
-                pick_offset=(pick_x, pick_y),
-                pick_rotation=pick_a,
-                nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
-                detector=detector,
-                simulator=simulator,
-            )
-            chart = result.create_chart()
-        except PartDetectionError as err:
-            chart = err.create_chart()
+        result = simulate_once(
+            part=all_parts[show_part],
+            pick_offset=(pick_x, pick_y),
+            pick_rotation=pick_a,
+            nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
+            detector=detector,
+            simulator=simulator,
+        )
 
-        cv2.imshow(win, VisionImage(chart.canvas).to_colorspace("BGRA").mat)
+        match result:
+            case PartDetectionResult():
+                # image = result.create_chart()
+                image = result.annotated_image()
+
+            case PartDetectionError():
+                image = result.image
+
+        cv2.imshow(win, VisionImage(image).to_colorspace("BGRA").mat)
 
     update()
 
