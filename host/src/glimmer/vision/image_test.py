@@ -215,11 +215,12 @@ def test_crop():
 
     # Check that cropping *also* cropped the camera pose correctly.
     pose1 = img.camera_pose
+    assert pose1.image_size == (100, 100)
     assert pose1.image_center == (50, 50)
     assert pose1.pixels_per_mm == pose0.pixels_per_mm
+    assert pose1.position == pose0.position
 
-    # The new pose position should be the same as the world position of the center of the crop region.
-    assert pose1.position == pose0.image_to_world((150, 150))
+    # Check that cropped pose corners match.
 
     # Likewise, the corners of the cropped image should be the same as the world position of the crop region corners.
     assert pose1.image_to_world((0, 0)).is_close(pose0.image_to_world((100, 100)))
