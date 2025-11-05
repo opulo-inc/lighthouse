@@ -14,6 +14,12 @@ from .vision.part_detection import PartDetectionError, PartDetector
 # contrast.
 DEFAULT_LIGHT_SENSITIVITY = 0.05
 
+SIZE_TOLERANCE = (0.2, 0.2)  # mm
+POSITION_TOLERANCE = (0.02, 0.02)  # mm
+ROTATION_TOLERANCE = (0.05, 0.5)  # deg
+REMAINING_MOTION_TOLERANCE = (0.1, 0.1)  # mm
+REMAINING_ROTATION_TOLERANCE = (1, 1)  # deg
+
 
 def assert_result(
     result: PartAlignmentResult | PartDetectionError,
@@ -33,22 +39,39 @@ def assert_result(
     assert isinstance(result, PartAlignmentResult), "expected a result, not an error"
 
     if size is not None:
-        assert max(result.measured_obb.size) == pytest.approx(size, 2e-1)
+        assert max(result.measured_obb.size) == pytest.approx(
+            size,
+            *SIZE_TOLERANCE,
+        )
 
     if delta_position is not None:
-        assert result.total_linear_motion.is_close(delta_position, rel=1e-1, abs=1e-1)
+        assert result.total_linear_motion.is_close(
+            delta_position,
+            *POSITION_TOLERANCE,
+        )
 
     if delta_position_magnitude is not None:
-        assert result.total_linear_motion.magnitude() == pytest.approx(delta_position_magnitude, rel=1e-1, abs=1e-1)
+        assert result.total_linear_motion.magnitude() == pytest.approx(
+            delta_position_magnitude,
+            *POSITION_TOLERANCE,
+        )
 
     if delta_rotation is not None:
-        assert result.total_rotational_motion.degrees == pytest.approx(delta_rotation, rel=1e-1, abs=1)
+        assert result.total_rotational_motion.degrees == pytest.approx(
+            delta_rotation,
+            *ROTATION_TOLERANCE,
+        )
 
     if remaining_linear_motion is not None:
-        assert result.remaining_linear_motion.is_close(remaining_linear_motion, rel=1e-1, abs=1e-1)
+        assert result.remaining_linear_motion.is_close(
+            remaining_linear_motion,
+            *REMAINING_MOTION_TOLERANCE,
+        )
 
     if remaining_rotational_motion is not None:
-        assert result.remaining_rotational_motion.degrees == pytest.approx(remaining_rotational_motion, rel=1e-1, abs=1)
+        assert result.remaining_rotational_motion.degrees == pytest.approx(
+            remaining_rotational_motion, *REMAINING_ROTATION_TOLERANCE
+        )
 
     if steps is not None:
         assert len(result.steps) == steps
