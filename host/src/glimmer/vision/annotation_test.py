@@ -236,6 +236,30 @@ def test_zoom_non_center():
     assert_images("auto", ann, 100)
 
 
+def test_draw_posed_image():
+    coins = load_coins_image()
+    coins_cropped = coins.copy().crop_xywh(50, 50, 50, 50)
+
+    ann = Annotator(coins)
+    ann.draw_posed_image(coins_cropped, blend="multiply", alpha=1)
+
+    assert_images("auto", ann, 100)
+
+
+def test_draw_posed_image_after_zoom():
+    coins = load_coins_image()
+    coins_cropped = coins.copy().crop_xywh(50, 50, 50, 50)
+
+    ann = Annotator(coins)
+    ann.zoom_px(5, (75, 75))
+
+    m3 = ann.draw_posed_image(coins_cropped, blend="multiply", alpha=1)
+
+    ann.draw_rect(((0, 0), (50, 50)), space=m3, thickness=2)
+
+    assert_images("auto", ann, 100)
+
+
 def test_draw_histogram():
     coins = load_fiducial_image()
     histogram = filters.histogram(coins, bins=64)

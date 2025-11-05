@@ -236,30 +236,38 @@ class Annotator(ImageEncodingWithToImageMixin):
         *,
         blend: GlobalCompositeOperation = "source-over",
         alpha: float = 1,
+        smoothing: bool = False,
     ):
-        """Draws an image overlaid with its camera-space coordinates matched up to the base image."""
+        """Draws an image, positioning it using its world-space coordinates.
+
+        Returns the transformation matrix to go from `image`'s pixel coordinate space to the annotator's pixel
+        coordinate space.
+        """
+
+        # TODO: It might make sense for this logic to live in CameraPose or VisionImage if this sort of thing is needed
+        # in other places.
         src_pose = image.camera_pose
+        dst_pose = self.camera_pose
 
-        # Pluck the bounding box in camera space for the source image.
-        top_left = src_pose.image_to_camera((0, 0))
-        bottom_right = src_pose.image_to_camera((image.width, image.height))
-        src_bb = BBox2(top_left, bottom_right)
+        src_image_to_world = src_pose.world_camera.reverse
+        dst_world_to_image = dst_pose.world_camera.forward
 
-        # Use those to figure out destination image space coordinates
-        dst_bb = src_bb.transform(self.camera_pose.camera.forward)
-        dx, dy = dst_bb.start
-        dw, dh = dst_bb.size
+        dst_to_src = dst_world_to_image @ src_image_to_world
 
         context = self.drawing.context
-
         context.save()
+
+        context.transform(*dst_to_src.to_affine())
+
         context.global_alpha = alpha
         context.global_composite_operation = blend
-        context.image_smoothing_enabled = False
+        context.image_smoothing_enabled = smoothing
 
-        context.draw_image(image, dx=dx, dy=dy, dwidth=dw, dheight=dh)
+        context.draw_image(image)
 
         context.restore()
+
+        return dst_to_src
 
     #
     # Routines for drawing simple shapes, thin wrappers over Drawing.
