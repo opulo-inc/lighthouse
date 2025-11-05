@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import numpy as np
 import pytest
 
 from glimmer.common import resources
@@ -191,7 +192,7 @@ def test_with_position():
     assert created_using_with_position.world_camera.forward == created_with_position.world_camera.forward
 
 
-def test_cropped():
+def test_cropped_centered():
     pose0 = CameraPose.create_from_known_properties(
         position=(200, 300),
         image_size=(1000, 1000),
@@ -199,41 +200,93 @@ def test_cropped():
         flip_y=True,
     )
 
-    # Easy case - cropping the top-left corner.
+    pose1 = pose0.crop_xywh(450, 450, 100, 100)
+    assert pose1.image_size == (100, 100)
+    assert pose1.image_center == (50, 50)
+    assert pose1.position == pose0.position
+    assert pose1.pixels_per_mm == pose0.pixels_per_mm
+
+    # Image centers should line up in both world and camera space
+    assert pose1.image_to_world(pose1.image_center) == pose0.image_to_world(pose0.image_center)
+    assert pose1.image_to_camera(pose1.image_center) == pose0.image_to_camera(pose0.image_center)
+
+    # The corners of the cropped space should line up with the bounding box in the parent space
+    assert pose1.image_to_camera((0, 0)) == pose0.image_to_camera((450, 450))
+    assert pose1.image_to_camera((100, 100)) == pose0.image_to_camera((450 + 100, 450 + 100))
+
+
+def test_cropped_top_left():
+    pose0 = CameraPose.create_from_known_properties(
+        position=(200, 300),
+        image_size=(1000, 1000),
+        pixels_per_mm=10,
+        flip_y=True,
+    )
+
     pose1 = pose0.crop_xywh(0, 0, 100, 100)
     assert pose1.image_size == (100, 100)
     assert pose1.image_center == (50, 50)
-    assert pose1.image_to_camera((50, 50)) == (0, 0)
-    assert pose1.camera_to_image((0, 0)) == (50, 50)
-    assert pose1.position == pose0.image_to_world((50, 50))
+    assert pose1.position == pose0.position
+    assert pose1.pixels_per_mm == pose0.pixels_per_mm
 
-    # These line up nicely for the top-left corner case
-    assert pose1.image_to_world((0, 0)) == pose0.image_to_world((0, 0))
-    assert pose1.image_to_world((50, 50)) == pose0.image_to_world((50, 50))
-    assert pose1.image_to_world((100, 100)) == pose0.image_to_world((100, 100))
+    # For the top-left case, all image, camera, and world space coordinates should match exactly.
+    for x, y in np.linspace([0, 0], [100, 100]):  # pyright: ignore[reportGeneralTypeIssues]
+        assert pose1.image_to_camera((x, y)) == pose0.image_to_camera((x, y))
+        assert pose1.image_to_world((x, y)) == pose0.image_to_world((x, y))
 
-    # Harder case - cropping somewhere inside the image.
-    pose2 = pose0.crop_xywh(100, 100, 100, 100)
-    assert pose2.image_size == (100, 100)
-    assert pose2.image_center == (50, 50)
-    assert pose2.image_to_camera((50, 50)) == (0, 0)
-    assert pose2.position == pose0.image_to_world((150, 150))
+    # In fact, the camera matrix should be identical
+    assert pose1.camera.forward == pose0.camera.forward
 
-    # Since the cropped viewport x, y is at (100, 100) in the original viewport, the cropped center (50, 50) should map
-    # to the same point as uncropped (50, 50) + (100, 100).
-    assert pose2.image_to_world((50, 50)) == pose0.image_to_world((150, 150))
-    assert pose2.image_to_world((0, 0)) == pose0.image_to_world((100, 100))
-    assert pose2.image_to_world((100, 100)) == pose0.image_to_world((200, 200))
+    # And so should the world matrix
+    assert pose1.world.forward == pose0.world.forward
 
-    # Special case - centered crop
-    pose3 = pose0.crop_xywh(450, 450, 100, 100)
-    assert pose3.image_size == (100, 100)
-    assert pose3.image_center == (50, 50)
-    assert pose3.image_to_camera((50, 50)) == (0, 0)
-    assert pose3.image_to_world((0, 0)) == pose0.image_to_world((450, 450))
-    assert pose3.image_to_world((50, 50)) == pose0.image_to_world((500, 500))
-    assert pose3.image_to_world((100, 100)) == pose0.image_to_world((550, 550))
-    assert pose3.position == pose0.position
+
+def test_cropped_arbitrary():
+    pose0 = CameraPose.create_from_known_properties(
+        position=(200, 300),
+        image_size=(1000, 1000),
+        pixels_per_mm=10,
+        flip_y=True,
+    )
+
+    pose1 = pose0.crop_xywh(100, 100, 100, 100)
+    assert pose1.image_size == (100, 100)
+    assert pose1.image_center == (50, 50)
+    assert pose1.position == pose0.position
+    assert pose1.pixels_per_mm == pose0.pixels_per_mm
+
+    # Check corners
+
+    assert pose1.image_to_world((0, 0)) == pose0.image_to_world((100, 100))
+    assert pose1.image_to_camera((0, 0)) == pose0.image_to_camera((100, 100))
+    assert pose1.image_to_world((100, 100)) == pose0.image_to_world((200, 200))
+    assert pose1.image_to_camera((100, 100)) == pose0.image_to_camera((200, 200))
+
+
+def test_crop_twice():
+    pose0 = CameraPose.create_from_known_properties(
+        position=(200, 300),
+        image_size=(1000, 1000),
+        pixels_per_mm=10,
+        flip_y=True,
+    )
+    # Top-left of full view
+    pose1 = pose0.crop_xywh(0, 0, 100, 100)
+    # Bottom-right of the top-left part
+    pose2 = pose1.crop_xywh(50, 50, 50, 50)
+
+    # All should have the same position and ppmm
+    assert pose0.position == pose1.position == pose2.position
+    assert pose0.pixels_per_mm == pose1.pixels_per_mm == pose2.pixels_per_mm
+
+    assert pose1.image_center == (50, 50)
+    assert pose2.image_center == (25, 25)
+
+    # Check corners for the second cropped pose
+    assert pose2.image_to_camera((0, 0)) == pose0.image_to_camera((50, 50))
+    assert pose2.image_to_world((0, 0)) == pose0.image_to_world((50, 50))
+    assert pose2.image_to_camera((50, 50)) == pose0.image_to_camera((100, 100))
+    assert pose2.image_to_world((50, 50)) == pose0.image_to_world((100, 100))
 
 
 def test_tomldata():

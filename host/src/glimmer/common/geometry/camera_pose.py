@@ -59,7 +59,8 @@ class CameraPose:
     """The matrices describing transformations from camera to image space (forward) and image to camera space
     (reverse).
 
-    Where `M @ (0, 0) = (w / 2, h / 2)`, that is, the origin in camera space is in the dead center of the image.
+    Typically `M[0, 0] = [w / 2, h / 2]`, that is, the origin in camera space is in the dead center of the image, though
+    this can be different if the pose is cropped.
     """
 
     world_camera: SpatialTransform = field(repr=False)
@@ -73,7 +74,8 @@ class CameraPose:
     """The size of an image taken with the camera."""
 
     image_center: Vec2
-    """The center of the image, `(0, 0)` in camera space cooresponds to this position in image space."""
+    """The center of the image. Typically `(0, 0)` in camera space cooresponds to this position in image space, although
+    cropped poses will differ."""
 
     pixels_per_mm: float
 
@@ -289,38 +291,36 @@ class CameraPose:
         )
 
     def crop_xywh(self, x: float, y: float, w: float, h: float) -> Self:
-        # Create the new camera matrix by undoing the translation to the old image center and then translating to the
-        # cropped image center.
-        cx0, cy0 = self.image_center
-        cx, cy = w / 2, h / 2
-        trans0 = Matrix3.create_translation((cx0, cy0)).inverse()
-        trans1 = Matrix3.create_translation((cx, cy))
-        camera = trans1 @ trans0 @ self.camera.forward
+        """Creates a new camera pose cropped to the given image-space region.
 
-        # Calculate the new world position by mapping the cropped image center in old image space to world space.
-        cx1, cy1 = x + cx, y + cy  # cropped image center coordinate in uncropped image space
-        # We can skip this is the crop is centered, as it'll have the exact same position.
-        if (cx1, cy1) == (cx0, cy0):
-            position = self.position
-            world = self.world
-        else:
-            position = self.image_to_world((cx1, cy1))
-            world_r = Matrix3.create_translation(position)
-            world_f = world_r.inverse()
-            world = SpatialTransform(forward=world_f, reverse=world_r)
+        A cropped pose maintains the same transform between world <-> camera space, but changes the relationship
+        between camera <-> image space. The cropped transform is *translated*, such that:
 
-        # NOTE: It's possible that if the world matrix encoded something other than translation, it would be lost by
-        # the above process.
+            xᵢ, yᵢ = 𝐂[xₙ, yₙ] = 𝑷[xₙ, yₙ] + [𝒊, 𝒋]
 
-        world_camera = SpatialTransform(forward=camera @ world.forward)
+        Where:
+            xₙ, yₙ is the camera space coordinate
+            xᵢ, yᵢ is the pixel coordinate in the cropped image
+            𝒊, 𝒋 is the top-left pixel coordinate of the cropped region
+            𝐂 is the cropped pose
+            𝑷 is the original pose
+
+        This maintains the invariant that a give pixel in the image always cooresponds to the same point on the camera
+        plane, regardless of how it's addressed.
+        """  # noqa: RUF002
+
+        translation = Matrix3.create_translation(x, y).inverse()
+
+        camera = translation @ self.camera.forward
+
         return self.__class__(
-            world=world,
+            world=self.world,
             camera=SpatialTransform(forward=camera),
+            world_camera=SpatialTransform(camera @ self.world.forward),
             image_size=(int(w), int(h)),
-            world_camera=world_camera,
-            position=position,
+            position=self.position,
             pixels_per_mm=self.pixels_per_mm,
-            image_center=Vec2(cx, cy),
+            image_center=Vec2(w / 2, h / 2),
         )
 
     def crop_corners(self, x0: float, y0: float, x1: float, y1: float) -> Self:
