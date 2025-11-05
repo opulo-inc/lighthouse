@@ -83,14 +83,26 @@ class _ResultCommon:
 
     def _create_keypoints_annotation(self):
         ann = Annotator(self.image.timeline.end())
+        ann.darken(0.5)
 
         if self.contours is not None:
             for contour in self.contours:
-                ann.draw_polyline(contour, closed=False, stroke_color="auto", thickness=4)
-                ann.draw_crosshairs(*contour.centroid, radius=3, color="last", thickness=4)
+                ann.draw_polyline(
+                    contour,
+                    closed=False,
+                    stroke_color="auto",
+                    thickness=1,
+                )
+
         if self.corners is not None:
             for x, y in self.corners:
-                ann.draw_circle(x, y, 4, fill_color="auto")
+                ann.draw_crosshairs(
+                    x,
+                    y,
+                    radius=3,
+                    stroke_color="auto",
+                    thickness=1,
+                )
 
         return ann
 
@@ -99,9 +111,10 @@ class _ResultCommon:
         search_radius = ann.camera_pose.px_to_mm(self.max_distance_from_center)
 
         # Basics
-        ann.darken(0.75)
-        ann.draw_posed_image(self.image.timeline.end(), blend="screen")
+        ann.darken(0.3)
         ann.zoom_px(1.5)
+        ann.draw_posed_image(self.image.timeline.end(), blend="screen", alpha=0.5)
+
         ann.draw_camera_pose()
         ann.draw_camera_scale_ruler()
 
@@ -110,7 +123,6 @@ class _ResultCommon:
             0,
             0,
             radius=search_radius,
-            stroke_color="#f0f",
             thickness=1,
             space="camera",
         )
@@ -118,7 +130,6 @@ class _ResultCommon:
             0,
             0,
             radius=self.option_part_diameter_mm / 2,
-            stroke_color="#faa",
             thickness=1,
             space="camera",
         )
@@ -195,7 +206,13 @@ class PartDetectionResult(_ResultCommon):
         ann = self._start_annotation()
 
         # Draw detected
-        ann.draw_rotated_rect_marker(self.obb.camera, space="camera", color="#0f0", fill_alpha=0)
+        ann.draw_rotated_rect_marker(
+            self.obb.camera,
+            space="camera",
+            color="#0f0",
+            fill_alpha=0,
+            thickness=1.5,
+        )
 
         return ann
 
@@ -231,6 +248,7 @@ def detect_part(
     # detected. Change with care.
     speckle_filter_shape: Literal["rect", "circle"] = "circle",
     strategy: Literal["contour", "corner"] = "contour",
+    crop: bool = True,
     crop_padding: int = 15,
     crop_size_factor: float = 3,
     part_diameter_factor: float = 2,
@@ -268,9 +286,17 @@ def detect_part(
 
     part_diameter_px = image.camera_pose.mm_to_px(part_diameter_mm)
 
+    part_crop_region = math.ceil((part_diameter_px * crop_size_factor) + crop_padding)
+    center_fourth_region = int(min(image.width, image.height) / 4)
+
+    if crop:
+        crop_size = max(part_crop_region, center_fourth_region)
+    else:
+        crop_size = None
+
     preprocess_image(
         image,
-        crop_size=math.ceil((part_diameter_px * crop_size_factor) + crop_padding),
+        crop_size=crop_size,
         threshold_distribution=1.0 - (light_sensitivity * 0.1),
         morph_opening=speckle_filter_iterations > 0,
         morph_iterations=speckle_filter_iterations,
@@ -326,6 +352,8 @@ def _contours_method(
     min_contour_length: float = 10,
     max_distance_from_center: float = 0,
 ) -> tuple[OBBox2 | None, Sequence[Contour]]:
+    # TODO: Revisit if Canny edge is useful here, since our preprocessing step already gives us an image suitable for
+    # contour detection.
     canny_edge(image)
     image.timeline.add(label="canny edge")
 
@@ -355,7 +383,10 @@ def _contours_method(
     if not all_points.size > 0:
         return None, []
 
+    # NOTE: We must translate the OBBox2 by (0.5, 0.5) because our "points" are *pixels*. Without this, (0, 0) would
+    # be the pixel's top-left corner, this makes it the pixel's center.
     obb = OBBox2.create_from_points(all_points)
+    obb = obb.translate((0.5, 0.5))
     obb = obb.normalize()
 
     return obb, cast(_ContoursArray, filtered_contours)
@@ -396,6 +427,9 @@ def _corners_method(
 
     if subpix_corners:
         corners = corners_subpix(image, corners=corners, window_size=subpix_window_size)
+
+    # Offset all corners by [0.5, 0.5] to recenter them to the center of the pixel instead of the top-left.
+    corners += [0.5, 0.5]
 
     obb = OBBox2.create_from_points(corners)
     obb = obb.normalize()
