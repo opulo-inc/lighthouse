@@ -4,6 +4,23 @@
 
 ## Pre-release sprints
 
+## November 14th, 2025
+
+Highlights:
+
+-   Added support for *part rotation in tape*, allowing part alignment to pre-rotate the part before iterative aligning based on its starting orientation in the tape. This has been wired up throughout Dogfood and Pick and Place.
+-   Significant improvements to vision accuracy, tightening tolerances on both simulated and ground truth tests by nearly an order of magnitude. This is largely due to fixing how image-space coordinates (pixels) are interpreted- previously, we incorrectly assumed that positions returned by contour and corner detection describe pixel centers, but they actually describe the top-left corner of the pixel. Detection functions have been updated to properly adjust pixel coordinates and tests have been added that explicitly check against synthetic images to establish baseline tolerances.
+-   Various pick and place vision results (part detection, fiducial detection, etc.) have been updated to show more useful information, including a camera scale ruler, expected feature size, and superimposed edge detection results.
+
+Noteworthy:
+
+-   Updated preflight's review screen to include placements, allowing the operator to jog the camera and nozzle over specific placements in addition to fiducials.
+-   `CameraPose`'s "crop" functionality has been completely re-worked. The previous behavior can be thought of as trying to create a new camera pose for an imaginary camera centered on the cropped area center. This meant that using the same camera space coordinates in both the parent and cropped pose would address *different* pixels. The new behavior ensures that the same camera space coordinate in both parent and cropped pose coorespond to the same pixel. This means that camera space values are valid for all poses derived from a given parent pose. This is particularly useful for cases like center cropping, where quantization of pixel coordinates required to construct the cropped image could mean that the cropped image center is not the exact same pixel as the uncropped center. Code that tries to work backwards from cropped pixels to uncropped pixels would suffer from small errors introduced by the shift. With this change, those methods can work in camera space knowing for certain that the pixels will line up as expected.
+-   changed how `Angle` is serialized from radians to degrees, since it's more useful for human-readable formats like `toml` and such.
+-   `VisionImage.crop()` was improved to properly handle croping on subpixel boundaries.
+-   `Annotator` saw some new features including `draw_camera_scale_ruler()`, `draw_posed_image()`, and expanded functionality for `zoom()` and `zoom_px()`.
+
+
 ## October 17th, 2025
 
 Highlights:
