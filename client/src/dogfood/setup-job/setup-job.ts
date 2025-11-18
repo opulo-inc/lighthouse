@@ -7,29 +7,38 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { classMap, element, html, nothing } from "@glimmer/lit";
+import { classMap, element, html } from "@glimmer/lit";
 import { renderTable } from "@glimmer/workbenches/base";
 
 import Formatters from "../common/formatters";
+import type { Board, Feeder, Part } from "./schema";
 import { store } from "./store";
-import type { BoardConfig, FeederConfig, PartConfig } from "./types";
 
 @element
 export class DfSetupJob extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles];
 
-    private _config = useSelector(
+    private _parts = useSelector(
         this,
-        store.select(({ config }) => config),
+        store.select(({ parts }) => parts),
+    );
+    private _feeders = useSelector(
+        this,
+        store.select(({ feeders }) => feeders),
+    );
+    private _boards = useSelector(
+        this,
+        store.select(({ boards }) => boards),
     );
 
     override render() {
-        const config = this._config.get();
-        if (!config) {
-            return nothing;
-        }
+        const parts = this._parts.get();
+        const feeders = this._feeders.get();
+        const boards = this._boards.get();
 
-        const boardTables = Object.values(config.boards).map((boardConfig) => this._renderBoardTable(boardConfig));
+        const partsTable = this._renderPartsTable(parts);
+        const feedersTable = this._renderFeedersTable(feeders);
+        const boardTables = boards.map((board) => this._renderBoardTable(board));
 
         return html`<gl-tab-group>
             <gl-workbench-header>
@@ -54,12 +63,10 @@ export class DfSetupJob extends GlimmerElement {
                 <gl-stack grow="1" padding="3" spacing="5"> ${boardTables} </gl-stack>
             </gl-tab-panel>
             <gl-tab-panel name="feeders">
-                <gl-stack grow="1" padding="3" spacing="2">
-                    ${this._renderFeedersTable(config.feeders, config.parts)}
-                </gl-stack>
+                <gl-stack grow="1" padding="3" spacing="2"> ${feedersTable} </gl-stack>
             </gl-tab-panel>
             <gl-tab-panel name="parts">
-                <gl-stack grow="1" padding="3" spacing="2"> ${this._renderPartsTable(config.parts)} </gl-stack>
+                <gl-stack grow="1" padding="3" spacing="2"> ${partsTable}</gl-stack>
             </gl-tab-panel>
         </gl-tab-group>`;
     }
@@ -72,8 +79,13 @@ export class DfSetupJob extends GlimmerElement {
         await store.get().startFlight();
     };
 
-    private _renderBoardTable(boardConfig: BoardConfig) {
-        const [x, y] = boardConfig.rough_position;
+    private _renderBoardTable(board: Board) {
+        const {
+            name,
+            is_enabled,
+            rotation,
+            position: [x, y],
+        } = board;
 
         return html`<table class="is-full-width" @--button-click=${this._handlePlacementsAction}>
             <tbody>
@@ -87,10 +99,10 @@ export class DfSetupJob extends GlimmerElement {
                 <tr
                     class=${classMap({
                         board: true,
-                        "status-active": boardConfig.is_enabled,
-                        "status-inactive": !boardConfig.is_enabled,
+                        "status-active": is_enabled,
+                        "status-inactive": !is_enabled,
                     })}>
-                    <td colspan="5">${boardConfig.name}</td>
+                    <td colspan="5">${name}</td>
                     <td align="right">
                         <code>${Formatters.mm(x)}</code>
                     </td>
@@ -98,34 +110,27 @@ export class DfSetupJob extends GlimmerElement {
                         <code>${Formatters.mm(y)}</code>
                     </td>
                     <td align="right">
-                        <code>${Formatters.degrees(boardConfig.rough_rotation)}°</code>
+                        <code>${Formatters.degrees(rotation)}°</code>
                     </td>
                     <td align="right">
                         <gl-button
-                            data-board-name="${boardConfig.name}"
+                            data-board-name="${name}"
                             name="board.enabled"
                             toggle
                             icon="check_box_outline_blank"
                             checked-icon="check"
-                            ?checked=${boardConfig.is_enabled}></gl-button>
+                            ?checked=${is_enabled}></gl-button>
                     </td>
                 </tr>
             </tbody>
-            ${this._renderFiducialRows(boardConfig)} ${this._renderPlacementRows(boardConfig)}
+            ${this._renderFiducialRows(board)} ${this._renderPlacementRows(board)}
         </table>`;
     }
 
-    private _renderFiducialRows(boardConfig: BoardConfig) {
-        const rows = Object.values(boardConfig.fiducials).map((fiducial, index) => {
-            const {
-                name,
-                is_enabled,
-                position: [x, y],
-                diameter,
-            } = fiducial;
-
+    private _renderFiducialRows({ name: board_name, is_enabled: is_board_enabled, fiducials }: Board) {
+        const rows = fiducials.map(({ name, is_enabled, position: [x, y], diameter }, index) => {
             return html`<tr
-                class=${classMap({ placement: true, "status-active": is_enabled, "status-inactive": !is_enabled })}>
+                class=${classMap({ fiducial: true, "status-active": is_enabled, "status-inactive": !is_enabled })}>
                 <td>${index + 1}</td>
                 <td colspan="4">${name}</td>
                 <td align="right">
@@ -139,14 +144,14 @@ export class DfSetupJob extends GlimmerElement {
                 </td>
                 <td align="right">
                     <gl-button
-                        data-board-name="${boardConfig.name}"
+                        data-board-name="${board_name}"
                         data-fiducial-name="${name}"
                         name="fiducial.enabled"
                         toggle
                         icon="check_box_outline_blank"
                         checked-icon="check"
                         ?checked=${is_enabled}
-                        ?disabled=${!boardConfig.is_enabled}></gl-button>
+                        ?disabled=${!is_board_enabled}></gl-button>
                 </td>
             </tr> `;
         });
@@ -166,47 +171,39 @@ export class DfSetupJob extends GlimmerElement {
         `;
     }
 
-    private _renderPlacementRows(boardConfig: BoardConfig) {
-        const rows = Object.values(boardConfig.placements).map((placement, index) => {
-            const {
-                name,
-                value,
-                package: package_,
-                part,
-                is_enabled,
-                position: [x, y],
-                rotation,
-            } = placement;
-
-            return html`<tr
-                class=${classMap({ placement: true, "status-active": is_enabled, "status-inactive": !is_enabled })}>
-                <td>${index + 1}</td>
-                <td>${name}</td>
-                <td>${value}</td>
-                <td class="is-clipped">${package_}</td>
-                <td class="ref">${part}</td>
-                <td align="right">
-                    <code>${Formatters.mm(x)}</code>
-                </td>
-                <td align="right">
-                    <code>${Formatters.mm(y)}</code>
-                </td>
-                <td align="right">
-                    <code>${Formatters.degrees(rotation)}°</code>
-                </td>
-                <td align="right">
-                    <gl-button
-                        data-board-name="${boardConfig.name}"
-                        data-placement-name="${name}"
-                        name="placement.enabled"
-                        toggle
-                        icon="check_box_outline_blank"
-                        checked-icon="check"
-                        ?checked=${is_enabled}
-                        ?disabled=${!boardConfig.is_enabled}></gl-button>
-                </td>
-            </tr> `;
-        });
+    private _renderPlacementRows({ name: board_name, is_enabled: is_board_enabled, placements }: Board) {
+        const rows = placements.map(
+            ({ name, value, package: package_, part, is_enabled, position: [x, y], rotation }, index) => {
+                return html`<tr
+                    class=${classMap({ placement: true, "status-active": is_enabled, "status-inactive": !is_enabled })}>
+                    <td>${index + 1}</td>
+                    <td>${name}</td>
+                    <td>${value}</td>
+                    <td class="is-clipped">${package_}</td>
+                    <td class="ref">${part}</td>
+                    <td align="right">
+                        <code>${Formatters.mm(x)}</code>
+                    </td>
+                    <td align="right">
+                        <code>${Formatters.mm(y)}</code>
+                    </td>
+                    <td align="right">
+                        <code>${Formatters.degrees(rotation)}°</code>
+                    </td>
+                    <td align="right">
+                        <gl-button
+                            data-board-name="${board_name}"
+                            data-placement-name="${name}"
+                            name="placement.enabled"
+                            toggle
+                            icon="check_box_outline_blank"
+                            checked-icon="check"
+                            ?checked=${is_enabled}
+                            ?disabled=${!is_board_enabled}></gl-button>
+                    </td>
+                </tr> `;
+            },
+        );
 
         return html`<tbody>
             <tr>
@@ -252,7 +249,7 @@ export class DfSetupJob extends GlimmerElement {
         }
     }
 
-    private _renderFeedersTable(feeders: Record<string, FeederConfig>, parts: Record<string, PartConfig>) {
+    private _renderFeedersTable(feeders: Feeder[]) {
         return renderTable({
             headers: [
                 "Name",
@@ -265,40 +262,36 @@ export class DfSetupJob extends GlimmerElement {
                 { text: "Z", align: "right" },
                 { text: "Enabled", align: "right" },
             ],
-            body: Object.values(feeders).map((feeder) => {
-                const { is_enabled, name, photon_address, part_name, feed_distance_mm, pick_xyz } = feeder;
+            body: feeders.map(
+                ({ is_enabled, name, photon_address, part, nozzle, rotation_in_tape, feed_distance_mm, pick_xyz }) => {
+                    const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
 
-                const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
-
-                const part = part_name ? parts[part_name] : null;
-
-                const rotationInTape = part?.rotation_in_tape ?? 0;
-
-                return html`<tr
-                    class=${classMap({
-                        feeder: true,
-                        "status-active": is_enabled,
-                        "status-inactive": !is_enabled,
-                    })}>
-                    <td>${name}</td>
-                    <td>${photon_address}</td>
-                    <td class="ref">${part_name ?? "None"}</td>
-                    <td align="right">${Formatters.mm(feed_distance_mm)} mm</td>
-                    <td align="right">${Formatters.degrees(rotationInTape)}°</td>
-                    <td align="right">${x}</td>
-                    <td align="right">${y}</td>
-                    <td align="right">${z}</td>
-                    <td align="right">
-                        <gl-button
-                            data-feeder-name="${feeder.name}"
-                            name="enabled"
-                            toggle
-                            icon="check_box_outline_blank"
-                            checked-icon="check"
-                            ?checked=${is_enabled}></gl-button>
-                    </td>
-                </tr>`;
-            }),
+                    return html`<tr
+                        class=${classMap({
+                            feeder: true,
+                            "status-active": is_enabled,
+                            "status-inactive": !is_enabled,
+                        })}>
+                        <td>${name}</td>
+                        <td>${photon_address}</td>
+                        <td class="ref">${part ?? "None"}</td>
+                        <td align="right">${Formatters.mm(feed_distance_mm)} mm</td>
+                        <td align="right">${Formatters.degrees(rotation_in_tape)}°</td>
+                        <td align="right">${x}</td>
+                        <td align="right">${y}</td>
+                        <td align="right">${z}</td>
+                        <td align="right">
+                            <gl-button
+                                data-feeder-name="${name}"
+                                name="enabled"
+                                toggle
+                                icon="check_box_outline_blank"
+                                checked-icon="check"
+                                ?checked=${is_enabled}></gl-button>
+                        </td>
+                    </tr>`;
+                },
+            ),
             buttonClickHandler: this._handleFeederAction,
         });
     }
@@ -317,7 +310,7 @@ export class DfSetupJob extends GlimmerElement {
         await store.get().setFeederEnabled(feederName, checked);
     };
 
-    private _renderPartsTable(parts: Record<string, PartConfig>) {
+    private _renderPartsTable(parts: Part[]) {
         return renderTable({
             headers: [
                 "Name",
@@ -328,17 +321,19 @@ export class DfSetupJob extends GlimmerElement {
                 { text: "Nozzle", align: "right" },
                 { text: "Rotation in tape", align: "right" },
             ],
-            body: Object.values(parts).map((part) => {
-                return html`<tr class="part">
-                    <td>${part.name}</td>
-                    <td align="right">${part.size} mm</td>
-                    <td align="right">${part.thickness} mm</td>
-                    <td align="right">${part.light_sensitivity}</td>
-                    <td align="right">${part.use_visual_align}</td>
-                    <td align="right">${part.nozzle}</td>
-                    <td align="right">${part.rotation_in_tape}°</td>
-                </tr>`;
-            }),
+            body: parts.map(
+                ({ name, size, thickness, light_sensitivity, use_visual_align, nozzle, rotation_in_tape }) => {
+                    return html`<tr class="part">
+                        <td>${name}</td>
+                        <td align="right">${size} mm</td>
+                        <td align="right">${thickness} mm</td>
+                        <td align="right">${light_sensitivity}</td>
+                        <td align="right">${use_visual_align}</td>
+                        <td align="right">${nozzle}</td>
+                        <td align="right">${rotation_in_tape}°</td>
+                    </tr>`;
+                },
+            ),
             buttonClickHandler: this._handleFeederAction,
         });
     }

@@ -7,11 +7,9 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "@glimmer/dogfood/stores/framework";
-import type { JobConfig } from "./types";
+import type { Job } from "./schema";
 
-export type SetupJob = {
-    config: JobConfig | null;
-};
+export type SetupJob = Job;
 
 export type Store = SetupJob & {
     setBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
@@ -31,7 +29,9 @@ export const store = create<Store>(({ get, set }) => {
     });
 
     return {
-        config: null,
+        parts: [],
+        feeders: [],
+        boards: [],
         setBoardEnabled: async (board_name: string, enabled: boolean) =>
             await run("set_board_enabled", { board_name, enabled }),
         setFiducialEnabled: async (board_name, fiducial_name, enabled) =>
