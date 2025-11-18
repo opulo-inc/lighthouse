@@ -88,6 +88,9 @@ class VecBase(metaclass=InstancePassthroughMeta):
         # Vectors are immutable, just return self.
         return self
 
+    def __deepcopy__(self, memo):
+        return self
+
     @override
     def __hash__(self):
         return hash(self._elements)

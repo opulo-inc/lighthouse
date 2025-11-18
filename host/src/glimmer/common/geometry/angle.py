@@ -254,6 +254,9 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
         # Angle is immutable, just return self.
         return self
 
+    def __deepcopy__(self, memo):
+        return self
+
     @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):

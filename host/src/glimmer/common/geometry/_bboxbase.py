@@ -181,6 +181,9 @@ class BBoxBase[VecT: VecBase, VecLikeT = VecT]:
         # BBox is immutable, just return self.
         return self
 
+    def __deepcopy__(self, memo):
+        return self
+
     @override
     def __hash__(self):
         return hash((self.start, self.end))
