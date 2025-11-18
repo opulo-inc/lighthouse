@@ -159,6 +159,7 @@ def test_pydantic():
     v = Vec2(1, 2)
     adapter = TypeAdapter(Vec2)
 
+    assert adapter.validate_python(v) == v
     assert adapter.validate_python((1, 2)) == v
     assert adapter.validate_python((1.0, 2.0)) == v
     assert adapter.validate_python(("1", "2")) == v

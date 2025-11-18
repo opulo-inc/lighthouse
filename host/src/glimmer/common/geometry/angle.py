@@ -369,13 +369,33 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
-        return pydantic_core.core_schema.with_info_after_validator_function(
-            function=lambda v, _: cls(degrees=v),
-            schema=pydantic_core.core_schema.float_schema(),
-            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
-                function=cls._serialize_pydantic
-            ),
+        cs = pydantic_core.core_schema
+
+        from_float_schema = cs.no_info_after_validator_function(
+            lambda v: cls(degrees=v),
+            cs.float_schema(),
         )
+
+        from_instance_schema = cs.is_instance_schema(cls)
+
+        return cs.json_or_python_schema(
+            json_schema=from_float_schema,
+            python_schema=cs.union_schema(
+                [
+                    from_float_schema,
+                    from_instance_schema,
+                ]
+            ),
+            serialization=cs.plain_serializer_function_ser_schema(cls._serialize_pydantic),
+        )
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: pydantic_core.core_schema.CoreSchema, handler: pydantic.GetJsonSchemaHandler
+    ) -> pydantic.json_schema.JsonSchemaValue:
+        json_schema = handler(core_schema)
+        json_schema["description"] = "angle in degrees"
+        return json_schema
 
     @staticmethod
     def _serialize_pydantic(value: Angle) -> float:

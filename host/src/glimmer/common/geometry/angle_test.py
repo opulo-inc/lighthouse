@@ -283,12 +283,17 @@ def test_str_format():
 
 def test_pydantic():
     a = Angle(degrees=3)
-    adapter = TypeAdapter(a)
+    adapter = TypeAdapter(Angle)
 
+    assert adapter.validate_python(a) == a
     assert adapter.validate_python(3) == a
     assert adapter.validate_python(3.0) == a
     assert adapter.validate_python("3") == a
     assert adapter.validate_json('"3"') == a
     assert adapter.validate_json("3") == a
+    assert adapter.validate_json("3.14") == Angle(degrees=3.14)
 
     assert adapter.dump_json(a) == b"3"
+    assert adapter.dump_python(a) == 3
+
+    assert adapter.json_schema() == dict(type="number", description="angle in degrees")
