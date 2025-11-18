@@ -28,6 +28,9 @@ class StateRecorder[T]:
     def capture(self):
         self.history.append(self.target.state)
 
+    def reset(self):
+        self.history.clear()
+
     @property
     def latest(self) -> T:
         if not self.history:
