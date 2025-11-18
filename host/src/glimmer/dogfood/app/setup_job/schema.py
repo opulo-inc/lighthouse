@@ -62,6 +62,7 @@ class Feeder(Schema, frozen=True):
     feed_distance_mm: int
     type: str
     nozzle: str
+    rotation_in_tape: Angle
     photon_address: int | None
     is_enabled: bool
     is_initialized: bool

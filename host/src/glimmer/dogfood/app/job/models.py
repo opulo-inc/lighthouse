@@ -91,6 +91,12 @@ class Feeder:
         return "left"
 
     @property
+    def rotation_in_tape(self) -> Angle:
+        if part := self.resolved_part:
+            return part.rotation_in_tape
+        return Angle()
+
+    @property
     def has_valid_config(self) -> bool:
         """True if the feeder has valid enough configuration to be initialized, for photon feeders, this means having
         a valid address. For other feeders, this may be a no-op or use some other validation."""
