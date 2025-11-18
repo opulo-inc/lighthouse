@@ -4,9 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from functools import partial
-
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.dogfood.app.job import job as m
 from glimmer.pnp.board_pose import BoardPose
@@ -18,27 +15,18 @@ from . import schema as s
 
 
 def job_from_schema(schema: s.Job) -> m.Job:
-    parts = _convert_sequence_items_to_dict(
-        schema.parts,
-        part_from_schema,
-        lambda p: p.name,
-    )
-    feeders = _convert_sequence_items_to_dict(
-        schema.feeders,
-        feeder_from_schema,
-        lambda f: f.name,
-    )
-    boards = _convert_sequence_items_to_dict(
-        schema.boards,
-        board_from_schema,
-        lambda b: b.name,
-    )
+    job = m.Job()
 
-    return m.Job(
-        parts=parts,
-        feeders=feeders,
-        boards=boards,
-    )
+    for p in schema.parts:
+        part_from_schema(job, p)
+
+    for f in schema.feeders:
+        feeder_from_schema(job, f)
+
+    for b in schema.boards:
+        board_from_schema(job, b)
+
+    return job
 
 
 def job_to_schema(job: m.Job) -> s.Job:
@@ -49,7 +37,7 @@ def job_to_schema(job: m.Job) -> s.Job:
     )
 
 
-def part_from_schema(schema: s.Part) -> m.Part:
+def part_from_schema(job: m.Job, schema: s.Part) -> m.Part:
     match schema.size:
         case Vec2() as size:
             pass
@@ -59,35 +47,40 @@ def part_from_schema(schema: s.Part) -> m.Part:
     kwargs = dict(schema)
     kwargs["size"] = size
 
-    return m.Part(**kwargs)
+    return m.Part(job=job, **kwargs)
 
 
 def part_to_schema(part: m.Part) -> s.Part:
     return s.Part.model_validate(part, from_attributes=True)
 
 
-def board_from_schema(schema: s.Board) -> m.Board:
+def feeder_from_schema(job: m.Job, schema: s.Feeder) -> m.Feeder:
+    kwargs = dict(schema)
+    return m.Feeder(job=job, **kwargs)
+
+
+def feeder_to_schema(feeder: m.Feeder) -> s.Feeder:
+    return s.Feeder.model_validate(feeder, from_attributes=True)
+
+
+def board_from_schema(job: m.Job, schema: s.Board) -> m.Board:
     pose = BoardPose.create_from_position_and_rotation(
         position=schema.position or Vec2(),
         rotation=schema.rotation or Angle(),
     )
 
     board = m.Board(
+        job=job,
         name=schema.name,
         is_enabled=schema.is_enabled,
         pose=pose,
     )
 
-    board.fiducials = _convert_sequence_items_to_dict(
-        schema.fiducials,
-        partial(fiducial_from_schema, board),
-        lambda f: f.name,
-    )
-    board.placements = _convert_sequence_items_to_dict(
-        schema.placements,
-        partial(placement_from_schema, board),
-        lambda p: p.name,
-    )
+    for f in schema.fiducials:
+        fiducial_from_schema(board, f)
+
+    for p in schema.placements:
+        placement_from_schema(board, p)
 
     return board
 
@@ -101,15 +94,6 @@ def board_to_schema(board: m.Board) -> s.Board:
         fiducials=[fiducial_to_schema(f) for f in board.fiducials.values()],
         placements=[placement_to_schema(p) for p in board.placements.values()],
     )
-
-
-def feeder_from_schema(schema: s.Feeder) -> m.Feeder:
-    kwargs = dict(schema)
-    return m.Feeder(**kwargs)
-
-
-def feeder_to_schema(feeder: m.Feeder) -> s.Feeder:
-    return s.Feeder.model_validate(feeder, from_attributes=True)
 
 
 def fiducial_from_schema(board: m.Board, schema: s.Fiducial) -> m.Fiducial:
@@ -128,9 +112,3 @@ def placement_from_schema(board: m.Board, schema: s.Placement) -> m.Placement:
 
 def placement_to_schema(placement: m.Placement) -> s.Placement:
     return s.Placement.model_validate(placement, from_attributes=True)
-
-
-def _convert_sequence_items_to_dict[InT, OutT](
-    seq: Sequence[InT], converter: Callable[[InT], OutT], key: Callable[[OutT], str]
-) -> dict[str, OutT]:
-    return {key(o): o for o in (converter(i) for i in seq)}

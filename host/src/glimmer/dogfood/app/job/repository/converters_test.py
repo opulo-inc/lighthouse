@@ -5,12 +5,14 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Angle
+from glimmer.dogfood.app.job import job as m
 
 from . import converters
 from . import schema as s
 
 
 def test_create_part_from_schema():
+    job = m.Job()
     schema_part = s.Part.model_validate(
         dict(
             name="part1",
@@ -23,7 +25,7 @@ def test_create_part_from_schema():
         )
     )
 
-    part = converters.part_from_schema(schema_part)
+    part = converters.part_from_schema(job, schema_part)
 
     assert part.name == schema_part.name
     assert part.thickness == schema_part.thickness
