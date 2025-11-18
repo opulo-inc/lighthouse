@@ -129,7 +129,7 @@ class ApplicationScenario:
     def encoded_state(self, activity: IActivity) -> bytes:
         unstructure_converter = UnstructureConverter.create_default()
         type_adapter = TypeAdapter(Any)
-        return type_adapter.dump_json(unstructure_converter(activity.state), indent=2, serialize_as_any=True)
+        return type_adapter.dump_json(unstructure_converter(activity.state), indent=2)
 
     def save_encoded_state(self, activity: IActivity, dest: PathLikeOrStr) -> Path:
         dest = Path(dest)
@@ -154,11 +154,11 @@ class ActivityScenarioProxy[T: IActivity](ActivityProxy[T]):
 
     @property
     def encoded_summary(self) -> bytes:
-        return self.scenario.type_adapter.dump_json(self.destructured_summary, indent=2, serialize_as_any=True)
+        return self.scenario.type_adapter.dump_json(self.destructured_summary, indent=2)
 
     @property
     def encoded_state(self) -> bytes:
-        return self.scenario.type_adapter.dump_json(self.destructured_summary, indent=2, serialize_as_any=True)
+        return self.scenario.type_adapter.dump_json(self.destructured_summary, indent=2)
 
     def save_encoded_summary(self, dest: PathLikeOrStr) -> Path:
         dest = Path(dest)
