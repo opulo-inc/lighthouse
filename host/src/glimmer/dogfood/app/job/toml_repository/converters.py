@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Angle, Vec2
-from glimmer.dogfood.app.job import job as m
+from glimmer.dogfood.app.job import models as m
 from glimmer.pnp.board_pose import BoardPose
 
 from . import schema as s

@@ -10,7 +10,7 @@ from typing import Any
 
 import tomlkit
 
-from glimmer.dogfood.app.job import job as m
+from glimmer.dogfood.app.job import models as m
 
 from . import converters, schema
 
