@@ -53,6 +53,10 @@ class BoardPose:
     """The matrices describing transformations from world to board space."""
 
     @classmethod
+    def create_empty(cls):
+        return cls(world=SpatialTransform(forward=Matrix3.create_identity()))
+
+    @classmethod
     def create_from_position_and_rotation(cls, *, position: Vec2Like, rotation: AngleOrDegrees = 0):
         """Creates a board pose from basic world position and rotation.
 
