@@ -68,6 +68,10 @@ class Feeder:
 
     is_enabled: bool = True
 
+    is_initialized: bool = False
+    """True if this has been initialized. For photon feeders, this means that the feeder is physically present and the
+    machine can talk to it"""
+
     is_confirmed: bool = False
     """True if the operator has checked this feeder"""
 
@@ -79,6 +83,12 @@ class Feeder:
         if self.part is None:
             return None
         return self.job.parts.get(self.part)
+
+    @property
+    def nozzle(self) -> str:
+        if part := self.resolved_part:
+            return part.nozzle
+        return "left"
 
     @property
     def has_valid_config(self) -> bool:
@@ -106,6 +116,8 @@ class Feeder:
         if not self.is_ready_for_preflight:
             return False
         if not self.pick_xyz:
+            return False
+        if not self.is_initialized:
             return False
         if not self.is_confirmed:  # noqa: SIM103
             return False
