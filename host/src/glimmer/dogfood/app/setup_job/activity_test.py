@@ -1,0 +1,65 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+
+from __future__ import annotations
+
+from glimmer.common import resources
+from glimmer.dogfood.app.job import TOMLRepository
+from glimmer.dogfood.framework import ApplicationScenario
+from glimmer.dogfood.framework.state_recorder import StateRecorder
+
+from .activity import SetupJobActivity
+
+
+def test_basics():
+    respository = TOMLRepository(resources.path("configs/ring-light-two/job.toml"))
+    respository.load()
+
+    scenario = ApplicationScenario()
+    activity = scenario.launch(SetupJobActivity(repository=respository))
+
+    # activity.save_encoded_state("example-state.json")
+
+    state = activity.state()
+
+    assert len(state.parts) == 3
+    assert len(state.feeders) == 3
+    assert len(state.boards) == 1
+    assert len(state.boards[0].fiducials) == 3
+    assert len(state.boards[0].placements) == 3
+
+
+def test_set_enabled():
+    respository = TOMLRepository(resources.path("configs/ring-light-two/job.toml"))
+    respository.load()
+
+    scenario = ApplicationScenario()
+    activity = SetupJobActivity(repository=respository)
+    rec = StateRecorder(activity)
+
+    activity = scenario.launch(activity)
+
+    rec.reset()
+
+    activity.actions.set_board_enabled(board_name="ring-light", enabled=False)
+
+    assert len(rec.history) == 1, "should have notified listeners"
+    assert rec.latest.boards[0].is_enabled is False
+
+    rec.reset()
+    activity.actions.set_board_enabled(board_name="ring-light", enabled=True)
+    assert rec.latest.boards[0].is_enabled is True
+
+    rec.reset()
+    activity.actions.set_feeder_enabled(feeder_name="photon:1", enabled=False)
+
+    assert len(rec.history) == 1, "should have notified listeners"
+    assert rec.latest.feeders[0].is_enabled is False
+
+    rec.reset()
+    activity.actions.set_fiducial_enabled(board_name="ring-light", fiducial_name="FID1", enabled=False)
+
+    assert len(rec.history) == 1, "should have notified listeners"
+    assert rec.latest.feeders[0].is_enabled is False
