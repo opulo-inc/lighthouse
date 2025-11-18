@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import override
 
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.job.repository import IRepository
 
@@ -15,11 +16,12 @@ from . import serialization
 
 
 @dataclass
-class TOMLRepository(IRepository):
+class TOMLRepository(ChangeNotifier, IRepository):
     path: Path
 
     _job: Job | None = field(init=False, default=None)
 
+    @notify_listeners
     def load(self) -> Job:
         self._job = serialization.load(self.path)
         return self._job
@@ -29,6 +31,7 @@ class TOMLRepository(IRepository):
         return self._job or Job()
 
     @override
+    @notify_listeners
     def save(self, job: Job):
         self._job = job
         serialization.save(job, self.path)

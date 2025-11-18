@@ -7,15 +7,17 @@ from __future__ import annotations
 from dataclasses import field
 from typing import Protocol, override
 
+from glimmer.common.change_notifier import ChangeNotifier, IListenable
+
 from .models import Job
 
 
-class IRepository(Protocol):
+class IRepository(IListenable, Protocol):
     def get(self) -> Job: ...
     def save(self, job: Job): ...
 
 
-class StubRepository(IRepository):
+class StubRepository(ChangeNotifier, IRepository):
     job: Job = field(default_factory=Job)
 
     @override
@@ -25,3 +27,4 @@ class StubRepository(IRepository):
     @override
     def save(self, job: Job):
         self.job = job
+        self.notify_listeners()
