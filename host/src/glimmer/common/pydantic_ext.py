@@ -4,12 +4,31 @@
 
 """Pydantic helpers."""
 
-from collections.abc import Callable
+import contextlib
+from collections.abc import Callable, Iterable, Mapping
 from typing import Annotated, Any, Protocol, overload
 
 import pydantic
 import pydantic_core
 from pydantic_core import core_schema
+
+
+def pluck_matching_attributes(
+    model: type[pydantic.BaseModel],
+    obj: object,
+    *,
+    exclude: Iterable[str] = (),
+) -> Mapping[str, Any]:
+    """Returns all attributes from `obj` that have matching fields on `model`, useful for constructing a model from
+    a dataclass similar to `model_validate(from_attributes=True)`, but allows modifying the data before passing it in."""
+    exclude = set(exclude)
+    result = {}
+    for name in model.model_fields:
+        if name in exclude:
+            continue
+        with contextlib.suppress(AttributeError):
+            result[name] = getattr(obj, name)
+    return result
 
 
 @overload
