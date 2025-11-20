@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from .models import Board, Feeder, Fiducial, Job, Placement
-from .repository import IRepository, StubRepository
+from .models import Board, Feeder, Fiducial, Job, Part, Placement
+from .repository import IRepository, RepositoryStub
 from .toml_repository import TOMLRepository
 
 __all__ = [
@@ -14,7 +14,8 @@ __all__ = [
     "Fiducial",
     "IRepository",
     "Job",
+    "Part",
     "Placement",
-    "StubRepository",
+    "RepositoryStub",
     "TOMLRepository",
 ]

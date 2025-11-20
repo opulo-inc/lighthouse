@@ -21,6 +21,12 @@ class TOMLRepository(ChangeNotifier, IRepository):
 
     _job: Job | None = field(init=False, default=None)
 
+    @classmethod
+    def create_and_load(cls, path: Path):
+        repository = cls(path)
+        repository.load()
+        return repository
+
     @notify_listeners
     def load(self) -> Job:
         self._job = serialization.load(self.path)
