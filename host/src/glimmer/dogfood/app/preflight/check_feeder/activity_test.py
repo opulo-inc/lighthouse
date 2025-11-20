@@ -69,10 +69,15 @@ def provider() -> ProviderStub:
 
 
 @pytest.fixture
-def service_factory(provider: ProviderStub) -> ServiceFactory:
+def repository() -> RepositoryStub:
+    return RepositoryStub()
+
+
+@pytest.fixture
+def service_factory(provider: ProviderStub, repository: RepositoryStub) -> ServiceFactory:
     def service_factory(feeder: Feeder):
         check_feeder = CheckFeeder(feeder=feeder)
-        repository = RepositoryStub(check_feeder)
+        repository.check_feeder_ = check_feeder
         service = CheckFeederService(
             provider=provider,
             repository=repository,
@@ -85,18 +90,67 @@ def service_factory(provider: ProviderStub) -> ServiceFactory:
 type ServiceFactory = Callable[[Feeder], CheckFeederService]
 
 
-def test_basics(feeder: Feeder, service_factory: ServiceFactory):
-    service = service_factory(feeder)
-
+def create_activity_scenario(service: CheckFeederService):
     scenario = ApplicationScenario()
     activity = scenario.launch(CheckFeederActivity(service=service))
+    return activity
+
+
+def test_basics(feeder: Feeder, service_factory: ServiceFactory):
+    service = service_factory(feeder)
+    activity = create_activity_scenario(service)
 
     state = activity.state()
 
     assert state.feeder.name == feeder.name
-    assert state.feeder.state == "not_present", "should have immediately tried to check presence and come back empty"
 
     # activity.save_encoded_state("example-state.json")
+
+
+def test_common_workflow(
+    feeder: Feeder, provider: ProviderStub, repository: RepositoryStub, service_factory: ServiceFactory
+):
+    # Tests the common workflow of checking presence, assigning pick location, and confirming.
+    service = service_factory(feeder)
+    activity = create_activity_scenario(service)
+
+    state = activity.state()
+    assert state.feeder.state == "not_present", "should have immediately tried to check presence and come back empty"
+    assert feeder.is_initialized is False
+
+    # The operator attached the feeder and clicks "check presence" again...
+    provider.is_feeder_present_ = True
+    activity.actions.check_presence()
+
+    state = activity.state()
+    assert state.feeder.state == "present", "should now see the feeder as present"
+    assert feeder.is_initialized is True
+
+    # The operator is ready to check the pick location...
+    activity.actions.check_pick_xyz()
+
+    state = activity.state()
+    assert state.feeder.state == "checking_pick_xyz", "should now be waiting for the operator to confirm pick xyz"
+    assert len(provider.robot_.history_) == 1, "should have made one move towards to the pick location"
+
+    # The operator adjusts the pick location...
+    activity.actions.adjust_pick_xyz((1, 2, 3))
+
+    state = activity.state()
+    assert state.feeder.state == "checking_pick_xyz", "should still be at checking pick xyz"
+    assert len(provider.robot_.history_) == 2, "should have made another move"
+    assert provider.robot_.position_ == (1, 2, 3), "should have moved to the provided position"
+
+    # The operator confirms the pick location...
+    activity.actions.confirm_pick_xyz()
+
+    state = activity.state()
+    assert state.feeder.state == "done", "should be done"
+    assert feeder.is_initialized is True
+    assert feeder.is_confirmed is True
+    assert feeder.is_ready_for_flight is True
+    assert feeder.pick_xyz == (1, 2, 3)
+    assert repository.save_count_ == 1, "should have saved the feeder on done"
 
 
 def test_already_present(feeder: Feeder, provider: ProviderStub, service_factory: ServiceFactory):
@@ -111,8 +165,7 @@ def test_already_present(feeder: Feeder, provider: ProviderStub, service_factory
 
     service = service_factory(feeder)
 
-    scenario = ApplicationScenario()
-    activity = scenario.launch(CheckFeederActivity(service=service))
+    activity = create_activity_scenario(service)
 
     state = activity.state()
 
@@ -121,7 +174,7 @@ def test_already_present(feeder: Feeder, provider: ProviderStub, service_factory
     # activity.save_encoded_state("example-state.json")
 
 
-def test_already_ready(feeder: Feeder, provider: ProviderStub, service_factory: ServiceFactory):
+def test_already_ready_and_skip(feeder: Feeder, repository: RepositoryStub, service_factory: ServiceFactory):
     feeder.is_initialized = True
     feeder.is_confirmed = True
     feeder.pick_xyz = Vec3(1, 2, 3)
@@ -131,12 +184,21 @@ def test_already_ready(feeder: Feeder, provider: ProviderStub, service_factory: 
 
     assert service.check_feeder.state == "ready"
 
-    scenario = ApplicationScenario()
-    activity = scenario.launch(CheckFeederActivity(service=service))
+    activity = create_activity_scenario(service)
 
     state = activity.state()
 
     assert state.feeder.state == "ready", "should be ready since the feeder is already confirmed"
     assert state.feeder.is_optional is True
+
+    activity.actions.skip()
+
+    state = activity.state()
+
+    assert state.feeder.state == "done"
+    assert feeder.is_initialized is True
+    assert feeder.is_confirmed is True
+    assert feeder.is_ready_for_flight is True
+    assert repository.save_count_ == 1, "should have still saved the feeder on skip"
 
     # activity.save_encoded_state("example-state.json")

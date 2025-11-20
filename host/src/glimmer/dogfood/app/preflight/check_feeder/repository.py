@@ -19,11 +19,12 @@ class IRepository(Protocol):
 
 @dataclass
 class RepositoryStub(ChangeNotifier, IRepository):
-    check_feeder_: CheckFeeder
+    check_feeder_: CheckFeeder | None = None
     save_count_: int = field(init=False, default=0)
 
     @override
     def get(self):
+        assert self.check_feeder_ is not None
         return self.check_feeder_
 
     @override
