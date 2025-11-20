@@ -4,35 +4,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import override
-
 from glimmer.common.geometry import Vec2
 
-from .jogger import IRobot, Jogger
-
-
-@dataclass(slots=True, kw_only=True)
-class RobotStub(IRobot[Vec2]):
-    position_: Vec2
-    safe_z_called_: bool = False
-
-    @override
-    def position(self):
-        return self.position_
-
-    @override
-    def move(self, position):
-        self.position_ = position
-
-    @override
-    def move_safe_z(self):
-        self.safe_z_called_ = True
+from .jogger import Jogger
+from .robot_stub import XYRobotStub
 
 
 def test_init():
     start = Vec2(10, 20)
-    robot = RobotStub(position_=start)
+    robot = XYRobotStub(position_=start)
 
     jogger = Jogger(robot=robot, name="test_jogger")
 
@@ -45,7 +25,7 @@ def test_init():
 
 def test_move_save_restore():
     start = Vec2()
-    robot = RobotStub(position_=start)
+    robot = XYRobotStub(position_=start)
     jogger = Jogger(robot=robot)
 
     # Move without saving
@@ -89,7 +69,7 @@ def test_move_save_restore():
 
 def test_checkpoint():
     start = Vec2()
-    robot = RobotStub(position_=start)
+    robot = XYRobotStub(position_=start)
     jogger = Jogger(robot=robot)
 
     # Test checkpoint without commit
