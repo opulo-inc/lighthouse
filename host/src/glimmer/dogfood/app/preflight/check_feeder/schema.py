@@ -1,0 +1,67 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+from glimmer.common.geometry.vec3 import Vec3
+from glimmer.dogfood.app.common.jogger.jogger import JoggerXYZ
+
+from . import models as m
+from .service import CheckFeederService
+
+
+class Schema(
+    BaseModel,
+    extra="allow",
+    frozen=True,
+):
+    pass
+
+
+class State(Schema, frozen=True):
+    feeder: CheckFeeder
+    jogger: JoggerXYZ.Summary
+
+    @classmethod
+    def from_service(cls, service: CheckFeederService):
+        return cls.model_construct(
+            feeder=CheckFeeder.from_model(
+                service.check_feeder,
+            ),
+            jogger=service.jogger.summary,
+        )
+
+
+class CheckFeeder(Schema, frozen=True):
+    state: m.State
+
+    name: str
+    part: str
+    nozzle: str
+    pick_xyz: Vec3 | None
+    feed_distance_mm: int
+
+    is_present: bool
+    is_confirmed: bool
+    is_optional: bool
+
+    @classmethod
+    def from_model(cls, check_feeder: m.CheckFeeder):
+        return cls.model_construct(
+            state=check_feeder.state,
+            name=check_feeder.feeder.name,
+            nozzle=check_feeder.feeder.nozzle,
+            part=check_feeder.feeder.part,
+            pick_xyz=check_feeder.feeder.pick_xyz,
+            feed_distance_mm=check_feeder.feeder.feed_distance_mm,
+            is_present=check_feeder.is_present,
+            is_confirmed=check_feeder.is_confirmed,
+            is_optional=check_feeder.is_optional,
+        )
+
+
+State.model_rebuild()
+CheckFeeder.model_rebuild()

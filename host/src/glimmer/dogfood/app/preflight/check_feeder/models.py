@@ -1,0 +1,111 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from typing import Final
+
+from glimmer.common.geometry.vec3 import Vec3
+from glimmer.dogfood.app.job import Feeder
+from glimmer.dogfood.framework.statemachine import StateEnum
+
+
+class State(StateEnum):
+    PRESENCE_UNKNOWN = enum.auto()
+    """Presence not yet checked"""
+
+    CHECKING_PRESENCE = enum.auto()
+    """Checking that the feeder is present"""
+
+    NOT_PRESENT = enum.auto()
+    """Checked presence but not present"""
+
+    PRESENT = enum.auto()
+    """Present but not yet starting moving to pick xyz"""
+
+    MOVING_TO_PICK_XYZ = enum.auto()
+    """Moving to pick xyz for check"""
+
+    CHECKING_PICK_XYZ = enum.auto()
+    """Waiting for the operator to confirm pick position"""
+
+    READY = enum.auto()
+    """Ready - typically set when the feeder has already been checked in a previous preflight run"""
+
+    DONE = enum.auto()
+    """Confirmed or skipped, if optional"""
+
+
+@dataclass(kw_only=True, slots=True)
+class CheckFeeder:
+    feeder: Final[Feeder]
+    state: State = field(init=False, default=State.PRESENCE_UNKNOWN)
+    was_skipped: bool = field(init=False, default=False)
+
+    def __post_init__(self):
+        if self.is_optional:
+            self.state = State.READY
+        elif self.feeder.is_initialized:
+            self.as_present()
+
+    @property
+    def is_optional(self) -> bool:
+        return self.feeder.is_ready_for_flight
+
+    @property
+    def is_present(self) -> bool:
+        return self.feeder.is_initialized
+
+    @property
+    def is_confirmed(self) -> bool:
+        return self.feeder.is_confirmed
+
+    @property
+    def is_done(self) -> bool:
+        return self.state == State.DONE
+
+    def as_checking_presence(self):
+        self.feeder.is_initialized = False
+        self.feeder.is_confirmed = False
+        self.state = State.CHECKING_PRESENCE
+
+    def as_not_present(self):
+        self.feeder.is_initialized = False
+        self.feeder.is_confirmed = False
+        self.state = State.NOT_PRESENT
+
+    def as_present(self):
+        self.feeder.is_initialized = True
+        self.feeder.is_confirmed = False
+        self.state = State.PRESENT
+
+    def as_moving_to_xyz(self):
+        self.state = State.MOVING_TO_PICK_XYZ
+        self.feeder.is_confirmed = False
+
+    def as_checking_xyz(self):
+        self.state = State.CHECKING_PICK_XYZ
+        self.feeder.is_confirmed = False
+
+    def set_default_pick_xyz(self, xyz: Vec3) -> Vec3:
+        if self.feeder.pick_xyz is None:
+            self.feeder.pick_xyz = xyz
+            self.feeder.is_confirmed = False
+        return self.feeder.pick_xyz
+
+    def set_pick_xyz(self, xyz: Vec3):
+        self.feeder.pick_xyz = xyz
+        self.feeder.is_confirmed = False
+
+    def confirm(self):
+        assert self.feeder.pick_xyz
+        self.state = State.DONE
+        self.feeder.is_confirmed = True
+
+    def skip(self):
+        assert self.is_optional
+        self.state = State.DONE
+        self.feeder.is_confirmed = True
