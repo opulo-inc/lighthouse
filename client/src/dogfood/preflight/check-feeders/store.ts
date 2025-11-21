@@ -7,20 +7,15 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
-import type { FeederSummary } from "../common/feeders";
+import type { CheckFeeders } from "./schema";
 
-export { type FeederSummary };
+export type CheckFeedersActivity = CheckFeeders;
 
-export type CheckFeedersState = "initial" | "preparing" | "prepared" | "checking" | "skipped" | "completed";
-export type CheckFeeders = {
-    state: CheckFeedersState;
-    feeders: Record<string, FeederSummary>;
-};
-
-export type Store = CheckFeeders & {
+export type Store = CheckFeedersActivity & {
     busy: boolean;
     prepare: () => Promise<void>;
-    start: () => Promise<void>;
+    startChecking: () => Promise<void>;
+    confirm: () => Promise<void>;
     skip: () => Promise<void>;
     cancel: () => Promise<void>;
 };
@@ -38,10 +33,16 @@ export const store = create<Store>(({ set }) => {
 
     return {
         state: "initial",
-        feeders: {},
+        current_check: null,
+        checks: [],
+        was_skipped: false,
+        is_optional: false,
+        is_all_checks_done: false,
+        is_ready_for_flight: false,
         busy: false,
         prepare: async () => await run("prepare"),
-        start: async () => await run("start"),
+        startChecking: async () => await run("start_checking"),
+        confirm: async () => await run("confirm"),
         skip: async () => await run("skip"),
         cancel: async () => await run("cancel"),
     };

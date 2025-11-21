@@ -21,6 +21,7 @@ export type CheckFeeder = {
     nozzle: string;
     pick_xyz: Vec3 | null;
     feed_distance_mm: number;
+    rotation_in_tape: number;
     photon_address: number | null;
     is_present: boolean;
     is_confirmed: boolean;
@@ -34,6 +35,7 @@ export const emptyCheckFeeder = (): CheckFeeder => ({
     nozzle: "",
     pick_xyz: null,
     feed_distance_mm: 0,
+    rotation_in_tape: 0,
     photon_address: null,
     is_present: false,
     is_confirmed: false,

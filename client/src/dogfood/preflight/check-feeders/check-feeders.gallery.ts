@@ -7,51 +7,30 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import type { FeederSummary } from "../check-feeder/store";
 import "./check-feeders";
-import { store } from "./store";
+import { store, type CheckFeedersActivity } from "./store";
 
-const exampleFeeder: FeederSummary = {
-    state: "initial",
-    name: "example:1",
-    nozzle: "left",
-    position: [0, 0, 0],
-    part: "example-part",
-};
+import checkingData from "./example-data/checking.json";
+import preparingData from "./example-data/preparing.json";
+import readyOptionalData from "./example-data/ready-optional.json";
+import readyData from "./example-data/ready.json";
 
-const exampleFeeders = {
-    "example:1": exampleFeeder,
-    "example:2": { ...exampleFeeder, name: "example:2" },
-    "example:3": { ...exampleFeeder, name: "example:3" },
-};
+type ExampleData = Partial<CheckFeedersActivity>;
+
+function makeEntry(example: Partial<CheckFeedersActivity>) {
+    return {
+        setup() {
+            store.set({ ...store.getInitial(), ...example });
+        },
+        render() {
+            return html`<df-check-feeders></df-check-feeders>`;
+        },
+    };
+}
 
 export default {
-    initial: {
-        setup() {
-            store.set({
-                ...store.getInitial(),
-                state: "initial",
-                feeders: exampleFeeders,
-            });
-        },
-        render() {
-            return html`<df-check-feeders></df-check-feeders>`;
-        },
-    },
-    preparing: {
-        setup() {
-            store.set({ ...store.getInitial(), state: "preparing" });
-        },
-        render() {
-            return html`<df-check-feeders></df-check-feeders>`;
-        },
-    },
-    prepared: {
-        setup() {
-            store.set({ ...store.getInitial(), state: "prepared" });
-        },
-        render() {
-            return html`<df-check-feeders></df-check-feeders>`;
-        },
-    },
+    preparing: makeEntry(preparingData as ExampleData),
+    checking: makeEntry(checkingData as ExampleData),
+    ready: makeEntry(readyData as ExampleData),
+    optional: makeEntry(readyOptionalData as ExampleData),
 } satisfies GalleryEntries;

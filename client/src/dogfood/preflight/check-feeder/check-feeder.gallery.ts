@@ -7,9 +7,8 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import { store, type CheckFeederActivity } from "./store";
-
 import "./check-feeder";
+import { store, type CheckFeederActivity } from "./store";
 
 import checkingPickXYZData from "./example-data/checking-pick-xyz.json";
 import doneData from "./example-data/done.json";

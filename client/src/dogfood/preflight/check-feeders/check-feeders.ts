@@ -7,13 +7,14 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { css, element, html, nothing } from "@glimmer/lit";
+import { css, element, html } from "@glimmer/lit";
 import { renderTable } from "@glimmer/workbenches/base";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
+import type { CheckFeeder } from "../check-feeder/schema";
 import { Buttons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
-import { store, type FeederSummary } from "./store";
+import { store } from "./store";
 
 @element
 export class DfCheckFeeders extends GlimmerElement {
@@ -30,7 +31,7 @@ export class DfCheckFeeders extends GlimmerElement {
 
     private _state = useSelector(
         this,
-        store.select(({ state, feeders }) => ({ state, feeders })),
+        store.select(({ state, checks, is_optional }) => ({ state, checks, is_optional })),
     );
 
     private _buttons = new Buttons(this, store, {
@@ -38,77 +39,75 @@ export class DfCheckFeeders extends GlimmerElement {
             action: "skip",
             variant: "secondary",
         },
-        prepare: {
-            name: "continue",
-            action: "prepare",
+        recheck: {
+            name: "check",
+            action: "startChecking",
         },
-        start: {
-            name: "continue",
-            action: "start",
+        confirm: {
+            name: "confirm",
+            action: "confirm",
         },
     });
 
     protected override render() {
-        const { state, feeders } = this._state.get();
+        const { state, checks, is_optional } = this._state.get();
         const buttons = this._buttons.render;
 
         if (state == "checking") {
             return html`<df-check-feeder></df-check-feeder>`;
         }
 
-        const feedersTable = this._renderFeedersTable(feeders);
+        const feedersTable = this._renderFeedersTable(checks);
 
         const parts = {
-            initial: [
-                html`<p>All feeders are ready. Would you like to check their feed locations?</p>`,
-                feedersTable,
-                buttons({ skip: true, prepare: true }),
-            ],
-            preparing: [html`<p>Initializing feeders...</p>`, buttons()],
-            prepared: [
-                html`<p>
-                    Feeders initialized, press <strong>continue</strong> to begin checking feeder pick locations.
-                </p>`,
-                buttons(),
-            ],
-            checking: nothing,
-            completed: nothing,
-            skipped: nothing,
+            initial: html`<p>Initializating...</p>`,
+            preparing: [html`<p>Checking which feeders are present...</p>`, buttons()],
+            prepared: html`<p>Feeders initialized, checking first feeder...</p>`,
+            ready: is_optional
+                ? [
+                      html`<p>All feeders are present and ready to go, would you like to re-check them or skip?</p>`,
+                      feedersTable,
+                      buttons({ skip: true, recheck: true }),
+                  ]
+                : [
+                      html`<p>Finished checking all feeders, make sure everything looks good before continuing!</p>`,
+                      feedersTable,
+                      buttons({ confirm: true }),
+                  ],
+            checking: html`<p>Checking feeders...</p>`,
+            done: html`<p>Done, moving on to the next step...</p>`,
         }[state];
 
         return html` <df-step-layout title="Check feeders"> ${parts} </df-step-layout> `;
     }
 
-    private _renderFeedersTable(feeders: Record<string, FeederSummary>) {
+    private _renderFeedersTable(feeders: CheckFeeder[]) {
         return renderTable({
             headers: [
                 "Name",
-                "Part",
+                "Slot",
                 "Nozzle",
-                "Present",
-                { text: "X", align: "right" },
-                { text: "Y", align: "right" },
-                { text: "Z", align: "right" },
+                "Part",
+                { text: "Pitch", align: "right" },
+                { text: "Rotation", align: "right" },
+                { text: "Pick XYZ", align: "right" },
             ],
-            body: Object.values(feeders).map(({ name, part, nozzle, state, position }) => {
-                const isPresent = state == "present" || state == "confirmed";
-                const [x, y, z] = position ?? [0, 0, 0];
-                return html`<tr>
-                    <td>${name}</td>
-                    <td>${part}</td>
-                    <td>${nozzle}</td>
-                    <td>${isPresent ? "Yes" : "No"}</td>
-                    <td align="right">
-                        <code>${Formatters.mm(x)}</code>
-                    </td>
-                    <td align="right">
-                        <code>${Formatters.mm(y)}</code>
-                    </td>
-                    <td align="right">
-                        <code>${Formatters.mm(z)}</code>
-                    </td>
-                </tr>`;
-            }),
+            body: Object.values(feeders).map(
+                ({ name, part, photon_address, nozzle, pick_xyz, rotation_in_tape, feed_distance_mm }) => {
+                    const [x, y, z] = pick_xyz ?? [0, 0, 0];
+                    return html`<tr>
+                        <td>${name}</td>
+                        <td>${photon_address}</td>
+                        <td>${nozzle}</td>
+                        <td>${part}</td>
+                        <td align="right">${Formatters.mm(feed_distance_mm)}mm</td>
+                        <td align="right">${Formatters.degrees(rotation_in_tape)}°</td>
+                        <td align="right">
+                            <code>${Formatters.mm(x)}, ${Formatters.mm(y)}, ${Formatters.mm(z)}</code>
+                        </td>
+                    </tr>`;
+                },
+            ),
         });
     }
 }
