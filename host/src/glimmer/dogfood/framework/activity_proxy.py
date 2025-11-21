@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Final, Protocol, cast, override
 
-from glimmer.common.change_notifier import RemoveListener, VoidCallback
+from glimmer.common.change_notifier import IListenable
 from glimmer.dogfood.framework.activity_state import ActivityMeta, ActivityState, ActivitySummary
 from glimmer.dogfood.framework.lifecycle import Lifecycle
 
@@ -18,7 +18,7 @@ from .activity_handle import ActivityHandle
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class ActivityProxy[A: IActivity]:
+class ActivityProxy[A: IActivity](IListenable):
     """A helpful proxy for interacting with activities within an `Application`.
 
     This proxy allows easy access to the activity's information, metadata, and the ability to run actions through the
@@ -92,8 +92,22 @@ class ActivityProxy[A: IActivity]:
     def is_current(self) -> bool:
         return self.handle.is_current
 
-    def add_listener(self, callback: VoidCallback) -> RemoveListener:
+    @property
+    @override
+    def has_listeners(self):
+        return self.handle.has_listeners
+
+    @override
+    def add_listener(self, callback):
         return self.handle.add_listener(callback)
+
+    @override
+    def remove_listener(self, callback):
+        self.handle.remove_listener(callback)
+
+    @override
+    def remove_listeners(self):
+        self.handle.remove_listeners()
 
     def action_proxy(self, name: str) -> Callable[..., Any]:
         """Returns a callable that can be used to invoke an action on the activity. Typically you should use `.actions`
