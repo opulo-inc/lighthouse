@@ -43,6 +43,7 @@ class CheckFeeder(Schema, frozen=True):
     nozzle: str
     pick_xyz: Vec3 | None
     feed_distance_mm: int
+    photon_address: int | None
 
     is_present: bool
     is_confirmed: bool
@@ -57,6 +58,7 @@ class CheckFeeder(Schema, frozen=True):
             part=check_feeder.feeder.part,
             pick_xyz=check_feeder.feeder.pick_xyz,
             feed_distance_mm=check_feeder.feeder.feed_distance_mm,
+            photon_address=check_feeder.feeder.photon_address,
             is_present=check_feeder.is_present,
             is_confirmed=check_feeder.is_confirmed,
             is_optional=check_feeder.is_optional,
