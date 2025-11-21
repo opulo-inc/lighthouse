@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Angle, Vec3
 from glimmer.dogfood.app.common.jogger.jogger import JoggerXYZ
 
 from . import model as m
@@ -42,7 +42,8 @@ class CheckFeeder(Schema, frozen=True):
     part: str
     nozzle: str
     pick_xyz: Vec3 | None
-    feed_distance_mm: int
+    feed_distance_mm: float
+    rotation_in_tape: Angle
     photon_address: int | None
 
     is_present: bool
@@ -57,6 +58,7 @@ class CheckFeeder(Schema, frozen=True):
             nozzle=check_feeder.feeder.nozzle,
             part=check_feeder.feeder.part,
             pick_xyz=check_feeder.feeder.pick_xyz,
+            rotation_in_tape=check_feeder.feeder.rotation_in_tape,
             feed_distance_mm=check_feeder.feeder.feed_distance_mm,
             photon_address=check_feeder.feeder.photon_address,
             is_present=check_feeder.is_present,
