@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from pydantic import TypeAdapter
 
+from glimmer.common.change_notifier import IListenable
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.common.unstructure_converter import UnstructureConverter
 
@@ -126,23 +127,29 @@ class ApplicationScenario:
 
         return result
 
-    def encoded_state(self, activity: IActivity) -> bytes:
+    def encode(self, value: Any) -> bytes:
         unstructure_converter = UnstructureConverter.create_default()
         type_adapter = TypeAdapter(Any)
-        return type_adapter.dump_json(unstructure_converter(activity.state), indent=2)
+        return type_adapter.dump_json(unstructure_converter(value), indent=4)
 
-    def save_encoded_state(self, activity: IActivity, dest: PathLikeOrStr) -> Path:
+    def encode_and_save(self, value: Any, dest: PathLikeOrStr) -> Path:
         dest = Path(dest)
-        encoded = self.encoded_state(activity)
+        encoded = self.encode(value)
         dest.write_bytes(encoded)
         return dest
 
+    def encode_state(self, activity: IActivity) -> bytes:
+        return self.encode(activity.state)
+
+    def encode_state_and_save(self, activity: IActivity, dest: PathLikeOrStr) -> Path:
+        return self.encode_and_save(activity.state, dest)
+
 
 @dataclass(kw_only=True, frozen=True, slots=True)
-class ActivityScenarioProxy[T: IActivity](ActivityProxy[T]):
+class ActivityScenarioProxy[T: IActivity](ActivityProxy[T], IListenable):
     """Extends `ActivityProxy` with some useful bits for testing."""
 
-    scenario: ApplicationScenario
+    scenario: Final[ApplicationScenario]
 
     @property
     def destructured_summary(self) -> Any:
@@ -158,7 +165,7 @@ class ActivityScenarioProxy[T: IActivity](ActivityProxy[T]):
 
     @property
     def encoded_state(self) -> bytes:
-        return self.scenario.type_adapter.dump_json(self.destructured_summary, indent=2)
+        return self.scenario.type_adapter.dump_json(self.destructured_state, indent=2)
 
     def save_encoded_summary(self, dest: PathLikeOrStr) -> Path:
         dest = Path(dest)
