@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.dogfood.app.common.jogger.jogger import JoggerXYZ
 
-from . import models as m
+from . import model as m
 from .service import CheckFeederService
 
 

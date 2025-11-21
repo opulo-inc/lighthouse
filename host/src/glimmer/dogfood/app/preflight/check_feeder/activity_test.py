@@ -20,7 +20,7 @@ from glimmer.dogfood.app.job import Feeder, Job
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckFeederActivity
-from .models import CheckFeeder
+from .model import CheckFeeder
 from .provider import IProvider
 from .repository import RepositoryStub
 from .service import CheckFeederService

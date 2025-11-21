@@ -7,10 +7,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
-from .models import CheckFeeder, State
+from .model import CheckFeeder, State
 from .provider import IProvider
 from .repository import IRepository
 
@@ -44,7 +44,7 @@ class CheckFeederService(ChangeNotifier):
     @notify_listeners
     def skip(self):
         self.check_feeder.skip()
-        self.repository.save(self.check_feeder)
+        self.repository.save()
 
     @notify_listeners
     def check_presence(self):
@@ -77,4 +77,4 @@ class CheckFeederService(ChangeNotifier):
     def confirm_pick_xyz(self):
         self.check_feeder.set_pick_xyz(self.jogger.position)
         self.check_feeder.confirm()
-        self.repository.save(self.check_feeder)
+        self.repository.save()

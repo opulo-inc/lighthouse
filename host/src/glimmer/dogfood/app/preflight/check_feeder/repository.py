@@ -9,12 +9,12 @@ from typing import Protocol, override
 
 from glimmer.common.change_notifier import ChangeNotifier
 
-from .models import CheckFeeder
+from .model import CheckFeeder
 
 
 class IRepository(Protocol):
     def get(self) -> CheckFeeder: ...
-    def save(self, check_feeder: CheckFeeder): ...
+    def save(self): ...
 
 
 @dataclass
@@ -28,7 +28,6 @@ class RepositoryStub(ChangeNotifier, IRepository):
         return self.check_feeder_
 
     @override
-    def save(self, check_feeder):
-        self.check_feeder_ = check_feeder
+    def save(self):
         self.save_count_ += 1
         self.notify_listeners()
