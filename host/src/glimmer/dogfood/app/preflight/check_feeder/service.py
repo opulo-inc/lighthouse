@@ -48,25 +48,22 @@ class CheckFeederService(ChangeNotifier):
 
     @notify_listeners
     def check_presence(self):
-        self.check_feeder.as_checking_presence()
+        self.check_feeder.start_checking_presence()
         self.notify_listeners()
 
         is_present = self.provider.check_feeder_presence(feeder=self.feeder.name)
 
-        if is_present:
-            self.check_feeder.as_present()
-        else:
-            self.check_feeder.as_not_present()
+        self.check_feeder.finish_checking_presence(is_present=is_present)
 
     @notify_listeners
     def check_pick_xyz(self):
         pick_xyz = self.check_feeder.set_default_pick_xyz(self.provider.fallback_feeder_pick_xyz())
-        self.check_feeder.as_moving_to_xyz()
+        self.check_feeder.start_moving_to_xyz()
         self.notify_listeners()
 
         self.jogger.move(pick_xyz, save=True)
 
-        self.check_feeder.as_checking_xyz()
+        self.check_feeder.finish_moving_to_xyz()
 
     @notify_listeners
     def adjust_pick_xyz(self, xyz: Vec3):

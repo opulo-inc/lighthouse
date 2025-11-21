@@ -104,8 +104,6 @@ def test_basics(feeder: Feeder, service_factory: ServiceFactory):
 
     assert state.feeder.name == feeder.name
 
-    # activity.save_encoded_state("example-state.json")
-
 
 def test_common_workflow(
     feeder: Feeder, provider: ProviderStub, repository: RepositoryStub, service_factory: ServiceFactory
@@ -118,6 +116,8 @@ def test_common_workflow(
     assert state.feeder.state == "not_present", "should have immediately tried to check presence and come back empty"
     assert feeder.is_initialized is False
 
+    # activity.save_encoded_state("not-present.json")
+
     # The operator attached the feeder and clicks "check presence" again...
     provider.is_feeder_present_ = True
     activity.actions.check_presence()
@@ -126,12 +126,16 @@ def test_common_workflow(
     assert state.feeder.state == "present", "should now see the feeder as present"
     assert feeder.is_initialized is True
 
+    # activity.save_encoded_state("present.json")
+
     # The operator is ready to check the pick location...
     activity.actions.check_pick_xyz()
 
     state = activity.state()
     assert state.feeder.state == "checking_pick_xyz", "should now be waiting for the operator to confirm pick xyz"
     assert len(provider.robot_.history_) == 1, "should have made one move towards to the pick location"
+
+    # activity.save_encoded_state("checking-pick-xyz.json")
 
     # The operator adjusts the pick location...
     activity.actions.adjust_pick_xyz((1, 2, 3))
@@ -143,6 +147,8 @@ def test_common_workflow(
 
     # The operator confirms the pick location...
     activity.actions.confirm_pick_xyz()
+
+    # activity.save_encoded_state("done.json")
 
     state = activity.state()
     assert state.feeder.state == "done", "should be done"
@@ -191,6 +197,8 @@ def test_already_ready_and_skip(feeder: Feeder, repository: RepositoryStub, serv
     assert state.feeder.state == "ready", "should be ready since the feeder is already confirmed"
     assert state.feeder.is_optional is True
 
+    # activity.save_encoded_state("ready.json")
+
     activity.actions.skip()
 
     state = activity.state()
@@ -200,5 +208,3 @@ def test_already_ready_and_skip(feeder: Feeder, repository: RepositoryStub, serv
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True
     assert repository.save_count_ == 1, "should have still saved the feeder on skip"
-
-    # activity.save_encoded_state("example-state.json")

@@ -50,7 +50,7 @@ class CheckFeeder(ChangeNotifier):
         if self.is_optional:
             self.state = State.READY
         elif self.feeder.is_initialized:
-            self.as_present()
+            self.finish_checking_presence(is_present=True)
 
     @property
     def name(self) -> str:
@@ -76,25 +76,25 @@ class CheckFeeder(ChangeNotifier):
     def is_done(self) -> bool:
         return self.state == State.DONE
 
-    def as_checking_presence(self):
+    def start_checking_presence(self):
         self.feeder.is_initialized = False
         self.feeder.is_confirmed = False
         self.state = State.CHECKING_PRESENCE
 
-    def as_not_present(self):
-        self.feeder.is_initialized = False
-        self.feeder.is_confirmed = False
-        self.state = State.NOT_PRESENT
+    def finish_checking_presence(self, *, is_present: bool):
+        if is_present:
+            self.feeder.is_initialized = True
+            self.state = State.PRESENT
+        else:
+            self.feeder.is_initialized = False
+            self.feeder.is_confirmed = False
+            self.state = State.NOT_PRESENT
 
-    def as_present(self):
-        self.feeder.is_initialized = True
-        self.state = State.PRESENT
-
-    def as_moving_to_xyz(self):
+    def start_moving_to_xyz(self):
         self.state = State.MOVING_TO_PICK_XYZ
         self.feeder.is_confirmed = False
 
-    def as_checking_xyz(self):
+    def finish_moving_to_xyz(self):
         self.state = State.CHECKING_PICK_XYZ
         self.feeder.is_confirmed = False
 
