@@ -8,6 +8,7 @@ import enum
 from dataclasses import dataclass, field
 from typing import Final
 
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.dogfood.app.job import Feeder
 from glimmer.dogfood.framework.statemachine import StateEnum
@@ -40,7 +41,7 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckFeeder:
+class CheckFeeder(ChangeNotifier):
     feeder: Final[Feeder]
     state: State = field(init=False, default=State.PRESENCE_UNKNOWN)
     was_skipped: bool = field(init=False, default=False)
@@ -52,7 +53,15 @@ class CheckFeeder:
             self.as_present()
 
     @property
+    def name(self) -> str:
+        return self.feeder.name
+
+    @property
     def is_optional(self) -> bool:
+        return self.is_ready_for_flight
+
+    @property
+    def is_ready_for_flight(self) -> bool:
         return self.feeder.is_ready_for_flight
 
     @property
@@ -79,7 +88,6 @@ class CheckFeeder:
 
     def as_present(self):
         self.feeder.is_initialized = True
-        self.feeder.is_confirmed = False
         self.state = State.PRESENT
 
     def as_moving_to_xyz(self):
@@ -100,12 +108,32 @@ class CheckFeeder:
         self.feeder.pick_xyz = xyz
         self.feeder.is_confirmed = False
 
+    @notify_listeners
     def confirm(self):
-        assert self.feeder.pick_xyz
-        self.state = State.DONE
+        self.state = self.state.transition(
+            ...,
+            State.DONE,
+            (
+                self.feeder.is_confirmable,
+                "feeder must be confirmable",
+            ),
+        )
         self.feeder.is_confirmed = True
 
+    @notify_listeners
     def skip(self):
-        assert self.is_optional
-        self.state = State.DONE
+        self.state = self.state.transition(
+            ...,
+            State.DONE,
+            (
+                (
+                    self.is_optional,
+                    "must be optional",
+                ),
+                (
+                    self.feeder.is_confirmable,
+                    "feeder must be confirmable",
+                ),
+            ),
+        )
         self.feeder.is_confirmed = True
