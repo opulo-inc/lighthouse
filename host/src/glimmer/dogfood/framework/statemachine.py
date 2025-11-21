@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Iterable, Sequence
+from types import EllipsisType
 from typing import Self
 
 
@@ -21,7 +22,7 @@ class StateEnum(enum.StrEnum):
 
     def transition(
         self,
-        source: Self | Iterable[Self],
+        source: Self | Iterable[Self] | EllipsisType,
         destination: Self,
         predicates: TransitionPredicates | None = None,
     ) -> Self:
@@ -58,14 +59,15 @@ def assert_predicates(source: str, destination: str, predicates: TransitionPredi
 
 def transition[T: enum.StrEnum](
     value: T,
-    source: T | Iterable[T],
+    source: T | Iterable[T] | EllipsisType,
     destination: T,
     predicates: TransitionPredicates | None = None,
 ):
     if isinstance(source, enum.StrEnum):
         source = (source,)
 
-    assert_in(value, *source)
+    if source is not ...:
+        assert_in(value, *source)
 
     assert_predicates(value, destination, predicates)
 
