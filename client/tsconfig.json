@@ -33,6 +33,8 @@
         "allowImportingTsExtensions": true,
         "module": "esnext",
         "moduleResolution": "bundler",
+        // This allows JSON modules to be imported with inferred types
+        "resolveJsonModule": true,
         // This allows using `import ... from "@glimmer/..."` instead of deeply nested relative paths.
         "paths": {
             "@glimmer/*": [
