@@ -32,19 +32,16 @@ class CheckFeedersService(ChangeNotifier):
 
     @notify_listeners
     def prepare(self):
-        self.check_feeders.as_preparing()
+        self.check_feeders.start_preparing()
         self.notify_listeners()
 
         present_feeders = self.provider.initialize_feeders()
 
-        self.check_feeders.as_prepared(present_feeders=present_feeders)
-
-        if not self.check_feeders.is_optional:
-            self.start_checking()
+        self.check_feeders.finish_preparing(present_feeders=present_feeders)
 
     @notify_listeners
     def start_checking(self):
-        self.check_feeders.as_checking()
+        self.check_feeders.start_checking()
 
     @property
     def current_check(self) -> CheckFeederService | None:

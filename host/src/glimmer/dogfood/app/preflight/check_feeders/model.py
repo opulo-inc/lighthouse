@@ -17,10 +17,17 @@ from glimmer.dogfood.framework.statemachine import StateEnum
 
 class State(StateEnum):
     INITIAL = enum.auto()
+    """Step hasn't started and hasn't populated any useful information yet"""
+
     PREPARING = enum.auto()
-    PREPARED = enum.auto()
+    """Initializing feeders, checking for feeder presence, and populating initial state of feeders"""
+
     CHECKING = enum.auto()
+    """An individual feeder is being checked"""
+
     READY = enum.auto()
+    """All feeders have been checked and are ready for operator confirmation"""
+
     DONE = enum.auto()
 
 
@@ -29,6 +36,7 @@ class CheckFeeders(ChangeNotifier):
     checks: Final[Sequence[CheckFeeder]]
     state: State = field(init=False, default=State.INITIAL)
     was_skipped: bool = field(init=False, default=False)
+    is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
         if self.is_ready_for_flight:
@@ -37,15 +45,14 @@ class CheckFeeders(ChangeNotifier):
         for check in self.checks:
             check.add_listener(self._handle_check_changed)
 
+    def _handle_check_changed(self):
+        self.handle_one_check_done()
+
     @classmethod
     def create_from_feeders(cls, feeders: Iterable[Feeder]):
         return cls(
             checks=[CheckFeeder(feeder=feeder) for feeder in feeders],
         )
-
-    @property
-    def is_optional(self) -> bool:
-        return all(check.is_optional for check in self.checks)
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -74,28 +81,36 @@ class CheckFeeders(ChangeNotifier):
 
         return None
 
-    def as_preparing(self):
+    def start_preparing(self):
         for check in self.checks:
             check.feeder.is_initialized = False
 
         self.state = State.PREPARING
 
-    def as_prepared(self, present_feeders: Sequence[str]):
+    def finish_preparing(self, present_feeders: Sequence[str]):
         present_feeders_set = set(present_feeders)
         for check in self.checks:
             if check.name in present_feeders_set:
-                check.as_present()
+                check.finish_checking_presence(is_present=True)
+
+        self.is_optional = all(check.is_optional for check in self.checks)
 
         if self.is_optional:
-            self.as_ready()
-            return
+            self.finish_checking()
+        else:
+            self.start_checking()
 
-        self.state = State.PREPARED
-
-    def as_checking(self):
+    def start_checking(self):
         self.state = State.CHECKING
+        # once checking starts, finishing this is no longer optional.
+        self.is_optional = False
 
-    def as_ready(self):
+    def handle_one_check_done(self):
+        if self.state == State.CHECKING and self.is_all_checks_done:
+            self.finish_checking()
+            self.notify_listeners()
+
+    def finish_checking(self):
         self.state = self.state.transition(
             ...,
             State.READY,
@@ -117,8 +132,3 @@ class CheckFeeders(ChangeNotifier):
             (self.is_optional, "must be optional"),
         )
         self.was_skipped = True
-
-    def _handle_check_changed(self):
-        if self.state == State.CHECKING and self.is_all_checks_done:
-            self.as_ready()
-            self.notify_listeners()
