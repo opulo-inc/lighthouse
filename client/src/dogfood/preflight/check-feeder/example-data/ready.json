@@ -1,0 +1,39 @@
+{
+    "state": {
+        "feeder": {
+            "state": "ready",
+            "name": "photon:1",
+            "part": "R-0805-330R",
+            "nozzle": "left",
+            "pick_xyz": [1.0, 2.0, 3.0],
+            "feed_distance_mm": 4,
+            "photon_address": 2,
+            "is_present": true,
+            "is_confirmed": true,
+            "is_optional": true
+        },
+        "jogger": {
+            "name": "feeder:photon:1:xyz",
+            "was_moved": false,
+            "saved": [0.0, 0.0, 0.0],
+            "target": [0.0, 0.0, 0.0],
+            "position": [0.0, 0.0, 0.0],
+            "is_moving": false
+        }
+    },
+    "meta": {
+        "id": 1,
+        "key": "/check_feeder",
+        "name": "check_feeder",
+        "is_current": true,
+        "running_action": null,
+        "completed_action": {
+            "id": 2,
+            "name": "on_resume",
+            "started": 1763755958351,
+            "finished": 1763755958351
+        },
+        "failed_actions": {},
+        "value": null
+    }
+}

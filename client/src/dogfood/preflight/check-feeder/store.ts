@@ -9,33 +9,20 @@ import { create } from "@glimmer/common/yrsa";
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 
 import { createActivityStore } from "../../stores/framework";
-import { emptyFeederSummary, type FeederSummary } from "../common/feeders";
 import { emptyJoggerXYZ, type JoggerXYZ } from "../common/jogger";
+import { emptyCheckFeeder, type CheckFeeder } from "./schema";
 
-export { type FeederSummary };
-
-export type CheckFeederState =
-    | "initial"
-    | "checking_presence"
-    | "not_present"
-    | "present"
-    | "pending"
-    | "confirmed"
-    | "skipped";
-
-export type CheckFeeder = {
-    state: CheckFeederState;
-    feeder: FeederSummary;
+export type CheckFeederActivity = {
+    feeder: CheckFeeder;
     jogger: JoggerXYZ;
 };
 
-export type Store = CheckFeeder & {
+export type Store = CheckFeederActivity & {
     busy: boolean;
-    start: () => Promise<void>;
     checkPresence: () => Promise<void>;
-    confirmPresent: () => Promise<void>;
-    adjustPosition: (xyz: Vec3) => Promise<void>;
-    confirmPosition: () => Promise<void>;
+    checkPickXYZ: () => Promise<void>;
+    adjustPickXYZ: (xyz: Vec3) => Promise<void>;
+    confirmPickXYZ: () => Promise<void>;
     skip: () => Promise<void>;
     cancel: () => Promise<void>;
 };
@@ -52,17 +39,15 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        state: "initial",
-        feeder: emptyFeederSummary(),
+        feeder: emptyCheckFeeder(),
         jogger: emptyJoggerXYZ(),
 
         busy: false,
 
-        start: async () => await run("start"),
         checkPresence: async () => await run("check_presence"),
-        confirmPresent: async () => await run("confirm_present"),
-        adjustPosition: async (xyz: Vec3) => await run("adjust_position", { xyz }),
-        confirmPosition: async () => await run("confirm_position"),
+        checkPickXYZ: async () => await run("confirm_present"),
+        adjustPickXYZ: async (xyz: Vec3) => await run("adjust_position", { xyz }),
+        confirmPickXYZ: async () => await run("confirm_position"),
         skip: async () => await run("skip"),
         cancel: async () => await run("cancel"),
     };

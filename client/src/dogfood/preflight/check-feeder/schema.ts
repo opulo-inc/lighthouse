@@ -1,0 +1,41 @@
+/*
+ * Copyright (c) 2025 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import type { Vec3 } from "@glimmer/dogfood/common/geometry";
+
+export type CheckFeeder = {
+    state:
+        | "presence_unknown"
+        | "checking_presence"
+        | "not_present"
+        | "present"
+        | "moving_to_pick_xyz"
+        | "checking_pick_xyz"
+        | "ready"
+        | "done";
+    name: string;
+    part: string;
+    nozzle: string;
+    pick_xyz: Vec3 | null;
+    feed_distance_mm: number;
+    photon_address: number | null;
+    is_present: boolean;
+    is_confirmed: boolean;
+    is_optional: boolean;
+};
+
+export const emptyCheckFeeder = (): CheckFeeder => ({
+    state: "presence_unknown",
+    name: "",
+    part: "",
+    nozzle: "",
+    pick_xyz: null,
+    feed_distance_mm: 0,
+    photon_address: null,
+    is_present: false,
+    is_confirmed: false,
+    is_optional: false,
+});
