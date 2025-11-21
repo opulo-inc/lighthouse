@@ -117,13 +117,20 @@ class Feeder:
         return True
 
     @property
-    def is_ready_for_flight(self) -> bool:
-        """True if the feeder is completely ready to be used during flight to feed parts."""
+    def is_confirmable(self) -> bool:
+        """True if the feeder is all set to go and can be confirmed by the operator."""
         if not self.is_ready_for_preflight:
             return False
         if not self.pick_xyz:
             return False
-        if not self.is_initialized:
+        if not self.is_initialized:  # noqa: SIM103
+            return False
+        return True
+
+    @property
+    def is_ready_for_flight(self) -> bool:
+        """True if the feeder is completely ready to be used during flight to feed parts and has been confirmed by the operator"""
+        if not self.is_confirmable:
             return False
         if not self.is_confirmed:  # noqa: SIM103
             return False
