@@ -9,7 +9,7 @@ dependencies = [
     "loglady @ git+https://github.com/theacodes/loglady.git", # https://github.com/theacodes/loglady/commits/main/
     "numpy==2.3.0",                                           # https://numpy.org/doc/stable/release
     "opencv-contrib-python-headless==4.12.0.88",              # https://github.com/opencv/opencv-python/releases
-    "pydantic==2.11.7",                                       # https://docs.pydantic.dev/latest/changelog/
+    "pydantic==2.12.4",                                       # https://docs.pydantic.dev/latest/changelog/
     "pyserial==3.5",                                          # https://github.com/pyserial/pyserial/blob/master/CHANGES.rst
     "python-ulid==3.1.0",                                     # https://python-ulid.readthedocs.io/en/latest/changelog.html
     "rich==14.1.0",                                           # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
