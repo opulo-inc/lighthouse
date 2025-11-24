@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import tomlkit
+import tomlkit.container
 
 from glimmer.dogfood.app.job import models as m
 
@@ -46,6 +47,9 @@ def destructure(job: m.Job) -> Destructured:
 
 
 def restructure(destructured: Destructured) -> m.Job:
+    if isinstance(destructured, tomlkit.container.Container):
+        destructured = destructured.unwrap()
+
     converted = schema.Job.model_validate(destructured)
     job = converters.job_from_schema(converted)
     return job
