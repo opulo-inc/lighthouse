@@ -6,8 +6,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from typing import override
 
 import pytest
 
@@ -15,33 +13,14 @@ import glimmer.dogfood.app.job
 from glimmer.common import resources
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import first
-from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
 from glimmer.dogfood.app.job import Feeder, Job
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckFeederActivity
 from .model import CheckFeeder
-from .provider import IProvider
+from .provider import ProviderStub
 from .repository import RepositoryStub
 from .service import CheckFeederService
-
-
-@dataclass
-class ProviderStub(IProvider):
-    is_feeder_present_: bool = False
-    robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
-
-    @override
-    def fallback_feeder_pick_xyz(self) -> Vec3:
-        return Vec3()
-
-    @override
-    def create_feeder_pick_xyz_robot(self, nozzle: str) -> IRobotXYZ:
-        return self.robot_
-
-    @override
-    def check_feeder_presence(self, feeder: str) -> bool:
-        return self.is_feeder_present_
 
 
 @pytest.fixture

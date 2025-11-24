@@ -34,11 +34,6 @@ class CheckFeederActivity(BaseActivity):
         self.run_action(self.check_presence)
 
     @action
-    def skip(self):
-        self.service.skip()
-        self.context.pop_activity()
-
-    @action
     def check_presence(self):
         self.service.check_presence()
 
@@ -53,4 +48,9 @@ class CheckFeederActivity(BaseActivity):
     @action
     def confirm_pick_xyz(self):
         self.service.confirm_pick_xyz()
+        self.context.pop_activity()
+
+    @action
+    def skip(self):
+        self.service.skip()
         self.context.pop_activity()

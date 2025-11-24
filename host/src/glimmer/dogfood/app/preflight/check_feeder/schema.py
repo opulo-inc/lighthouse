@@ -4,21 +4,12 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
-
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.dogfood.app.common.jogger.jogger import JoggerXYZ
+from glimmer.dogfood.framework import Schema
 
 from . import model as m
 from .service import CheckFeederService
-
-
-class Schema(
-    BaseModel,
-    extra="allow",
-    frozen=True,
-):
-    pass
 
 
 class State(Schema, frozen=True):

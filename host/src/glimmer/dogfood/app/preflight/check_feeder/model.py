@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.job import Feeder
-from glimmer.dogfood.framework.statemachine import StateEnum
+from glimmer.dogfood.framework import StateEnum
 
 
 class State(StateEnum):
