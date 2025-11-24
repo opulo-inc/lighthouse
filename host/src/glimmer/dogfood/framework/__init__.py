@@ -14,6 +14,7 @@ from .base_activity import BaseActivity
 from .lifecycle import Lifecycle
 from .markers import action, activity, marked_actions, marked_activities
 from .result import Err, Ok, Result, is_err, is_err_type, is_ok
+from .schema import Schema
 from .statemachine import InvalidStateError, StateEnum
 
 __all__ = [
@@ -43,6 +44,7 @@ __all__ = [
     "OnPoppedCallback",
     "Result",
     "RunningAction",
+    "Schema",
     "StateEnum",
     "action",
     "activity",
