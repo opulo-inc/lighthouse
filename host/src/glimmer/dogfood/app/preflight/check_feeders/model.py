@@ -49,10 +49,14 @@ class CheckFeeders(ChangeNotifier):
         self.handle_one_check_done()
 
     @classmethod
-    def create_from_feeders(cls, feeders: Iterable[Feeder]):
+    def create(cls, feeders: Iterable[Feeder]):
         return cls(
             checks=[CheckFeeder(feeder=feeder) for feeder in feeders],
         )
+
+    @property
+    def is_done(self) -> bool:
+        return self.state == State.DONE
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -65,10 +69,6 @@ class CheckFeeders(ChangeNotifier):
     @property
     def is_checking(self) -> bool:
         return self.state == State.CHECKING
-
-    @property
-    def is_done(self) -> bool:
-        return self.state == State.DONE
 
     @property
     def current_check(self) -> CheckFeeder | None:

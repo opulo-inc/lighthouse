@@ -2,18 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from typing import override
 
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.common.jogger import XYZRobotStub
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
@@ -23,31 +18,9 @@ from glimmer.dogfood.framework.state_recorder import StateRecorder
 
 from .activity import CheckFeedersActivity
 from .model import CheckFeeders
-from .provider import IProvider
+from .provider import ProviderStub
 from .repository import RepositoryStub
 from .service import CheckFeedersService
-
-
-@dataclass
-class ProviderStub(IProvider):
-    present_feeders_: list[str] = field(default_factory=list)
-    robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
-
-    @override
-    def initialize_feeders(self):
-        return self.present_feeders_
-
-    @override
-    def fallback_feeder_pick_xyz(self) -> Vec3:
-        return Vec3()
-
-    @override
-    def create_feeder_pick_xyz_robot(self, nozzle):
-        return self.robot_
-
-    @override
-    def check_feeder_presence(self, feeder):
-        return feeder in self.present_feeders_
 
 
 @pytest.fixture
@@ -77,7 +50,7 @@ def repository() -> RepositoryStub:
 @pytest.fixture
 def service_factory(job: Job, provider: ProviderStub, repository: RepositoryStub) -> ServiceFactory:
     def service_factory():
-        check_feeders = CheckFeeders.create_from_feeders(job.feeders.values())
+        check_feeders = CheckFeeders.create(job.feeders.values())
         repository.check_feeders_ = check_feeders
         service = CheckFeedersService(
             provider=provider,
