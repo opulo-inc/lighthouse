@@ -11,14 +11,14 @@ from glimmer.common.geometry.vec3 import Vec3
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
 
 
-class IProvider(Protocol):
+class IMachineService(Protocol):
     def fallback_feeder_pick_xyz(self) -> Vec3: ...
     def create_feeder_pick_xyz_robot(self, nozzle: str) -> IRobotXYZ: ...
     def check_feeder_presence(self, feeder: str) -> bool: ...
 
 
 @dataclass(kw_only=True)
-class ProviderStub(IProvider):
+class MachineServiceStub(IMachineService):
     is_feeder_present_: bool = False
     robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
 

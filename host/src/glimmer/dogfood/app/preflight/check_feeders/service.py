@@ -9,14 +9,14 @@ from dataclasses import dataclass, field
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.app.preflight.check_feeder.service import CheckFeederService
 
+from .machine_service import IMachineService
 from .model import CheckFeeders
-from .provider import IProvider
 from .repository import CheckFeederRepository, IRepository
 
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeedersService(ChangeNotifier):
-    provider: IProvider
+    machine: IMachineService
     repository: IRepository
 
     check_feeders: CheckFeeders = field(init=False)
@@ -35,7 +35,7 @@ class CheckFeedersService(ChangeNotifier):
         self.check_feeders.start_preparing()
         self.notify_listeners()
 
-        present_feeders = self.provider.initialize_feeders()
+        present_feeders = self.machine.initialize_feeders()
 
         self.check_feeders.finish_preparing(present_feeders=present_feeders)
 
@@ -54,7 +54,7 @@ class CheckFeedersService(ChangeNotifier):
             return None
 
         return CheckFeederService(
-            provider=self.provider,
+            machine=self.machine,
             repository=CheckFeederRepository(
                 parent=self.repository,
                 check=check,

@@ -8,19 +8,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from glimmer.dogfood.app.preflight.check_feeder.provider import IProvider as ICheckFeederProvider
-from glimmer.dogfood.app.preflight.check_feeder.provider import ProviderStub as CheckFeederProviderStub
+from glimmer.dogfood.app.preflight import check_feeder
 
 
-class IProvider(ICheckFeederProvider, Protocol):
+class IMachineService(check_feeder.IMachineService, Protocol):
     def initialize_feeders(self) -> Sequence[str]: ...
 
 
 @dataclass(kw_only=True)
-class ProviderStub(
-    CheckFeederProviderStub,
-    IProvider,
-):
+class MachineServiceStub(check_feeder.MachineServiceStub, IMachineService):
     present_feeders_: list[str] = field(default_factory=list)
 
     @override

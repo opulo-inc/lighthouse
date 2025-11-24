@@ -13,18 +13,18 @@ from glimmer.dogfood.framework.application_scenario import ActivityScenarioProxy
 
 from . import schema as s
 from .activity import CheckMechanicalHomeActivity
-from .provider import ProviderStub
+from .machine_service import MachineServiceStub
 from .service import CheckMechanicalHomeService
 
 
 @pytest.fixture
-def provider() -> ProviderStub:
-    return ProviderStub()
+def machine() -> MachineServiceStub:
+    return MachineServiceStub()
 
 
 @pytest.fixture
-def service(provider: ProviderStub) -> CheckMechanicalHomeService:
-    return CheckMechanicalHomeService(provider=provider)
+def service(machine: MachineServiceStub) -> CheckMechanicalHomeService:
+    return CheckMechanicalHomeService(machine=machine)
 
 
 @pytest.fixture
@@ -62,9 +62,9 @@ def test_not_homed_workflow(activity_factory: ActivityFactory):
     assert state.state == "done", "should be done"
 
 
-def test_already_homed_skip_workflow(provider: ProviderStub, activity_factory: ActivityFactory):
+def test_already_homed_skip_workflow(machine: MachineServiceStub, activity_factory: ActivityFactory):
     # Tests the workflow where the machine has already been homed and the operator skips re-checking.
-    provider.is_mechanically_homed_ = True
+    machine.is_mechanically_homed_ = True
 
     activity = activity_factory()
 
@@ -79,9 +79,9 @@ def test_already_homed_skip_workflow(provider: ProviderStub, activity_factory: A
     assert state.was_skipped is True, "should be marked as skipped"
 
 
-def test_already_homed_recheck_workflow(provider: ProviderStub, activity_factory: ActivityFactory):
+def test_already_homed_recheck_workflow(machine: MachineServiceStub, activity_factory: ActivityFactory):
     # Tests the workflow where the machine has already been homed and the operator rechecks
-    provider.is_mechanically_homed_ = True
+    machine.is_mechanically_homed_ = True
 
     activity = activity_factory()
 
@@ -102,11 +102,11 @@ def test_already_homed_recheck_workflow(provider: ProviderStub, activity_factory
     assert state.state == "done", "should be done"
 
 
-def test_home_error_workflow(provider: ProviderStub, activity_factory: ActivityFactory):
+def test_home_error_workflow(machine: MachineServiceStub, activity_factory: ActivityFactory):
     activity = activity_factory()
 
     # Setup error on home
-    provider.mechanical_home_result_ = Err(RuntimeError("homing failed"))
+    machine.mechanical_home_result_ = Err(RuntimeError("homing failed"))
 
     activity.actions.home()
 
@@ -115,7 +115,7 @@ def test_home_error_workflow(provider: ProviderStub, activity_factory: ActivityF
     assert isinstance(state.result, s.Err), "should be an error result"
 
     # Clear the error, retry
-    provider.mechanical_home_result_ = Ok(None)
+    machine.mechanical_home_result_ = Ok(None)
 
     activity.actions.home()
 

@@ -8,13 +8,13 @@ from dataclasses import dataclass, field
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 
+from .machine_service import IMachineService
 from .model import CheckMechanicalHome, State
-from .provider import IProvider
 
 
 @dataclass(kw_only=True, slots=True)
 class CheckMechanicalHomeService(ChangeNotifier):
-    provider: IProvider
+    machine: IMachineService
 
     check_mechanical_home: CheckMechanicalHome = field(init=False, default_factory=CheckMechanicalHome)
 
@@ -24,7 +24,7 @@ class CheckMechanicalHomeService(ChangeNotifier):
 
     @notify_listeners
     def start(self):
-        was_previously_homed = self.provider.is_mechanically_homed()
+        was_previously_homed = self.machine.is_mechanically_homed()
         self.check_mechanical_home.start(was_previously_homed=was_previously_homed)
 
         if self.check_mechanical_home.state == State.PREPARING:
@@ -35,7 +35,7 @@ class CheckMechanicalHomeService(ChangeNotifier):
         self.check_mechanical_home.start_preparing()
         self.notify_listeners()
 
-        self.provider.prepare_for_mechanical_home()
+        self.machine.prepare_for_mechanical_home()
         self.check_mechanical_home.finish_preparing()
 
     @notify_listeners
@@ -44,7 +44,7 @@ class CheckMechanicalHomeService(ChangeNotifier):
             self.prepare()
 
         self.check_mechanical_home.start_homing()
-        result = self.provider.mechanical_home()
+        result = self.machine.mechanical_home()
         self.check_mechanical_home.finish_homing(result=result)
 
     @notify_listeners

@@ -10,14 +10,14 @@ from typing import Protocol, override
 from glimmer.dogfood.framework import Ok, Result
 
 
-class IProvider(Protocol):
+class IMachineService(Protocol):
     def is_mechanically_homed(self) -> bool: ...
     def prepare_for_mechanical_home(self) -> None: ...
     def mechanical_home(self) -> Result[None]: ...
 
 
 @dataclass(kw_only=True)
-class ProviderStub(IProvider):
+class MachineServiceStub(IMachineService):
     is_mechanically_homed_: bool = False
     prepare_for_mechanical_home_called_: bool = False
     mechanical_home_result_: Result[None] = field(default_factory=lambda: Ok(None))

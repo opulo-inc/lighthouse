@@ -17,8 +17,8 @@ from glimmer.dogfood.app.job import Feeder, Job
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckFeederActivity
+from .machine_service import MachineServiceStub
 from .model import CheckFeeder
-from .provider import ProviderStub
 from .repository import RepositoryStub
 from .service import CheckFeederService
 
@@ -43,8 +43,8 @@ def feeder(job: Job) -> Feeder:
 
 
 @pytest.fixture
-def provider() -> ProviderStub:
-    return ProviderStub()
+def machine() -> MachineServiceStub:
+    return MachineServiceStub()
 
 
 @pytest.fixture
@@ -53,12 +53,12 @@ def repository() -> RepositoryStub:
 
 
 @pytest.fixture
-def service_factory(provider: ProviderStub, repository: RepositoryStub) -> ServiceFactory:
+def service_factory(machine: MachineServiceStub, repository: RepositoryStub) -> ServiceFactory:
     def service_factory(feeder: Feeder):
         check_feeder = CheckFeeder(feeder=feeder)
         repository.check_feeder_ = check_feeder
         service = CheckFeederService(
-            provider=provider,
+            machine=machine,
             repository=repository,
         )
         return service
@@ -85,7 +85,7 @@ def test_basics(feeder: Feeder, service_factory: ServiceFactory):
 
 
 def test_common_workflow(
-    feeder: Feeder, provider: ProviderStub, repository: RepositoryStub, service_factory: ServiceFactory
+    feeder: Feeder, machine: MachineServiceStub, repository: RepositoryStub, service_factory: ServiceFactory
 ):
     # Tests the common workflow of checking presence, assigning pick location, and confirming.
     service = service_factory(feeder)
@@ -98,7 +98,7 @@ def test_common_workflow(
     # activity.save_encoded_state("not-present.json")
 
     # The operator attached the feeder and clicks "check presence" again...
-    provider.is_feeder_present_ = True
+    machine.is_feeder_present_ = True
     activity.actions.check_presence()
 
     state = activity.state()
@@ -112,7 +112,7 @@ def test_common_workflow(
 
     state = activity.state()
     assert state.feeder.state == "checking_pick_xyz", "should now be waiting for the operator to confirm pick xyz"
-    assert len(provider.robot_.history_) == 1, "should have made one move towards to the pick location"
+    assert len(machine.robot_.history_) == 1, "should have made one move towards to the pick location"
 
     # activity.save_encoded_state("checking-pick-xyz.json")
 
@@ -121,8 +121,8 @@ def test_common_workflow(
 
     state = activity.state()
     assert state.feeder.state == "checking_pick_xyz", "should still be at checking pick xyz"
-    assert len(provider.robot_.history_) == 2, "should have made another move"
-    assert provider.robot_.position_ == (1, 2, 3), "should have moved to the provided position"
+    assert len(machine.robot_.history_) == 2, "should have made another move"
+    assert machine.robot_.position_ == (1, 2, 3), "should have moved to the provided position"
 
     # The operator confirms the pick location...
     activity.actions.confirm_pick_xyz()
@@ -138,7 +138,7 @@ def test_common_workflow(
     assert repository.save_count_ == 1, "should have saved the feeder on done"
 
 
-def test_already_present(feeder: Feeder, provider: ProviderStub, service_factory: ServiceFactory):
+def test_already_present(feeder: Feeder, machine: MachineServiceStub, service_factory: ServiceFactory):
     feeder.is_initialized = True
 
     service = service_factory(feeder)
@@ -146,7 +146,7 @@ def test_already_present(feeder: Feeder, provider: ProviderStub, service_factory
     assert service.check_feeder.state == "present"
 
     # NOTE: Even though it's "present" going in, it'll still recheck it just to be sure.
-    provider.is_feeder_present_ = True
+    machine.is_feeder_present_ = True
 
     service = service_factory(feeder)
 

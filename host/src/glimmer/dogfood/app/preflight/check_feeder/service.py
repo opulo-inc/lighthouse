@@ -10,14 +10,14 @@ from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
+from .machine_service import IMachineService
 from .model import CheckFeeder, State
-from .provider import IProvider
 from .repository import IRepository
 
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeederService(ChangeNotifier):
-    provider: IProvider
+    machine: IMachineService
     repository: IRepository
 
     check_feeder: CheckFeeder = field(init=False)
@@ -26,7 +26,7 @@ class CheckFeederService(ChangeNotifier):
         self.check_feeder = self.repository.get()
         self.jogger = JoggerXYZ(
             name=f"feeder:{self.feeder.name}:xyz",
-            robot=self.provider.create_feeder_pick_xyz_robot(self.feeder.nozzle),
+            robot=self.machine.create_feeder_pick_xyz_robot(self.feeder.nozzle),
         )
 
     @property
@@ -51,13 +51,13 @@ class CheckFeederService(ChangeNotifier):
         self.check_feeder.start_checking_presence()
         self.notify_listeners()
 
-        is_present = self.provider.check_feeder_presence(feeder=self.feeder.name)
+        is_present = self.machine.check_feeder_presence(feeder=self.feeder.name)
 
         self.check_feeder.finish_checking_presence(is_present=is_present)
 
     @notify_listeners
     def check_pick_xyz(self):
-        pick_xyz = self.check_feeder.set_default_pick_xyz(self.provider.fallback_feeder_pick_xyz())
+        pick_xyz = self.check_feeder.set_default_pick_xyz(self.machine.fallback_feeder_pick_xyz())
         self.check_feeder.start_moving_to_xyz()
         self.notify_listeners()
 

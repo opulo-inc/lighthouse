@@ -17,8 +17,8 @@ from glimmer.dogfood.framework import ApplicationScenario
 from glimmer.dogfood.framework.state_recorder import StateRecorder
 
 from .activity import CheckFeedersActivity
+from .machine_service import MachineServiceStub
 from .model import CheckFeeders
-from .provider import ProviderStub
 from .repository import RepositoryStub
 from .service import CheckFeedersService
 
@@ -38,8 +38,8 @@ def job(job_repository: JobRepositoryStub) -> Job:
 
 
 @pytest.fixture
-def provider() -> ProviderStub:
-    return ProviderStub()
+def machine() -> MachineServiceStub:
+    return MachineServiceStub()
 
 
 @pytest.fixture
@@ -48,12 +48,12 @@ def repository() -> RepositoryStub:
 
 
 @pytest.fixture
-def service_factory(job: Job, provider: ProviderStub, repository: RepositoryStub) -> ServiceFactory:
+def service_factory(job: Job, machine: MachineServiceStub, repository: RepositoryStub) -> ServiceFactory:
     def service_factory():
         check_feeders = CheckFeeders.create(job.feeders.values())
         repository.check_feeders_ = check_feeders
         service = CheckFeedersService(
-            provider=provider,
+            machine=machine,
             repository=repository,
         )
         return service
@@ -75,7 +75,7 @@ def test_basics(service_factory: ServiceFactory):
     assert state.state == "checking", "should have advanced to checking the first feeder"
 
 
-def test_check_all_workflow(service_factory: ServiceFactory, provider: ProviderStub):
+def test_check_all_workflow(service_factory: ServiceFactory, machine: MachineServiceStub):
     # Tests the workflow where the operator needs to check every feeder - no feeders are present when starting.
     service = service_factory()
 
@@ -102,7 +102,7 @@ def test_check_all_workflow(service_factory: ServiceFactory, provider: ProviderS
 
         assert check_activity.state().feeder.state == "not_present", "should not be present to start"
 
-        provider.present_feeders_.append(service.check_feeders.checks[n].name)
+        machine.present_feeders_.append(service.check_feeders.checks[n].name)
 
         check_activity.actions.check_presence()
         assert check_activity.state().feeder.state == "present", "should be present now that it's been added"
@@ -143,14 +143,14 @@ def test_check_all_workflow(service_factory: ServiceFactory, provider: ProviderS
 def test_skip_entire_workflow(
     service_factory: ServiceFactory,
     job: Job,
-    provider: ProviderStub,
+    machine: MachineServiceStub,
 ):
     # Tests the workflow where all feeders have been previously confirmed, so the whole step can be skipped. This
     # should work even if feeder presence hasn't been checked.
     for feeder in job.feeders.values():
         feeder.is_enabled = True
         feeder.is_confirmed = True
-        provider.present_feeders_.append(feeder.name)
+        machine.present_feeders_.append(feeder.name)
 
     service = service_factory()
 
