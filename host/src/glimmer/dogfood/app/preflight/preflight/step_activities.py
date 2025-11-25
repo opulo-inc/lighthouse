@@ -1,0 +1,46 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import override
+
+from glimmer.dogfood.app.preflight import check_feeders, check_mechanical_home
+from glimmer.dogfood.framework import BaseActivity, action
+
+from .step_services import StepServiceStub
+
+
+def create_step_activity(service: object):
+    match service:
+        case check_mechanical_home.CheckMechanicalHomeService():
+            return check_mechanical_home.CheckMechanicalHomeActivity(service=service)
+        case check_feeders.CheckFeedersService():
+            return check_feeders.CheckFeedersActivity(service=service)
+        case StepServiceStub():
+            return StepActivityStub(service=service)
+        case _:
+            msg = f"can't construct activity for unknown service {type(service)!r}"
+            raise RuntimeError(msg)
+
+
+@dataclass(kw_only=True)
+class StepActivityStub(BaseActivity):
+    service: StepServiceStub
+
+    @property
+    @override
+    def state(self) -> str:
+        return self.service.step.name
+
+    @action
+    def complete(self):
+        self.service.complete()
+        self.context.pop_activity()
+
+    @action
+    def skip(self):
+        self.service.skip()
+        self.context.pop_activity()

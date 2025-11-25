@@ -1,0 +1,139 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import pytest
+
+from glimmer.common import resources
+from glimmer.dogfood.app.job import Job
+from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
+from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
+from glimmer.dogfood.app.preflight.check_feeder import CheckFeederActivity
+from glimmer.dogfood.app.preflight.check_feeders import CheckFeedersActivity
+from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalHomeActivity
+from glimmer.dogfood.framework import ApplicationScenario
+
+from .activity import PreflightActivity
+from .factories import create_preflight_service
+from .machine_services import MachineServicesStub
+from .step_activities import StepActivityStub
+
+
+@pytest.fixture
+def job_repository() -> JobRepositoryStub:
+    return JobRepositoryStub.create(
+        JobTOMLRepository.create_and_load(
+            resources.path("configs/ring-light-two/job.toml"),
+        )
+    )
+
+
+@pytest.fixture
+def job(job_repository: JobRepositoryStub) -> Job:
+    return job_repository.get()
+
+
+def test_basics(job_repository: JobRepositoryStub):
+    machine_services = MachineServicesStub()
+    machine_services.for_check_feeders_.present_feeders_ = list(job_repository.get().feeders)
+
+    service = create_preflight_service(
+        job_repository=job_repository,
+        machine_services=machine_services,
+    )
+
+    scenario = ApplicationScenario()
+    activity = scenario.launch(
+        PreflightActivity(
+            service=service,
+        )
+    )
+
+    state = activity.state()
+    assert state.current_step == "check_mechanical_home"
+
+    # Complete mechanical home
+    step_activity = scenario.activity(CheckMechanicalHomeActivity)
+    step_activity.actions.home()
+    step_activity.actions.confirm()
+
+    # Complete visual home
+    state = activity.state()
+    assert state.current_step == "check_visual_home"
+
+    # TODO: Currently stubbed out
+    step_activity = scenario.activity(StepActivityStub)
+    assert step_activity.state() == "check_visual_home"
+
+    step_activity.actions.skip()
+
+    # Complete primary nozzle
+    state = activity.state()
+    assert state.current_step == "check_primary_nozzle"
+
+    # TODO: Currently stubbed out
+    step_activity = scenario.activity(StepActivityStub)
+    assert step_activity.state() == "check_primary_nozzle"
+
+    step_activity.actions.skip()
+
+    # Complete bottom camera
+    state = activity.state()
+    assert state.current_step == "check_bottom_camera"
+
+    # TODO: Currently stubbed out
+    step_activity = scenario.activity(StepActivityStub)
+    assert step_activity.state() == "check_bottom_camera"
+
+    step_activity.actions.skip()
+
+    # Complete secondary nozzle
+    state = activity.state()
+    assert state.current_step == "check_secondary_nozzle"
+
+    # TODO: Currently stubbed out
+    step_activity = scenario.activity(StepActivityStub)
+    assert step_activity.state() == "check_secondary_nozzle"
+
+    step_activity.actions.skip()
+
+    # Complete feeders
+    state = activity.state()
+    assert state.current_step == "check_feeders"
+
+    step_activity = scenario.activity(CheckFeedersActivity)
+    assert step_activity.state().state == "checking"
+
+    # Complete each feeder
+    for n in range(3):
+        step_activity = scenario.activity(CheckFeederActivity)
+        step_activity.actions.check_pick_xyz()
+        step_activity.actions.confirm_pick_xyz()
+        assert job_repository.save_count_ == n + 1, "should have saved the job after feeder confirmation"
+
+    step_activity = scenario.activity(CheckFeedersActivity)
+    assert step_activity.state().state == "ready"
+
+    step_activity.actions.confirm()
+
+    # Complete boards
+    state = activity.state()
+    assert state.current_step == "check_boards"
+
+    # TODO: Currently stubbed out
+    step_activity = scenario.activity(StepActivityStub)
+    assert step_activity.state() == "check_boards"
+
+    step_activity.actions.skip()
+
+    # Complete review
+    state = activity.state()
+    assert state.current_step == "review"
+
+    # TODO: Currently stubbed out
+    step_activity = scenario.activity(StepActivityStub)
+    assert step_activity.state() == "review"
+
+    step_activity.actions.skip()

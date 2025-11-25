@@ -1,0 +1,33 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Protocol, override
+
+from glimmer.dogfood.app.preflight import check_feeders, check_mechanical_home
+
+
+class IMachineServices(Protocol):
+    def for_check_mechanical_home(self) -> check_mechanical_home.IMachineService: ...
+    def for_check_feeders(self) -> check_feeders.IMachineService: ...
+
+
+@dataclass(kw_only=True)
+class MachineServicesStub(IMachineServices):
+    for_check_mechanical_home_: check_mechanical_home.MachineServiceStub = field(
+        default_factory=check_mechanical_home.MachineServiceStub
+    )
+    for_check_feeders_: check_feeders.MachineServiceStub = field(
+        default_factory=check_feeders.MachineServiceStub,
+    )
+
+    @override
+    def for_check_mechanical_home(self):
+        return self.for_check_mechanical_home_
+
+    @override
+    def for_check_feeders(self):
+        return self.for_check_feeders_
