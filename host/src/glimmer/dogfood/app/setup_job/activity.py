@@ -35,37 +35,37 @@ class SetupJobActivity(BaseActivity):
     def set_board_enabled(self, *, board_name: str, enabled: bool):
         job = self.repository.get()
         job.boards[board_name].is_enabled = enabled
-        self.repository.save(job)
+        self.repository.save()
 
     @action
     def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool):
         job = self.repository.get()
         job.boards[board_name].fiducials[fiducial_name].is_enabled = enabled
-        self.repository.save(job)
+        self.repository.save()
 
     @action
     def set_placement_enabled(self, *, board_name: str, placement_name: str, enabled: bool):
         job = self.repository.get()
         job.boards[board_name].placements[placement_name].is_enabled = enabled
-        self.repository.save(job)
+        self.repository.save()
 
     @action
     def set_feeder_enabled(self, *, feeder_name: str, enabled: bool):
         job = self.repository.get()
         job.feeders[feeder_name].is_enabled = enabled
-        self.repository.save(job)
+        self.repository.save()
 
     @action
     def set_feeder_part(self, *, feeder_name: str, part_name: str):
         job = self.repository.get()
         job.feeders[feeder_name].part = part_name
-        self.repository.save(job)
+        self.repository.save()
 
     @action
     def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3):
         job = self.repository.get()
         job.feeders[feeder_name].pick_xyz = pick_xyz
-        self.repository.save(job)
+        self.repository.save()
 
     @action
     def start_preflight(self):

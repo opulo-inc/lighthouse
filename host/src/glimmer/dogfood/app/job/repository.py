@@ -14,7 +14,7 @@ from .models import Job
 
 class IRepository(IListenable, Protocol):
     def get(self) -> Job: ...
-    def save(self, job: Job): ...
+    def save(self): ...
 
 
 @dataclass
@@ -31,7 +31,6 @@ class RepositoryStub(ChangeNotifier, IRepository):
         return self.job_
 
     @override
-    def save(self, job: Job):
-        self.job_ = job
+    def save(self):
         self.save_count_ += 1
         self.notify_listeners()

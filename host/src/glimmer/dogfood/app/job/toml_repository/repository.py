@@ -38,6 +38,8 @@ class TOMLRepository(ChangeNotifier, IRepository):
 
     @override
     @notify_listeners
-    def save(self, job: Job):
-        self._job = job
-        serialization.save(job, self.path)
+    def save(self):
+        if self._job is None:
+            return
+
+        serialization.save(self._job, self.path)
