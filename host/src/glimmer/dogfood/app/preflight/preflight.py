@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from glimmer.dogfood.app.config.job_config import JobConfig
+# from glimmer.dogfood.app.config.job_config import JobConfig
 from glimmer.dogfood.app.preflight.types.placement import PlacementInfo
 from glimmer.pnp import PickAndPlace
 
