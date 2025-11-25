@@ -8,9 +8,9 @@ import enum
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.job import Feeder
+from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 from glimmer.dogfood.framework import StateEnum
 
 
@@ -41,8 +41,11 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckFeeder(ChangeNotifier):
+class CheckFeeder:
     feeder: Final[Feeder]
+
+    step_observer: IStepObserver | None = None
+
     state: State = field(init=False, default=State.PRESENCE_UNKNOWN)
     was_skipped: bool = field(init=False, default=False)
 
@@ -108,7 +111,6 @@ class CheckFeeder(ChangeNotifier):
         self.feeder.pick_xyz = xyz
         self.feeder.is_confirmed = False
 
-    @notify_listeners
     def confirm(self):
         self.state = self.state.transition(
             ...,
@@ -120,7 +122,9 @@ class CheckFeeder(ChangeNotifier):
         )
         self.feeder.is_confirmed = True
 
-    @notify_listeners
+        if self.step_observer:
+            self.step_observer.on_complete()
+
     def skip(self):
         self.state = self.state.transition(
             ...,
@@ -137,3 +141,6 @@ class CheckFeeder(ChangeNotifier):
             ),
         )
         self.feeder.is_confirmed = True
+
+        if self.step_observer:
+            self.step_observer.on_skip()

@@ -8,7 +8,6 @@ from . import schema
 from .activity import CheckFeedersActivity
 from .machine_service import IMachineService, MachineServiceStub
 from .model import CheckFeeders
-from .repository import IRepository, RepositoryStub
 from .service import CheckFeedersService
 
 __all__ = [
@@ -16,8 +15,6 @@ __all__ = [
     "CheckFeedersActivity",
     "CheckFeedersService",
     "IMachineService",
-    "IRepository",
     "MachineServiceStub",
-    "RepositoryStub",
     "schema",
 ]

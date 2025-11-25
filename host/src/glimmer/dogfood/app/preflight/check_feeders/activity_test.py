@@ -19,7 +19,6 @@ from glimmer.dogfood.framework.state_recorder import StateRecorder
 from .activity import CheckFeedersActivity
 from .machine_service import MachineServiceStub
 from .model import CheckFeeders
-from .repository import RepositoryStub
 from .service import CheckFeedersService
 
 
@@ -43,18 +42,12 @@ def machine() -> MachineServiceStub:
 
 
 @pytest.fixture
-def repository() -> RepositoryStub:
-    return RepositoryStub()
-
-
-@pytest.fixture
-def service_factory(job: Job, machine: MachineServiceStub, repository: RepositoryStub) -> ServiceFactory:
+def service_factory(job: Job, machine: MachineServiceStub) -> ServiceFactory:
     def service_factory():
         check_feeders = CheckFeeders.create(job.feeders.values())
-        repository.check_feeders_ = check_feeders
         service = CheckFeedersService(
             machine=machine,
-            repository=repository,
+            check_feeders=check_feeders,
         )
         return service
 

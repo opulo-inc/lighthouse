@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from unittest import mock
 
 import pytest
 
@@ -19,7 +20,6 @@ from glimmer.dogfood.framework import ApplicationScenario
 from .activity import CheckFeederActivity
 from .machine_service import MachineServiceStub
 from .model import CheckFeeder
-from .repository import RepositoryStub
 from .service import CheckFeederService
 
 
@@ -48,19 +48,10 @@ def machine() -> MachineServiceStub:
 
 
 @pytest.fixture
-def repository() -> RepositoryStub:
-    return RepositoryStub()
-
-
-@pytest.fixture
-def service_factory(machine: MachineServiceStub, repository: RepositoryStub) -> ServiceFactory:
+def service_factory(machine: MachineServiceStub) -> ServiceFactory:
     def service_factory(feeder: Feeder):
         check_feeder = CheckFeeder(feeder=feeder)
-        repository.check_feeder_ = check_feeder
-        service = CheckFeederService(
-            machine=machine,
-            repository=repository,
-        )
+        service = CheckFeederService(check_feeder=check_feeder, machine=machine)
         return service
 
     return service_factory
@@ -84,11 +75,12 @@ def test_basics(feeder: Feeder, service_factory: ServiceFactory):
     assert state.feeder.name == feeder.name
 
 
-def test_common_workflow(
-    feeder: Feeder, machine: MachineServiceStub, repository: RepositoryStub, service_factory: ServiceFactory
-):
+def test_common_workflow(feeder: Feeder, machine: MachineServiceStub, service_factory: ServiceFactory):
     # Tests the common workflow of checking presence, assigning pick location, and confirming.
     service = service_factory(feeder)
+    on_service_complete = mock.Mock()
+    service.on_complete.add_listener(on_service_complete)
+
     activity = create_activity_scenario(service)
 
     state = activity.state()
@@ -135,7 +127,8 @@ def test_common_workflow(
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True
     assert feeder.pick_xyz == (1, 2, 3)
-    assert repository.save_count_ == 1, "should have saved the feeder on done"
+
+    assert on_service_complete.call_count == 1, "should have saved the feeder on done"
 
 
 def test_already_present(feeder: Feeder, machine: MachineServiceStub, service_factory: ServiceFactory):
@@ -159,13 +152,15 @@ def test_already_present(feeder: Feeder, machine: MachineServiceStub, service_fa
     # activity.save_encoded_state("example-state.json")
 
 
-def test_already_ready_and_skip(feeder: Feeder, repository: RepositoryStub, service_factory: ServiceFactory):
+def test_already_ready_and_skip(feeder: Feeder, service_factory: ServiceFactory):
     feeder.is_initialized = True
     feeder.is_confirmed = True
     feeder.pick_xyz = Vec3(1, 2, 3)
     assert feeder.is_ready_for_flight is True
 
     service = service_factory(feeder)
+    on_service_complete = mock.Mock()
+    service.on_complete.add_listener(on_service_complete)
 
     assert service.check_feeder.state == "ready"
 
@@ -186,4 +181,5 @@ def test_already_ready_and_skip(feeder: Feeder, repository: RepositoryStub, serv
     assert feeder.is_initialized is True
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True
-    assert repository.save_count_ == 1, "should have still saved the feeder on skip"
+
+    assert on_service_complete.call_count == 1, "should have still saved the feeder on skip"

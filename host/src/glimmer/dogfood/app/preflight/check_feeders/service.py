@@ -5,30 +5,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app.preflight.check_feeder.service import CheckFeederService
 
 from .machine_service import IMachineService
 from .model import CheckFeeders
-from .repository import CheckFeederRepository, IRepository
 
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeedersService(ChangeNotifier):
+    check_feeders: CheckFeeders
     machine: IMachineService
-    repository: IRepository
 
-    check_feeders: CheckFeeders = field(init=False)
     was_skipped: bool = field(init=False, default=False)
 
-    def __post_init__(self):
-        self.check_feeders = self.repository.get()
-
-    @notify_listeners
-    def skip(self):
-        self.check_feeders.skip()
-        self.repository.save()
+    on_complete: Final[Emitter[CheckFeeders]] = field(init=False, repr=False, default_factory=Emitter)
 
     @notify_listeners
     def prepare(self):
@@ -55,13 +49,15 @@ class CheckFeedersService(ChangeNotifier):
 
         return CheckFeederService(
             machine=self.machine,
-            repository=CheckFeederRepository(
-                parent=self.repository,
-                check=check,
-            ),
+            check_feeder=check,
         )
+
+    @notify_listeners
+    def skip(self):
+        self.check_feeders.skip()
+        self.on_complete.fire(self.check_feeders)
 
     @notify_listeners
     def confirm(self):
         self.check_feeders.confirm()
-        self.repository.save()
+        self.on_complete.fire(self.check_feeders)

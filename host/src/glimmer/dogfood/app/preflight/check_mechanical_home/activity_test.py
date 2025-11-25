@@ -8,12 +8,12 @@ from collections.abc import Callable
 
 import pytest
 
-from glimmer.dogfood.framework import ApplicationScenario, Err, Ok
-from glimmer.dogfood.framework.application_scenario import ActivityScenarioProxy
+from glimmer.dogfood.framework import ActivityScenarioProxy, ApplicationScenario, Err, Ok
 
 from . import schema as s
 from .activity import CheckMechanicalHomeActivity
 from .machine_service import MachineServiceStub
+from .model import CheckMechanicalHome
 from .service import CheckMechanicalHomeService
 
 
@@ -24,7 +24,7 @@ def machine() -> MachineServiceStub:
 
 @pytest.fixture
 def service(machine: MachineServiceStub) -> CheckMechanicalHomeService:
-    return CheckMechanicalHomeService(machine=machine)
+    return CheckMechanicalHomeService(machine=machine, check_mechanical_home=CheckMechanicalHome())
 
 
 @pytest.fixture

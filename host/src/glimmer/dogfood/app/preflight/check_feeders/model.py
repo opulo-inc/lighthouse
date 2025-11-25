@@ -7,11 +7,11 @@ from __future__ import annotations
 import enum
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, override
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.app.job.models import Feeder
-from glimmer.dogfood.app.preflight.check_feeder.model import CheckFeeder
+from glimmer.dogfood.app.preflight.check_feeder import CheckFeeder
+from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 from glimmer.dogfood.framework.statemachine import StateEnum
 
 
@@ -32,7 +32,9 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckFeeders(ChangeNotifier):
+class CheckFeeders:
+    step_observer: IStepObserver | None = None
+
     checks: Final[Sequence[CheckFeeder]]
     state: State = field(init=False, default=State.INITIAL)
     was_skipped: bool = field(init=False, default=False)
@@ -43,10 +45,7 @@ class CheckFeeders(ChangeNotifier):
             self.state = State.READY
 
         for check in self.checks:
-            check.add_listener(self._handle_check_changed)
-
-    def _handle_check_changed(self):
-        self.handle_one_check_done()
+            check.step_observer = _StepFeederStepObserver(parent=self, check=check)
 
     @classmethod
     def create(cls, feeders: Iterable[Feeder]):
@@ -105,10 +104,16 @@ class CheckFeeders(ChangeNotifier):
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
 
-    def handle_one_check_done(self):
+    def handle_check_feeder_cancelled(self, check_feeder: CheckFeeder):
+        # TODO: Cancel self
+        pass
+
+    def handle_check_feeder_complete(self, check_feeder: CheckFeeder):
         if self.state == State.CHECKING and self.is_all_checks_done:
             self.finish_checking()
-            self.notify_listeners()
+
+    def handle_check_feeder_skipped(self, check_feeder: CheckFeeder):
+        self.handle_check_feeder_complete(check_feeder)
 
     def finish_checking(self):
         self.state = self.state.transition(
@@ -117,14 +122,14 @@ class CheckFeeders(ChangeNotifier):
             (self.is_ready_for_flight, "feeders must be ready for flight"),
         )
 
-    @notify_listeners
     def confirm(self):
         self.state = self.state.transition(
             State.READY,
             State.DONE,
         )
+        if self.step_observer:
+            self.step_observer.on_complete()
 
-    @notify_listeners
     def skip(self):
         self.state = self.state.transition(
             State.READY,
@@ -132,3 +137,23 @@ class CheckFeeders(ChangeNotifier):
             (self.is_optional, "must be optional"),
         )
         self.was_skipped = True
+        if self.step_observer:
+            self.step_observer.on_skip()
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class _StepFeederStepObserver(IStepObserver):
+    parent: CheckFeeders
+    check: CheckFeeder
+
+    @override
+    def on_cancel(self):
+        self.parent.handle_check_feeder_cancelled(self.check)
+
+    @override
+    def on_skip(self):
+        self.parent.handle_check_feeder_skipped(self.check)
+
+    @override
+    def on_complete(self):
+        self.parent.handle_check_feeder_complete(self.check)

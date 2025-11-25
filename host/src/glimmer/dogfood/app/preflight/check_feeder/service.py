@@ -5,25 +5,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from .machine_service import IMachineService
 from .model import CheckFeeder, State
-from .repository import IRepository
 
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeederService(ChangeNotifier):
+    check_feeder: CheckFeeder
     machine: IMachineService
-    repository: IRepository
 
-    check_feeder: CheckFeeder = field(init=False)
+    on_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
 
     def __post_init__(self):
-        self.check_feeder = self.repository.get()
         self.jogger = JoggerXYZ(
             name=f"feeder:{self.feeder.name}:xyz",
             robot=self.machine.create_feeder_pick_xyz_robot(self.feeder.nozzle),
@@ -40,11 +40,6 @@ class CheckFeederService(ChangeNotifier):
     @property
     def is_optional(self) -> bool:
         return self.check_feeder.is_optional
-
-    @notify_listeners
-    def skip(self):
-        self.check_feeder.skip()
-        self.repository.save()
 
     @notify_listeners
     def check_presence(self):
@@ -74,4 +69,11 @@ class CheckFeederService(ChangeNotifier):
     def confirm_pick_xyz(self):
         self.check_feeder.set_pick_xyz(self.jogger.position)
         self.check_feeder.confirm()
-        self.repository.save()
+        self.on_complete.fire(self.check_feeder)
+        self.on_complete.clear()
+
+    @notify_listeners
+    def skip(self):
+        self.check_feeder.skip()
+        self.on_complete.fire(self.check_feeder)
+        self.on_complete.clear()

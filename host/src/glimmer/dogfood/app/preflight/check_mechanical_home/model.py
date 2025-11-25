@@ -7,9 +7,8 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass, field
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.dogfood.framework import Result, StateEnum
-from glimmer.dogfood.framework.result import Err, Ok
+from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.framework import Err, Ok, Result, StateEnum
 
 
 class State(StateEnum):
@@ -39,7 +38,9 @@ type MechanicalHomeResult = Result[None]
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckMechanicalHome(ChangeNotifier):
+class CheckMechanicalHome:
+    step_observer: IStepObserver | None = None
+
     is_optional: bool = field(default=False, init=False)
     was_skipped: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
@@ -83,14 +84,14 @@ class CheckMechanicalHome(ChangeNotifier):
             case Err():
                 self.state = State.ERRORED
 
-    @notify_listeners
     def confirm(self):
         self.state = self.state.transition(
             State.HOMED,
             State.DONE,
         )
+        if self.step_observer:
+            self.step_observer.on_complete()
 
-    @notify_listeners
     def skip(self):
         self.state = self.state.transition(
             State.HOMED,
@@ -98,3 +99,5 @@ class CheckMechanicalHome(ChangeNotifier):
             (self.is_optional, "must be optional"),
         )
         self.was_skipped = True
+        if self.step_observer:
+            self.step_observer.on_skip()
