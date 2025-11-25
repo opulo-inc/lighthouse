@@ -52,7 +52,14 @@ class CheckFeedersService(ChangeNotifier):
             machine=self.machine,
             check_feeder=check,
         )
-        service.on_complete.add_listener(self.on_check_feeder_complete.fire)
+
+        def handle_complete(check_feeder):
+            self.on_check_feeder_complete.fire(check_feeder)
+            self.notify_listeners()
+
+        service.on_complete.add_listener(handle_complete)
+
+        return service
 
     @notify_listeners
     def skip(self):
