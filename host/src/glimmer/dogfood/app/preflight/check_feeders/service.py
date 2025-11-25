@@ -9,7 +9,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
-from glimmer.dogfood.app.preflight.check_feeder.service import CheckFeederService
+from glimmer.dogfood.app.preflight.check_feeder import CheckFeeder, CheckFeederService
 
 from .machine_service import IMachineService
 from .model import CheckFeeders
@@ -22,6 +22,7 @@ class CheckFeedersService(ChangeNotifier):
 
     was_skipped: bool = field(init=False, default=False)
 
+    on_check_feeder_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
     on_complete: Final[Emitter[CheckFeeders]] = field(init=False, repr=False, default_factory=Emitter)
 
     @notify_listeners
@@ -47,10 +48,11 @@ class CheckFeedersService(ChangeNotifier):
         if check is None:
             return None
 
-        return CheckFeederService(
+        service = CheckFeederService(
             machine=self.machine,
             check_feeder=check,
         )
+        service.on_complete.add_listener(self.on_check_feeder_complete.fire)
 
     @notify_listeners
     def skip(self):
