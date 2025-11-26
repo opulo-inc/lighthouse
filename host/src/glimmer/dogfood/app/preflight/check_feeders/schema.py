@@ -23,13 +23,13 @@ class CheckFeeders(Schema, frozen=True):
     is_ready_for_flight: bool
 
     @classmethod
-    def from_model(cls, model: m.CheckFeeders):
+    def from_model(cls, checks: m.CheckFeeders):
         return cls.model_construct(
-            state=model.state,
-            current_check=model.current_check.name if model.current_check else None,
-            checks=[CheckFeeder.from_model(check) for check in model.checks],
-            was_skipped=model.was_skipped,
-            is_optional=model.is_optional,
-            is_all_checks_done=model.is_all_checks_done,
-            is_ready_for_flight=model.is_ready_for_flight,
+            state=checks.state,
+            current_check=checks.current_check.name if checks.current_check else None,
+            checks=[CheckFeeder.from_model(check) for check in checks.checks],
+            was_skipped=checks.was_skipped,
+            is_optional=checks.is_optional,
+            is_all_checks_done=checks.is_all_checks_done,
+            is_ready_for_flight=checks.is_ready_for_flight,
         )

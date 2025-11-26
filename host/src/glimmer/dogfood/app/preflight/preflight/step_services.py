@@ -32,22 +32,22 @@ class StepServiceFactory(IStepServiceFactory):
     def __call__(self, step: StepRecord):
         match step.name:
             case "check_mechanical_home":
-                model = check_mechanical_home.CheckMechanicalHome()
-                model.step_observer = step.create_observer()
+                check = check_mechanical_home.CheckMechanicalHome()
+                check.step_observer = step.create_observer()
 
                 service = check_mechanical_home.CheckMechanicalHomeService(
-                    check_mechanical_home=model,
+                    check=check,
                     machine=self.machine.for_check_mechanical_home(),
                 )
 
                 return service
 
             case "check_visual_home":
-                model = check_visual_home.CheckVisualHome()
-                model.step_observer = step.create_observer()
+                check = check_visual_home.CheckVisualHome()
+                check.step_observer = step.create_observer()
 
                 service = check_visual_home.CheckVisualHomeService(
-                    check_visual_home=model,
+                    check=check,
                     machine=self.machine.for_check_visual_home(),
                 )
 
@@ -66,21 +66,21 @@ class StepServiceFactory(IStepServiceFactory):
                 return service
 
             case "check_feeders":
-                model = check_feeders.CheckFeeders.create(
+                checks = check_feeders.CheckFeeders.create(
                     self.job.feeders_for_preflight,
                 )
-                model.step_observer = step.create_observer()
+                checks.step_observer = step.create_observer()
 
                 service = check_feeders.CheckFeedersService(
                     machine=self.machine.for_check_feeders(),
-                    check_feeders=model,
+                    checks=checks,
                 )
 
                 # Save feeder locations
                 def handle_check_feeder_complete(check_feeder):
                     self.job_repository.save()
 
-                service.on_check_feeder_complete.add_listener(handle_check_feeder_complete)
+                service.on_check_complete.add_listener(handle_check_feeder_complete)
 
                 return service
 

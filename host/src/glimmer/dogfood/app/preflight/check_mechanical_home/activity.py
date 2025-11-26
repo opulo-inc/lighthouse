@@ -24,7 +24,7 @@ class CheckMechanicalHomeActivity(BaseActivity):
     @override
     def state(self) -> s.CheckMechanicalHome:
         return s.CheckMechanicalHome.from_model(
-            self.service.check_mechanical_home,
+            self.service.check,
         )
 
     @override

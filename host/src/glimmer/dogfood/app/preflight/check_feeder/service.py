@@ -18,13 +18,13 @@ from .model import CheckFeeder, State
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeederService(ChangeNotifier):
-    check_feeder: CheckFeeder
+    check: CheckFeeder
     machine: IMachineService
 
     on_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
 
     def __post_init__(self):
-        feeder = self.check_feeder.feeder
+        feeder = self.check.feeder
         self.jogger = JoggerXYZ(
             name=f"feeder:{feeder.name}:xyz",
             robot=self.machine.create_feeder_pick_xyz_robot(feeder.nozzle),
@@ -32,7 +32,7 @@ class CheckFeederService(ChangeNotifier):
 
     @notify_listeners
     def check_presence(self):
-        m = self.check_feeder
+        m = self.check
 
         m.start_checking_presence()
         self.notify_listeners()
@@ -43,7 +43,7 @@ class CheckFeederService(ChangeNotifier):
 
     @notify_listeners
     def check_pick_xyz(self):
-        m = self.check_feeder
+        m = self.check
 
         pick_xyz = m.set_default_pick_xyz(self.machine.fallback_feeder_pick_xyz())
 
@@ -56,20 +56,20 @@ class CheckFeederService(ChangeNotifier):
 
     @notify_listeners
     def adjust_pick_xyz(self, xyz: Vec3):
-        self.check_feeder.state.assert_in(State.CHECKING_PICK_XYZ)
+        self.check.state.assert_in(State.CHECKING_PICK_XYZ)
         self.jogger.move(xyz)
 
     @notify_listeners
     def confirm_pick_xyz(self):
-        m = self.check_feeder
+        m = self.check
         m.set_pick_xyz(self.jogger.position)
         m.confirm()
-        self.on_complete.fire(self.check_feeder)
+        self.on_complete.fire(self.check)
         self.on_complete.clear()
 
     @notify_listeners
     def skip(self):
-        m = self.check_feeder
+        m = self.check
 
         m.skip()
 

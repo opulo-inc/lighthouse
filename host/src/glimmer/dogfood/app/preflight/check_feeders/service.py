@@ -17,46 +17,49 @@ from .model import CheckFeeders
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeedersService(ChangeNotifier):
-    check_feeders: CheckFeeders
+    checks: CheckFeeders
     machine: IMachineService
 
     was_skipped: bool = field(init=False, default=False)
 
-    on_check_feeder_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
+    on_check_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
+    """Fired every time a single feeder is done"""
+
     on_complete: Final[Emitter[CheckFeeders]] = field(init=False, repr=False, default_factory=Emitter)
+    """Fired once all feeders are done"""
 
     @notify_listeners
     def prepare(self):
-        self.check_feeders.start_preparing()
+        self.checks.start_preparing()
         self.notify_listeners()
 
         present_feeders = self.machine.initialize_feeders()
 
-        self.check_feeders.finish_preparing(present_feeders=present_feeders)
+        self.checks.finish_preparing(present_feeders=present_feeders)
 
     @notify_listeners
     def start_checking(self):
-        self.check_feeders.start_checking()
+        self.checks.start_checking()
 
     @property
     def current_check(self) -> CheckFeederService | None:
-        m = self.check_feeders
+        checks = self.checks
 
-        if not m.is_checking:
+        if not checks.is_checking:
             return None
 
-        check = m.current_check
+        check = checks.current_check
 
         if check is None:
             return None
 
         service = CheckFeederService(
             machine=self.machine,
-            check_feeder=check,
+            check=check,
         )
 
         def handle_complete(check_feeder):
-            self.on_check_feeder_complete.fire(check_feeder)
+            self.on_check_complete.fire(check_feeder)
             self.notify_listeners()
 
         service.on_complete.add_listener(handle_complete)
@@ -65,10 +68,10 @@ class CheckFeedersService(ChangeNotifier):
 
     @notify_listeners
     def skip(self):
-        self.check_feeders.skip()
-        self.on_complete.fire(self.check_feeders)
+        self.checks.skip()
+        self.on_complete.fire(self.checks)
 
     @notify_listeners
     def confirm(self):
-        self.check_feeders.confirm()
-        self.on_complete.fire(self.check_feeders)
+        self.checks.confirm()
+        self.on_complete.fire(self.checks)

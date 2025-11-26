@@ -13,14 +13,14 @@ from .service import CheckFeederService
 
 
 class State(Schema, frozen=True):
-    feeder: CheckFeeder
+    check: CheckFeeder
     jogger: JoggerXYZ.Summary
 
     @classmethod
     def from_service(cls, service: CheckFeederService):
         return cls.model_construct(
-            feeder=CheckFeeder.from_model(
-                service.check_feeder,
+            check=CheckFeeder.from_model(
+                service.check,
             ),
             jogger=service.jogger.summary,
         )
@@ -42,19 +42,19 @@ class CheckFeeder(Schema, frozen=True):
     is_optional: bool
 
     @classmethod
-    def from_model(cls, check_feeder: m.CheckFeeder):
+    def from_model(cls, check: m.CheckFeeder):
         return cls.model_construct(
-            state=check_feeder.state,
-            name=check_feeder.feeder.name,
-            nozzle=check_feeder.feeder.nozzle,
-            part=check_feeder.feeder.part,
-            pick_xyz=check_feeder.feeder.pick_xyz,
-            rotation_in_tape=check_feeder.feeder.rotation_in_tape,
-            feed_distance_mm=check_feeder.feeder.feed_distance_mm,
-            photon_address=check_feeder.feeder.photon_address,
-            is_present=check_feeder.is_present,
-            is_confirmed=check_feeder.is_confirmed,
-            is_optional=check_feeder.is_optional,
+            state=check.state,
+            name=check.feeder.name,
+            nozzle=check.feeder.nozzle,
+            part=check.feeder.part,
+            pick_xyz=check.feeder.pick_xyz,
+            rotation_in_tape=check.feeder.rotation_in_tape,
+            feed_distance_mm=check.feeder.feed_distance_mm,
+            photon_address=check.feeder.photon_address,
+            is_present=check.is_present,
+            is_confirmed=check.is_confirmed,
+            is_optional=check.is_optional,
         )
 
 

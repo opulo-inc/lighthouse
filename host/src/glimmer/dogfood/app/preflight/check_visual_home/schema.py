@@ -16,14 +16,14 @@ from .values import MeasureOptions
 
 
 class State(Schema, frozen=True):
-    home: CheckVisualHome
+    check: CheckVisualHome
     jogger: JoggerXY.Summary
 
     @classmethod
     def from_service(cls, service: CheckVisualHomeService, *, image_service: IImageService | None = None):
         return cls.model_construct(
-            home=CheckVisualHome.from_model(
-                service.check_visual_home,
+            check=CheckVisualHome.from_model(
+                service.check,
                 image_service=image_service,
             ),
             jogger=service.jogger.summary,
@@ -41,19 +41,19 @@ class CheckVisualHome(Schema, frozen=True):
     was_manual: bool
 
     @classmethod
-    def from_model(cls, model: m.CheckVisualHome, *, image_service: IImageService | None = None):
+    def from_model(cls, check: m.CheckVisualHome, *, image_service: IImageService | None = None):
         return cls.model_construct(
-            state=model.state,
-            rough_xy=model.rough_xy,
-            xy=model.xy,
-            options=model.options,
+            state=check.state,
+            rough_xy=check.rough_xy,
+            xy=check.xy,
+            options=check.options,
             result=measurement_schema.create_result(
-                model.result,
+                check.result,
                 image_service=image_service,
             ),
-            is_optional=model.is_optional,
-            was_skipped=model.was_skipped,
-            was_manual=model.was_manual,
+            is_optional=check.is_optional,
+            was_skipped=check.was_skipped,
+            was_manual=check.was_manual,
         )
 
 

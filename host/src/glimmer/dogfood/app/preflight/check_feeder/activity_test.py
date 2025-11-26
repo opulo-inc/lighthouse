@@ -50,8 +50,8 @@ def machine() -> MachineServiceStub:
 @pytest.fixture
 def service_factory(machine: MachineServiceStub) -> ServiceFactory:
     def service_factory(feeder: Feeder):
-        check_feeder = CheckFeeder(feeder=feeder)
-        service = CheckFeederService(check_feeder=check_feeder, machine=machine)
+        check = CheckFeeder(feeder=feeder)
+        service = CheckFeederService(check=check, machine=machine)
         return service
 
     return service_factory
@@ -72,7 +72,7 @@ def test_basics(feeder: Feeder, service_factory: ServiceFactory):
 
     state = activity.state()
 
-    assert state.feeder.name == feeder.name
+    assert state.check.name == feeder.name
 
 
 def test_common_workflow(feeder: Feeder, machine: MachineServiceStub, service_factory: ServiceFactory):
@@ -84,7 +84,7 @@ def test_common_workflow(feeder: Feeder, machine: MachineServiceStub, service_fa
     activity = create_activity_scenario(service)
 
     state = activity.state()
-    assert state.feeder.state == "not_present", "should have immediately tried to check presence and come back empty"
+    assert state.check.state == "not_present", "should have immediately tried to check presence and come back empty"
     assert feeder.is_initialized is False
 
     # activity.save_encoded_state("not-present.json")
@@ -94,7 +94,7 @@ def test_common_workflow(feeder: Feeder, machine: MachineServiceStub, service_fa
     activity.actions.check_presence()
 
     state = activity.state()
-    assert state.feeder.state == "present", "should now see the feeder as present"
+    assert state.check.state == "present", "should now see the feeder as present"
     assert feeder.is_initialized is True
 
     # activity.save_encoded_state("present.json")
@@ -103,7 +103,7 @@ def test_common_workflow(feeder: Feeder, machine: MachineServiceStub, service_fa
     activity.actions.check_pick_xyz()
 
     state = activity.state()
-    assert state.feeder.state == "checking_pick_xyz", "should now be waiting for the operator to confirm pick xyz"
+    assert state.check.state == "checking_pick_xyz", "should now be waiting for the operator to confirm pick xyz"
     assert len(machine.robot_.history_) == 1, "should have made one move towards to the pick location"
 
     # activity.save_encoded_state("checking-pick-xyz.json")
@@ -112,7 +112,7 @@ def test_common_workflow(feeder: Feeder, machine: MachineServiceStub, service_fa
     activity.actions.adjust_pick_xyz((1, 2, 3))
 
     state = activity.state()
-    assert state.feeder.state == "checking_pick_xyz", "should still be at checking pick xyz"
+    assert state.check.state == "checking_pick_xyz", "should still be at checking pick xyz"
     assert len(machine.robot_.history_) == 2, "should have made another move"
     assert machine.robot_.position_ == (1, 2, 3), "should have moved to the provided position"
 
@@ -122,7 +122,7 @@ def test_common_workflow(feeder: Feeder, machine: MachineServiceStub, service_fa
     # activity.save_encoded_state("done.json")
 
     state = activity.state()
-    assert state.feeder.state == "done", "should be done"
+    assert state.check.state == "done", "should be done"
     assert feeder.is_initialized is True
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True
@@ -136,7 +136,7 @@ def test_already_present(feeder: Feeder, machine: MachineServiceStub, service_fa
 
     service = service_factory(feeder)
 
-    assert service.check_feeder.state == "present"
+    assert service.check.state == "present"
 
     # NOTE: Even though it's "present" going in, it'll still recheck it just to be sure.
     machine.is_feeder_present_ = True
@@ -147,7 +147,7 @@ def test_already_present(feeder: Feeder, machine: MachineServiceStub, service_fa
 
     state = activity.state()
 
-    assert state.feeder.state == "present", "should be present since the feeder is already initialized"
+    assert state.check.state == "present", "should be present since the feeder is already initialized"
 
     # activity.save_encoded_state("example-state.json")
 
@@ -162,14 +162,14 @@ def test_already_ready_and_skip(feeder: Feeder, service_factory: ServiceFactory)
     on_service_complete = mock.Mock()
     service.on_complete.add_listener(on_service_complete)
 
-    assert service.check_feeder.state == "ready"
+    assert service.check.state == "ready"
 
     activity = create_activity_scenario(service)
 
     state = activity.state()
 
-    assert state.feeder.state == "ready", "should be ready since the feeder is already confirmed"
-    assert state.feeder.is_optional is True
+    assert state.check.state == "ready", "should be ready since the feeder is already confirmed"
+    assert state.check.is_optional is True
 
     # activity.save_encoded_state("ready.json")
 
@@ -177,7 +177,7 @@ def test_already_ready_and_skip(feeder: Feeder, service_factory: ServiceFactory)
 
     state = activity.state()
 
-    assert state.feeder.state == "done"
+    assert state.check.state == "done"
     assert feeder.is_initialized is True
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True

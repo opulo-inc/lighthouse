@@ -24,7 +24,7 @@ def machine() -> MachineServiceStub:
 
 @pytest.fixture
 def service(machine: MachineServiceStub) -> CheckMechanicalHomeService:
-    return CheckMechanicalHomeService(machine=machine, check_mechanical_home=CheckMechanicalHome())
+    return CheckMechanicalHomeService(machine=machine, check=CheckMechanicalHome())
 
 
 @pytest.fixture

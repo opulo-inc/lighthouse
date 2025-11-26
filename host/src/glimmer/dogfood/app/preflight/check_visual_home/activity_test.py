@@ -40,8 +40,8 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
     state = activity.state()
-    assert state.home.state == "prepared", "should have prepared"
-    assert state.home.is_optional is False, "should be required"
+    assert state.check.state == "prepared", "should have prepared"
+    assert state.check.is_optional is False, "should be required"
     activity.save_encoded_state("prepared.json")
 
     machine.set_measure_result_ok_((42, 24))
@@ -49,17 +49,17 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     activity.actions.measure()
 
     state = activity.state()
-    assert state.home.state == "measured", "should have successfully measured"
-    assert state.home.xy == (42, 24), "should be set to the result's xy"
-    assert state.home.rough_xy == (0, 0), "should be the initial xy"
-    assert isinstance(state.home.result, framework_schema.Ok), "should be ok"
+    assert state.check.state == "measured", "should have successfully measured"
+    assert state.check.xy == (42, 24), "should be set to the result's xy"
+    assert state.check.rough_xy == (0, 0), "should be the initial xy"
+    assert isinstance(state.check.result, framework_schema.Ok), "should be ok"
     activity.save_encoded_state(dest="measured.json")
 
     activity.actions.confirm_measured()
 
     state = activity.state()
-    assert state.home.state == "done", "should be done"
-    assert state.home.was_manual is False, "should not be manual"
+    assert state.check.state == "done", "should be done"
+    assert state.check.was_manual is False, "should not be manual"
     activity.save_encoded_state(dest="done-measured.json")
 
     assert activity.is_current is False, "should have popped itself off the stack"
@@ -74,17 +74,17 @@ def test_optional_skip(machine: MachineServiceStub, scenario: ApplicationScenari
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
     state = activity.state()
-    assert state.home.state == "prepared", "should have prepared"
-    assert state.home.is_optional is True, "should be optional"
-    assert state.home.xy == (42, 62), "should be set to the rough xy"
+    assert state.check.state == "prepared", "should have prepared"
+    assert state.check.is_optional is True, "should be optional"
+    assert state.check.xy == (42, 62), "should be set to the rough xy"
     activity.save_encoded_state("prepared-optional.json")
 
     activity.actions.skip()
 
     state = activity.state()
-    assert state.home.state == "done", "should be done"
-    assert state.home.was_skipped is True, "should be marked as skipped"
-    assert state.home.was_manual is False, "should not be marked as manual"
+    assert state.check.state == "done", "should be done"
+    assert state.check.was_skipped is True, "should be marked as skipped"
+    assert state.check.was_manual is False, "should not be marked as manual"
     activity.save_encoded_state("skipped.json")
 
     assert activity.is_current is False, "should have popped itself off the stack"
@@ -99,19 +99,19 @@ def test_optional_recheck(machine: MachineServiceStub, scenario: ApplicationScen
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
     state = activity.state()
-    assert state.home.state == "prepared", "should have prepared"
-    assert state.home.is_optional is True, "should be optional"
-    assert state.home.xy == (42, 62), "should be set to the rough xy"
+    assert state.check.state == "prepared", "should have prepared"
+    assert state.check.is_optional is True, "should be optional"
+    assert state.check.xy == (42, 62), "should be set to the rough xy"
 
     machine.set_measure_result_ok_((42, 24))
 
     activity.actions.measure()
 
     state = activity.state()
-    assert state.home.state == "measured", "should have successfully measured"
-    assert state.home.xy == (42, 24), "should be set to the result's xy"
-    assert state.home.rough_xy == (42, 62), "should be the initial xy"
-    assert state.home.is_optional is False, "should no longer be optional"
+    assert state.check.state == "measured", "should have successfully measured"
+    assert state.check.xy == (42, 24), "should be set to the result's xy"
+    assert state.check.rough_xy == (42, 62), "should be the initial xy"
+    assert state.check.is_optional is False, "should no longer be optional"
 
 
 def test_measure_fail_and_retry(machine: MachineServiceStub, scenario: ApplicationScenario):
@@ -123,18 +123,18 @@ def test_measure_fail_and_retry(machine: MachineServiceStub, scenario: Applicati
     activity.actions.measure()
 
     state = activity.state()
-    assert state.home.state == "modified", "should be set to modified, since measure failed"
-    assert isinstance(state.home.result, framework_schema.Err), "should be an error"
-    assert state.home.result.message == "oh no"
+    assert state.check.state == "modified", "should be set to modified, since measure failed"
+    assert isinstance(state.check.result, framework_schema.Err), "should be an error"
+    assert state.check.result.message == "oh no"
 
     machine.set_measure_result_ok_((42, 24))
 
     activity.actions.measure()
 
     state = activity.state()
-    assert state.home.state == "measured", "should be measured now that it succeeded"
-    assert state.home.xy == (42, 24), "should be the result's xy"
-    assert isinstance(state.home.result, framework_schema.Ok), "should be ok"
+    assert state.check.state == "measured", "should be measured now that it succeeded"
+    assert state.check.xy == (42, 24), "should be the result's xy"
+    assert isinstance(state.check.result, framework_schema.Ok), "should be ok"
 
 
 def test_measure_fail_and_manual(machine: MachineServiceStub, scenario: ApplicationScenario):
@@ -146,13 +146,13 @@ def test_measure_fail_and_manual(machine: MachineServiceStub, scenario: Applicat
     activity.actions.measure()
 
     state = activity.state()
-    assert state.home.state == "modified", "should be set to modified, since measure failed"
-    assert isinstance(state.home.result, framework_schema.Err), "should be an error"
+    assert state.check.state == "modified", "should be set to modified, since measure failed"
+    assert isinstance(state.check.result, framework_schema.Err), "should be an error"
 
     activity.actions.adjust_xy(xy=(20, 40))
     activity.actions.confirm_manual()
 
     state = activity.state()
-    assert state.home.state == "done", "should be done"
-    assert state.home.xy == (20, 40), "should be set to the manual xy"
-    assert state.home.was_manual is True, "should be marked manual"
+    assert state.check.state == "done", "should be done"
+    assert state.check.xy == (20, 40), "should be set to the manual xy"
+    assert state.check.was_manual is True, "should be marked manual"

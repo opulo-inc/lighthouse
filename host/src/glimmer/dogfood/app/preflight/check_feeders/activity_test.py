@@ -47,7 +47,7 @@ def service_factory(job: Job, machine: MachineServiceStub) -> ServiceFactory:
         check_feeders = CheckFeeders.create(job.feeders.values())
         service = CheckFeedersService(
             machine=machine,
-            check_feeders=check_feeders,
+            checks=check_feeders,
         )
         return service
 
@@ -93,23 +93,23 @@ def test_check_all_workflow(service_factory: ServiceFactory, machine: MachineSer
         # It should have launched a CheckFeederActivity for the the feeder
         check_activity = scenario.activity(CheckFeederActivity)
 
-        assert check_activity.state().feeder.state == "not_present", "should not be present to start"
+        assert check_activity.state().check.state == "not_present", "should not be present to start"
 
-        machine.present_feeders_.append(service.check_feeders.checks[n].name)
+        machine.present_feeders_.append(service.checks.checks[n].name)
 
         check_activity.actions.check_presence()
-        assert check_activity.state().feeder.state == "present", "should be present now that it's been added"
+        assert check_activity.state().check.state == "present", "should be present now that it's been added"
 
         check_activity.actions.check_pick_xyz()
-        assert check_activity.state().feeder.state == "checking_pick_xyz"
+        assert check_activity.state().check.state == "checking_pick_xyz"
 
         check_activity.actions.adjust_pick_xyz((n, n * 2, n * 3))
         check_activity.actions.confirm_pick_xyz()
 
         state = check_activity.state()
-        assert state.feeder.state == "done"
-        assert state.feeder.is_confirmed is True
-        assert state.feeder.pick_xyz == (n, n * 2, n * 3)
+        assert state.check.state == "done"
+        assert state.check.is_confirmed is True
+        assert state.check.pick_xyz == (n, n * 2, n * 3)
 
         assert check_activity.is_current is False, "should have popped the check feeder activity"
 

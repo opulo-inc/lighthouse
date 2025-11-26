@@ -28,7 +28,7 @@ class CheckFeederActivity(BaseActivity):
 
     @override
     def on_start(self):
-        if self.service.check_feeder.is_optional:
+        if self.service.check.is_optional:
             return
 
         self.run_action(self.check_presence)
