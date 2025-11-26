@@ -14,6 +14,7 @@ from glimmer.dogfood.app.preflight import (
     check_feeders,
     check_mechanical_home,
     check_primary_nozzle,
+    check_secondary_nozzle,
     check_visual_home,
     preflight,
 )
@@ -142,6 +143,59 @@ class CheckPrimaryNozzleMachineService(check_primary_nozzle.IMachineService):
     @override
     def create_primary_nozzle_robot(self):
         return PnPNozzleXYZCalibrationRobot(self.pnp, self.nozzle)
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService):
+    pnp: PickAndPlace
+    nozzle: str = "left"
+
+    @override
+    def get_secondary_nozzle_name(self) -> str:
+        return self.nozzle
+
+    @override
+    def get_secondary_nozzle_reference_position(self):
+        xy = self.pnp.settings.bottom_camera.position
+        z = self.pnp.settings.bottom_camera.focal_plane_z
+        return Vec3(xy, z)
+
+    @override
+    def get_secondary_nozzle_offset(self):
+        xy = self.pnp.settings.nozzles[self.nozzle].offset
+        return xy
+
+    @override
+    def set_secondary_nozzle_offset(self, xy):
+        self.pnp.save_nozzle_xy_offset(self.nozzle, xy)
+
+    @override
+    def clear_secondary_nozzle_rotation(self):
+        # TODO: Maybe this should be available via Robot?
+        self.pnp.clear_nozzle_rotation(self.nozzle)
+
+    @override
+    def create_secondary_nozzle_robot(self):
+        return PnPNozzleXYZCalibrationRobot(self.pnp, self.nozzle)
+
+    @override
+    def measure_secondary_nozzle(self, xy, options):
+        try:
+            result = self.pnp.measure_nozzle(
+                starting_position=xy,
+                light_sensitivity=options.light_sensitivity,
+            )
+        except DetectionError as err:
+            return Err(MeasureError(err.message, image=err.image, error=err))
+        except PickAndPlaceError as err:
+            return Err(MeasureError(err.message, error=err))
+        else:
+            return Ok(
+                Measurement(
+                    position=result.final_position,
+                    image=result.annotated_image,
+                )
+            )
 
 
 @dataclass(kw_only=True, frozen=True)

@@ -9,7 +9,13 @@ from typing import Protocol, override
 
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.job.repository import IRepository as JobRepository
-from glimmer.dogfood.app.preflight import check_feeders, check_mechanical_home, check_primary_nozzle, check_visual_home
+from glimmer.dogfood.app.preflight import (
+    check_feeders,
+    check_mechanical_home,
+    check_primary_nozzle,
+    check_secondary_nozzle,
+    check_visual_home,
+)
 
 from .machine_services import IMachineServices
 from .model import StepRecord
@@ -69,7 +75,14 @@ class StepServiceFactory(IStepServiceFactory):
                 return service
 
             case "check_secondary_nozzle":
-                service = StepServiceStub(step)
+                check = check_secondary_nozzle.CheckSecondaryNozzle()
+                check.step_observer = step.create_observer()
+
+                service = check_secondary_nozzle.CheckSecondaryNozzleService(
+                    check=check,
+                    machine=self.machine.for_check_secondary_nozzle(),
+                )
+
                 return service
 
             case "check_feeders":

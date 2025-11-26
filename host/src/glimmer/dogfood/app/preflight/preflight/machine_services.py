@@ -7,13 +7,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from glimmer.dogfood.app.preflight import check_feeders, check_mechanical_home, check_primary_nozzle, check_visual_home
+from glimmer.dogfood.app.preflight import (
+    check_feeders,
+    check_mechanical_home,
+    check_primary_nozzle,
+    check_secondary_nozzle,
+    check_visual_home,
+)
 
 
 class IMachineServices(Protocol):
     def for_check_mechanical_home(self) -> check_mechanical_home.IMachineService: ...
     def for_check_visual_home(self) -> check_visual_home.IMachineService: ...
     def for_check_primary_nozzle(self) -> check_primary_nozzle.IMachineService: ...
+    def for_check_secondary_nozzle(self) -> check_secondary_nozzle.IMachineService: ...
     def for_check_feeders(self) -> check_feeders.IMachineService: ...
 
 
@@ -27,6 +34,9 @@ class MachineServicesStub(IMachineServices):
     )
     for_check_primary_nozzle_: check_primary_nozzle.MachineServiceStub = field(
         default_factory=check_primary_nozzle.MachineServiceStub,
+    )
+    for_check_secondary_nozzle_: check_secondary_nozzle.MachineServiceStub = field(
+        default_factory=check_secondary_nozzle.MachineServiceStub,
     )
     for_check_feeders_: check_feeders.MachineServiceStub = field(
         default_factory=check_feeders.MachineServiceStub,
@@ -43,6 +53,10 @@ class MachineServicesStub(IMachineServices):
     @override
     def for_check_primary_nozzle(self):
         return self.for_check_primary_nozzle_
+
+    @override
+    def for_check_secondary_nozzle(self):
+        return self.for_check_secondary_nozzle_
 
     @override
     def for_check_feeders(self):

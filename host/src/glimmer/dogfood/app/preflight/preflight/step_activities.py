@@ -7,7 +7,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.dogfood.app.preflight import check_feeders, check_mechanical_home, check_primary_nozzle, check_visual_home
+from glimmer.dogfood.app.preflight import (
+    check_feeders,
+    check_mechanical_home,
+    check_primary_nozzle,
+    check_secondary_nozzle,
+    check_visual_home,
+)
 from glimmer.dogfood.framework import BaseActivity, action
 
 from .step_services import StepServiceStub
@@ -21,6 +27,8 @@ def create_step_activity(service: object):
             return check_visual_home.CheckVisualHomeActivity(service=service)
         case check_primary_nozzle.CheckPrimaryNozzleService():
             return check_primary_nozzle.CheckPrimaryNozzleActivity(service=service)
+        case check_secondary_nozzle.CheckSecondaryNozzleService():
+            return check_secondary_nozzle.CheckSecondaryNozzleActivity(service=service)
         case check_feeders.CheckFeedersService():
             return check_feeders.CheckFeedersActivity(service=service)
         case StepServiceStub():
