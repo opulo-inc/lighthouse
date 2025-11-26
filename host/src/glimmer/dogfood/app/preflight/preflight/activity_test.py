@@ -13,6 +13,7 @@ from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
 from glimmer.dogfood.app.preflight.check_feeder import CheckFeederActivity
 from glimmer.dogfood.app.preflight.check_feeders import CheckFeedersActivity
 from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalHomeActivity
+from glimmer.dogfood.app.preflight.check_visual_home import CheckVisualHomeActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import PreflightActivity
@@ -37,6 +38,7 @@ def job(job_repository: JobRepositoryStub) -> Job:
 
 def test_basics(job_repository: JobRepositoryStub):
     machine_services = MachineServicesStub()
+    machine_services.for_check_visual_home_.set_measure_result_ok_((100, 100))
     machine_services.for_check_feeders_.present_feeders_ = list(job_repository.get().feeders)
 
     service = create_preflight_service(
@@ -63,11 +65,10 @@ def test_basics(job_repository: JobRepositoryStub):
     state = activity.state()
     assert state.current_step == "check_visual_home"
 
-    # TODO: Currently stubbed out
-    step_activity = scenario.activity(StepActivityStub)
-    assert step_activity.state() == "check_visual_home"
+    step_activity = scenario.activity(CheckVisualHomeActivity)
 
-    step_activity.actions.skip()
+    step_activity.actions.measure()
+    step_activity.actions.confirm_measured()
 
     # Complete primary nozzle
     state = activity.state()
