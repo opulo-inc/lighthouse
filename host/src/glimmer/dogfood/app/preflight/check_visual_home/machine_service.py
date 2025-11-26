@@ -23,7 +23,7 @@ class IMachineService(Protocol):
     def create_visual_home_robot(self) -> IRobotXY: ...
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class MachineServiceStub(IMachineService):
     is_visually_homed_: bool = False
     rough_xy_: Vec2 = Vec2()
@@ -49,7 +49,7 @@ class MachineServiceStub(IMachineService):
 
     @override
     def measure_visual_home(self, xy, options):
-        self.starting_position_ = xy
+        self.measure_xy_ = xy
         self.options_ = options
         assert self.measure_result_ is not None
         return self.measure_result_

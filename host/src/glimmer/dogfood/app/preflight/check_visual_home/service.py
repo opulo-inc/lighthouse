@@ -82,12 +82,16 @@ class CheckVisualHomeService(ChangeNotifier):
 
     @notify_listeners
     def confirm_measured(self):
-        self.check.confirm_measured()
-        self.on_complete.fire(self.check)
+        xy = self.check.confirm_measured()
+        self._confirm(xy)
 
     @notify_listeners
     def confirm_manual(self):
-        self.check.confirm_manual()
+        xy = self.check.confirm_manual()
+        self._confirm(xy)
+
+    def _confirm(self, xy: Vec2):
+        self.machine.confirm_visual_home(xy)
         self.on_complete.fire(self.check)
 
     @notify_listeners

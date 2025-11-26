@@ -99,7 +99,7 @@ class CheckVisualHome:
         self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
         self.options = options
 
-    def confirm_measured(self):
+    def confirm_measured(self) -> Vec2:
         self.state = self.state.transition(
             State.MEASURED,
             State.DONE,
@@ -108,19 +108,31 @@ class CheckVisualHome:
                 (self.xy is not None, "must have valid xy"),
             ),
         )
+
         self.was_manual = False
+
         if self.step_observer:
             self.step_observer.on_complete()
 
-    def confirm_manual(self):
+        # This is always true because of the state.transition above
+        assert self.xy is not None
+        return self.xy
+
+    def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
             (State.MODIFIED, State.MEASURED),
             State.DONE,
             (self.xy is not None, "must have valid xy"),
         )
+
         self.was_manual = True
+
         if self.step_observer:
             self.step_observer.on_complete()
+
+        # This is always true because of the state.transition above
+        assert self.xy is not None
+        return self.xy
 
     def skip(self):
         self.state = self.state.transition(
