@@ -8,12 +8,19 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.common.jogger.pnp_robots import PnPNozzleXYZRobot
+from glimmer.dogfood.app.common.jogger.pnp_robots import PnPHeadXYRobot, PnPNozzleXYZCalibrationRobot, PnPNozzleXYZRobot
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
-from glimmer.dogfood.app.preflight import check_feeders, check_mechanical_home, preflight
+from glimmer.dogfood.app.preflight import (
+    check_feeders,
+    check_mechanical_home,
+    check_primary_nozzle,
+    check_visual_home,
+    preflight,
+)
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement
 from glimmer.dogfood.framework import Err, Ok
 from glimmer.pnp import PickAndPlace
-from glimmer.pnp.errors import PickAndPlaceError
+from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -50,6 +57,91 @@ class CheckMechanicalHomeMachineService(check_mechanical_home.IMachineService):
             return Err(err)
         else:
             return Ok(None)
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class CheckVisualHomeMachineService(check_visual_home.IMachineService):
+    pnp: PickAndPlace
+
+    @override
+    def is_visually_homed(self):
+        return self.pnp.is_xy_calibrated()
+
+    @override
+    def rough_visual_home_xy(self):
+        return self.pnp.settings.homing_fiducial_position
+
+    @override
+    def measure_visual_home(self, xy, options):
+        try:
+            result = self.pnp.measure_visual_home_fiducial(
+                starting_position=xy,
+                diameter=options.diameter,
+                light_sensitivity=options.light_sensitivity,
+                margin=options.margin,
+            )
+        except DetectionError as err:
+            return Err(
+                MeasureError(
+                    err.message,
+                    image=err.image.timeline.last_annotation(),
+                    error=err,
+                )
+            )
+        except PickAndPlaceError as err:
+            return Err(MeasureError(err.message, error=err))
+        else:
+            return Ok(
+                Measurement(
+                    position=result.final_position,
+                    image=result.annotated_image,
+                )
+            )
+
+    @override
+    def confirm_visual_home(self, xy):
+        self.pnp.save_visual_home_position(xy)
+
+    @override
+    def create_visual_home_robot(self):
+        return PnPHeadXYRobot(self.pnp, uncalibrated=True)
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class CheckPrimaryNozzleMachineService(check_primary_nozzle.IMachineService):
+    pnp: PickAndPlace
+    nozzle: str = "left"
+
+    @override
+    def get_primary_nozzle_name(self) -> str:
+        return self.nozzle
+
+    @override
+    def get_primary_nozzle_reference_position(self):
+        xy = self.pnp.settings.homing_fiducial_position
+        z = self.pnp.settings.workplane_z
+        return Vec3(xy, z)
+
+    @override
+    def get_primary_nozzle_offset(self):
+        xy = self.pnp.settings.nozzles[self.nozzle].offset
+        # TODO: Is this correct? should it be workplane Z instead?
+        z = 0
+        return Vec3(xy, z)
+
+    @override
+    def set_primary_nozzle_offset(self, xyz):
+        # TODO: Set workplane Z from offset
+        self.pnp.save_nozzle_xy_offset(self.nozzle, xyz.xy)
+
+    @override
+    def clear_primary_nozzle_rotation(self):
+        # TODO: Maybe this should be available via Robot?
+        self.pnp.clear_nozzle_rotation(self.nozzle)
+
+    @override
+    def create_primary_nozzle_robot(self):
+        return PnPNozzleXYZCalibrationRobot(self.pnp, self.nozzle)
 
 
 @dataclass(kw_only=True, frozen=True)
