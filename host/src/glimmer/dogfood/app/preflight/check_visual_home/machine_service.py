@@ -7,9 +7,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from glimmer.common.geometry import Vec2
+from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.dogfood.app.common.jogger import IRobotXY, XYRobotStub
-from glimmer.dogfood.app.preflight.common.measurement import MeasureResult
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement, MeasureResult
+from glimmer.dogfood.framework import Err, Ok
 
 from .model import MeasureOptions
 
@@ -31,6 +32,12 @@ class MachineServiceStub(IMachineService):
     measure_result_: MeasureResult | None = None
     confirmed_: Vec2 | None = None
     robot_: XYRobotStub = field(init=False, default_factory=XYRobotStub)
+
+    def set_measure_result_ok_(self, position: Vec2Like):
+        self.measure_result_ = Ok(Measurement(position=Vec2(position)))
+
+    def set_measure_result_err_(self, message: str):
+        self.measure_result_ = Err(MeasureError(message=message))
 
     @override
     def is_visually_homed(self):

@@ -10,10 +10,8 @@ from collections.abc import Generator
 import pytest
 
 from glimmer.common.geometry.vec2 import Vec2
-from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement
 from glimmer.dogfood.framework import ApplicationScenario
 from glimmer.dogfood.framework import schema as framework_schema
-from glimmer.dogfood.framework.result import Err, Ok
 
 from .activity import CheckVisualHomeActivity
 from .machine_service import MachineServiceStub
@@ -46,7 +44,7 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     assert state.home.is_optional is False, "should be required"
     activity.save_encoded_state("prepared.json")
 
-    machine.measure_result_ = Ok(Measurement(position=Vec2(42, 24)))
+    machine.set_measure_result_ok_((42, 24))
 
     activity.actions.measure()
 
@@ -105,7 +103,7 @@ def test_optional_recheck(machine: MachineServiceStub, scenario: ApplicationScen
     assert state.home.is_optional is True, "should be optional"
     assert state.home.xy == (42, 62), "should be set to the rough xy"
 
-    machine.measure_result_ = Ok(Measurement(position=Vec2(42, 24)))
+    machine.set_measure_result_ok_((42, 24))
 
     activity.actions.measure()
 
@@ -120,7 +118,7 @@ def test_measure_fail_and_retry(machine: MachineServiceStub, scenario: Applicati
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    machine.measure_result_ = Err(MeasureError(message="oh no"))
+    machine.set_measure_result_err_("oh no")
 
     activity.actions.measure()
 
@@ -129,7 +127,7 @@ def test_measure_fail_and_retry(machine: MachineServiceStub, scenario: Applicati
     assert isinstance(state.home.result, framework_schema.Err), "should be an error"
     assert state.home.result.message == "oh no"
 
-    machine.measure_result_ = Ok(Measurement(position=Vec2(42, 24)))
+    machine.set_measure_result_ok_((42, 24))
 
     activity.actions.measure()
 
@@ -143,7 +141,7 @@ def test_measure_fail_and_manual(machine: MachineServiceStub, scenario: Applicat
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    machine.measure_result_ = Err(MeasureError(message="oh no"))
+    machine.set_measure_result_err_("oh no")
 
     activity.actions.measure()
 
