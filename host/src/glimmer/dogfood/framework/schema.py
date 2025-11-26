@@ -41,7 +41,7 @@ class Err(Schema, frozen=True):
         )
 
 
-type Result[T = Any] = Ok[T] | Err
+type Result[T = Any, ErrT = Err] = Ok[T] | ErrT
 
 
 def create_result[T = Any](r: result.Result[T]) -> Result[T]:
