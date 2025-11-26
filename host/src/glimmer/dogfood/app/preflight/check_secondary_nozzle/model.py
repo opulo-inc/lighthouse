@@ -1,0 +1,153 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+
+from glimmer.common.geometry import Vec3
+from glimmer.common.geometry.vec2 import Vec2
+from glimmer.dogfood.app.preflight.common.measurement import MeasureResult
+from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.framework import StateEnum
+from glimmer.dogfood.framework.result import Err, Ok, is_ok
+
+from .values import MeasureOptions
+
+
+class State(StateEnum):
+    INITIAL = enum.auto()
+    """Not yet started"""
+
+    PREPARED = enum.auto()
+    """Waiting on operator to either:
+        - skip altogether, if optional
+        - move to start location, if not
+    """
+
+    MOVING_TO_REFERENCE = enum.auto()
+    """Moving the nozzle to the reference position"""
+
+    MOVED_TO_REFERENCE = enum.auto()
+    """Finished moving to reference position, ready to measure"""
+
+    MEASURING = enum.auto()
+    """Performing a vision-assisted measurement"""
+
+    MEASURED = enum.auto()
+    """Measured and pending operator confirmation"""
+
+    MODIFIED = enum.auto()
+    """Measurement failed, operator has changed the options, or jogged, awaiting operator action"""
+
+    DONE = enum.auto()
+    """Confirmed or skipped, if optional"""
+
+
+@dataclass(kw_only=True, slots=True)
+class CheckSecondaryNozzle:
+    name: str = "secondary"
+    options: MeasureOptions = field(default_factory=MeasureOptions)
+
+    reference_position: Vec3 = Vec3()
+    """The position of the reference marker - typically, the bottom camera position at focal z"""
+
+    initial_offset: Vec2 = Vec2()
+    """The initial nozzle offset"""
+
+    position: Vec2 = Vec2()
+    """The current position of the head of the machine - not the nozzle"""
+
+    step_observer: IStepObserver | None = None
+
+    state: State = field(init=False, default=State.INITIAL)
+    was_skipped: bool = field(init=False, default=False)
+    was_manual: bool = field(init=False, default=False)
+    result: MeasureResult | None = field(init=False, default=None)
+
+    @property
+    def is_done(self):
+        return self.state == State.DONE
+
+    @property
+    def offset(self) -> Vec2:
+        return self.reference_position.xy - self.position
+
+    @property
+    def initial_position(self) -> Vec3:
+        return self.reference_position - self.initial_offset
+
+    def prepare(self, *, name: str, reference_position: Vec3, initial_offset: Vec2):
+        self.name = name
+        self.reference_position = reference_position
+        self.position = reference_position.xy - initial_offset
+        self.initial_offset = initial_offset
+        self.state = State.PREPARED
+
+    def start_moving_to_reference(self) -> Vec3:
+        self.state = State.MOVING_TO_REFERENCE
+        return self.initial_position
+
+    def finish_moving_to_reference(self):
+        self.state = self.state.transition(State.MOVING_TO_REFERENCE, State.MOVED_TO_REFERENCE)
+        self.position = self.initial_position.xy
+
+    def start_measuring(self):
+        self.state = self.state.transition((State.MOVED_TO_REFERENCE, State.MEASURED, State.MODIFIED), State.MEASURING)
+        self.result = None
+
+    def finish_measuring(self, result: MeasureResult):
+        self.state.assert_in(State.MEASURING)
+        self.result = result
+
+        match result:
+            case Ok(value):
+                self.state = State.MEASURED
+                self.position = value.position
+                return True
+            case Err():
+                self.state = State.MODIFIED
+                return False
+
+    def adjust_xy(self, xy: Vec2):
+        self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
+        self.position = xy
+
+    def adjust_options(self, options: MeasureOptions):
+        self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
+        self.options = options
+
+    def confirm_measured(self) -> Vec2:
+        self.state = self.state.transition(
+            State.MEASURED,
+            State.DONE,
+            ((is_ok(self.result), "must have a valid measurement"),),
+        )
+
+        self.was_manual = False
+
+        if self.step_observer:
+            self.step_observer.on_complete()
+
+        return self.offset
+
+    def confirm_manual(self) -> Vec2:
+        self.state = self.state.transition(
+            (State.MODIFIED, State.MEASURED),
+            State.DONE,
+        )
+
+        self.was_manual = True
+
+        if self.step_observer:
+            self.step_observer.on_complete()
+
+        return self.offset
+
+    def skip(self):
+        self.state = self.state.transition(State.PREPARED, State.DONE)
+        self.was_skipped = True
+        if self.step_observer:
+            self.step_observer.on_skip()

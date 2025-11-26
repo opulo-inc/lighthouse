@@ -64,6 +64,8 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
+    assert machine.confirmed_ == (42, 24), "should have saved the offset back to the machine"
+
 
 def test_optional_skip(machine: MachineServiceStub, scenario: ApplicationScenario):
     # Setup the machine to report visual home as optional
