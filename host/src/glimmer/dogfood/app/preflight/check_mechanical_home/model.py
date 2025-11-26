@@ -28,7 +28,7 @@ class State(StateEnum):
     """An error occurred while homing"""
 
     HOMED = enum.auto()
-    """Homing complete, pending operator confirmation"""
+    """Homing complete (or previously done), pending operator confirmation"""
 
     DONE = enum.auto()
     """Confirmed or skipped, if optional"""

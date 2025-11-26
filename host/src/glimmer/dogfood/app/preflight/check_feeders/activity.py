@@ -11,7 +11,6 @@ from glimmer.dogfood.app.preflight.check_feeder.activity import CheckFeederActiv
 from glimmer.dogfood.framework import BaseActivity, action
 
 from . import schema as s
-from .model import CheckFeeders
 from .service import CheckFeedersService
 
 
@@ -20,13 +19,9 @@ class CheckFeedersActivity(BaseActivity):
     service: CheckFeedersService
 
     @property
-    def model(self) -> CheckFeeders:
-        return self.service.check_feeders
-
-    @property
     @override
     def state(self) -> s.CheckFeeders:
-        return s.CheckFeeders.from_model(self.model)
+        return s.CheckFeeders.from_model(self.service.check_feeders)
 
     def __post_init__(self):
         self.service.add_listener(self._handle_changed)
@@ -48,7 +43,7 @@ class CheckFeedersActivity(BaseActivity):
 
     @override
     def on_start(self):
-        if self.model.is_optional:
+        if self.service.check_feeders.is_optional:
             return
 
         self.run_action(self.prepare)

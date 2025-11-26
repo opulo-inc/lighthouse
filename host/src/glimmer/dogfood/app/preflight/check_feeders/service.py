@@ -40,10 +40,12 @@ class CheckFeedersService(ChangeNotifier):
 
     @property
     def current_check(self) -> CheckFeederService | None:
-        if not self.check_feeders.is_checking:
+        m = self.check_feeders
+
+        if not m.is_checking:
             return None
 
-        check = self.check_feeders.current_check
+        check = m.current_check
 
         if check is None:
             return None

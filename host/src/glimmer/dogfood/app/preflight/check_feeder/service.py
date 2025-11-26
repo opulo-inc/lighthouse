@@ -24,41 +24,35 @@ class CheckFeederService(ChangeNotifier):
     on_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
 
     def __post_init__(self):
+        feeder = self.check_feeder.feeder
         self.jogger = JoggerXYZ(
-            name=f"feeder:{self.feeder.name}:xyz",
-            robot=self.machine.create_feeder_pick_xyz_robot(self.feeder.nozzle),
+            name=f"feeder:{feeder.name}:xyz",
+            robot=self.machine.create_feeder_pick_xyz_robot(feeder.nozzle),
         )
-
-    @property
-    def name(self):
-        return self.feeder.name
-
-    @property
-    def feeder(self):
-        return self.check_feeder.feeder
-
-    @property
-    def is_optional(self) -> bool:
-        return self.check_feeder.is_optional
 
     @notify_listeners
     def check_presence(self):
-        self.check_feeder.start_checking_presence()
+        m = self.check_feeder
+
+        m.start_checking_presence()
         self.notify_listeners()
 
-        is_present = self.machine.check_feeder_presence(feeder=self.feeder.name)
+        is_present = self.machine.check_feeder_presence(feeder=m.feeder.name)
 
-        self.check_feeder.finish_checking_presence(is_present=is_present)
+        m.finish_checking_presence(is_present=is_present)
 
     @notify_listeners
     def check_pick_xyz(self):
-        pick_xyz = self.check_feeder.set_default_pick_xyz(self.machine.fallback_feeder_pick_xyz())
-        self.check_feeder.start_moving_to_xyz()
+        m = self.check_feeder
+
+        pick_xyz = m.set_default_pick_xyz(self.machine.fallback_feeder_pick_xyz())
+
+        m.start_moving_to_xyz()
         self.notify_listeners()
 
         self.jogger.move(pick_xyz, save=True)
 
-        self.check_feeder.finish_moving_to_xyz()
+        m.finish_moving_to_xyz()
 
     @notify_listeners
     def adjust_pick_xyz(self, xyz: Vec3):
@@ -67,13 +61,17 @@ class CheckFeederService(ChangeNotifier):
 
     @notify_listeners
     def confirm_pick_xyz(self):
-        self.check_feeder.set_pick_xyz(self.jogger.position)
-        self.check_feeder.confirm()
+        m = self.check_feeder
+        m.set_pick_xyz(self.jogger.position)
+        m.confirm()
         self.on_complete.fire(self.check_feeder)
         self.on_complete.clear()
 
     @notify_listeners
     def skip(self):
-        self.check_feeder.skip()
-        self.on_complete.fire(self.check_feeder)
+        m = self.check_feeder
+
+        m.skip()
+
+        self.on_complete.fire(m)
         self.on_complete.clear()
