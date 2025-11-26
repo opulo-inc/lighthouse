@@ -13,6 +13,7 @@ from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
 from glimmer.dogfood.app.preflight.check_feeder import CheckFeederActivity
 from glimmer.dogfood.app.preflight.check_feeders import CheckFeedersActivity
 from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalHomeActivity
+from glimmer.dogfood.app.preflight.check_primary_nozzle import CheckPrimaryNozzleActivity
 from glimmer.dogfood.app.preflight.check_visual_home import CheckVisualHomeActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
@@ -74,11 +75,10 @@ def test_basics(job_repository: JobRepositoryStub):
     state = activity.state()
     assert state.current_step == "check_primary_nozzle"
 
-    # TODO: Currently stubbed out
-    step_activity = scenario.activity(StepActivityStub)
-    assert step_activity.state() == "check_primary_nozzle"
+    step_activity = scenario.activity(CheckPrimaryNozzleActivity)
 
-    step_activity.actions.skip()
+    step_activity.actions.move_to_reference()
+    step_activity.actions.confirm()
 
     # Complete bottom camera
     state = activity.state()
