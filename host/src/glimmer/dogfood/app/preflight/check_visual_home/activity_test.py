@@ -9,7 +9,7 @@ from collections.abc import Generator
 
 import pytest
 
-from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.geometry import Vec2
 from glimmer.dogfood.framework import ApplicationScenario
 from glimmer.dogfood.framework import schema as framework_schema
 

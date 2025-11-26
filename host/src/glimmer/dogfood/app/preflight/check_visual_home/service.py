@@ -9,8 +9,8 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
-from glimmer.common.geometry.vec2 import Vec2
-from glimmer.dogfood.app.common.jogger.jogger import JoggerXY
+from glimmer.common.geometry import Vec2
+from glimmer.dogfood.app.common.jogger import JoggerXY
 
 from .machine_service import IMachineService
 from .model import CheckVisualHome, State
