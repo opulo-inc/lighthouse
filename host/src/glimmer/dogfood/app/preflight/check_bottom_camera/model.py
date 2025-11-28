@@ -1,0 +1,185 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+
+from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.framework import StateEnum
+from glimmer.dogfood.framework.result import Err, Ok, is_ok
+
+from .values import MeasureOptions, MeasurePixelsPerMMResult, MeasureResult
+
+
+class State(StateEnum):
+    INITIAL = enum.auto()
+    """Not yet started"""
+
+    PREPARED = enum.auto()
+    """Waiting on operator to either:
+        - skip altogether, if optional
+        - move to start location, if not
+    """
+
+    MOVING_TO_START = enum.auto()
+    """Moving the nozzle to the start position"""
+
+    MOVED_TO_START = enum.auto()
+    """Finished moving to the start position, ready to measure"""
+
+    MEASURING_POSITION = enum.auto()
+    """Performing a vision-assisted measurement of the camera's position"""
+
+    POSITION_MEASURED = enum.auto()
+    """Measured and pending operator confirmation"""
+
+    POSITION_MODIFIED = enum.auto()
+    """Measurement failed, operator has changed the options, or jogged, awaiting operator action"""
+
+    POSITION_CONFIRMED = enum.auto()
+    """Operator has confirmed the position, ready to measure properties"""
+
+    MEASURING_PIXELS_PER_MM = enum.auto()
+    """Measuring pixels/mm"""
+
+    PIXELS_PER_MM_MEASURED = enum.auto()
+    """Measured pixels/mm and pending operator action"""
+
+    PIXELS_PER_MM_FAILED = enum.auto()
+    """pixels/mm could not be measured, pending operator action"""
+
+    # TODO: Add additional steps to calibrate the workplane z / focal z difference.
+
+    DONE = enum.auto()
+    """Confirmed or skipped, if optional"""
+
+
+@dataclass(kw_only=True, slots=True)
+class CheckBottomCamera:
+    options: MeasureOptions = field(default_factory=MeasureOptions)
+
+    position: Vec3 = field(default_factory=Vec3)
+    """Bottom position of the camera, Z is the focal Z"""
+
+    pixels_per_mm: float = field(default=1)
+
+    step_observer: IStepObserver | None = None
+
+    state: State = field(init=False, default=State.INITIAL)
+    was_skipped: bool = field(init=False, default=False)
+
+    position_result: MeasureResult | None = field(init=False, default=None)
+    pixels_per_mm_result: MeasurePixelsPerMMResult | None = field(init=False, default=None)
+
+    @property
+    def is_done(self):
+        return self.state == State.DONE
+
+    def prepare(self, *, position: Vec3, pixels_per_mm: float):
+        self.position = position
+        self.pixels_per_mm = pixels_per_mm
+        self.state = State.PREPARED
+
+    def start_moving_to_start(self) -> Vec3:
+        self.state = State.MOVING_TO_START
+        return self.position
+
+    def finish_moving_to_start(self):
+        self.state = self.state.transition(
+            State.MOVING_TO_START,
+            State.MOVED_TO_START,
+        )
+        self.position = self.position
+
+    def start_measuring_position(self):
+        self.state = self.state.transition(
+            (State.MOVED_TO_START, State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            State.MEASURING_POSITION,
+        )
+        self.position_result = None
+
+    def finish_measuring_position(self, result: MeasureResult):
+        self.state.assert_in(State.MEASURING_POSITION)
+        self.position_result = result
+
+        match result:
+            case Ok(value):
+                self.state = State.POSITION_MEASURED
+                self.position = Vec3(value.position, self.position.z)
+                return True
+            case Err():
+                self.state = State.POSITION_MODIFIED
+                return False
+
+    @property
+    def can_adjust_position_xy(self) -> bool:
+        return self.state in (State.POSITION_MEASURED, State.POSITION_MODIFIED)
+
+    def adjust_position_xy(self, xy: Vec2):
+        self.state = self.state.transition(
+            (State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            State.POSITION_MODIFIED,
+        )
+        self.position = Vec3(xy, self.position.z)
+
+    def adjust_options(self, options: MeasureOptions):
+        # TODO: Allow adjusting options during measuring pixels/mm
+        self.state = self.state.transition(
+            (State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            State.POSITION_MODIFIED,
+        )
+        self.options = options
+
+    def confirm_position(self) -> Vec3:
+        self.state = self.state.transition(
+            (State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            State.POSITION_CONFIRMED,
+        )
+        return self.position
+
+    def start_measuring_pixels_per_mm(self):
+        self.state = self.state.transition(
+            (State.POSITION_CONFIRMED, State.PIXELS_PER_MM_MEASURED, State.PIXELS_PER_MM_FAILED),
+            State.MEASURING_PIXELS_PER_MM,
+        )
+        self.pixels_per_mm_result = None
+
+    def finish_measuring_pixels_per_mm(self, result: MeasurePixelsPerMMResult):
+        self.state.assert_in(State.MEASURING_PIXELS_PER_MM)
+        self.pixels_per_mm_result = result
+
+        match result:
+            case Ok(value):
+                self.pixels_per_mm = value.pixels_per_mm
+                self.state = State.PIXELS_PER_MM_MEASURED
+                return True
+            case Err():
+                self.state = State.PIXELS_PER_MM_FAILED
+                return False
+
+    def confirm_pixels_per_mm(self) -> float:
+        self.state = self.state.transition(
+            State.PIXELS_PER_MM_MEASURED,
+            State.DONE,
+            (
+                is_ok(self.pixels_per_mm_result),
+                "must have a valid pixel/mm result",
+            ),
+        )
+
+        if self.step_observer:
+            self.step_observer.on_complete()
+
+        return self.pixels_per_mm
+
+    def skip(self):
+        self.state = self.state.transition(State.PREPARED, State.DONE)
+
+        self.was_skipped = True
+
+        if self.step_observer:
+            self.step_observer.on_skip()
