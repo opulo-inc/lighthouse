@@ -9,8 +9,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Final, override
 
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
-from glimmer.dogfood.framework import StateEnum
 
 
 def create_default_steps():

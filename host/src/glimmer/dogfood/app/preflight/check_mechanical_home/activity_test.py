@@ -8,7 +8,8 @@ from collections.abc import Callable
 
 import pytest
 
-from glimmer.dogfood.framework import ActivityScenarioProxy, ApplicationScenario, Err, Ok
+from glimmer.common.result import Err, Ok
+from glimmer.dogfood.framework import ActivityScenarioProxy, ApplicationScenario
 
 from . import schema as s
 from .activity import CheckMechanicalHomeActivity

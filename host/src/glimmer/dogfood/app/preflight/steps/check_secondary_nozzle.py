@@ -10,6 +10,7 @@ from typing import Protocol, override
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.common.jogger import IRobotXY, JoggerXY
 from glimmer.dogfood.app.preflight.steps.measure_nozzle_xy_workflow import (
     MeasureNozzleXYOptions,
@@ -17,7 +18,6 @@ from glimmer.dogfood.app.preflight.steps.measure_nozzle_xy_workflow import (
     MeasureResult,
 )
 from glimmer.dogfood.app.preflight.types import ConfirmedNozzleXY, NozzleXY, PendingNozzleXY
-from glimmer.dogfood.framework.statemachine import StateEnum
 
 
 class IProvider(Protocol):

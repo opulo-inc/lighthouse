@@ -11,6 +11,7 @@ from typing import Protocol
 
 from glimmer.common import logging
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.common.jogger import IRobotXY
 from glimmer.dogfood.app.preflight.steps.measure_fiducial_workflow import (
     MeasureFiducialWorkflow,
@@ -23,7 +24,6 @@ from glimmer.dogfood.app.preflight.types import (
     PendingBoard,
     PosedBoard,
 )
-from glimmer.dogfood.framework import StateEnum
 
 
 class IProvider(MeasureFiducialWorkflow.IProvider, Protocol):

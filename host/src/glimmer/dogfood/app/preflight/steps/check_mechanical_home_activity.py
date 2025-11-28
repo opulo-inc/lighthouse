@@ -7,7 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.dogfood.framework import Result, action
+from glimmer.common.result import Result
+from glimmer.dogfood.framework import action
 
 from .base_step_activity import BaseStepActivity, WithSkip
 from .check_mechanical_home import CheckMechanicalHome

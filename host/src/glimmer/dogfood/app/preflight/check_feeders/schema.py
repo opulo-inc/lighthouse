@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight.check_feeder.schema import CheckFeeder
-from glimmer.dogfood.framework import Schema
 
 from . import model as m
 

@@ -8,9 +8,9 @@ from dataclasses import dataclass, field
 from typing import Protocol, override
 
 from glimmer.common.geometry import Vec2, Vec2Like, Vec3
+from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement, MeasureResult
-from glimmer.dogfood.framework.result import Err, Ok
 
 from .values import MeasureOptions
 

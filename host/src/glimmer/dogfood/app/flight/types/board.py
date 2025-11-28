@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Self
 
-from glimmer.dogfood.framework import StateEnum
+from glimmer.common.statemachine import StateEnum
 
 from .placement import Placement, is_completed
 

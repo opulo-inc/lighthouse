@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Vec2
+from glimmer.common.schema import Schema
 from glimmer.dogfood.app.common.jogger import JoggerXY
 from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
-from glimmer.dogfood.framework import Schema
 
 from . import model as m
 from .service import CheckVisualHomeService
@@ -47,7 +47,7 @@ class CheckVisualHome(Schema, frozen=True):
             rough_xy=check.rough_xy,
             xy=check.xy,
             options=check.options,
-            result=measurement_schema.create_result(
+            result=measurement_schema.to_schema(
                 check.result,
                 image_service=image_service,
             ),

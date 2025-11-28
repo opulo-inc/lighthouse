@@ -15,6 +15,7 @@ from loglady import Logger
 
 from glimmer.common import logging
 from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.common.statemachine import InvalidStateError
 from glimmer.common.threading.promise import Promise
 
 from .activity import IActivity
@@ -22,7 +23,6 @@ from .activity_context import ActivityKey, IActivityContext, OnPoppedCallback
 from .activity_introspection import ActionDefinition, ActionFunctionOrKey, ActionKey, ActivityDefinition
 from .activity_state import ActivityMeta, ActivitySummary, CompletedAction, FailedAction, RunningAction
 from .lifecycle import Lifecycle
-from .statemachine import InvalidStateError
 
 if TYPE_CHECKING:
     from .activities_manager import ActivitiesManager

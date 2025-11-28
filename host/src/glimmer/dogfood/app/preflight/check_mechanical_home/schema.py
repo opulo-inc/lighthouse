@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
-from glimmer.dogfood.framework.schema import Err, Ok, Result, Schema, create_result
+from loglady import CapturedException
+
+from glimmer.common.result import Err, Ok, Result, map_either
+from glimmer.common.schema import Schema
 
 from . import model as m
 
@@ -20,7 +23,7 @@ class CheckMechanicalHome(Schema, frozen=True):
     is_optional: bool
     was_skipped: bool
     state: m.State
-    result: Result[None] | None
+    result: Result[None, CapturedException] | None
 
     @classmethod
     def from_model(cls, model: m.CheckMechanicalHome):
@@ -28,5 +31,9 @@ class CheckMechanicalHome(Schema, frozen=True):
             is_optional=model.is_optional,
             was_skipped=model.was_skipped,
             state=model.state,
-            result=create_result(model.result) if model.result is not None else None,
+            result=map_either(
+                model.result, lambda value: value, lambda error: CapturedException.create(error, stack_limit=5)
+            )
+            if model.result is not None
+            else None,
         )

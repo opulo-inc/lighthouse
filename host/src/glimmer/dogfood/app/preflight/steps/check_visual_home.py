@@ -10,6 +10,7 @@ from typing import Protocol, override
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.common.jogger import IRobotXY, JoggerXY
 from glimmer.dogfood.app.preflight.steps.measure_fiducial_workflow import (
     MeasureFiducialWorkflow,
@@ -21,7 +22,6 @@ from glimmer.dogfood.app.preflight.types import (
     PendingVisualHome,
     VisualHome,
 )
-from glimmer.dogfood.framework import StateEnum
 
 
 class IProvider(Protocol):

@@ -10,9 +10,9 @@ from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, JoggerXYZ
 from glimmer.dogfood.app.preflight.types import ConfirmedNozzleXYZ, NozzleXYZ, PendingNozzleXYZ
-from glimmer.dogfood.framework import StateEnum
 
 
 class IProvider(Protocol):

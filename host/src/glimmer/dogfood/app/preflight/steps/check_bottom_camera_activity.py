@@ -9,7 +9,8 @@ from typing import override
 
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import Vec2
-from glimmer.dogfood.framework import Err, Ok, Result, action
+from glimmer.common.result import Err, Ok, Result
+from glimmer.dogfood.framework import action
 
 from .base_step_activity import BaseStepActivity, WithSkip
 from .check_bottom_camera import CameraCalibrationResult, CheckBottomCamera, NozzleMeasureOptions

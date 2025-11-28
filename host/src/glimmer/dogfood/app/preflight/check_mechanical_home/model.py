@@ -7,8 +7,9 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass, field
 
+from glimmer.common.result import Err, Ok, Result
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
-from glimmer.dogfood.framework import Err, Ok, Result, StateEnum
 
 
 class State(StateEnum):

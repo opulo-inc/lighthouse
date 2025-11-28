@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from glimmer.common.geometry import Vec2
-from glimmer.dogfood.framework import Result
+from glimmer.common.result import Result
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
@@ -18,7 +18,7 @@ class Measurement:
 
 
 @dataclass(frozen=True, slots=True)
-class MeasureError(Exception):
+class MeasureError:
     message: str
     image: ImageOrSupportsToImage | None = None
     error: Exception | None = None

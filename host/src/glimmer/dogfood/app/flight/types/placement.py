@@ -10,8 +10,8 @@ from typing import TypeGuard
 from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.angle import Angle
 from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.result import Err, Ok, Result
 from glimmer.dogfood.app.feeders import photon_feeders
-from glimmer.dogfood.framework import Err, Ok, Result
 from glimmer.pnp.errors import PickAndPlaceError
 from glimmer.pnp.part_alignment import PartAlignmentResult
 from glimmer.pnp.placement_pose import PlacementPose

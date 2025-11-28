@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.schema import Schema
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
-from glimmer.dogfood.framework import Schema
 
 from . import model as m
 from .service import CheckPrimaryNozzleService

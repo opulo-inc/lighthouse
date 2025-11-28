@@ -9,10 +9,10 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Final, override
 
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job.models import Feeder
 from glimmer.dogfood.app.preflight.check_feeder import CheckFeeder
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
-from glimmer.dogfood.framework.statemachine import StateEnum
 
 
 class State(StateEnum):

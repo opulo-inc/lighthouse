@@ -11,6 +11,7 @@ import pytest
 
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.geometry import Vec2
+from glimmer.common.result import Err, Ok, Result, is_err, is_ok
 from glimmer.dogfood.app.common.jogger import IRobot
 from glimmer.dogfood.app.preflight.types import (
     Fiducial,
@@ -19,7 +20,6 @@ from glimmer.dogfood.app.preflight.types import (
     Measurement,
     MeasureResult,
 )
-from glimmer.dogfood.framework import Err, Ok, Result, is_err, is_ok
 
 from .measure_fiducial_workflow import (
     IProvider,

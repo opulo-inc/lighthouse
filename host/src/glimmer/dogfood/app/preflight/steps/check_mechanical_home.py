@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.dogfood.framework import Err, Ok, Result, StateEnum
+from glimmer.common.result import Err, Ok, Result
+from glimmer.common.statemachine import StateEnum
 
 
 class IProvider(Protocol):

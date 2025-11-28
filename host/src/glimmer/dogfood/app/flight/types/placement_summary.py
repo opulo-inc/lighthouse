@@ -12,8 +12,8 @@ from typing import Any, Final, Literal, cast
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.result import Err, Ok, Result
 from glimmer.common.string_case import to_snake_case
-from glimmer.dogfood.framework.result import Err, Ok, Result
 from glimmer.pnp.part_alignment import PartAlignmentResult
 from glimmer.pnp.vision.part_detection import PartDetectionError
 

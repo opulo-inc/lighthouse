@@ -9,8 +9,8 @@ from typing import Protocol, override
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.geometry.vec2 import Vec2Like
+from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
-from glimmer.dogfood.framework.result import Err, Ok
 
 from .values import (
     MeasureError,

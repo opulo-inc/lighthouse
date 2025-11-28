@@ -12,8 +12,7 @@ from typing import final, override
 from loglady import Logger
 
 from glimmer.common import logging
-
-from .statemachine import InvalidStateError, StateEnum
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 
 
 class State(StateEnum):

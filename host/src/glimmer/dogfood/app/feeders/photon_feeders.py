@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.framework.result import Err, Ok, Result
+from glimmer.common.result import Err, Ok, Result
 from glimmer.photonio import PhotonError, PhotonFeederError, PhotonFeedError, PhotonIO
 
 

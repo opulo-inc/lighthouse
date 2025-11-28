@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.schema import Schema
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
 from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
-from glimmer.dogfood.framework import Schema
 
 from . import model as m
 from .service import CheckSecondaryNozzleService
@@ -56,7 +56,7 @@ class CheckSecondaryNozzle(Schema, frozen=True):
             options=check.options,
             was_skipped=check.was_skipped,
             was_manual=check.was_manual,
-            result=measurement_schema.create_result(
+            result=measurement_schema.to_schema(
                 check.result,
                 image_service=image_service,
             ),

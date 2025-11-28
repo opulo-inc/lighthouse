@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from glimmer.dogfood.framework import Ok, Result
+from glimmer.common.result import Ok, Result
 
 
 class IMachineService(Protocol):

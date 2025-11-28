@@ -10,8 +10,8 @@ from collections.abc import Generator
 import pytest
 
 from glimmer.common.geometry import Vec2
+from glimmer.common.result import is_err, is_ok
 from glimmer.dogfood.framework import ApplicationScenario
-from glimmer.dogfood.framework import schema as framework_schema
 
 from .activity import CheckVisualHomeActivity
 from .machine_service import MachineServiceStub
@@ -52,7 +52,7 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     assert state.check.state == "measured", "should have successfully measured"
     assert state.check.xy == (42, 24), "should be set to the result's xy"
     assert state.check.rough_xy == (0, 0), "should be the initial xy"
-    assert isinstance(state.check.result, framework_schema.Ok), "should be ok"
+    assert is_ok(state.check.result), "should be ok"
     activity.save_encoded_state(dest="measured.json")
 
     activity.actions.confirm_measured()
@@ -126,8 +126,8 @@ def test_measure_fail_and_retry(machine: MachineServiceStub, scenario: Applicati
 
     state = activity.state()
     assert state.check.state == "modified", "should be set to modified, since measure failed"
-    assert isinstance(state.check.result, framework_schema.Err), "should be an error"
-    assert state.check.result.message == "oh no"
+    assert is_err(state.check.result), "should be an error"
+    assert state.check.result.error.message == "oh no"
 
     machine.set_measure_result_ok_((42, 24))
 
@@ -136,7 +136,7 @@ def test_measure_fail_and_retry(machine: MachineServiceStub, scenario: Applicati
     state = activity.state()
     assert state.check.state == "measured", "should be measured now that it succeeded"
     assert state.check.xy == (42, 24), "should be the result's xy"
-    assert isinstance(state.check.result, framework_schema.Ok), "should be ok"
+    assert is_ok(state.check.result), "should be ok"
 
 
 def test_measure_fail_and_manual(machine: MachineServiceStub, scenario: ApplicationScenario):
@@ -149,7 +149,7 @@ def test_measure_fail_and_manual(machine: MachineServiceStub, scenario: Applicat
 
     state = activity.state()
     assert state.check.state == "modified", "should be set to modified, since measure failed"
-    assert isinstance(state.check.result, framework_schema.Err), "should be an error"
+    assert is_err(state.check.result), "should be an error"
 
     activity.actions.adjust_xy(xy=(20, 40))
     activity.actions.confirm_manual()

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Protocol, cast
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.types import (
     ConfirmedFeeder,
     ConfirmedFeeders,
@@ -19,7 +20,6 @@ from glimmer.dogfood.app.preflight.types import (
     PendingFeeders,
     PresentFeeder,
 )
-from glimmer.dogfood.framework import StateEnum
 
 from .check_feeder import CheckFeeder
 

@@ -4,17 +4,12 @@
 
 from __future__ import annotations
 
-from typing import overload
-
-from loglady import CapturedException
-
 from glimmer.common.geometry import Vec3
+from glimmer.common.result import Result, map_either
+from glimmer.common.schema import Schema
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
 from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import NULL_IMAGE_SERVICE, IImageService
-from glimmer.dogfood.framework import Schema
-from glimmer.dogfood.framework import schema as framework_schema
-from glimmer.dogfood.framework.result import Err, Ok
 
 from . import model as m
 from . import values as v
@@ -55,14 +50,18 @@ class CheckBottomCamera(Schema, frozen=True):
             pixels_per_mm=check.pixels_per_mm,
             position=check.position,
             options=check.options,
-            position_result=measurement_schema.create_result(
+            position_result=measurement_schema.to_schema(
                 check.position_result,
                 image_service=image_service,
-            ),
-            pixels_per_mm_result=create_pixels_per_mm_result(
+            )
+            if check.position_result is not None
+            else None,
+            pixels_per_mm_result=pixels_per_mm_result_to_schema(
                 check.pixels_per_mm_result,
                 image_service=image_service,
-            ),
+            )
+            if check.pixels_per_mm_result is not None
+            else None,
             was_skipped=check.was_skipped,
         )
 
@@ -75,40 +74,23 @@ class PixelsPerMMMeasurement(Schema, frozen=True):
     image: str | None = None
 
 
-type MeasurePixelsPerMMResult = framework_schema.Result[PixelsPerMMMeasurement, measurement_schema.MeasureError]
+type MeasurePixelsPerMMResult = Result[PixelsPerMMMeasurement, measurement_schema.MeasureError]
 
 
-@overload
-def create_pixels_per_mm_result(
-    r: v.MeasurePixelsPerMMResult, *, image_service: IImageService | None
-) -> MeasurePixelsPerMMResult: ...
-@overload
-def create_pixels_per_mm_result(
-    r: v.MeasurePixelsPerMMResult | None, *, image_service: IImageService | None
-) -> MeasurePixelsPerMMResult | None: ...
-
-
-def create_pixels_per_mm_result(
-    r: v.MeasurePixelsPerMMResult | None, *, image_service: IImageService | None
-) -> MeasurePixelsPerMMResult | None:
+def pixels_per_mm_result_to_schema(result: v.MeasurePixelsPerMMResult, *, image_service: IImageService | None = None):
     image_service = image_service or NULL_IMAGE_SERVICE
 
-    match r:
-        case None:
-            return None
-        case Ok(value):
-            return framework_schema.Ok(
-                value=PixelsPerMMMeasurement(
-                    pixels_per_mm=value.pixels_per_mm,
-                    image=image_service.publish_image(value.image),
-                )
-            )
-        case Err(err):
-            return measurement_schema.MeasureError(
-                message=err.message,
-                error=CapturedException.create(err, stack_limit=5),
-                image=image_service.publish_image(err.image),
-            )
+    return map_either(
+        result,
+        lambda value: PixelsPerMMMeasurement(
+            pixels_per_mm=value.pixels_per_mm,
+            image=image_service.publish_image(value.image),
+        ),
+        lambda error: measurement_schema.MeasureError.create(
+            error,
+            image_service=image_service,
+        ),
+    )
 
 
 State.model_rebuild()

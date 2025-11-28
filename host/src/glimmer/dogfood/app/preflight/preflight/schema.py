@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Literal
 
-from glimmer.dogfood.framework import Schema
+from glimmer.common.schema import Schema
 
 from . import model as m
 

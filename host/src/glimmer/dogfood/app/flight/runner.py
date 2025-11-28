@@ -11,8 +11,8 @@ from loglady import Logger
 
 from glimmer.common import logging
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.flight.pause_points import PausePoint, PausePoints, StepPausePoint
-from glimmer.dogfood.framework.statemachine import StateEnum
 
 from .call_queue_worker import CallQueueWorker
 from .sequencer import Sequencer

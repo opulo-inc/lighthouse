@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.types import Boards, ConfirmedBoard, ConfirmedBoards, PendingBoards
-from glimmer.dogfood.framework import StateEnum
 
 from .check_board import CheckBoard
 

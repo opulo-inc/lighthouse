@@ -10,9 +10,9 @@ from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass, field
 from typing import Protocol, cast, overload, override
 
+from glimmer.common.result import Err, Ok, Result, is_ok
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app.common.jogger import Jogger
-from glimmer.dogfood.framework import Err, Ok, Result, is_ok
-from glimmer.dogfood.framework.statemachine import InvalidStateError, StateEnum
 
 
 class State(StateEnum):

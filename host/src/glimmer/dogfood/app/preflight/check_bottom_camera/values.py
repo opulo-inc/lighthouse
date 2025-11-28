@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from glimmer.common.result import Result
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement, MeasureResult
-from glimmer.dogfood.framework import Result
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 __all__ = [

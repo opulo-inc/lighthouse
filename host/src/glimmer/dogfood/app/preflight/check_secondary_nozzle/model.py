@@ -9,10 +9,10 @@ from dataclasses import dataclass, field
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.result import Err, Ok, is_ok
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.measurement import MeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
-from glimmer.dogfood.framework import StateEnum
-from glimmer.dogfood.framework.result import Err, Ok, is_ok
 
 from .values import MeasureOptions
 
