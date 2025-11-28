@@ -4,6 +4,36 @@
 
 ## Pre-release sprints
 
+## November 28th, 2025
+
+Highlights:
+
+-   Refactored & reimplemented Dogfood's core `Job` model and constituent `Board`, `Placement`, `Fiducial`, and `Feeder` models. This replaces the previous read-only `job_config` models with a "rich" model that specifically supports **mutation** and **persistence**, so that changes can be saved back to `job.toml`. This also makes various interactions with the `Job` easier to use throughout the codebase, with helpers like `Job.feeders_for_preflight` and `Job.feeders_for_flight`.
+-   The fundamentally different way of modeling `Job` and the requirement to support persistence and reporting requires substantial changes to downstream users, as such, `setup_job` has been updated, `preflight` in about 3/4 of the way done, and `flight` hasn't yet started. The codebase isn't in a usable state at the moment, but we're getting there!
+-   Speaking of `preflight`, refactoring is underway to support `Job` persistence and reporting but also to detangle step implementations. Previous step implementations worked well enough, but the "god class" approach made it difficult to test, isolate, and accommodate future changes. The new implementations adapt a set of patterns that provide structure and clear responsibilities. Using `CheckFeeder` as an example:
+    -   The **service** (`CheckFeederService`) is the primary API for the step. They take a *model* and various external services (like `IMachineService`) and wire them together. They are glue code, and shouldn't contain much logic. This would be the class that a `leash`-like script would interact with.
+    -   The **model** (`CheckFeeder`) is a rich, mutable model of the underlying *logic* - the states it can be in, the ways the operator can move through the check, etc. It does not know about interacting with the machine or anything like that. It is a very "sans-io" approach - all of the I/O happens in the *service*, and the service tells the model what happened.
+    -   The **activity** (`CheckFeederActivity`) exposes the *service*'s methods to the client over RPC. It's analogous to a request handler. It uses *schemas* to encode and decode the *model* and *service* state. These are largely the same, just with the introduction of `schema`.
+    -   **schemas** are used by the *activity* to encode and decode response and request data. Schemas explicitly define the fields that are sent to the client and the format they're in, allowing us better control over what the client sees - meaning we can do nice things like present `BoardPose` as `position` and `rotation` instead of just a bare matrix.
+    -   Compared to the previous approach:
+        -   The old `CheckFeeder` has been split into `model.CheckFeeder` and `CheckFeederService`
+        -   The old `Feeder`, `PresentFeeder`, and `ConfirmedFeeder` types have been superceded by `CheckFeeder` and `schema`.
+        -   Likewise, the old `CheckFeederActivity.State` and `FeederSummary` have been superceded by `schema`.
+        -   The old `IProvider` has been renamed to `IMachineService`.
+        -   The old `IRepository` has been removed in favor of `Event`s.
+    -   Updating the steps to this new pattern is a work in progress:
+        -   Check mechanical home: done
+        -   Check visual home: done
+        -   Check primary nozzle: done
+        -   Check bottom camera: in progress
+        -   Check secondary nozzle: done
+        -   Check feeders: done
+        -   Check feeder: done
+        -   Check boards: not started
+        -   Check board: not started
+        -   Check fiducial: not started
+        -   Review: not started
+
 ## November 14th, 2025
 
 Highlights:
