@@ -10,6 +10,7 @@ from glimmer.common import resources
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
+from glimmer.dogfood.app.preflight.check_bottom_camera.activity import CheckBottomCameraActivity
 from glimmer.dogfood.app.preflight.check_feeder import CheckFeederActivity
 from glimmer.dogfood.app.preflight.check_feeders import CheckFeedersActivity
 from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalHomeActivity
@@ -38,9 +39,11 @@ def job(job_repository: JobRepositoryStub) -> Job:
     return job_repository.get()
 
 
-def test_basics(job_repository: JobRepositoryStub):
+def test_full_workflow(job_repository: JobRepositoryStub):
     machine_services = MachineServicesStub()
     machine_services.for_check_visual_home_.set_measure_result_ok_((100, 100))
+    machine_services.for_check_bottom_camera_.set_measure_position_result_ok_((50, 50))
+    machine_services.for_check_bottom_camera_.set_measure_pixels_per_mm_result_ok_(42)
     machine_services.for_check_secondary_nozzle_.set_measure_result_ok_((0, 0))
     machine_services.for_check_feeders_.present_feeders_ = list(job_repository.get().feeders)
 
@@ -86,11 +89,12 @@ def test_basics(job_repository: JobRepositoryStub):
     state = activity.state()
     assert state.current_step == "check_bottom_camera"
 
-    # TODO: Currently stubbed out
-    step_activity = scenario.activity(StepActivityStub)
-    assert step_activity.state() == "check_bottom_camera"
+    step_activity = scenario.activity(CheckBottomCameraActivity)
+    assert step_activity.state().check.state == "prepared"
 
-    step_activity.actions.skip()
+    step_activity.actions.measure_position()
+    step_activity.actions.confirm_position()
+    step_activity.actions.confirm_pixels_per_mm()
 
     # Complete secondary nozzle
     state = activity.state()

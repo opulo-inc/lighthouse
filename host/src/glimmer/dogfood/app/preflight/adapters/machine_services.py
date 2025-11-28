@@ -8,9 +8,11 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger.pnp_robots import PnPHeadXYRobot, PnPNozzleXYZCalibrationRobot, PnPNozzleXYZRobot
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.preflight import (
+    check_bottom_camera,
     check_feeders,
     check_mechanical_home,
     check_primary_nozzle,
@@ -18,10 +20,13 @@ from glimmer.dogfood.app.preflight import (
     check_visual_home,
     preflight,
 )
+from glimmer.dogfood.app.preflight.check_bottom_camera.values import PixelsPerMMMeasurement
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement
-from glimmer.dogfood.framework import Err, Ok
 from glimmer.pnp import PickAndPlace
+from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
+from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
+from glimmer.pnp.vision.nozzle_detection import NozzleDetector
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -143,6 +148,88 @@ class CheckPrimaryNozzleMachineService(check_primary_nozzle.IMachineService):
     @override
     def create_primary_nozzle_robot(self):
         return PnPNozzleXYZCalibrationRobot(self.pnp, self.nozzle)
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
+    pnp: PickAndPlace
+    nozzle: str = "left"
+
+    @property
+    def settings(self):
+        return self.pnp.settings.bottom_camera
+
+    @override
+    def get_bottom_camera_position(self):
+        xy = self.settings.position
+        z = self.settings.focal_plane_z
+        return Vec3(xy, z)
+
+    @override
+    def set_bottom_camera_position(self, xyz):
+        self.settings.position = xyz.xy
+        # NOTE: Z is ignored
+
+    @override
+    def get_bottom_camera_pixels_per_mm(self):
+        return self.settings.pixels_per_mm
+
+    @override
+    def set_bottom_camera_pixels_per_mm(self, pixels_per_mm: float):
+        self.settings.pixels_per_mm = pixels_per_mm
+
+    @override
+    def measure_bottom_camera_position(self, xy, options):
+        # HACK: TODO: I'm papering over BottomCameraCalibrator not being flexible enough to handle the new camera calibration
+        # procedure, but this works ok for now.
+        try:
+            result = self.pnp.measure_nozzle(
+                starting_position=xy,
+                light_sensitivity=options.light_sensitivity,
+            )
+        except DetectionError as err:
+            return Err(MeasureError(err.message, image=err.image, error=err))
+        except PickAndPlaceError as err:
+            return Err(MeasureError(err.message, error=err))
+        else:
+            return Ok(
+                Measurement(
+                    position=result.final_position,
+                    image=result.annotated_image,
+                )
+            )
+
+    @override
+    def measure_bottom_camera_pixels_per_mm(self, xy, options):
+        # HACK: TODO: Same as above, I'm papering over BottomCameraCalibrator's limits.
+
+        detector = NozzleDetector(
+            light_sensitivity=options.light_sensitivity,
+        )
+        robot = BottomCameraCalibrationRobot(pnp=self.pnp, nozzle="left")
+        calibrator = BottomCameraCalibrator(robot=robot, nozzle_detector=detector)
+
+        try:
+            calibrator.step_1_seek_nozzle_to_camera_center()
+            calibrator.step_2_measure_camera_transform()
+
+        except DetectionError as err:
+            return Err(MeasureError(err.message, image=err.image, error=err))
+        except PickAndPlaceError as err:
+            return Err(MeasureError(err.message, error=err))
+
+        else:
+            assert calibrator.result is not None
+            return Ok(
+                PixelsPerMMMeasurement(
+                    pixels_per_mm=calibrator.result.pose.pixels_per_mm,
+                    image=calibrator.result.image,
+                )
+            )
+
+    @override
+    def create_bottom_camera_robot(self):
+        return PnPNozzleXYZRobot(self.pnp, self.nozzle)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
