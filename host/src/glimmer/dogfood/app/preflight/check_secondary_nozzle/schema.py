@@ -24,6 +24,7 @@ class State(Schema, frozen=True):
         return cls.model_construct(
             check=CheckSecondaryNozzle.from_model(
                 service.check,
+                image_service=image_service,
             ),
             jogger=service.jogger.summary,
         )
