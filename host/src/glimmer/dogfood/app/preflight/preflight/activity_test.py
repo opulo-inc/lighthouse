@@ -10,12 +10,15 @@ from glimmer.common import resources
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
-from glimmer.dogfood.app.preflight.check_bottom_camera.activity import CheckBottomCameraActivity
+from glimmer.dogfood.app.preflight.check_board import CheckBoardActivity
+from glimmer.dogfood.app.preflight.check_boards import CheckBoardsActivity
+from glimmer.dogfood.app.preflight.check_bottom_camera import CheckBottomCameraActivity
 from glimmer.dogfood.app.preflight.check_feeder import CheckFeederActivity
 from glimmer.dogfood.app.preflight.check_feeders import CheckFeedersActivity
+from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducialActivity
 from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalHomeActivity
 from glimmer.dogfood.app.preflight.check_primary_nozzle import CheckPrimaryNozzleActivity
-from glimmer.dogfood.app.preflight.check_secondary_nozzle.activity import CheckSecondaryNozzleActivity
+from glimmer.dogfood.app.preflight.check_secondary_nozzle import CheckSecondaryNozzleActivity
 from glimmer.dogfood.app.preflight.check_visual_home import CheckVisualHomeActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
@@ -40,16 +43,18 @@ def job(job_repository: JobRepositoryStub) -> Job:
 
 
 def test_full_workflow(job_repository: JobRepositoryStub):
-    machine_services = MachineServicesStub()
-    machine_services.for_check_visual_home_.set_measure_result_ok_((100, 100))
-    machine_services.for_check_bottom_camera_.set_measure_position_result_ok_((50, 50))
-    machine_services.for_check_bottom_camera_.set_measure_pixels_per_mm_result_ok_(42)
-    machine_services.for_check_secondary_nozzle_.set_measure_result_ok_((0, 0))
-    machine_services.for_check_feeders_.present_feeders_ = list(job_repository.get().feeders)
+    job = job_repository.get()
+
+    machine = MachineServicesStub()
+    machine.for_check_visual_home_.set_measure_result_ok_((100, 100))
+    machine.for_check_bottom_camera_.set_measure_position_result_ok_((50, 50))
+    machine.for_check_bottom_camera_.set_measure_pixels_per_mm_result_ok_(42)
+    machine.for_check_secondary_nozzle_.set_measure_result_ok_((0, 0))
+    machine.for_check_feeders_.present_feeders_ = list(job.feeders)
 
     service = create_preflight_service(
         job_repository=job_repository,
-        machine_services=machine_services,
+        machine_services=machine,
     )
 
     scenario = ApplicationScenario()
@@ -113,7 +118,7 @@ def test_full_workflow(job_repository: JobRepositoryStub):
     assert step_activity.state().state == "checking"
 
     # Complete each feeder
-    for n in range(3):
+    for n in range(len(job.feeders)):
         step_activity = scenario.activity(CheckFeederActivity)
         step_activity.actions.check_pick_xyz()
         step_activity.actions.confirm_pick_xyz()
@@ -128,11 +133,31 @@ def test_full_workflow(job_repository: JobRepositoryStub):
     state = activity.state()
     assert state.current_step == "check_boards"
 
-    # TODO: Currently stubbed out
-    step_activity = scenario.activity(StepActivityStub)
-    assert step_activity.state() == "check_boards"
+    step_activity = scenario.activity(CheckBoardsActivity)
+    assert step_activity.state().state == "checking_boards"
 
-    step_activity.actions.skip()
+    # Complete each board
+    boards = list(job.boards.values())
+    job_repository.save_count_ = 0
+
+    for n in range(len(boards)):
+        fiducials = list(boards[n].fiducials_for_preflight)
+
+        board_activity = scenario.activity(CheckBoardActivity)
+        assert board_activity.state().state == "checking_fiducials"
+
+        for m in range(len(fiducials)):
+            fid_activity = scenario.activity(CheckFiducialActivity)
+
+            machine.for_check_boards_.set_measure_result_ok_(fiducials[m].pose.world_position)
+
+            fid_activity.actions.measure()
+            fid_activity.actions.confirm_measured()
+
+        board_activity.actions.confirm()
+
+    assert step_activity.state().state == "ready"
+    step_activity.actions.confirm()
 
     # Complete review
     state = activity.state()

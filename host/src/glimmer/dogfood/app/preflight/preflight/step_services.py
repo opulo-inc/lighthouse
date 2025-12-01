@@ -10,6 +10,7 @@ from typing import Protocol, override
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.job.repository import IRepository as JobRepository
 from glimmer.dogfood.app.preflight import (
+    check_boards,
     check_bottom_camera,
     check_feeders,
     check_mechanical_home,
@@ -94,14 +95,14 @@ class StepServiceFactory(IStepServiceFactory):
                 return service
 
             case "check_feeders":
-                checks = check_feeders.CheckFeeders.create(
+                check = check_feeders.CheckFeeders.create(
                     self.job.feeders_for_preflight,
                 )
-                checks.step_observer = step.create_observer()
+                check.step_observer = step.create_observer()
 
                 service = check_feeders.CheckFeedersService(
                     machine=self.machine.for_check_feeders(),
-                    checks=checks,
+                    checks=check,
                 )
 
                 # Save feeder locations
@@ -113,7 +114,22 @@ class StepServiceFactory(IStepServiceFactory):
                 return service
 
             case "check_boards":
-                service = StepServiceStub(step)
+                check = check_boards.CheckBoards(
+                    boards=list(self.job.enabled_boards),
+                )
+                check.step_observer = step.create_observer()
+
+                service = check_boards.CheckBoardsService(
+                    check=check,
+                    machine=self.machine.for_check_boards(),
+                )
+
+                # Save updated board positions
+                def handle_check_board_complete(check_board):
+                    self.job_repository.save()
+
+                service.on_check_board_complete.add_listener(handle_check_board_complete)
+
                 return service
 
             case "review":

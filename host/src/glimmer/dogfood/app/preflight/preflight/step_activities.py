@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.dogfood.app.preflight import (
+    check_boards,
     check_bottom_camera,
     check_feeders,
     check_mechanical_home,
@@ -34,6 +35,8 @@ def create_step_activity(service: object):
             return check_secondary_nozzle.CheckSecondaryNozzleActivity(service=service)
         case check_feeders.CheckFeedersService():
             return check_feeders.CheckFeedersActivity(service=service)
+        case check_boards.CheckBoardsService():
+            return check_boards.CheckBoardsActivity(service=service)
         case StepServiceStub():
             return StepActivityStub(service=service)
         case _:

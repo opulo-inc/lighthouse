@@ -10,6 +10,7 @@ from typing import Protocol, override
 from glimmer.dogfood.app.preflight import (
     check_bottom_camera,
     check_feeders,
+    check_fiducial,
     check_mechanical_home,
     check_primary_nozzle,
     check_secondary_nozzle,
@@ -24,6 +25,7 @@ class IMachineServices(Protocol):
     def for_check_bottom_camera(self) -> check_bottom_camera.IMachineService: ...
     def for_check_secondary_nozzle(self) -> check_secondary_nozzle.IMachineService: ...
     def for_check_feeders(self) -> check_feeders.IMachineService: ...
+    def for_check_boards(self) -> check_fiducial.IMachineService: ...
 
 
 @dataclass(kw_only=True)
@@ -45,6 +47,9 @@ class MachineServicesStub(IMachineServices):
     )
     for_check_feeders_: check_feeders.MachineServiceStub = field(
         default_factory=check_feeders.MachineServiceStub,
+    )
+    for_check_boards_: check_fiducial.MachineServiceStub = field(
+        default_factory=check_fiducial.MachineServiceStub,
     )
 
     @override
@@ -70,3 +75,7 @@ class MachineServicesStub(IMachineServices):
     @override
     def for_check_feeders(self):
         return self.for_check_feeders_
+
+    @override
+    def for_check_boards(self):
+        return self.for_check_boards_
