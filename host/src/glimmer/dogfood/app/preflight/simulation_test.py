@@ -1,0 +1,327 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from collections.abc import Generator
+
+import pytest
+
+from glimmer.common import resources
+from glimmer.common.result import is_ok
+from glimmer.dogfood.app.feeders.job_adapter import JobPhotonFeedersAdapter
+from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
+from glimmer.dogfood.app.job import Job
+from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
+from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
+from glimmer.dogfood.framework import ApplicationScenario
+from glimmer.pnp import PickAndPlace
+from glimmer.pnp.pnp_simulation import create_settings_from_simulator
+from glimmer.simulator import CameraIOShell, Simulator
+from glimmer.simulator.shells.background_shell import BackgroundShell
+from glimmer.simulator.shells.machineio_shell import MachineIOShell
+
+from .adapters.machine_services import PreflightMachineServices
+from .check_board import CheckBoardActivity
+from .check_boards import CheckBoardsActivity
+from .check_bottom_camera import CheckBottomCameraActivity
+from .check_feeder import CheckFeederActivity
+from .check_feeders import CheckFeedersActivity
+from .check_fiducial import CheckFiducialActivity
+from .check_mechanical_home import CheckMechanicalHomeActivity
+from .check_primary_nozzle import CheckPrimaryNozzleActivity
+from .check_secondary_nozzle import CheckSecondaryNozzleActivity
+from .check_visual_home import CheckVisualHomeActivity
+from .preflight import PreflightActivity, create_preflight_service
+
+
+@pytest.fixture
+def job_repository() -> JobRepositoryStub:
+    return JobRepositoryStub.create(
+        JobTOMLRepository.create_and_load(
+            resources.path("configs/ring-light-two/job.toml"),
+        )
+    )
+
+
+@pytest.fixture
+def job(job_repository: JobRepositoryStub) -> Job:
+    return job_repository.get()
+
+
+@pytest.fixture
+def simulator(virtual_serial_simulator_shell: BackgroundShell) -> Simulator:
+    simulator = virtual_serial_simulator_shell.simulator
+    simulator.reset()
+    simulator.lumen.add_board(definition="ring-light", position=(300, 200), rotation=0)
+    return virtual_serial_simulator_shell.simulator
+
+
+@pytest.fixture
+def machine_services(
+    job_repository,
+    simulator: Simulator,
+    virtual_serial_simulator_machineio: MachineIOShell,
+) -> PreflightMachineServices:
+    machineio = virtual_serial_simulator_machineio
+
+    cameraio = CameraIOShell(simulator_=simulator)
+
+    pnp = PickAndPlace(
+        motion=machineio.motion(),
+        cameraio=cameraio,
+        settings=create_settings_from_simulator(simulator),
+    )
+
+    assert pnp.settings.top_camera.settle_time == 0
+    assert pnp.settings.bottom_camera.settle_time == 0
+
+    feeders = PhotonFeeders(photonio=machineio.photonio())
+
+    feeder_adapter = JobPhotonFeedersAdapter(
+        repository=job_repository,
+        photon_feeders=feeders,
+    )
+    feeder_adapter.update_feeders()
+
+    machine_services = PreflightMachineServices(pnp=pnp, feeders=feeders)
+
+    return machine_services
+
+
+@pytest.fixture
+def scenario() -> Generator[ApplicationScenario]:
+    app = ApplicationScenario()
+    try:
+        yield app
+    finally:
+        app.shutdown()
+
+
+def test_full_workflow(
+    simulator: Simulator,
+    machine_services: PreflightMachineServices,
+    job_repository: JobRepositoryStub,
+    scenario: ApplicationScenario,
+):
+    job = job_repository.get()
+
+    preflight_service = create_preflight_service(
+        job_repository=job_repository,
+        machine_services=machine_services,
+    )
+
+    preflight_activity = scenario.launch(
+        PreflightActivity(
+            service=preflight_service,
+        )
+    )
+
+    preflight_activity.save_encoded_state("please-work.json")
+
+    #
+    # MECHANICAL HOME
+    #
+
+    step_activity = scenario.activity(CheckMechanicalHomeActivity)
+
+    state = step_activity.state()
+    assert state.is_optional is False, "should be required since the machine has never homed"
+    assert state.state == "prepared", "should have automatically advanced to prepared since it's required"
+
+    step_activity.actions.home()
+    step_activity.actions.confirm()
+
+    state = step_activity.state()
+    assert state.state == "done", "should be done"
+
+    assert machine_services.pnp.is_homed() is True, "should be homed"
+    assert simulator.lumen.homed_axes.issuperset({"x", "y", "z"}), "should have homed all linear axes"
+
+    #
+    # VISUAL HOME
+    #
+
+    step_activity = scenario.activity(CheckVisualHomeActivity)
+
+    state = step_activity.state()
+    assert state.check.is_optional is False, "should be required since the machine hasn't been visually homed"
+    assert state.check.state == "prepared", "should have advanced to prepared"
+
+    step_activity.actions.measure()
+    step_activity.actions.confirm_measured()
+
+    state = step_activity.state()
+    assert state.check.state == "done", "should be done"
+
+    datum_xy = simulator.lumen.datum_xy()
+
+    assert machine_services.pnp.is_xy_calibrated() is True, "should be visually homed"
+    assert machine_services.pnp.head_position() == datum_xy, "should be at the true position"
+    assert machine_services.pnp.state().xy_offset == (0, 0), "should have no x,y offset"
+
+    #
+    # PRIMARY NOZZLE
+    #
+
+    step_activity = scenario.activity(CheckPrimaryNozzleActivity)
+
+    state = step_activity.state()
+    assert state.check.name == "left", "should be the left nozzle"
+    assert state.check.state == "prepared", "should have advanced to prepare"
+
+    step_activity.actions.move_to_reference()
+    step_activity.actions.confirm()
+
+    state = step_activity.state()
+    assert state.check.state == "done", "should be done"
+
+    true_offset = simulator.lumen.left_nozzle.offset
+    saved_offset = machine_services.pnp.settings.nozzles["left"].offset
+    assert saved_offset == true_offset, "should have set the offset to the true offset"
+
+    #
+    # BOTTOM CAMERA
+    #
+
+    step_activity = scenario.activity(CheckBottomCameraActivity)
+
+    state = step_activity.state()
+    assert state.check.state == "prepared", "should have advanced to prepare"
+
+    step_activity.actions.move_to_start()
+    step_activity.actions.measure_position()
+
+    state = step_activity.state()
+    assert is_ok(state.check.position_result), "should have measured the nozzle"
+    true_position = simulator.lumen.bottom_camera_xyz().xy
+    assert state.check.position.xy == true_position, "should match the true bottom camera position"
+
+    step_activity.actions.confirm_position()
+
+    state = step_activity.state()
+    assert is_ok(state.check.pixels_per_mm_result), "should have measured pixels/mm"
+    true_pixels_per_mm = simulator.lumen.bottom_camera.pixels_per_mm
+    assert state.check.pixels_per_mm == true_pixels_per_mm, "should match the true pixels/mm"
+
+    step_activity.actions.confirm_pixels_per_mm()
+
+    state = step_activity.state()
+    assert state.check.state == "done", "should be done"
+
+    #
+    # SECONDARY NOZZLE
+    #
+
+    step_activity = scenario.activity(CheckSecondaryNozzleActivity)
+
+    state = step_activity.state()
+    assert state.check.name == "right", "should be the right nozzle"
+    assert state.check.state == "prepared", "should have advanced to prepare"
+
+    step_activity.actions.measure()
+    step_activity.actions.confirm_measured()
+
+    state = step_activity.state()
+    assert state.check.state == "done"
+    true_offset = simulator.lumen.right_nozzle.offset
+    assert state.check.offset == true_offset, "should match the true offset"
+
+    #
+    # FEEDERS
+    #
+
+    step_activity = scenario.activity(CheckFeedersActivity)
+
+    state = step_activity.state()
+    assert state.state == "checking", "should have checked feeder presence and moved onto checking the first feeder"
+    assert state.current_check == "photon:1", "should be checking the first feeder"
+
+    for _ in range(len(job.feeders)):
+        feeder_activity = scenario.activity(CheckFeederActivity)
+
+        state = feeder_activity.state()
+        assert state.check.state == "present", (
+            "should be present, as all feeders are present in the simulator by default"
+        )
+
+        feeder_activity.actions.check_pick_xyz()
+        feeder_activity.actions.confirm_pick_xyz()
+
+    state = step_activity.state()
+    assert state.state == "ready", "should now be ready since all feeders are checked"
+
+    step_activity.actions.confirm()
+
+    state = step_activity.state()
+    assert state.state == "done", "should be done"
+
+    #
+    # BOARDS
+    #
+
+    step_activity = scenario.activity(CheckBoardsActivity)
+
+    state = step_activity.state()
+    assert state.state == "checking_boards", "should proceed to checking boards"
+    assert state.current_board == "ring-light", "should be checking the first board"
+
+    # NOTE: There's only one board
+
+    board_activity = scenario.activity(CheckBoardActivity)
+
+    state = board_activity.state()
+    assert state.state == "checking_fiducials", "should proceed to checking fiducials"
+    assert state.name == "ring-light", "should be checking the first board"
+
+    for _ in range(len(state.fiducials)):
+        fid_activity = scenario.activity(CheckFiducialActivity)
+
+        state = fid_activity.state()
+        assert state.check.state == "prepared", "should be prepared"
+
+        fid_activity.actions.measure()
+        fid_activity.actions.confirm_measured()
+
+    state = board_activity.state()
+    assert state.state == "ready", "should be ready now that all fiducials are checked"
+
+    board_activity.actions.confirm()
+
+    state = board_activity.state()
+    assert state.state == "done", "should now be done"
+
+    state = step_activity.state()
+    assert state.state == "ready", "should be ready now that all boards have been checked"
+
+    step_activity.actions.confirm()
+
+    state = step_activity.state()
+    assert state.state == "done", "should now be done"
+
+    #
+    # Review
+    #
+
+    # TODO: Implement me :)
+
+
+def test_optional_homing(self):
+    # TODO: Implement me :)
+    pass
+
+
+def test_dependent_homing(self):
+    # TODO: Implement me :)
+    pass
+
+
+def test_cancel(self):
+    # TODO: Implement me :)
+    pass
+
+
+def test_cancel_deep(self):
+    # TODO: Implement me :)
+    pass
