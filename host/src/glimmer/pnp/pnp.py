@@ -590,6 +590,8 @@ class PickAndPlace:
         light_sensitivity: float = 0.5,
         iterations: int = 3,
     ):
+        """NOTE: positions are *head* positions, not nozzle positions"""
+
         def move_fn(x: float, y: float):
             self.move_xy(x, y, safe_z=True)
 
@@ -693,7 +695,13 @@ class PickAndPlace:
         offset = bottom_camera_xy - head_xy
         rotation = self.nozzle_rotation(nozzle)
 
-        self._log.success("captured aligned part pose", bottom_camera_xy=bottom_camera_xy, head_xy=head_xy, offset=offset, rotation=rotation)
+        self._log.success(
+            "captured aligned part pose",
+            bottom_camera_xy=bottom_camera_xy,
+            head_xy=head_xy,
+            offset=offset,
+            rotation=rotation,
+        )
 
         self.set_part_pose(nozzle=nozzle, offset=offset, rotation=rotation)
 
@@ -765,8 +773,13 @@ class PickAndPlace:
         destination = Vec2(x, y)
         adjusted = destination - part_offset
 
-
-        self._log.debug("moving relative to captured part", nozzle=nozzle, part_offset=part_offset, destination=destination, adjust=adjusted)
+        self._log.debug(
+            "moving relative to captured part",
+            nozzle=nozzle,
+            part_offset=part_offset,
+            destination=destination,
+            adjust=adjusted,
+        )
 
         self.move_xy(
             *adjusted,
