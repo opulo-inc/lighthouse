@@ -145,7 +145,7 @@ class Board:
     is_enabled: bool = True
 
     pose: BoardPose = field(default_factory=BoardPose.create_empty)
-    is_pose_current: bool = False
+    is_pose_confirmed: bool = False
 
     fiducials: dict[str, Fiducial] = field(default_factory=dict, repr=False)
     placements: dict[str, Placement] = field(default_factory=dict, repr=False)
@@ -165,6 +165,30 @@ class Board:
     def placeable_placements(self) -> Iterable[Placement]:
         return filter(lambda p: p.is_placeable, self.placements.values())
 
+    @property
+    def fiducials_for_preflight(self) -> Iterable[Fiducial]:
+        return filter(lambda f: f.is_enabled, self.fiducials.values())
+
+    @property
+    def is_ready_for_flight(self) -> bool:
+        return self.is_pose_confirmed
+
+    def calculate_pose(self) -> BoardPose:
+        """Calculates the board's position based on fiducial locations.
+
+        NOTE: Does not set `pose`, just calculates!"""
+        world = []
+        local = []
+
+        for fid in self.fiducials_for_preflight:
+            world.append(fid.confirmed_position or fid.pose.world_position)
+            local.append(fid.position)
+
+        return BoardPose.create_from_corresponding_points(
+            world_points=world,
+            board_points=local,
+        )
+
 
 @dataclass(kw_only=True, slots=True)
 class Fiducial:
@@ -172,9 +196,17 @@ class Fiducial:
     name: Final[str]
 
     is_enabled: bool = True
+
     position: Vec2 = Vec2()
+    """board (local) position of the fiducial"""
+
     light_sensitivity: float = 0.5
     diameter: float = 1.0
+    margin: float = 0.25
+
+    confirmed_position: Vec2 | None = None
+    """operator-confirmed world position of the fiducial"""
+    is_position_confirmed: bool = False  # TODO: Is this actually needed since confirmed_position can be None?
 
     def __post_init__(self):
         self.board.fiducials[self.name] = self
@@ -187,6 +219,10 @@ class Fiducial:
             local_rotation=Angle(),
             board_pose=self.board.pose,
         )
+
+    @property
+    def is_ready_for_flight(self) -> bool:
+        return self.is_position_confirmed and self.confirmed_position is not None
 
 
 @dataclass(kw_only=True, slots=True)
