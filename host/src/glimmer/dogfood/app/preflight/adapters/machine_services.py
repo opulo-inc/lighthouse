@@ -40,8 +40,28 @@ class PreflightMachineServices(preflight.IMachineServices):
         return CheckMechanicalHomeMachineService(pnp=self.pnp)
 
     @override
+    def for_check_visual_home(self):
+        return CheckVisualHomeMachineService(pnp=self.pnp)
+
+    @override
+    def for_check_primary_nozzle(self):
+        return CheckPrimaryNozzleMachineService(pnp=self.pnp)
+
+    @override
+    def for_check_bottom_camera(self):
+        return CheckBottomCameraMachineService(pnp=self.pnp)
+
+    @override
+    def for_check_secondary_nozzle(self):
+        return CheckSecondaryNozzleMachineService(pnp=self.pnp)
+
+    @override
     def for_check_feeders(self):
-        return CheckFeedersMachineService(pnp=self.pnp, feeders=self.feeders)
+        return CheckFeedersMachineService(pnp=self.pnp, photon_feeders=self.feeders)
+
+    @override
+    def for_check_boards(self):
+        return CheckFiducialMachineService(pnp=self.pnp)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -183,9 +203,13 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
     def measure_bottom_camera_position(self, xy, options):
         # HACK: TODO: I'm papering over BottomCameraCalibrator not being flexible enough to handle the new camera calibration
         # procedure, but this works ok for now.
+
+        offset = self.pnp.settings.nozzles["left"].offset
+        starting_position = xy - offset
+
         try:
             result = self.pnp.measure_nozzle(
-                starting_position=xy,
+                starting_position=starting_position,
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
@@ -195,7 +219,7 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
         else:
             return Ok(
                 Measurement(
-                    position=result.final_position,
+                    position=result.final_position + offset,
                     image=result.annotated_image,
                 )
             )
@@ -236,7 +260,7 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
 @dataclass(kw_only=True, slots=True, frozen=True)
 class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService):
     pnp: PickAndPlace
-    nozzle: str = "left"
+    nozzle: str = "right"
 
     @override
     def get_secondary_nozzle_name(self) -> str:
@@ -289,12 +313,12 @@ class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService)
 @dataclass(kw_only=True, frozen=True)
 class CheckFeedersMachineService(check_feeders.IMachineService):
     pnp: PickAndPlace
-    feeders: PhotonFeeders
+    photon_feeders: PhotonFeeders
 
     @override
     def initialize_feeders(self):
-        self.feeders.initialize_feeders()
-        present_feeders = tuple(feeder.name for feeder in self.feeders.present_feeders)
+        self.photon_feeders.initialize_feeders()
+        present_feeders = tuple(feeder.name for feeder in self.photon_feeders.present_feeders)
         return present_feeders
 
     @override
@@ -307,9 +331,11 @@ class CheckFeedersMachineService(check_feeders.IMachineService):
 
     @override
     def check_feeder_presence(self, feeder):
-        photon_feeder = self.feeders.feeders[feeder]
+        photon_feeder = self.photon_feeders.get_by_name(feeder)
         photon_feeder.initialize()
         return photon_feeder.is_present
+
+    # TODO: Do we need a separate spot for saving the job feeder back to photon feeders?
 
 
 @dataclass(kw_only=True, frozen=True)
