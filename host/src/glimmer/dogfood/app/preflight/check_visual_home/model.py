@@ -72,11 +72,17 @@ class CheckVisualHome:
         self.state = State.MOVING_TO_START
 
     def finish_moving_to_start(self):
-        self.state = self.state.transition(State.MOVING_TO_START, State.MOVED_TO_START)
+        self.state = self.state.transition(
+            State.MOVING_TO_START,
+            State.MOVED_TO_START,
+        )
 
     def start_measuring(self):
         self.is_optional = False
-        self.state = self.state.transition((State.MOVED_TO_START, State.MEASURED, State.MODIFIED), State.MEASURING)
+        self.state = self.state.transition(
+            (State.MOVED_TO_START, State.MEASURED, State.MODIFIED),
+            State.MEASURING,
+        )
         self.result = None
 
     def finish_measuring(self, result: MeasureResult):
@@ -93,11 +99,17 @@ class CheckVisualHome:
                 return False
 
     def adjust_xy(self, xy: Vec2):
-        self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
+        self.state = self.state.transition(
+            (State.MEASURED, State.MODIFIED),
+            State.MODIFIED,
+        )
         self.xy = xy
 
     def adjust_options(self, options: MeasureOptions):
-        self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
+        self.state = self.state.transition(
+            (State.MEASURED, State.MODIFIED),
+            State.MODIFIED,
+        )
         self.options = options
 
     def confirm_measured(self) -> Vec2:

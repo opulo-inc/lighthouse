@@ -46,7 +46,7 @@ class CheckVisualHomeService(ChangeNotifier):
         self.check.start_moving_to_start()
         self.notify_listeners()
 
-        self.jogger.move(self.check.rough_xy)
+        self.jogger.move(self.check.rough_xy, save=True)
 
         self.check.finish_moving_to_start()
 
