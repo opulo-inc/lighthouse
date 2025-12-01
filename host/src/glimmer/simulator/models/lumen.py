@@ -83,6 +83,7 @@ class Lumen:
 
     # History
     movement_history: list[TupleXYZAB] = field(default_factory=list)
+    homed_axes: set[str] = field(default_factory=set)
 
     # Initialization
     def __post_init__(self):
@@ -136,6 +137,9 @@ class Lumen:
     def clear_movement_history(self):
         self.movement_history.clear()
 
+    def clear_homed_axes(self):
+        self.homed_axes.clear()
+
     def apply_axis_limits(self):
         if not self.axis_limits_enabled:
             return
@@ -145,25 +149,32 @@ class Lumen:
 
     def move_home(self):
         self.move_xyzab(self.xyzab_home)
+        self.homed_axes.update("x", "y", "z", "a", "b")
+        self._push_movement_history()
 
     def move_home_x(self):
         self.x_axis = self.xyzab_home[0]
+        self.homed_axes.add("x")
         self._push_movement_history()
 
     def move_home_y(self):
         self.y_axis = self.xyzab_home[1]
+        self.homed_axes.add("y")
         self._push_movement_history()
 
     def move_home_z(self):
         self.z_axis = self.xyzab_home[2]
+        self.homed_axes.add("z")
         self._push_movement_history()
 
     def move_home_a(self):
         self.a_axis = self.xyzab_home[3]
+        self.homed_axes.add("a")
         self._push_movement_history()
 
     def move_home_b(self):
         self.a_axis = self.xyzab_home[4]
+        self.homed_axes.add("b")
         self._push_movement_history()
 
     def xyzab(self) -> TupleXYZAB:
