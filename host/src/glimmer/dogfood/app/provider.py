@@ -5,13 +5,18 @@
 from dataclasses import dataclass
 
 from glimmer.cameraio import ICameraIO
-from glimmer.dogfood.app.config.job_config import JobConfig
-from glimmer.dogfood.app.feeders.adapters import ConfigAdapter
-from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
-from glimmer.dogfood.app.settings import Settings
 from glimmer.machineio import IMachineIO
 from glimmer.photonio import PhotonIO
 from glimmer.pnp import PickAndPlace
+
+from .feeders.photon_feeders import PhotonFeeders
+from .job import TOMLRepository as JobRepository
+from .preflight.adapters.machine_services import PreflightMachineServices
+from .preflight.preflight.factories import create_preflight_service
+from .preflight.preflight.service import PreflightService
+from .settings import Settings
+
+# TODO: This should be renamed to `AppService`
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -22,9 +27,16 @@ class AppProvider:
     machineio: IMachineIO
     photonio: PhotonIO
     photon_feeders: PhotonFeeders
+    job_repository: JobRepository
 
     @classmethod
-    def create(cls, settings: Settings, pnp: PickAndPlace, cameraio: ICameraIO, machineio: IMachineIO):
+    def create(
+        cls,
+        settings: Settings,
+        pnp: PickAndPlace,
+        cameraio: ICameraIO,
+        machineio: IMachineIO,
+    ):
         return cls(
             settings=settings,
             pnp=pnp,
@@ -32,8 +44,23 @@ class AppProvider:
             machineio=machineio,
             photonio=machineio.photonio(),
             photon_feeders=PhotonFeeders(photonio=machineio.photonio()),
+            # TODO: This is probably not the best place to load the job.toml
+            job_repository=JobRepository.create_and_load(path=settings.config_dir / "job.toml"),
         )
 
-    def update_photon_feeders(self, config: JobConfig):
-        adapter = ConfigAdapter(config=config, photon_feeders=self.photon_feeders)
-        adapter.update_photon_feeders()
+        # TODO: Photon feeders adapter?
+
+    def create_preflight_service(self) -> PreflightService:
+        machine_services = PreflightMachineServices(
+            pnp=self.pnp,
+            feeders=self.photon_feeders,
+        )
+
+        return create_preflight_service(
+            job_repository=self.job_repository,
+            machine_services=machine_services,
+        )
+
+    def create_flight_service(self):
+        # TODO: Implement me. :)
+        pass

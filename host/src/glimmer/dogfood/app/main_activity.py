@@ -5,19 +5,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import override
 
+from glimmer.dogfood.app.preflight.preflight.activity import PreflightActivity
 from glimmer.dogfood.framework import BaseActivity
 
-from .config import JobConfig
 from .flight.flight import Flight
 from .flight.flight_activity import FlightActivity
 from .flight.pnp_provider import Provider as FlightProvider
 from .flight.repository import Repository as FlightRepository
-from .preflight import PreflightActivity, PreflightSequence
-from .preflight.pnp_provider import Provider as PreflightProvider
-from .preflight.preflight import Preflight
 from .provider import AppProvider
 from .setup_job import SetupJobActivity
 
@@ -26,13 +23,14 @@ from .setup_job import SetupJobActivity
 class MainActivity(BaseActivity):
     provider: AppProvider
 
-    job_config: JobConfig = field(init=False, repr=False)
-    preflight: Preflight | None = field(default=None, init=False, repr=False)
-    preflight_sequence: PreflightSequence | None = field(default=None, init=False, repr=False)
-    flight: Flight | None = field(default=None, init=False, repr=False)
+    # job_config: JobConfig = field(init=False, repr=False)
+    # preflight: Preflight | None = field(default=None, init=False, repr=False)
+    # preflight_sequence: PreflightSequence | None = field(default=None, init=False, repr=False)
+    # flight: Flight | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
-        self.job_config = JobConfig.load()
+        pass
+        # self.job_config = JobConfig.load()
 
     @property
     @override
@@ -46,7 +44,7 @@ class MainActivity(BaseActivity):
     def _start_setup_job(self):
         self.context.push_activity(
             SetupJobActivity(
-                job_config=self.job_config,
+                repository=self.provider.job_repository,
             ),
             on_popped=self._handle_setup_job_popped,
         )
@@ -61,29 +59,11 @@ class MainActivity(BaseActivity):
             return
 
     def _start_preflight(self):
-        self.provider.update_photon_feeders(self.job_config)
-
-        provider = PreflightProvider(
-            pnp=self.provider.pnp,
-            feeders=self.provider.photon_feeders,
-        )
-
-        self.preflight = Preflight.create_from_job_config_and_pnp(
-            job_config=self.job_config,
-            pnp=self.provider.pnp,
-        )
-
-        self.preflight_sequence = PreflightSequence(provider=provider, preflight=self.preflight)
-
-        self._launch_preflight()
-
-    def _launch_preflight(self):
-        assert self.preflight is not None
-        assert self.preflight_sequence is not None
+        preflight_service = self.provider.create_preflight_service()
 
         self.context.push_activity(
             PreflightActivity(
-                preflight=self.preflight_sequence,
+                service=preflight_service,
             ),
             on_popped=self._handle_preflight_popped,
         )
@@ -95,35 +75,35 @@ class MainActivity(BaseActivity):
 
         self._start_setup_job()
 
-    def _start_flight(self):
-        repository = FlightRepository.create(
-            job_config=self.job_config,
-            preflight=self.preflight,
-        )
-        provider = FlightProvider(pnp_=self.provider.pnp, feeders_=self.provider.photon_feeders)
-        flight = Flight.create(provider=provider, repository=repository)
+    # def _start_flight(self):
+    #     repository = FlightRepository.create(
+    #         job_config=self.job_config,
+    #         preflight=self.preflight,
+    #     )
+    #     provider = FlightProvider(pnp_=self.provider.pnp, feeders_=self.provider.photon_feeders)
+    #     flight = Flight.create(provider=provider, repository=repository)
 
-        self.context.push_activity(
-            FlightActivity(flight=flight),
-            on_popped=self._handle_flight_popped,
-        )
+    #     self.context.push_activity(
+    #         FlightActivity(flight=flight),
+    #         on_popped=self._handle_flight_popped,
+    #     )
 
-    def _handle_flight_popped(self, activity, value):
-        self.flight = None
+    # def _handle_flight_popped(self, activity, value):
+    #     self.flight = None
 
-        if value == "preflight":
-            assert self.preflight_sequence
-            self.preflight_sequence.restart_review()
-            self._launch_preflight()
-            return
+    #     if value == "preflight":
+    #         assert self.preflight_sequence
+    #         self.preflight_sequence.restart_review()
+    #         self._launch_preflight()
+    #         return
 
-        self._start_setup_job()
+    #     self._start_setup_job()
 
-    def _go_directly_to_flight(self):
-        self.provider.update_photon_feeders(self.job_config)
-        self.provider.photon_feeders.initialize_feeders()
+    # def _go_directly_to_flight(self):
+    #     self.provider.update_photon_feeders(self.job_config)
+    #     self.provider.photon_feeders.initialize_feeders()
 
-        self.provider.pnp.home()
-        self.provider.pnp.calibrate_xy()
+    #     self.provider.pnp.home()
+    #     self.provider.pnp.calibrate_xy()
 
-        self._start_flight()
+    #     self._start_flight()
