@@ -62,21 +62,21 @@ rotation = 0.0
 name = "FID1"
 position = [15.75, 31.0]
 is_enabled = true
-light_sensitivity = 0.5
+light_sensitivity = 0.25
 diameter = 1.0
 
 [[boards.fiducials]]
 name = "FID2"
 position = [9.25, 15.25]
 is_enabled = true
-light_sensitivity = 0.5
+light_sensitivity = 0.25
 diameter = 1.0
 
 [[boards.fiducials]]
 name = "FID3"
 position = [31.0, 15.4]
 is_enabled = true
-light_sensitivity = 0.5
+light_sensitivity = 0.25
 diameter = 1.0
 
 [[boards.placements]]
