@@ -3,9 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from dataclasses import dataclass, field
 from pathlib import Path
-
-import pydantic
 
 from glimmer.cameraio.cameraio import CameraIOSettings
 from glimmer.common import app_paths, logging
@@ -13,48 +12,59 @@ from glimmer.common.settings_file import SettingsFile
 from glimmer.machineio.lumen_machineio import LumenMachineIOSettings
 from glimmer.pnp.types import PickAndPlaceSettings
 
-_DEFAULT_SETTINGS_PATH = app_paths.config() / "dogfood" / "settings.toml"
+_DEFAULT_CONFIG_DIR = app_paths.config() / "dogfood"
+_DEFAULT_SETTINGS_FILE = "settings.toml"
 
 
-class Settings(pydantic.BaseModel):
-    cameraio: CameraIOSettings = pydantic.Field(default_factory=CameraIOSettings)
-    pnp: PickAndPlaceSettings = pydantic.Field(default_factory=PickAndPlaceSettings)
-    machineio: LumenMachineIOSettings = pydantic.Field(default_factory=LumenMachineIOSettings)
+@dataclass(kw_only=True, frozen=True, slots=True)
+class Settings:
+    config_dir: Path
+    settings_file: Path
+    cameraio: CameraIOSettings = field(default_factory=CameraIOSettings)
+    pnp: PickAndPlaceSettings = field(default_factory=PickAndPlaceSettings)
+    machineio: LumenMachineIOSettings = field(default_factory=LumenMachineIOSettings)
 
 
-def load_settings(path: Path | None = None) -> Settings:
-    if path is None:
-        path = _DEFAULT_SETTINGS_PATH
+def load_settings(config_dir: Path | None = None) -> Settings:
+    if config_dir is None:
+        config_dir = _DEFAULT_CONFIG_DIR
 
     log = logging.bind(prefix="settings")
 
-    if not path.exists():
-        msg = f"settings file does not exist: {path}"
+    settings_file = config_dir / _DEFAULT_SETTINGS_FILE
+
+    if not settings_file.exists():
+        msg = f"settings file does not exist: {settings_file}"
         raise SettingsError(msg)
 
-    log.info(f"loading settings from {path}...")
+    log.info(f"loading settings from {settings_file}...")
 
-    settings_file = SettingsFile(path=path)
-    settings = Settings()
+    reader = SettingsFile(path=settings_file)
 
-    settings.cameraio, err = settings_file.get_section_as_model(model=CameraIOSettings, section="cameraio")
+    cameraio, err = reader.get_section_as_model(model=CameraIOSettings, section="cameraio")
     if err:
-        msg = f"missing [cameraio] settings in {path}"
+        msg = f"missing [cameraio] settings in {settings_file}"
         raise SettingsError(msg) from err
 
-    settings.pnp, err = settings_file.get_section_as_model(model=PickAndPlaceSettings, section="pnp")
+    pnp, err = reader.get_section_as_model(model=PickAndPlaceSettings, section="pnp")
     if err:
-        msg = f"missing [pnp] settings in {path}"
+        msg = f"missing [pnp] settings in {settings_file}"
         raise SettingsError(msg) from err
 
-    settings.machineio, err = settings_file.get_section_as_model(model=LumenMachineIOSettings, section="machineio")
+    machineio, err = reader.get_section_as_model(model=LumenMachineIOSettings, section="machineio")
     if err:
-        msg = f"missing [machineio] settings in {path}"
+        msg = f"missing [machineio] settings in {settings_file}"
         raise SettingsError(msg) from err
 
     log.success("finished loading settings")
 
-    return settings
+    return Settings(
+        config_dir=config_dir,
+        settings_file=settings_file,
+        cameraio=cameraio,
+        pnp=pnp,
+        machineio=machineio,
+    )
 
 
 class SettingsError(Exception):
