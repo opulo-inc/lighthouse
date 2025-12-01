@@ -1,0 +1,43 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Protocol, override
+
+from glimmer.common.geometry import Vec2, Vec2Like
+from glimmer.common.result import Err, Ok
+from glimmer.dogfood.app.common.jogger import IRobotXY, XYRobotStub
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement, MeasureResult
+
+from .model import MeasureOptions
+
+
+class IMachineService(Protocol):
+    def measure_fiducial(self, xy: Vec2, options: MeasureOptions) -> MeasureResult: ...
+    def create_fiducial_robot(self) -> IRobotXY: ...
+
+
+@dataclass(kw_only=True, slots=True)
+class MachineServiceStub(IMachineService):
+    measure_result_: MeasureResult | None = None
+    robot_: XYRobotStub = field(init=False, default_factory=XYRobotStub)
+
+    def set_measure_result_ok_(self, position: Vec2Like):
+        self.measure_result_ = Ok(Measurement(position=Vec2(position)))
+
+    def set_measure_result_err_(self, message: str):
+        self.measure_result_ = Err(MeasureError(message=message))
+
+    @override
+    def measure_fiducial(self, xy, options):
+        self.measure_xy_ = xy
+        self.options_ = options
+        assert self.measure_result_ is not None
+        return self.measure_result_
+
+    @override
+    def create_fiducial_robot(self):
+        return self.robot_

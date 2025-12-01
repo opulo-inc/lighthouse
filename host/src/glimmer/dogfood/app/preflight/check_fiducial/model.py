@@ -1,0 +1,189 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from typing import Final
+
+from glimmer.common.geometry import Vec2
+from glimmer.common.result import Err, Ok, is_ok
+from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.job import Fiducial
+from glimmer.dogfood.app.preflight.common.measurement import MeasureResult
+from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+
+from .values import MeasureOptions
+
+
+class State(StateEnum):
+    INITIAL = enum.auto()
+    """Not yet started"""
+
+    PREPARED = enum.auto()
+    """Waiting on operator to either:
+        - skip altogether, if optional
+        - begin measurement, if not
+    """
+
+    MOVING_TO_START = enum.auto()
+    """Moving to the rough position"""
+
+    MOVED_TO_START = enum.auto()
+    """Finished moving to the rough position, ready to measure"""
+
+    MEASURING = enum.auto()
+    """Performing a vision-assisted measurement"""
+
+    MEASURED = enum.auto()
+    """Measured and pending operator confirmation"""
+
+    MODIFIED = enum.auto()
+    """Measurement failed, operator has changed the options, or jogged, awaiting operator action"""
+
+    DONE = enum.auto()
+    """Confirmed or skipped, if optional"""
+
+
+@dataclass(kw_only=True, slots=True)
+class CheckFiducial:
+    fiducial: Final[Fiducial]
+
+    step_observer: IStepObserver | None = None
+
+    initial_xy: Vec2 = field(init=False)
+    xy: Vec2 = field(init=False)
+
+    is_optional: bool = field(default=False, init=False)
+
+    was_skipped: bool = field(default=False, init=False)
+    was_manual: bool = field(default=False, init=False)
+
+    state: State = field(init=False, default=State.INITIAL)
+
+    result: MeasureResult | None = field(init=False, default=None)
+
+    def __post_init__(self):
+        self.xy = self.initial_xy = self.fiducial.pose.world_position
+        self.is_optional = self.fiducial.confirmed_position is not None
+
+    @property
+    def name(self):
+        return self.fiducial.name
+
+    @property
+    def is_done(self):
+        return self.state == State.DONE
+
+    @property
+    def options(self):
+        return MeasureOptions(
+            light_sensitivity=self.fiducial.light_sensitivity,
+            diameter=self.fiducial.diameter,
+            margin=self.fiducial.margin,
+        )
+
+    # TODO: Prepare/PREPARED might not actually be useful here?
+    def prepare(self):
+        self.state = State.PREPARED
+
+    def start_moving_to_start(self) -> Vec2:
+        self.state = State.MOVING_TO_START
+        return self.initial_xy
+
+    def finish_moving_to_start(self):
+        self.state = self.state.transition(
+            State.MOVING_TO_START,
+            State.MOVED_TO_START,
+        )
+
+    def start_measuring(self) -> Vec2:
+        self.is_optional = False
+        self.state = self.state.transition(
+            (State.MOVED_TO_START, State.MEASURED, State.MODIFIED),
+            State.MEASURING,
+        )
+        self.is_optional = False
+        self.result = None
+        return self.xy
+
+    def finish_measuring(self, result: MeasureResult) -> bool:
+        self.state.assert_in(State.MEASURING)
+        self.result = result
+
+        match result:
+            case Ok(value):
+                self.state = State.MEASURED
+                self.xy = value.position
+                return True
+            case Err():
+                self.state = State.MODIFIED
+                return False
+
+    def adjust_xy(self, xy: Vec2) -> Vec2:
+        self.state = self.state.transition(
+            (State.MEASURED, State.MODIFIED),
+            State.MODIFIED,
+        )
+        self.xy = xy
+        return self.xy
+
+    def adjust_options(self, options: MeasureOptions):
+        self.state = self.state.transition(
+            (
+                State.MEASURED,
+                State.MODIFIED,
+            ),
+            State.MODIFIED,
+        )
+
+        self.fiducial.light_sensitivity = options.light_sensitivity
+        self.fiducial.diameter = options.diameter
+        self.fiducial.margin = options.margin
+
+    def confirm_measured(self) -> Vec2:
+        self.state = self.state.transition(
+            State.MEASURED,
+            State.DONE,
+            ((is_ok(self.result), "must have a valid measurement"),),
+        )
+
+        self.was_manual = False
+
+        self.fiducial.confirmed_position = self.xy
+        self.fiducial.is_position_confirmed = True
+
+        if self.step_observer:
+            self.step_observer.on_complete()
+
+        return self.xy
+
+    def confirm_manual(self) -> Vec2:
+        self.state = self.state.transition(
+            (State.MODIFIED, State.MEASURED),
+            State.DONE,
+        )
+
+        self.was_manual = True
+
+        self.fiducial.confirmed_position = self.xy
+        self.fiducial.is_position_confirmed = True
+
+        if self.step_observer:
+            self.step_observer.on_complete()
+
+        return self.xy
+
+    def skip(self):
+        self.state = self.state.transition(
+            State.PREPARED,
+            State.DONE,
+            (self.is_optional, "must be optional"),
+        )
+
+        self.was_skipped = True
+
+        if self.step_observer:
+            self.step_observer.on_skip()
