@@ -6,11 +6,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Iterable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.itertools_ext import first
 from glimmer.common.result import Err, Ok, Result
 from glimmer.photonio import PhotonError, PhotonFeederError, PhotonFeedError, PhotonIO
 
@@ -18,53 +20,68 @@ from glimmer.photonio import PhotonError, PhotonFeederError, PhotonFeedError, Ph
 @dataclass(kw_only=True, slots=True)
 class PhotonFeeders:
     photonio: PhotonIO
-    feeders: dict[str, PhotonFeeder] = field(init=False, default_factory=dict)
 
-    def add_feeder(self, feeder: PhotonFeeder):
-        self.feeders[feeder.name] = feeder
-
-    def remove_feeder(self, name: str):
-        self.feeders.pop(name, None)
+    _feeders: dict[int, PhotonFeeder] = field(init=False, default_factory=dict)
 
     @property
-    def are_all_enabled_feeders_ready(self):
-        return all(f.is_ready for f in self.enabled_feeders)
+    def feeders(self) -> Iterable[PhotonFeeder]:
+        yield from self._feeders.values()
 
     @property
-    def enabled_feeders(self) -> Generator[PhotonFeeder]:
-        for feeder in self.feeders.values():
-            if not feeder.is_enabled:
-                continue
-            yield feeder
+    def enabled_feeders(self) -> Iterable[PhotonFeeder]:
+        return filter(lambda f: f.is_enabled, self.feeders)
 
     @property
-    def present_feeders(self) -> Generator[PhotonFeeder]:
-        for feeder in self.feeders.values():
-            if feeder.is_present:
-                yield feeder
+    def present_feeders(self) -> Iterable[PhotonFeeder]:
+        return filter(lambda f: f.is_present, self.feeders)
 
     @property
-    def ready_feeders(self) -> Generator[PhotonFeeder]:
-        for feeder in self.feeders.values():
-            if not feeder.is_ready:
-                continue
-            yield feeder
+    def ready_feeders(self) -> Iterable[PhotonFeeder]:
+        return filter(lambda f: f.is_ready, self.feeders)
+
+    def get(self, address_or_name: int | str) -> PhotonFeeder:
+        match address_or_name:
+            case int() as address:
+                return self.get_by_address(address)
+            case str() as name:
+                return self.get_by_name(name)
+
+    def get_by_address(self, address: int) -> PhotonFeeder:
+        return self._feeders[address]
+
+    def get_by_name(self, name: str) -> PhotonFeeder:
+        for feeder in self.feeders:
+            if feeder.name == name:
+                return feeder
+        msg = f"No feeder named {name} found"
+        raise KeyError(msg)
+
+    def get_by_part(self, part_name: str) -> Iterable[PhotonFeeder]:
+        return filter(lambda f: f.has_part(part_name), self.ready_feeders)
+
+    def add(self, feeder: PhotonFeeder):
+        self._feeders[feeder.address] = feeder
+
+    def remove(self, name_or_address: int | str):
+        match name_or_address:
+            case int() as address:
+                self._feeders.pop(address, None)
+            case str() as name:
+                with suppress(KeyError):
+                    feeder = self.get_by_name(name)
+                    self._feeders.pop(feeder.address, None)
 
     def initialize_feeders(self):
         for feeder in self.enabled_feeders:
             feeder.initialize()
 
-    def feeder_for_part(self, part_name: str) -> PhotonFeeder | None:
-        for feeder in self.ready_feeders:
-            if feeder.has_part(part_name):
-                return feeder
-        return None
-
     def feed_part(self, part_name: str) -> FeedResult:
-        feeder = self.feeder_for_part(part_name)
+        feeders = list(self.get_by_part(part_name))
 
-        if feeder is None:
+        if not feeders:
             return Err(PhotonError(summary=f"no feeders found for part {part_name}"))
+
+        feeder = first(feeders)
 
         return feeder.feed_part(part_name)
 
@@ -74,17 +91,20 @@ class PhotonFeeder:
     parent: Final[PhotonFeeders] = field(repr=False, hash=False)
     address: Final[int]
 
-    name: str
+    name: str = ""
     is_enabled: bool = True
     nozzle: str | None = None
-    part_name: str | None = None
+    part: str | None = None
     pick_xyz: Vec3 | None = None
-    feed_distance_mm: float
+    feed_distance_mm: float = 4
 
     is_present_: bool = field(default=False, init=False)
 
     def __post_init__(self):
-        self.parent.add_feeder(self)
+        self.parent.add(self)
+
+        if self.name == "":
+            self.name = f"photon:{self.address}"
 
     @property
     def photonio(self) -> PhotonIO:
@@ -92,7 +112,7 @@ class PhotonFeeder:
 
     @property
     def is_ready(self) -> bool:
-        return self.is_enabled and self.part_name is not None and self.pick_xyz is not None and self.is_present
+        return self.is_enabled and self.part is not None and self.pick_xyz is not None and self.is_present
 
     @property
     def is_present(self) -> bool:
@@ -109,10 +129,10 @@ class PhotonFeeder:
         return True
 
     def has_part(self, part_name: str) -> bool:
-        return self.part_name == part_name
+        return self.part == part_name
 
     def feed_part(self, part_name: str) -> FeedResult:
-        assert part_name == self.part_name, f"feeder {self.name} does not have part {part_name}"
+        assert part_name == self.part, f"feeder {self.name} does not have part {part_name}"
         assert self.pick_xyz is not None, f"feeder {self.name} does not have pick location set"
         assert self.nozzle is not None, f"feeder {self.name} does not have a nozzle set"
 
@@ -135,7 +155,7 @@ class PhotonFeeder:
         if not result:
             return Err(
                 PhotonFeedError(
-                    summary=f"Photon feeder {self.name} did not feed part {self.part_name} successfully: {result!r}",
+                    summary=f"Photon feeder {self.name} did not feed part {self.part} successfully: {result!r}",
                     result=result,
                     feeder_address=addr,
                 )
