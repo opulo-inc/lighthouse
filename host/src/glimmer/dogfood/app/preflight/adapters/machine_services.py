@@ -14,6 +14,7 @@ from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.preflight import (
     check_bottom_camera,
     check_feeders,
+    check_fiducial,
     check_mechanical_home,
     check_primary_nozzle,
     check_secondary_nozzle,
@@ -309,3 +310,39 @@ class CheckFeedersMachineService(check_feeders.IMachineService):
         photon_feeder = self.feeders.feeders[feeder]
         photon_feeder.initialize()
         return photon_feeder.is_present
+
+
+@dataclass(kw_only=True, frozen=True)
+class CheckFiducialMachineService(check_fiducial.IMachineService):
+    pnp: PickAndPlace
+
+    @override
+    def measure_fiducial(self, xy, options):
+        try:
+            result = self.pnp.seek_fiducial(
+                expected_position=xy,
+                diameter=options.diameter,
+                light_sensitivity=options.light_sensitivity,
+                margin=options.margin,
+            )
+        except DetectionError as err:
+            return Err(
+                MeasureError(
+                    err.message,
+                    image=err.image.timeline.last_annotation(),
+                    error=err,
+                )
+            )
+        except PickAndPlaceError as err:
+            return Err(MeasureError(err.message, error=err))
+        else:
+            return Ok(
+                Measurement(
+                    position=result.final_position,
+                    image=result.annotated_image,
+                )
+            )
+
+    @override
+    def create_fiducial_robot(self):
+        return PnPHeadXYRobot(self.pnp)
