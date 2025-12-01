@@ -39,6 +39,7 @@ class CheckBoard(Schema, frozen=True):
     position: Vec2
     rotation: Angle
     state: m.State
+    num_fiducials: int
     was_skipped: bool
     is_optional: bool
     is_all_checks_done: bool
@@ -52,7 +53,7 @@ class CheckBoard(Schema, frozen=True):
             position=check.position,
             rotation=check.rotation,
             state=check.state,
-            current_fiducial=check.current_fiducial.name if check.current_fiducial else None,
+            num_fiducials=len(check.fiducials),
             was_skipped=check.was_skipped,
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
