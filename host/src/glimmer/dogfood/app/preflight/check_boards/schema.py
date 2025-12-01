@@ -1,0 +1,61 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from glimmer.common.geometry import Angle, Vec2
+from glimmer.common.schema import Schema
+
+from . import model as m
+
+
+class CheckBoards(Schema, frozen=True):
+    state: m.State
+
+    current_board: str | None
+    boards: Sequence[CheckBoard]
+
+    was_skipped: bool
+    is_optional: bool
+    is_all_checks_done: bool
+
+    @classmethod
+    def from_model(cls, check: m.CheckBoards):
+        return cls.model_construct(
+            state=check.state,
+            current_board=check.current_check_board.name if check.current_check_board else None,
+            boards=[CheckBoard.from_model(check) for check in check.check_boards],
+            was_skipped=check.was_skipped,
+            is_optional=check.is_optional,
+            is_all_checks_done=check.is_all_checks_done,
+        )
+
+
+class CheckBoard(Schema, frozen=True):
+    name: str
+    position: Vec2
+    rotation: Angle
+    state: m.State
+    was_skipped: bool
+    is_optional: bool
+    is_all_checks_done: bool
+    is_ready_for_flight: bool
+    has_calculated_pose: bool
+
+    @classmethod
+    def from_model(cls, check: m.CheckBoard):
+        return cls.model_construct(
+            name=check.name,
+            position=check.position,
+            rotation=check.rotation,
+            state=check.state,
+            current_fiducial=check.current_fiducial.name if check.current_fiducial else None,
+            was_skipped=check.was_skipped,
+            is_optional=check.is_optional,
+            is_all_checks_done=check.is_all_checks_done,
+            is_ready_for_flight=check.is_ready_for_flight,
+            has_calculated_pose=check.calculated_pose is not None,
+        )
