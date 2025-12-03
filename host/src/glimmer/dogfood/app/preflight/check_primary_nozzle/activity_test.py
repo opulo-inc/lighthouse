@@ -50,7 +50,6 @@ def test_basic_workflow(
     assert state.check.reference_position == (10, 20, 5)
     assert state.check.initial_offset == (1, -1, 0)
     assert state.check.offset == (1, -1, 0)
-    activity.save_encoded_state("prepared.json")
 
     activity.actions.move_to_reference()
 
@@ -58,7 +57,6 @@ def test_basic_workflow(
     assert state.check.state == "pending", "should be pending"
     assert state.check.offset == (1, -1, 0), "offset should still be the same"
     assert state.check.position == state.check.initial_position, "should be at the initial position"
-    activity.save_encoded_state("pending.json")
 
     new_position = state.check.position + Vec3(3, 2, 1)
     activity.actions.adjust_xyz(new_position)
@@ -66,13 +64,11 @@ def test_basic_workflow(
     state = activity.state()
     assert state.check.state == "pending", "should still be pending"
     assert state.check.offset == (-2, -3, -1), "should have changed the calculated offset"
-    activity.save_encoded_state("pending-modified.json")
 
     activity.actions.confirm()
 
     state = activity.state()
     assert state.check.state == "done", "should be done"
-    activity.save_encoded_state("done.json")
 
     assert activity.is_current is False, "should have popped itself off the stack"
 

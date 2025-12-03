@@ -112,13 +112,11 @@ def test_full_workflow(
         machine_services=machine_services,
     )
 
-    preflight_activity = scenario.launch(
+    preflight_activity = scenario.launch(  # noqa: F841 # pyright: ignore[reportUnusedVariable]
         PreflightActivity(
             service=preflight_service,
         )
     )
-
-    preflight_activity.save_encoded_state("please-work.json")
 
     #
     # MECHANICAL HOME

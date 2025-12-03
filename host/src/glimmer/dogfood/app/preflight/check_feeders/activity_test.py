@@ -68,7 +68,11 @@ def test_basics(service_factory: ServiceFactory):
     assert state.state == "checking", "should have advanced to checking the first feeder"
 
 
-def test_check_all_workflow(service_factory: ServiceFactory, machine: MachineServiceStub, example_data_path: Path):
+def test_check_all_workflow(
+    service_factory: ServiceFactory,
+    machine: MachineServiceStub,
+    example_data_path: Path,
+):
     # Tests the workflow where the operator needs to check every feeder - no feeders are present when starting.
     service = service_factory()
 
@@ -134,6 +138,7 @@ def test_skip_entire_workflow(
     service_factory: ServiceFactory,
     job: Job,
     machine: MachineServiceStub,
+    example_data_path: Path,
 ):
     # Tests the workflow where all feeders have been previously confirmed, so the whole step can be skipped. This
     # should work even if feeder presence hasn't been checked.
@@ -155,8 +160,7 @@ def test_skip_entire_workflow(
     assert state.is_all_checks_done is False, "all checks shouldn't be done"
     assert state.is_ready_for_flight is True, "...but they should all be ready for flight"
     assert state.current_check is None, "should not have an active check"
-
-    activity.save_encoded_state("already_ready.json")
+    activity.save_encoded_state(example_data_path / "already_ready.json")
 
     activity.actions.skip()
 

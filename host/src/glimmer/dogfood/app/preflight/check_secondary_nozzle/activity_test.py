@@ -52,7 +52,6 @@ def test_basic_workflow(
     assert state.check.reference_position == (10, 20, 5)
     assert state.check.initial_offset == (1, -1)
     assert state.check.offset == (1, -1)
-    activity.save_encoded_state("prepared.json")
 
     activity.actions.measure()
 
@@ -61,14 +60,12 @@ def test_basic_workflow(
     assert state.check.position == (9, 21), "should have moved over the the measure position"
     assert state.check.offset == (1, -1), "should still be the same offset"
     assert is_ok(state.check.result), "should be ok"
-    activity.save_encoded_state(dest="measured.json")
 
     activity.actions.confirm_measured()
 
     state = activity.state()
     assert state.check.state == "done", "should be done"
     assert state.check.was_manual is False, "should not be manual"
-    activity.save_encoded_state(dest="done-measured.json")
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
