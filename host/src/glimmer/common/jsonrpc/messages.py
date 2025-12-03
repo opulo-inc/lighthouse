@@ -65,7 +65,7 @@ class _Base(pydantic.BaseModel):
                 exclude.add(k)
 
         try:
-            return self.model_dump_json(exclude_none=False, exclude=exclude)
+            return self.model_dump_json(exclude_none=False, exclude=exclude, warnings="error")
         except PydanticSerializationError as err:
             return EncodeError(reason=f"{err}", cause=err)
 
@@ -107,41 +107,41 @@ class Request(_Base):
         return self
 
 
-def Notification(method: str, params: pydantic.BaseModel | ParameterValues | None):  # noqa: N802
-    """Create a notification
+class Notification(_Base):
+    jsonrpc: str = "2.0"
+    method: str
+    params: pydantic.SerializeAsAny[ParameterValues]
 
-    Note: in the JSON-RPC spec, Notifications are just a special case of request. This class is really just for
-    convenience. This class presents a simpler constructor and allows using pydantic Models for `params` where
-    Request` does not. While we may be able to hack that into Request, it can lead to some gross edge cases during
-    deserialization, so, better to keep them separate.
+    @classmethod
+    def create(
+        cls, method: str, params: pydantic.BaseModel | DataclassInstance | ParameterValues | None
+    ) -> Notification:
+        match params:
+            case (pydantic.BaseModel() | DataclassInstance()) as model:
+                params = (model,)
+            case _:
+                pass
 
-    Also note that this is slightly tricker than Response, since unlike Response.result, params can either be named or
-    positional. To that end, this is limited to dealing with a *single* positional BaseModel parameter.
+        return cls(
+            method=method,
+            params=params,
+        )
 
-    & yes, this is a factory function pretending to be a class, that's because pydantic makes overriding __init__
-    weird.
-    """
-
-    if isinstance(params, pydantic.BaseModel):
-        params = [params.model_dump(mode="json", serialize_as_any=True)]
-
-    return Request(
-        id=None,
-        method=method,
-        params=params,
-    )
+    @property
+    def is_notification(self):
+        return True
 
 
 class Error(_Base):
     code: int
     message: str | None = None
-    data: ErrorData = None
+    data: pydantic.SerializeAsAny[ErrorData] = None
 
 
 class Response(_Base):
     jsonrpc: str = "2.0"
     id: RequestID
-    result: Result | Unset = unset
+    result: pydantic.SerializeAsAny[Result | Unset] = unset
     error: Error | Unset = unset
 
     @property
@@ -169,8 +169,8 @@ class Response(_Base):
         return self
 
     @classmethod
-    def create(cls, *, req: Request, result: Result | Response | BaseException) -> Response | None:
-        if req.is_notification:
+    def create(cls, *, req: Request | Notification, result: Result | Response | BaseException) -> Response | None:
+        if req.is_notification or isinstance(req, Notification):
             return None
 
         match result:

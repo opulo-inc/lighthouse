@@ -109,11 +109,23 @@ def test_request_create():
 
 
 def test_notification():
-    class NotificationData(pydantic.BaseModel):
+    # With plain types as params
+    notif = Notification.create("notification", (1, 2))
+    assert notif.params == (1, 2)
+    assert notif.encode() == '{"jsonrpc":"2.0","method":"notification","params":[1,2]}'
+
+    notif = Notification.create("notification", dict(a=1))
+    assert notif.params == dict(a=1)
+    assert notif.encode() == '{"jsonrpc":"2.0","method":"notification","params":{"a":1}}'
+
+    # With model as params
+    class NotificationData(pydantic.BaseModel, frozen=True):
         a: int
 
-    notif = Notification("notification", NotificationData(a=1))
-    assert notif.params == [dict(a=1)]
+    notif = Notification.create("notification", NotificationData(a=1))
+    assert notif.params == (NotificationData(a=1),)
+
+    assert notif.encode() == '{"jsonrpc":"2.0","method":"notification","params":[{"a":1}]}'
 
 
 def test_response():

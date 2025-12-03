@@ -16,12 +16,11 @@ from glimmer.common import jsonrpc, logging, time_ext
 from glimmer.common.aio.periodic import periodic
 from glimmer.common.aio.tasks import cancel_and_wait
 from glimmer.common.fura import AsyncWorkerContext, CommandHandler, Fura, IEventMiddleware, IWorkerContext
-from glimmer.common.jsonrpc import Request, setup_ws_jsonrpc
-from glimmer.common.jsonrpc.messages import Notification
+from glimmer.common.jsonrpc import Notification, Request, setup_ws_jsonrpc
 from glimmer.common.jsonrpc.websocket import WSJSONRPCPlugin
 from glimmer.common.web.runner import WebAppRunner
 
-type Notify = Callable[[Request], None]
+type Notify = Callable[[Request | Notification], None]
 
 log = logging.bind(prefix="rpc")
 
@@ -36,7 +35,7 @@ def create_jsonrpc_webapp():
 
 def setup_heartbeat(app, notify, /, interval: int = 30):
     async def heartbeat():
-        await notify(Notification(method="rpc.heartbeat", params=dict(ts=time_ext.time_ms())))
+        await notify(Notification.create(method="rpc.heartbeat", params=dict(ts=time_ext.time_ms())))
 
     async def heartbeat_ctx(app):
         task = asyncio.create_task(periodic(interval, heartbeat))
@@ -55,13 +54,14 @@ def setup_jsonrpc_fura_bridge(*, fura: Fura, context: AsyncWorkerContext, jsonrp
 
     _setup_command_bridge(commands, context, jsonrpc.router)
 
-    def notify_in_context(req: Request):
+    def notify_in_context(req: Request | Notification):
         if jsonrpc.connections.is_closed():
             return
 
         context.run_soon(jsonrpc.notify(req))
 
-    fura.add_event_middleware(_create_event_bridge_middleware(notify_in_context))
+    middleware = _create_event_bridge_middleware(notify_in_context)
+    fura.add_event_middleware(middleware)
 
     log.debug("bridge setup, available methods: ")
     for k, _ in sorted(jsonrpc.router.method_schemas.items()):
@@ -90,7 +90,7 @@ def _create_command_relay(context: IWorkerContext, command_name: str, command_fn
 
 def _create_event_bridge_middleware(notify_fn: Notify) -> IEventMiddleware:
     def relay_middleware(name: str, args: tuple[Any], kwargs: dict[str, Any]):
-        notify_fn(Notification(name, kwargs if kwargs else args))
+        notify_fn(Notification.create(name, kwargs if kwargs else args))
         return name, args, kwargs
 
     return relay_middleware

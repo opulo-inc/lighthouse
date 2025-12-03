@@ -10,7 +10,7 @@ from aiohttp import web, web_ws
 from glimmer.common.web import AbstractHandler
 from glimmer.common.web.websocket import ConnectionManager
 
-from .messages import Request, Response
+from .messages import Notification, Request, Response
 from .router import Router
 
 
@@ -47,7 +47,7 @@ class WSJSONRPCPlugin:
         )
         return await connection.handle()
 
-    async def notify(self, req: Request):
+    async def notify(self, req: Request | Notification):
         if self.connections.is_closed():
             return
 
@@ -82,7 +82,7 @@ class WSJSONRPCHandler(AbstractHandler):
     async def on_close(self):
         pass
 
-    def send(self, msg: Response | Request):
+    def send(self, msg: Response | Request | Notification):
         super().send_str(msg.encode_or_raise())
 
 
