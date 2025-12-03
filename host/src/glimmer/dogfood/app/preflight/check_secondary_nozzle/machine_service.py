@@ -10,9 +10,8 @@ from typing import Protocol, override
 from glimmer.common.geometry import Vec2, Vec2Like, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
-from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement, XYMeasureResult
 
-from .values import MeasureOptions
+from .values import MeasureError, MeasureNozzleOptions, XYMeasurement, XYMeasureResult
 
 
 class IMachineService(Protocol):
@@ -21,7 +20,7 @@ class IMachineService(Protocol):
     def get_secondary_nozzle_offset(self) -> Vec2: ...
     def set_secondary_nozzle_offset(self, xy: Vec2): ...
     def clear_secondary_nozzle_rotation(self): ...
-    def measure_secondary_nozzle(self, xy: Vec2, options: MeasureOptions) -> XYMeasureResult: ...
+    def measure_secondary_nozzle(self, xy: Vec2, options: MeasureNozzleOptions) -> XYMeasureResult: ...
     def create_secondary_nozzle_robot(self) -> IRobotXYZ:
         """NOTE: This robot must work on head coordinates, not nozzle coordinates"""
         ...
@@ -37,7 +36,7 @@ class MachineServiceStub(IMachineService):
     robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
     measure_result_: XYMeasureResult | None = None
     measure_xy_: Vec2 | None = None
-    options_: MeasureOptions | None = None
+    measure_options_: MeasureNozzleOptions | None = None
 
     def set_measure_result_ok_(self, position: Vec2Like):
         self.measure_result_ = Ok(XYMeasurement(Vec2(position)))
@@ -69,7 +68,7 @@ class MachineServiceStub(IMachineService):
     @override
     def measure_secondary_nozzle(self, xy, options):
         self.measure_xy = xy
-        self.options_ = options
+        self.measure_options_ = options
         assert self.measure_result_ is not None
         return self.measure_result_
 

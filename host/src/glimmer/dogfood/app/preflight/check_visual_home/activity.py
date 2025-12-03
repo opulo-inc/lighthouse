@@ -14,7 +14,6 @@ from glimmer.dogfood.framework import BaseActivity, action
 
 from . import schema as s
 from .service import CheckVisualHomeService
-from .values import MeasureOptions
 
 
 @dataclass(kw_only=True)
@@ -52,7 +51,7 @@ class CheckVisualHomeActivity(BaseActivity):
         self.service.adjust_xy(Vec2(xy))
 
     @action
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: s.MeasureFiducialOptions):
         self.service.adjust_options(options)
 
     @action

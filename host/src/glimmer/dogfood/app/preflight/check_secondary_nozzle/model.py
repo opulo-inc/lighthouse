@@ -14,7 +14,7 @@ from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.measurement import XYMeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
-from .values import MeasureOptions
+from .values import MeasureNozzleOptions
 
 
 class State(StateEnum):
@@ -49,7 +49,7 @@ class State(StateEnum):
 @dataclass(kw_only=True, slots=True)
 class CheckSecondaryNozzle:
     name: str = "secondary"
-    options: MeasureOptions = field(default_factory=MeasureOptions)
+    options: MeasureNozzleOptions = field(default_factory=MeasureNozzleOptions)
 
     reference_position: Vec3 = Vec3()
     """The position of the reference marker - typically, the bottom camera position at focal z"""
@@ -115,7 +115,7 @@ class CheckSecondaryNozzle:
         self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
         self.position = xy
 
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureNozzleOptions):
         self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
         self.options = options
 

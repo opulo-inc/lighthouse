@@ -12,7 +12,7 @@ from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
 from .service import CheckVisualHomeService
-from .values import MeasureOptions
+from .values import MeasureFiducialOptions
 
 
 class State(Schema, frozen=True):
@@ -34,7 +34,7 @@ class CheckVisualHome(Schema, frozen=True):
     state: m.State
     rough_xy: Vec2 | None
     xy: Vec2 | None
-    options: MeasureOptions
+    options: MeasureFiducialOptions
     result: measurement_schema.XYMeasureResult | None
     is_optional: bool
     was_skipped: bool

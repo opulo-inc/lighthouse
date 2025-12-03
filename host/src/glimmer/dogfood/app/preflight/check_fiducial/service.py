@@ -13,8 +13,7 @@ from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.common.jogger import JoggerXY
 
 from .machine_service import IMachineService
-from .model import CheckFiducial, State
-from .values import MeasureOptions
+from .model import CheckFiducial, MeasureFiducialOptions, State
 
 
 @dataclass(kw_only=True, slots=True)
@@ -70,7 +69,7 @@ class CheckFiducialService(ChangeNotifier):
         self.check.adjust_xy(xy)
 
     @notify_listeners
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureFiducialOptions):
         self.check.adjust_options(options=options)
 
     @notify_listeners

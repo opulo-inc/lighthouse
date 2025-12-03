@@ -10,15 +10,14 @@ from typing import Protocol, override
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger import IRobotXY, XYRobotStub
-from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement, XYMeasureResult
 
-from .model import MeasureOptions
+from .values import MeasureError, MeasureFiducialOptions, XYMeasurement, XYMeasureResult
 
 
 class IMachineService(Protocol):
     def is_visually_homed(self) -> bool: ...
     def rough_visual_home_xy(self) -> Vec2: ...
-    def measure_visual_home(self, xy: Vec2, options: MeasureOptions) -> XYMeasureResult: ...
+    def measure_visual_home(self, xy: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
     def confirm_visual_home(self, xy: Vec2): ...
     def create_visual_home_robot(self) -> IRobotXY: ...
 
@@ -28,7 +27,7 @@ class MachineServiceStub(IMachineService):
     is_visually_homed_: bool = False
     rough_xy_: Vec2 = Vec2()
     measure_xy_: Vec2 | None = None
-    options_: MeasureOptions | None = None
+    measure_options_: MeasureFiducialOptions | None = None
     measure_result_: XYMeasureResult | None = None
     confirmed_: Vec2 | None = None
     robot_: XYRobotStub = field(init=False, default_factory=XYRobotStub)
@@ -50,7 +49,7 @@ class MachineServiceStub(IMachineService):
     @override
     def measure_visual_home(self, xy, options):
         self.measure_xy_ = xy
-        self.options_ = options
+        self.measure_options_ = options
         assert self.measure_result_ is not None
         return self.measure_result_
 

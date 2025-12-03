@@ -14,7 +14,7 @@ from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from .machine_service import IMachineService
 from .model import CheckSecondaryNozzle, State
-from .values import MeasureOptions
+from .values import MeasureNozzleOptions
 
 
 @dataclass(kw_only=True, slots=True)
@@ -82,7 +82,7 @@ class CheckSecondaryNozzleService(ChangeNotifier):
         self.check.adjust_xy(xy)
 
     @notify_listeners
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureNozzleOptions):
         self.check.adjust_options(options=options)
 
     @notify_listeners

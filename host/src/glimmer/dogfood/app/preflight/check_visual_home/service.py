@@ -14,7 +14,7 @@ from glimmer.dogfood.app.common.jogger import JoggerXY
 
 from .machine_service import IMachineService
 from .model import CheckVisualHome, State
-from .values import MeasureOptions
+from .values import MeasureFiducialOptions
 
 
 @dataclass(kw_only=True, slots=True)
@@ -77,7 +77,7 @@ class CheckVisualHomeService(ChangeNotifier):
         self.check.adjust_xy(xy)
 
     @notify_listeners
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureFiducialOptions):
         self.check.adjust_options(options=options)
 
     @notify_listeners

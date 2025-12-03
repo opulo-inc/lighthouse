@@ -12,7 +12,6 @@ from glimmer.dogfood.framework import BaseActivity, action
 
 from . import schema as s
 from .service import CheckBottomCameraService
-from .values import MeasureOptions
 
 
 @dataclass(kw_only=True)
@@ -49,7 +48,7 @@ class CheckBottomCameraActivity(BaseActivity):
         self.service.adjust_position_xy(Vec2(xy))
 
     @action
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: s.MeasureNozzleOptions):
         self.service.adjust_options(options)
 
     @action

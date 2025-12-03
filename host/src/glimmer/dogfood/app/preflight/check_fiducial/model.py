@@ -12,10 +12,9 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Fiducial
-from glimmer.dogfood.app.preflight.common.measurement import XYMeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
-from .values import MeasureOptions
+from .values import MeasureFiducialOptions, XYMeasureResult
 
 
 class State(StateEnum):
@@ -79,7 +78,7 @@ class CheckFiducial:
 
     @property
     def options(self):
-        return MeasureOptions(
+        return MeasureFiducialOptions(
             light_sensitivity=self.fiducial.light_sensitivity,
             diameter=self.fiducial.diameter,
             margin=self.fiducial.margin,
@@ -130,7 +129,7 @@ class CheckFiducial:
         self.xy = xy
         return self.xy
 
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureFiducialOptions):
         self.state = self.state.transition(
             (
                 State.MEASURED,

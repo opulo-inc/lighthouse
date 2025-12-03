@@ -13,7 +13,7 @@ from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasureResult, XYMeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
-from .values import MeasureOptions
+from .values import MeasureNozzleOptions
 
 
 class State(StateEnum):
@@ -61,7 +61,7 @@ class State(StateEnum):
 
 @dataclass(kw_only=True, slots=True)
 class CheckBottomCamera:
-    options: MeasureOptions = field(default_factory=MeasureOptions)
+    options: MeasureNozzleOptions = field(default_factory=MeasureNozzleOptions)
 
     position: Vec3 = field(default_factory=Vec3)
     """Bottom position of the camera, Z is the focal Z"""
@@ -127,7 +127,7 @@ class CheckBottomCamera:
         )
         self.position = Vec3(xy, self.position.z)
 
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureNozzleOptions):
         # TODO: Allow adjusting options during measuring pixels/mm
         self.state = self.state.transition(
             (State.POSITION_MEASURED, State.POSITION_MODIFIED),

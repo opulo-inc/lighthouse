@@ -11,8 +11,8 @@ from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
-from . import values as v
 from .service import CheckBottomCameraService
+from .values import MeasureNozzleOptions
 
 
 class State(Schema, frozen=True):
@@ -36,7 +36,7 @@ class CheckBottomCamera(Schema, frozen=True):
     position: Vec3
     pixels_per_mm: float
 
-    options: v.MeasureOptions
+    options: MeasureNozzleOptions
     position_result: measurement_schema.XYMeasureResult | None
     pixels_per_mm_result: measurement_schema.ScalarMeasureResult | None
 

@@ -10,19 +10,19 @@ from typing import Protocol, override
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger import IRobotXY, XYRobotStub
-from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement, XYMeasureResult
 
-from .model import MeasureOptions
+from .values import MeasureError, MeasureFiducialOptions, XYMeasurement, XYMeasureResult
 
 
 class IMachineService(Protocol):
-    def measure_fiducial(self, xy: Vec2, options: MeasureOptions) -> XYMeasureResult: ...
+    def measure_fiducial(self, xy: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
     def create_fiducial_robot(self) -> IRobotXY: ...
 
 
 @dataclass(kw_only=True, slots=True)
 class MachineServiceStub(IMachineService):
     measure_result_: XYMeasureResult | None = None
+    measure_options_: MeasureFiducialOptions | None = None
     robot_: XYRobotStub = field(init=False, default_factory=XYRobotStub)
 
     def set_measure_result_ok_(self, position: Vec2Like):
@@ -34,7 +34,7 @@ class MachineServiceStub(IMachineService):
     @override
     def measure_fiducial(self, xy, options):
         self.measure_xy_ = xy
-        self.options_ = options
+        self.measure_options_ = options
         assert self.measure_result_ is not None
         return self.measure_result_
 

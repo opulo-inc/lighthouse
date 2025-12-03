@@ -2,13 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from __future__ import annotations
 
-from dataclasses import dataclass
+from glimmer.dogfood.app.preflight.common.measure_fiducial_options import MeasureFiducialOptions
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement, XYMeasureResult
 
-
-@dataclass(kw_only=True, slots=True, frozen=True)
-class MeasureOptions:
-    light_sensitivity: float = 0.5
-    diameter: float = 1
-    margin: float = 0.25
+__all__ = [
+    "MeasureFiducialOptions",
+    "MeasureError",
+    "XYMeasureResult",
+    "XYMeasurement",
+]

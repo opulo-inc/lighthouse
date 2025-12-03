@@ -14,7 +14,7 @@ from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from .machine_service import IMachineService
 from .model import CheckBottomCamera, State
-from .values import MeasureOptions
+from .values import MeasureNozzleOptions
 
 
 @dataclass(kw_only=True, slots=True)
@@ -83,7 +83,7 @@ class CheckBottomCameraService(ChangeNotifier):
         self.check.adjust_position_xy(xy)
 
     @notify_listeners
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureNozzleOptions):
         self.check.adjust_options(options=options)
 
     @notify_listeners

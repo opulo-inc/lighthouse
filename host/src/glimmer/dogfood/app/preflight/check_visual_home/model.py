@@ -10,10 +10,9 @@ from dataclasses import dataclass, field
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight.common.measurement import XYMeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
-from .values import MeasureOptions
+from .values import MeasureFiducialOptions, XYMeasureResult
 
 
 class State(StateEnum):
@@ -49,7 +48,7 @@ class State(StateEnum):
 class CheckVisualHome:
     rough_xy: Vec2 | None = field(default=None)
     xy: Vec2 | None = field(default=None)
-    options: MeasureOptions = field(default_factory=MeasureOptions)
+    options: MeasureFiducialOptions = field(default_factory=MeasureFiducialOptions)
     step_observer: IStepObserver | None = None
 
     is_optional: bool = field(default=False, init=False)
@@ -105,7 +104,7 @@ class CheckVisualHome:
         )
         self.xy = xy
 
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureFiducialOptions):
         self.state = self.state.transition(
             (State.MEASURED, State.MODIFIED),
             State.MODIFIED,

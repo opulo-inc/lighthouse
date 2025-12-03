@@ -12,7 +12,7 @@ from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
 from .service import CheckSecondaryNozzleService
-from .values import MeasureOptions
+from .values import MeasureNozzleOptions
 
 
 class State(Schema, frozen=True):
@@ -37,7 +37,7 @@ class CheckSecondaryNozzle(Schema, frozen=True):
     initial_offset: Vec2
     position: Vec2
     initial_position: Vec3
-    options: MeasureOptions
+    options: MeasureNozzleOptions
     result: measurement_schema.XYMeasureResult | None
     offset: Vec2
     was_skipped: bool
