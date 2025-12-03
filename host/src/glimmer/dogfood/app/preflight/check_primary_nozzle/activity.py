@@ -39,8 +39,8 @@ class CheckPrimaryNozzleActivity(BaseActivity):
         self.service.move_to_reference()
 
     @action
-    def adjust_xyz(self, xyz: Vec3Like):
-        self.service.adjust_xyz(Vec3(xyz))
+    def adjust_position(self, position: Vec3Like):
+        self.service.adjust_position(Vec3(position))
 
     @action
     def confirm(self):

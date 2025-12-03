@@ -107,8 +107,8 @@ def test_full_workflow(
     # Complete each feeder
     for n in range(len(job.feeders)):
         step_activity = scenario.activity(CheckFeederActivity)
-        step_activity.actions.check_pick_xyz()
-        step_activity.actions.confirm_pick_xyz()
+        step_activity.actions.check_pick_position()
+        step_activity.actions.confirm_pick_position()
         assert job_repository.save_count_ == n + 1, "should have saved the job after feeder confirmation"
 
     step_activity = scenario.activity(CheckFeedersActivity)

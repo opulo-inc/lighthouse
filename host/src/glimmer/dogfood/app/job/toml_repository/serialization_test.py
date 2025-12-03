@@ -36,7 +36,7 @@ def test_basic():
     assert feeder.name == "photon:1"
     assert feeder.type == "photon"
     assert feeder.photon_address == 1
-    assert feeder.pick_xyz == (50, 100, 5)
+    assert feeder.pick_position == (50, 100, 5)
     assert feeder.part == "R-0805-330R"
     assert feeder.feed_distance_mm == 4.0
     assert feeder.is_enabled is True

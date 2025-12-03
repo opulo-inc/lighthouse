@@ -81,16 +81,16 @@ def test_check_all_workflow(
         check_activity.actions.check_presence()
         assert check_activity.state().check.state == "present", "should be present now that it's been added"
 
-        check_activity.actions.check_pick_xyz()
-        assert check_activity.state().check.state == "checking_pick_xyz"
+        check_activity.actions.check_pick_position()
+        assert check_activity.state().check.state == "checking_pick_position"
 
-        check_activity.actions.adjust_pick_xyz((n, n * 2, n * 3))
-        check_activity.actions.confirm_pick_xyz()
+        check_activity.actions.adjust_pick_position((n, n * 2, n * 3))
+        check_activity.actions.confirm_pick_position()
 
         state = check_activity.state()
         assert state.check.state == "done"
         assert state.check.is_confirmed is True
-        assert state.check.pick_xyz == (n, n * 2, n * 3)
+        assert state.check.pick_position == (n, n * 2, n * 3)
 
         assert check_activity.is_current is False, "should have popped the check feeder activity"
 

@@ -32,21 +32,21 @@ class CheckVisualHomeService(ChangeNotifier):
 
     @notify_listeners
     def prepare(self):
-        xy = self.machine.rough_visual_home_xy()
+        rough_position = self.machine.rough_visual_home_position()
         was_previously_homed = self.machine.is_visually_homed()
         self.check.prepare(
-            rough_xy=xy,
+            rough_position=rough_position,
             was_previously_homed=was_previously_homed,
         )
 
     @notify_listeners
     def move_to_start(self):
-        assert self.check.rough_xy is not None, "must call prepare() first"
+        assert self.check.rough_position is not None, "must call prepare() first"
 
         self.check.start_moving_to_start()
         self.notify_listeners()
 
-        self.jogger.move(self.check.rough_xy, save=True)
+        self.jogger.move(self.check.rough_position, save=True)
 
         self.check.finish_moving_to_start()
 
@@ -64,7 +64,7 @@ class CheckVisualHomeService(ChangeNotifier):
 
         with jogger.checkpoint() as commit:
             result = machine.measure_visual_home(
-                xy=jogger.position,
+                starting_position=jogger.position,
                 options=check.options,
             )
 
@@ -72,9 +72,9 @@ class CheckVisualHomeService(ChangeNotifier):
                 commit()
 
     @notify_listeners
-    def adjust_xy(self, xy: Vec2):
-        self.jogger.move(xy)
-        self.check.adjust_xy(xy)
+    def adjust_position(self, position: Vec2):
+        self.jogger.move(position)
+        self.check.adjust_position(position)
 
     @notify_listeners
     def adjust_options(self, options: MeasureFiducialOptions):
@@ -82,16 +82,16 @@ class CheckVisualHomeService(ChangeNotifier):
 
     @notify_listeners
     def confirm_measured(self):
-        xy = self.check.confirm_measured()
-        self._confirm(xy)
+        confirmed_position = self.check.confirm_measured()
+        self._confirm(confirmed_position)
 
     @notify_listeners
     def confirm_manual(self):
-        xy = self.check.confirm_manual()
-        self._confirm(xy)
+        confirmed_position = self.check.confirm_manual()
+        self._confirm(confirmed_position)
 
-    def _confirm(self, xy: Vec2):
-        self.machine.confirm_visual_home(xy)
+    def _confirm(self, position: Vec2):
+        self.machine.confirm_visual_home(position)
         self.on_complete.fire(self.check)
 
     @notify_listeners

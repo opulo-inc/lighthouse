@@ -60,7 +60,7 @@ class Feeder:
     name: Final[str]
 
     part: str | None = None
-    pick_xyz: Vec3 | None = None
+    pick_position: Vec3 | None = None
     feed_distance_mm: int = 0
 
     type: Literal["photon"] = "photon"
@@ -121,7 +121,7 @@ class Feeder:
         """True if the feeder is all set to go and can be confirmed by the operator."""
         if not self.is_ready_for_preflight:
             return False
-        if not self.pick_xyz:
+        if not self.pick_position:
             return False
         if not self.is_initialized:  # noqa: SIM103
             return False

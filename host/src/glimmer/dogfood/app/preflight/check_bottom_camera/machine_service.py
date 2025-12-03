@@ -24,12 +24,16 @@ from .values import (
 
 class IMachineService(Protocol):
     def get_bottom_camera_position(self) -> Vec3: ...
-    def set_bottom_camera_position(self, xyz: Vec3) -> None: ...
+    def set_bottom_camera_position(self, position: Vec3) -> None: ...
     def get_bottom_camera_pixels_per_mm(self) -> float: ...
     def set_bottom_camera_pixels_per_mm(self, pixels_per_mm: float) -> None: ...
 
-    def measure_bottom_camera_position(self, xy: Vec2, options: MeasureNozzleOptions) -> XYMeasureResult: ...
-    def measure_bottom_camera_pixels_per_mm(self, xy: Vec2, options: MeasureNozzleOptions) -> ScalarMeasureResult: ...
+    def measure_bottom_camera_position(
+        self, starting_position: Vec2, options: MeasureNozzleOptions
+    ) -> XYMeasureResult: ...
+    def measure_bottom_camera_pixels_per_mm(
+        self, starting_position: Vec2, options: MeasureNozzleOptions
+    ) -> ScalarMeasureResult: ...
 
     def create_bottom_camera_robot(self) -> IRobotXYZ:
         """This robot should work in nozzle coordinates"""
@@ -43,19 +47,19 @@ class MachineServiceStub(IMachineService):
 
     robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
     measure_position_result_: XYMeasureResult | None = None
-    measure_position_xy_: Vec2 | None = None
+    measure_position_: Vec2 | None = None
     measure_options_: MeasureNozzleOptions | None = None
     measure_pixels_per_mm_result_: ScalarMeasureResult | None = None
-    measure_pixels_per_mm_xy_: Vec2 | None = None
+    measure_pixels_per_mm_position_: Vec2 | None = None
 
-    def set_measure_position_result_ok_(self, xy: Vec2Like):
-        self.measure_position_result_ = Ok(XYMeasurement(Vec2(xy)))
+    def set_measure_position_result_ok_(self, value: Vec2Like):
+        self.measure_position_result_ = Ok(XYMeasurement(Vec2(value)))
 
     def set_measure_position_result_err_(self, message: str):
         self.measure_position_result_ = Err(MeasureError(message=message))
 
-    def set_measure_pixels_per_mm_result_ok_(self, pixels_per_mm: float):
-        self.measure_pixels_per_mm_result_ = Ok(ScalarMeasurement(pixels_per_mm))
+    def set_measure_pixels_per_mm_result_ok_(self, value: float):
+        self.measure_pixels_per_mm_result_ = Ok(ScalarMeasurement(value))
 
     def set_measure_pixels_per_mm_result_err_(self, message: str):
         self.measure_pixels_per_mm_result_ = Err(MeasureError(message=message))
@@ -65,8 +69,8 @@ class MachineServiceStub(IMachineService):
         return self.position_
 
     @override
-    def set_bottom_camera_position(self, xyz):
-        self.position_ = xyz
+    def set_bottom_camera_position(self, position):
+        self.position_ = position
 
     @override
     def get_bottom_camera_pixels_per_mm(self):
@@ -77,10 +81,10 @@ class MachineServiceStub(IMachineService):
         self.pixels_per_mm_ = pixels_per_mm
 
     @override
-    def measure_bottom_camera_position(self, xy, options):
+    def measure_bottom_camera_position(self, starting_position, options):
         assert self.measure_position_result_ is not None
         self.measure_options_ = options
-        self.measure_position_xy_ = xy
+        self.measure_position_ = starting_position
 
         match self.measure_position_result_:
             case Ok(result):
@@ -91,10 +95,10 @@ class MachineServiceStub(IMachineService):
         return self.measure_position_result_
 
     @override
-    def measure_bottom_camera_pixels_per_mm(self, xy, options):
+    def measure_bottom_camera_pixels_per_mm(self, starting_position, options):
         assert self.measure_pixels_per_mm_result_ is not None
         self.measure_options_ = options
-        self.measure_pixels_per_mm_xy_ = xy
+        self.measure_pixels_per_mm_position_ = starting_position
         return self.measure_pixels_per_mm_result_
 
     @override

@@ -15,7 +15,7 @@ class IMachineService(Protocol):
     def get_primary_nozzle_name(self) -> str: ...
     def get_primary_nozzle_reference_position(self) -> Vec3: ...
     def get_primary_nozzle_offset(self) -> Vec3: ...
-    def set_primary_nozzle_offset(self, xyz: Vec3): ...
+    def set_primary_nozzle_offset(self, offset: Vec3): ...
     def clear_primary_nozzle_rotation(self): ...
     def create_primary_nozzle_robot(self) -> IRobotXYZ:
         """NOTE: This robot must work on head coordinates, not nozzle coordinates"""
@@ -43,8 +43,8 @@ class MachineServiceStub(IMachineService):
         return self.offset_
 
     @override
-    def set_primary_nozzle_offset(self, xyz):
-        self.offset_ = xyz
+    def set_primary_nozzle_offset(self, offset):
+        self.offset_ = offset
 
     @override
     def clear_primary_nozzle_rotation(self):

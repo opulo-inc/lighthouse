@@ -12,8 +12,8 @@ from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
 
 
 class IMachineService(Protocol):
-    def fallback_feeder_pick_xyz(self) -> Vec3: ...
-    def create_feeder_pick_xyz_robot(self, nozzle: str) -> IRobotXYZ: ...
+    def fallback_feeder_pick_position(self) -> Vec3: ...
+    def create_feeder_pick_position_robot(self, nozzle: str) -> IRobotXYZ: ...
     def check_feeder_presence(self, feeder: str) -> bool: ...
 
 
@@ -23,11 +23,11 @@ class MachineServiceStub(IMachineService):
     robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
 
     @override
-    def fallback_feeder_pick_xyz(self) -> Vec3:
+    def fallback_feeder_pick_position(self) -> Vec3:
         return Vec3()
 
     @override
-    def create_feeder_pick_xyz_robot(self, nozzle):
+    def create_feeder_pick_position_robot(self, nozzle):
         return self.robot_
 
     @override

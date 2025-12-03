@@ -38,16 +38,16 @@ class CheckFeederActivity(BaseActivity):
         self.service.check_presence()
 
     @action
-    def check_pick_xyz(self):
-        self.service.check_pick_xyz()
+    def check_pick_position(self):
+        self.service.check_pick_position()
 
     @action
-    def adjust_pick_xyz(self, xyz: Vec3Like):
-        self.service.adjust_pick_xyz(Vec3(xyz))
+    def adjust_pick_position(self, position: Vec3Like):
+        self.service.adjust_pick_position(Vec3(position))
 
     @action
-    def confirm_pick_xyz(self):
-        self.service.confirm_pick_xyz()
+    def confirm_pick_position(self):
+        self.service.confirm_pick_position()
         self.context.pop_activity()
 
     @action

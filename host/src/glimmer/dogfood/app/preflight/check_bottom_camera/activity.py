@@ -44,8 +44,8 @@ class CheckBottomCameraActivity(BaseActivity):
         self.service.measure_position()
 
     @action
-    def adjust_position_xy(self, xy: Vec2Like):
-        self.service.adjust_position_xy(Vec2(xy))
+    def adjust_position(self, position: Vec2Like):
+        self.service.adjust_position(Vec2(position))
 
     @action
     def adjust_options(self, options: s.MeasureNozzleOptions):

@@ -37,7 +37,7 @@ def test_basic_workflow(
     example_data_path: Path,
 ):
     # Runs through the typical workflow with a single, successful measurement
-    rough_xy = fiducial.pose.world_position
+    rough_position = fiducial.pose.world_position
 
     check = CheckFiducial(fiducial=fiducial)
     service = CheckFiducialService(check=check, machine=machine)
@@ -53,8 +53,8 @@ def test_basic_workflow(
 
     state = activity.state()
     assert state.check.state == "measured", "should have successfully measured"
-    assert state.check.xy == (42, 24), "should be set to the result's xy"
-    assert state.check.initial_xy == rough_xy, "should be the initial xy"
+    assert state.check.position == (42, 24), "should be set to the result's position"
+    assert state.check.initial_position == rough_position, "should be the initial position"
     assert is_ok(state.check.result), "should be ok"
 
     activity.actions.confirm_measured()
@@ -92,12 +92,12 @@ def test_measure_fail_and_manual(
     assert is_err(state.check.result), "should be an error"
     activity.save_encoded_state(example_data_path / "modified_error.json")
 
-    activity.actions.adjust_xy(xy=(20, 40))
+    activity.actions.adjust_position(position=(20, 40))
     activity.actions.confirm_manual()
 
     state = activity.state()
     assert state.check.state == "done", "should be done"
-    assert state.check.xy == (20, 40), "should be set to the manual xy"
+    assert state.check.position == (20, 40), "should be set to the manual position"
     assert state.check.was_manual is True, "should be marked manual"
 
     assert fiducial.is_position_confirmed is True, "should have confirmed the fiducial"

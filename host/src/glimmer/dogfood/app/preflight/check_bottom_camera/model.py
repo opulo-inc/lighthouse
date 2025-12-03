@@ -117,15 +117,15 @@ class CheckBottomCamera:
                 return False
 
     @property
-    def can_adjust_position_xy(self) -> bool:
+    def can_adjust_position(self) -> bool:
         return self.state in (State.POSITION_MEASURED, State.POSITION_MODIFIED)
 
-    def adjust_position_xy(self, xy: Vec2):
+    def adjust_position(self, position: Vec2):
         self.state = self.state.transition(
             (State.POSITION_MEASURED, State.POSITION_MODIFIED),
             State.POSITION_MODIFIED,
         )
-        self.position = Vec3(xy, self.position.z)
+        self.position = Vec3(position, self.position.z)
 
     def adjust_options(self, options: MeasureNozzleOptions):
         # TODO: Allow adjusting options during measuring pixels/mm

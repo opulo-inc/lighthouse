@@ -25,12 +25,12 @@ class State(StateEnum):
     """Checked presence but not present"""
 
     PRESENT = enum.auto()
-    """Present but not yet starting moving to pick xyz"""
+    """Present but not yet starting moving to pick position"""
 
-    MOVING_TO_PICK_XYZ = enum.auto()
-    """Moving to pick xyz for check"""
+    MOVING_TO_PICK_POSITION = enum.auto()
+    """Moving to the pick location"""
 
-    CHECKING_PICK_XYZ = enum.auto()
+    CHECKING_PICK_POSITION = enum.auto()
     """Waiting for the operator to confirm pick position"""
 
     READY = enum.auto()
@@ -93,22 +93,22 @@ class CheckFeeder:
             self.feeder.is_confirmed = False
             self.state = State.NOT_PRESENT
 
-    def start_moving_to_xyz(self):
-        self.state = State.MOVING_TO_PICK_XYZ
+    def start_moving_to_pick_position(self):
+        self.state = State.MOVING_TO_PICK_POSITION
         self.feeder.is_confirmed = False
 
-    def finish_moving_to_xyz(self):
-        self.state = State.CHECKING_PICK_XYZ
+    def finish_moving_to_pick_position(self):
+        self.state = State.CHECKING_PICK_POSITION
         self.feeder.is_confirmed = False
 
-    def set_default_pick_xyz(self, xyz: Vec3) -> Vec3:
-        if self.feeder.pick_xyz is None:
-            self.feeder.pick_xyz = xyz
+    def set_default_pick_position(self, position: Vec3) -> Vec3:
+        if self.feeder.pick_position is None:
+            self.feeder.pick_position = position
             self.feeder.is_confirmed = False
-        return self.feeder.pick_xyz
+        return self.feeder.pick_position
 
-    def set_pick_xyz(self, xyz: Vec3):
-        self.feeder.pick_xyz = xyz
+    def set_pick_position(self, position: Vec3):
+        self.feeder.pick_position = position
         self.feeder.is_confirmed = False
 
     def confirm(self):

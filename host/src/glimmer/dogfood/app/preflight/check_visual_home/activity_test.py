@@ -43,8 +43,8 @@ def test_basic_workflow(
 
     state = activity.state()
     assert state.check.state == "measured", "should have successfully measured"
-    assert state.check.xy == (42, 24), "should be set to the result's xy"
-    assert state.check.rough_xy == (0, 0), "should be the initial xy"
+    assert state.check.position == (42, 24), "should be set to the result's position"
+    assert state.check.rough_position == (0, 0), "should be the initial position"
     assert is_ok(state.check.result), "should be ok"
 
     activity.actions.confirm_measured()
@@ -69,7 +69,7 @@ def test_optional_skip(
 ):
     # Setup the machine to report visual home as optional
     machine.is_visually_homed_ = True
-    machine.rough_xy_ = Vec2(42, 62)
+    machine.rough_ = Vec2(42, 62)
 
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
@@ -77,7 +77,7 @@ def test_optional_skip(
     state = activity.state()
     assert state.check.state == "prepared", "should have prepared"
     assert state.check.is_optional is True, "should be optional"
-    assert state.check.xy == (42, 62), "should be set to the rough xy"
+    assert state.check.position == (42, 62), "should be set to the rough position"
     activity.save_encoded_state(example_data_path / "prepared_optional.json")
 
     activity.actions.skip()
@@ -97,7 +97,7 @@ def test_optional_recheck(
 ):
     # Setup the machine to report visual home as optional
     machine.is_visually_homed_ = True
-    machine.rough_xy_ = Vec2(42, 62)
+    machine.rough_ = Vec2(42, 62)
 
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
@@ -105,7 +105,7 @@ def test_optional_recheck(
     state = activity.state()
     assert state.check.state == "prepared", "should have prepared"
     assert state.check.is_optional is True, "should be optional"
-    assert state.check.xy == (42, 62), "should be set to the rough xy"
+    assert state.check.position == (42, 62), "should be set to the rough position"
 
     machine.set_measure_result_ok_((42, 24))
 
@@ -113,8 +113,8 @@ def test_optional_recheck(
 
     state = activity.state()
     assert state.check.state == "measured", "should have successfully measured"
-    assert state.check.xy == (42, 24), "should be set to the result's xy"
-    assert state.check.rough_xy == (42, 62), "should be the initial xy"
+    assert state.check.position == (42, 24), "should be set to the result's position"
+    assert state.check.rough_position == (42, 62), "should be the initial position"
     assert state.check.is_optional is False, "should no longer be optional"
 
 
@@ -142,7 +142,7 @@ def test_measure_fail_and_retry(
 
     state = activity.state()
     assert state.check.state == "measured", "should be measured now that it succeeded"
-    assert state.check.xy == (42, 24), "should be the result's xy"
+    assert state.check.position == (42, 24), "should be the result's position"
     assert is_ok(state.check.result), "should be ok"
 
 
@@ -162,11 +162,11 @@ def test_measure_fail_and_manual(
     assert state.check.state == "modified", "should be set to modified, since measure failed"
     assert is_err(state.check.result), "should be an error"
 
-    activity.actions.adjust_xy(xy=(20, 40))
+    activity.actions.adjust_position(position=(20, 40))
     activity.actions.confirm_manual()
 
     state = activity.state()
     assert state.check.state == "done", "should be done"
-    assert state.check.xy == (20, 40), "should be set to the manual xy"
+    assert state.check.position == (20, 40), "should be set to the manual position"
     assert state.check.was_manual is True, "should be marked manual"
     activity.save_encoded_state(example_data_path / "confirmed_manual.json")

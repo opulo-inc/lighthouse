@@ -56,5 +56,5 @@ class JobPhotonFeedersAdapter:
         photon_feeder.is_enabled = job_feeder.is_enabled
         photon_feeder.nozzle = job_feeder.nozzle
         photon_feeder.part = job_feeder.part
-        photon_feeder.pick_xyz = job_feeder.pick_xyz
+        photon_feeder.pick_xyz = job_feeder.pick_position
         photon_feeder.feed_distance_mm = job_feeder.feed_distance_mm

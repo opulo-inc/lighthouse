@@ -52,8 +52,8 @@ class CheckFiducial:
 
     step_observer: IStepObserver | None = None
 
-    initial_xy: Vec2 = field(init=False)
-    xy: Vec2 = field(init=False)
+    initial_position: Vec2 = field(init=False)
+    position: Vec2 = field(init=False)
 
     is_optional: bool = field(default=False, init=False)
 
@@ -65,7 +65,7 @@ class CheckFiducial:
     result: XYMeasureResult | None = field(init=False, default=None)
 
     def __post_init__(self):
-        self.xy = self.initial_xy = self.fiducial.pose.world_position
+        self.position = self.initial_position = self.fiducial.pose.world_position
         self.is_optional = self.fiducial.confirmed_position is not None
 
     @property
@@ -90,7 +90,7 @@ class CheckFiducial:
 
     def start_moving_to_start(self) -> Vec2:
         self.state = State.MOVING_TO_START
-        return self.initial_xy
+        return self.initial_position
 
     def finish_moving_to_start(self):
         self.state = self.state.transition(
@@ -106,7 +106,7 @@ class CheckFiducial:
         )
         self.is_optional = False
         self.result = None
-        return self.xy
+        return self.position
 
     def finish_measuring(self, result: XYMeasureResult) -> bool:
         self.state.assert_in(State.MEASURING)
@@ -115,19 +115,19 @@ class CheckFiducial:
         match result:
             case Ok(measurement):
                 self.state = State.MEASURED
-                self.xy = measurement.value
+                self.position = measurement.value
                 return True
             case Err():
                 self.state = State.MODIFIED
                 return False
 
-    def adjust_xy(self, xy: Vec2) -> Vec2:
+    def adjust_position(self, position: Vec2) -> Vec2:
         self.state = self.state.transition(
             (State.MEASURED, State.MODIFIED),
             State.MODIFIED,
         )
-        self.xy = xy
-        return self.xy
+        self.position = position
+        return self.position
 
     def adjust_options(self, options: MeasureFiducialOptions):
         self.state = self.state.transition(
@@ -151,13 +151,13 @@ class CheckFiducial:
 
         self.was_manual = False
 
-        self.fiducial.confirmed_position = self.xy
+        self.fiducial.confirmed_position = self.position
         self.fiducial.is_position_confirmed = True
 
         if self.step_observer:
             self.step_observer.on_complete()
 
-        return self.xy
+        return self.position
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
@@ -167,13 +167,13 @@ class CheckFiducial:
 
         self.was_manual = True
 
-        self.fiducial.confirmed_position = self.xy
+        self.fiducial.confirmed_position = self.position
         self.fiducial.is_position_confirmed = True
 
         if self.step_observer:
             self.step_observer.on_complete()
 
-        return self.xy
+        return self.position
 
     def skip(self):
         self.state = self.state.transition(

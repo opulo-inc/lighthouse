@@ -46,7 +46,13 @@ class Feeder(Schema):
             "part_name",
         ),
     )
-    pick_xyz: Vec3 | None = None
+    pick_position: Vec3 | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "pick_position",
+            "pick_xyz",
+        ),
+    )
     feed_distance_mm: int = 0
 
     type: Literal["photon"] = "photon"

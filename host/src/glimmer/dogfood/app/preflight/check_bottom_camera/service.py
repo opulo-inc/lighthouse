@@ -46,10 +46,10 @@ class CheckBottomCameraService(ChangeNotifier):
 
     @notify_listeners
     def move_to_start(self):
-        xyz = self.check.start_moving_to_start()
+        start_position = self.check.start_moving_to_start()
         self.notify_listeners()
 
-        self.jogger.move(xyz)
+        self.jogger.move(start_position)
 
         self.check.finish_moving_to_start()
 
@@ -67,7 +67,7 @@ class CheckBottomCameraService(ChangeNotifier):
 
         with jogger.checkpoint() as commit:
             result = machine.measure_bottom_camera_position(
-                xy=jogger.position.xy,
+                starting_position=jogger.position.xy,
                 options=check.options,
             )
 
@@ -75,12 +75,12 @@ class CheckBottomCameraService(ChangeNotifier):
                 commit()
 
     @notify_listeners
-    def adjust_position_xy(self, xy: Vec2):
-        assert self.check.can_adjust_position_xy
+    def adjust_position(self, position: Vec2):
+        assert self.check.can_adjust_position
 
-        self.jogger.move(Vec3(xy, self.jogger.position.z))
+        self.jogger.move(Vec3(position, self.jogger.position.z))
 
-        self.check.adjust_position_xy(xy)
+        self.check.adjust_position(position)
 
     @notify_listeners
     def adjust_options(self, options: MeasureNozzleOptions):
@@ -88,10 +88,10 @@ class CheckBottomCameraService(ChangeNotifier):
 
     @notify_listeners
     def confirm_position(self):
-        xyz = self.check.confirm_position()
+        confirmed_position = self.check.confirm_position()
 
-        self.machine.set_bottom_camera_position(xyz)
-        self.on_position_confirmed.fire(xyz)
+        self.machine.set_bottom_camera_position(confirmed_position)
+        self.on_position_confirmed.fire(confirmed_position)
 
     @notify_listeners
     def measure_pixels_per_mm(self):
@@ -104,7 +104,7 @@ class CheckBottomCameraService(ChangeNotifier):
 
         with jogger.checkpoint() as commit:
             result = machine.measure_bottom_camera_pixels_per_mm(
-                xy=jogger.position.xy,
+                starting_position=jogger.position.xy,
                 options=check.options,
             )
 

@@ -64,7 +64,7 @@ class SetupJobActivity(BaseActivity):
     @action
     def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3):
         job = self.repository.get()
-        job.feeders[feeder_name].pick_xyz = pick_xyz
+        job.feeders[feeder_name].pick_position = pick_xyz
         self.repository.save()
 
     @action

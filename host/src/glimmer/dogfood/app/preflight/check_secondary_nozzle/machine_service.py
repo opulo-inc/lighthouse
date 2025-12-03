@@ -18,9 +18,9 @@ class IMachineService(Protocol):
     def get_secondary_nozzle_name(self) -> str: ...
     def get_secondary_nozzle_reference_position(self) -> Vec3: ...
     def get_secondary_nozzle_offset(self) -> Vec2: ...
-    def set_secondary_nozzle_offset(self, xy: Vec2): ...
+    def set_secondary_nozzle_offset(self, offset: Vec2): ...
     def clear_secondary_nozzle_rotation(self): ...
-    def measure_secondary_nozzle(self, xy: Vec2, options: MeasureNozzleOptions) -> XYMeasureResult: ...
+    def measure_secondary_nozzle(self, starting_position: Vec2, options: MeasureNozzleOptions) -> XYMeasureResult: ...
     def create_secondary_nozzle_robot(self) -> IRobotXYZ:
         """NOTE: This robot must work on head coordinates, not nozzle coordinates"""
         ...
@@ -35,7 +35,7 @@ class MachineServiceStub(IMachineService):
     did_clear_rotation_: bool = False
     robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
     measure_result_: XYMeasureResult | None = None
-    measure_xy_: Vec2 | None = None
+    measure_position_: Vec2 | None = None
     measure_options_: MeasureNozzleOptions | None = None
 
     def set_measure_result_ok_(self, position: Vec2Like):
@@ -57,17 +57,17 @@ class MachineServiceStub(IMachineService):
         return self.offset_
 
     @override
-    def set_secondary_nozzle_offset(self, xy):
-        self.set_offset_ = xy
-        self.offset_ = xy
+    def set_secondary_nozzle_offset(self, offset):
+        self.set_offset_ = offset
+        self.offset_ = offset
 
     @override
     def clear_secondary_nozzle_rotation(self):
         self.did_clear_rotation_ = True
 
     @override
-    def measure_secondary_nozzle(self, xy, options):
-        self.measure_xy = xy
+    def measure_secondary_nozzle(self, starting_position, options):
+        self.measure_position_ = starting_position
         self.measure_options_ = options
         assert self.measure_result_ is not None
         return self.measure_result_

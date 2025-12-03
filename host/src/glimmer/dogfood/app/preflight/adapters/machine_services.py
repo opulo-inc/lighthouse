@@ -94,14 +94,14 @@ class CheckVisualHomeMachineService(check_visual_home.IMachineService):
         return self.pnp.is_xy_calibrated()
 
     @override
-    def rough_visual_home_xy(self):
+    def rough_visual_home_position(self):
         return self.pnp.settings.homing_fiducial_position
 
     @override
-    def measure_visual_home(self, xy, options):
+    def measure_visual_home(self, starting_position, options):
         try:
             result = self.pnp.measure_visual_home_fiducial(
-                starting_position=xy,
+                starting_position=starting_position,
                 diameter=options.diameter,
                 light_sensitivity=options.light_sensitivity,
                 margin=options.margin,
@@ -125,8 +125,8 @@ class CheckVisualHomeMachineService(check_visual_home.IMachineService):
             )
 
     @override
-    def confirm_visual_home(self, xy):
-        self.pnp.save_visual_home_position(xy)
+    def confirm_visual_home(self, position):
+        self.pnp.save_visual_home_position(position)
 
     @override
     def create_visual_home_robot(self):
@@ -156,9 +156,9 @@ class CheckPrimaryNozzleMachineService(check_primary_nozzle.IMachineService):
         return Vec3(xy, z)
 
     @override
-    def set_primary_nozzle_offset(self, xyz):
+    def set_primary_nozzle_offset(self, offset):
         # TODO: Set workplane Z from offset
-        self.pnp.save_nozzle_xy_offset(self.nozzle, xyz.xy)
+        self.pnp.save_nozzle_xy_offset(self.nozzle, offset.xy)
 
     @override
     def clear_primary_nozzle_rotation(self):
@@ -186,8 +186,8 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
         return Vec3(xy, z)
 
     @override
-    def set_bottom_camera_position(self, xyz):
-        self.settings.position = xyz.xy
+    def set_bottom_camera_position(self, position):
+        self.settings.position = position.xy
         # NOTE: Z is ignored
 
     @override
@@ -199,12 +199,12 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
         self.settings.pixels_per_mm = pixels_per_mm
 
     @override
-    def measure_bottom_camera_position(self, xy, options):
+    def measure_bottom_camera_position(self, starting_position, options):
         # HACK: TODO: I'm papering over BottomCameraCalibrator not being flexible enough to handle the new camera calibration
         # procedure, but this works ok for now.
 
         offset = self.pnp.settings.nozzles["left"].offset
-        starting_position = xy - offset
+        starting_position = starting_position - offset
 
         try:
             result = self.pnp.measure_nozzle(
@@ -224,7 +224,7 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
             )
 
     @override
-    def measure_bottom_camera_pixels_per_mm(self, xy, options):
+    def measure_bottom_camera_pixels_per_mm(self, starting_position, options):
         # HACK: TODO: Same as above, I'm papering over BottomCameraCalibrator's limits.
 
         detector = NozzleDetector(
@@ -277,8 +277,8 @@ class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService)
         return xy
 
     @override
-    def set_secondary_nozzle_offset(self, xy):
-        self.pnp.save_nozzle_xy_offset(self.nozzle, xy)
+    def set_secondary_nozzle_offset(self, offset):
+        self.pnp.save_nozzle_xy_offset(self.nozzle, offset)
 
     @override
     def clear_secondary_nozzle_rotation(self):
@@ -290,10 +290,10 @@ class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService)
         return PnPNozzleXYZCalibrationRobot(self.pnp, self.nozzle)
 
     @override
-    def measure_secondary_nozzle(self, xy, options):
+    def measure_secondary_nozzle(self, starting_position, options):
         try:
             result = self.pnp.measure_nozzle(
-                starting_position=xy,
+                starting_position=starting_position,
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
@@ -321,11 +321,11 @@ class CheckFeedersMachineService(check_feeders.IMachineService):
         return present_feeders
 
     @override
-    def fallback_feeder_pick_xyz(self):
+    def fallback_feeder_pick_position(self):
         return Vec3(self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z + 5)
 
     @override
-    def create_feeder_pick_xyz_robot(self, nozzle):
+    def create_feeder_pick_position_robot(self, nozzle):
         return PnPNozzleXYZRobot(self.pnp, nozzle=nozzle)
 
     @override
@@ -342,10 +342,10 @@ class CheckFiducialMachineService(check_fiducial.IMachineService):
     pnp: PickAndPlace
 
     @override
-    def measure_fiducial(self, xy, options):
+    def measure_fiducial(self, starting_position, options):
         try:
             result = self.pnp.seek_fiducial(
-                expected_position=xy,
+                expected_position=starting_position,
                 diameter=options.diameter,
                 light_sensitivity=options.light_sensitivity,
                 margin=options.margin,

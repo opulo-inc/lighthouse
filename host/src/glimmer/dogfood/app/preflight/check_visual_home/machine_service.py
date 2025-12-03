@@ -16,17 +16,17 @@ from .values import MeasureError, MeasureFiducialOptions, XYMeasurement, XYMeasu
 
 class IMachineService(Protocol):
     def is_visually_homed(self) -> bool: ...
-    def rough_visual_home_xy(self) -> Vec2: ...
-    def measure_visual_home(self, xy: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
-    def confirm_visual_home(self, xy: Vec2): ...
+    def rough_visual_home_position(self) -> Vec2: ...
+    def measure_visual_home(self, starting_position: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
+    def confirm_visual_home(self, position: Vec2): ...
     def create_visual_home_robot(self) -> IRobotXY: ...
 
 
 @dataclass(kw_only=True, slots=True)
 class MachineServiceStub(IMachineService):
     is_visually_homed_: bool = False
-    rough_xy_: Vec2 = Vec2()
-    measure_xy_: Vec2 | None = None
+    rough_: Vec2 = Vec2()
+    measure_position_: Vec2 | None = None
     measure_options_: MeasureFiducialOptions | None = None
     measure_result_: XYMeasureResult | None = None
     confirmed_: Vec2 | None = None
@@ -43,19 +43,19 @@ class MachineServiceStub(IMachineService):
         return self.is_visually_homed_
 
     @override
-    def rough_visual_home_xy(self) -> Vec2:
-        return self.rough_xy_
+    def rough_visual_home_position(self) -> Vec2:
+        return self.rough_
 
     @override
-    def measure_visual_home(self, xy, options):
-        self.measure_xy_ = xy
+    def measure_visual_home(self, starting_position, options):
+        self.measure_position_ = starting_position
         self.measure_options_ = options
         assert self.measure_result_ is not None
         return self.measure_result_
 
     @override
-    def confirm_visual_home(self, xy):
-        self.confirmed_ = xy
+    def confirm_visual_home(self, position):
+        self.confirmed_ = position
 
     @override
     def create_visual_home_robot(self):

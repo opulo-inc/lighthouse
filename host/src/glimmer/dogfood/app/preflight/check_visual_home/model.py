@@ -46,8 +46,8 @@ class State(StateEnum):
 
 @dataclass(kw_only=True, slots=True)
 class CheckVisualHome:
-    rough_xy: Vec2 | None = field(default=None)
-    xy: Vec2 | None = field(default=None)
+    rough_position: Vec2 | None = field(default=None)
+    initial_position: Vec2 | None = field(default=None)
     options: MeasureFiducialOptions = field(default_factory=MeasureFiducialOptions)
     step_observer: IStepObserver | None = None
 
@@ -61,10 +61,10 @@ class CheckVisualHome:
     def is_done(self):
         return self.state == State.DONE
 
-    def prepare(self, *, rough_xy: Vec2, was_previously_homed: bool = False):
+    def prepare(self, *, rough_position: Vec2, was_previously_homed: bool = False):
         self.is_optional = was_previously_homed
-        self.rough_xy = rough_xy
-        self.xy = rough_xy
+        self.rough_position = rough_position
+        self.initial_position = rough_position
         self.state = State.PREPARED
 
     def start_moving_to_start(self):
@@ -91,18 +91,18 @@ class CheckVisualHome:
         match result:
             case Ok(measurement):
                 self.state = State.MEASURED
-                self.xy = measurement.value
+                self.initial_position = measurement.value
                 return True
             case Err():
                 self.state = State.MODIFIED
                 return False
 
-    def adjust_xy(self, xy: Vec2):
+    def adjust_position(self, position: Vec2):
         self.state = self.state.transition(
             (State.MEASURED, State.MODIFIED),
             State.MODIFIED,
         )
-        self.xy = xy
+        self.initial_position = position
 
     def adjust_options(self, options: MeasureFiducialOptions):
         self.state = self.state.transition(
@@ -117,7 +117,7 @@ class CheckVisualHome:
             State.DONE,
             (
                 (is_ok(self.result), "must have a valid measurement"),
-                (self.xy is not None, "must have valid xy"),
+                (self.initial_position is not None, "must have valid position"),
             ),
         )
 
@@ -127,14 +127,14 @@ class CheckVisualHome:
             self.step_observer.on_complete()
 
         # This is always true because of the state.transition above
-        assert self.xy is not None
-        return self.xy
+        assert self.initial_position is not None
+        return self.initial_position
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
             (State.MODIFIED, State.MEASURED),
             State.DONE,
-            (self.xy is not None, "must have valid xy"),
+            (self.initial_position is not None, "must have valid position"),
         )
 
         self.was_manual = True
@@ -143,8 +143,8 @@ class CheckVisualHome:
             self.step_observer.on_complete()
 
         # This is always true because of the state.transition above
-        assert self.xy is not None
-        return self.xy
+        assert self.initial_position is not None
+        return self.initial_position
 
     def skip(self):
         self.state = self.state.transition(

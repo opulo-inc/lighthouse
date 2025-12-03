@@ -15,12 +15,13 @@ from .values import MeasureError, MeasureFiducialOptions, XYMeasurement, XYMeasu
 
 
 class IMachineService(Protocol):
-    def measure_fiducial(self, xy: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
+    def measure_fiducial(self, starting_position: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
     def create_fiducial_robot(self) -> IRobotXY: ...
 
 
 @dataclass(kw_only=True, slots=True)
 class MachineServiceStub(IMachineService):
+    measure_position_: Vec2 | None = None
     measure_result_: XYMeasureResult | None = None
     measure_options_: MeasureFiducialOptions | None = None
     robot_: XYRobotStub = field(init=False, default_factory=XYRobotStub)
@@ -32,8 +33,8 @@ class MachineServiceStub(IMachineService):
         self.measure_result_ = Err(MeasureError(message=message))
 
     @override
-    def measure_fiducial(self, xy, options):
-        self.measure_xy_ = xy
+    def measure_fiducial(self, starting_position, options):
+        self.measure_position_ = starting_position
         self.measure_options_ = options
         assert self.measure_result_ is not None
         return self.measure_result_

@@ -35,10 +35,10 @@ class CheckFiducialService(ChangeNotifier):
 
     @notify_listeners
     def move_to_start(self):
-        xy = self.check.start_moving_to_start()
+        start_position = self.check.start_moving_to_start()
         self.notify_listeners()
 
-        self.jogger.move(xy, save=True)
+        self.jogger.move(start_position, save=True)
 
         self.check.finish_moving_to_start()
 
@@ -56,7 +56,7 @@ class CheckFiducialService(ChangeNotifier):
 
         with jogger.checkpoint() as commit:
             result = machine.measure_fiducial(
-                xy=jogger.position,
+                starting_position=jogger.position,
                 options=check.options,
             )
 
@@ -64,9 +64,9 @@ class CheckFiducialService(ChangeNotifier):
                 commit()
 
     @notify_listeners
-    def adjust_xy(self, xy: Vec2):
-        self.jogger.move(xy)
-        self.check.adjust_xy(xy)
+    def adjust_position(self, position: Vec2):
+        self.jogger.move(position)
+        self.check.adjust_position(position)
 
     @notify_listeners
     def adjust_options(self, options: MeasureFiducialOptions):

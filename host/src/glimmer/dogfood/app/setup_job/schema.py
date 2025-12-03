@@ -58,7 +58,7 @@ class Part(Schema, frozen=True):
 class Feeder(Schema, frozen=True):
     name: str
     part: str | None
-    pick_xyz: Vec3 | None
+    pick_position: Vec3 | None
     feed_distance_mm: int
     type: str
     nozzle: str

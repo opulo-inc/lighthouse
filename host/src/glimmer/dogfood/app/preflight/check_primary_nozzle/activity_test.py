@@ -48,7 +48,7 @@ def test_basic_workflow(
     assert state.check.position == state.check.initial_position, "should be at the initial position"
 
     new_position = state.check.position + Vec3(3, 2, 1)
-    activity.actions.adjust_xyz(new_position)
+    activity.actions.adjust_position(new_position)
 
     state = activity.state()
     assert state.check.state == "pending", "should still be pending"

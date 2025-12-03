@@ -111,9 +111,9 @@ class CheckSecondaryNozzle:
                 self.state = State.MODIFIED
                 return False
 
-    def adjust_xy(self, xy: Vec2):
+    def adjust_position(self, position: Vec2):
         self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
-        self.position = xy
+        self.position = position
 
     def adjust_options(self, options: MeasureNozzleOptions):
         self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)

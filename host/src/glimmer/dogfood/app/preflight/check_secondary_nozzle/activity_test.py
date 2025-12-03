@@ -86,7 +86,7 @@ def test_measure_fail_and_manual(
     assert state.check.position == (9, 21), "should still be over the the measure position"
     activity.save_encoded_state(example_data_path / "modified_errored.json")
 
-    activity.actions.adjust_xy(xy=(10, 20))
+    activity.actions.adjust_position(position=(10, 20))
     activity.actions.confirm_manual()
 
     state = activity.state()

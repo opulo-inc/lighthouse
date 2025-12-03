@@ -55,9 +55,9 @@ class CheckPrimaryNozzleService(ChangeNotifier):
         self.check.finish_moving_to_reference()
 
     @notify_listeners
-    def adjust_xyz(self, xyz: Vec3):
-        self.jogger.move(xyz)
-        self.check.adjust_xyz(xyz)
+    def adjust_position(self, position: Vec3):
+        self.jogger.move(position)
+        self.check.adjust_position(position)
 
     @notify_listeners
     def confirm(self):

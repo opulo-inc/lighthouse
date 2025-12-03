@@ -77,9 +77,9 @@ class CheckPrimaryNozzle:
         self.state = self.state.transition(State.MOVING_TO_REFERENCE, State.PENDING)
         self.position = self.initial_position
 
-    def adjust_xyz(self, xyz: Vec3):
+    def adjust_position(self, position: Vec3):
         self.state.assert_in(State.PENDING)
-        self.position = xyz
+        self.position = position
 
     def confirm(self):
         self.state = self.state.transition(State.PENDING, State.DONE)

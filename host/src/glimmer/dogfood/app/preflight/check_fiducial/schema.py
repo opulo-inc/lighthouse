@@ -36,8 +36,8 @@ class CheckFiducial(Schema, frozen=True):
     board_position: Vec2
 
     state: m.State
-    initial_xy: Vec2 | None
-    xy: Vec2 | None
+    initial_position: Vec2 | None
+    position: Vec2 | None
     options: MeasureFiducialOptions
     result: measurement_schema.XYMeasureResult | None
     is_optional: bool
@@ -46,13 +46,13 @@ class CheckFiducial(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, check: m.CheckFiducial, *, image_service: IImageService | None = None):
-        return cls(
+        return cls.model_construct(
             name=check.fiducial.name,
             board_name=check.fiducial.board.name,
             board_position=check.fiducial.position,
             state=check.state,
-            initial_xy=check.initial_xy,
-            xy=check.xy,
+            initial_position=check.initial_position,
+            position=check.position,
             options=check.options,
             result=measurement_schema.to_schema(
                 check.result,

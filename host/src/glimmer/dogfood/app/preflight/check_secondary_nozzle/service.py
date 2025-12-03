@@ -47,11 +47,11 @@ class CheckSecondaryNozzleService(ChangeNotifier):
 
     @notify_listeners
     def move_to_reference(self):
-        xyz = self.check.start_moving_to_reference()
+        reference_position = self.check.start_moving_to_reference()
         self.notify_listeners()
 
         self.machine.clear_secondary_nozzle_rotation()
-        self.jogger.move(xyz)
+        self.jogger.move(reference_position)
 
         self.check.finish_moving_to_reference()
 
@@ -69,7 +69,7 @@ class CheckSecondaryNozzleService(ChangeNotifier):
 
         with jogger.checkpoint() as commit:
             result = machine.measure_secondary_nozzle(
-                xy=jogger.position.xy,
+                starting_position=jogger.position.xy,
                 options=check.options,
             )
 
@@ -77,9 +77,9 @@ class CheckSecondaryNozzleService(ChangeNotifier):
                 commit()
 
     @notify_listeners
-    def adjust_xy(self, xy: Vec2):
-        self.jogger.move(Vec3(xy, self.jogger.position.z))
-        self.check.adjust_xy(xy)
+    def adjust_position(self, position: Vec2):
+        self.jogger.move(Vec3(position, self.jogger.position.z))
+        self.check.adjust_position(position)
 
     @notify_listeners
     def adjust_options(self, options: MeasureNozzleOptions):
@@ -87,16 +87,16 @@ class CheckSecondaryNozzleService(ChangeNotifier):
 
     @notify_listeners
     def confirm_measured(self):
-        xy = self.check.confirm_measured()
-        self._confirm(xy)
+        confirmed_position = self.check.confirm_measured()
+        self._confirm(confirmed_position)
 
     @notify_listeners
     def confirm_manual(self):
-        xy = self.check.confirm_manual()
-        self._confirm(xy)
+        confirmed_position = self.check.confirm_manual()
+        self._confirm(confirmed_position)
 
-    def _confirm(self, xy: Vec2):
-        self.machine.set_secondary_nozzle_offset(xy)
+    def _confirm(self, position: Vec2):
+        self.machine.set_secondary_nozzle_offset(position)
         self.on_complete.fire(self.check)
 
     @notify_listeners

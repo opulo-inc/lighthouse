@@ -216,8 +216,8 @@ def test_full_workflow(
             "should be present, as all feeders are present in the simulator by default"
         )
 
-        feeder_activity.actions.check_pick_xyz()
-        feeder_activity.actions.confirm_pick_xyz()
+        feeder_activity.actions.check_pick_position()
+        feeder_activity.actions.confirm_pick_position()
 
     state = step_activity.state()
     assert state.state == "ready", "should now be ready since all feeders are checked"

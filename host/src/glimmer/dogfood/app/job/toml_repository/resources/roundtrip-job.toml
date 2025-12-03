@@ -13,7 +13,7 @@ is_enabled = true
 name = "photon:1"
 part = "R-0805-330R"
 photon_address = 1
-pick_xyz = [50, 100, 5]
+pick_position = [50, 100, 5]
 type = "photon"
 
 [[boards]]
