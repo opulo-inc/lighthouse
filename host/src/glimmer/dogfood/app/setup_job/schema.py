@@ -83,7 +83,7 @@ class Board(Schema, frozen=True):
     is_enabled: bool
     position: Vec2
     rotation: Angle
-    is_pose_current: bool
+    is_pose_confirmed: bool
     fiducials: Sequence[Fiducial]
     placements: Sequence[Placement]
 
