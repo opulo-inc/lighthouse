@@ -11,10 +11,10 @@ from typing import override
 from glimmer.dogfood.app.preflight.preflight.activity import PreflightActivity
 from glimmer.dogfood.framework import BaseActivity
 
-from .flight.flight import Flight
-from .flight.flight_activity import FlightActivity
-from .flight.pnp_provider import Provider as FlightProvider
-from .flight.repository import Repository as FlightRepository
+# from .flight.flight import Flight
+# from .flight.flight_activity import FlightActivity
+# from .flight.pnp_provider import Provider as FlightProvider
+# from .flight.repository import Repository as FlightRepository
 from .provider import AppProvider
 from .setup_job import SetupJobActivity
 

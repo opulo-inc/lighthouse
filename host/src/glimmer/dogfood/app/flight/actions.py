@@ -10,7 +10,7 @@ from loglady import Logger
 
 from glimmer.common import logging
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.framework import Err, Ok
+from glimmer.common.result import Err, Ok
 
 from .provider import IProvider
 from .repository import Repository
