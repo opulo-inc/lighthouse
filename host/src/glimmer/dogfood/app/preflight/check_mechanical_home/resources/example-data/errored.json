@@ -1,0 +1,19 @@
+{
+  "is_optional": false,
+  "was_skipped": false,
+  "state": "errored",
+  "result": {
+    "error": {
+      "type": "RuntimeError",
+      "module": "builtins",
+      "string": "homing failed",
+      "repr": "RuntimeError('homing failed')",
+      "notes": null,
+      "stack": null,
+      "cause": null,
+      "context": null,
+      "exceptions": null,
+      "suppress_context": false
+    }
+  }
+}

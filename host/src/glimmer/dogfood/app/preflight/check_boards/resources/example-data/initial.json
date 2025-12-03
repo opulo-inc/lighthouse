@@ -1,0 +1,24 @@
+{
+    "state": "initial",
+    "current_board": null,
+    "boards": [
+        {
+            "name": "ring-light",
+            "position": [
+                300.0,
+                200.0
+            ],
+            "rotation": 0.0,
+            "state": "initial",
+            "num_fiducials": 3,
+            "was_skipped": false,
+            "is_optional": false,
+            "is_all_checks_done": false,
+            "is_ready_for_flight": false,
+            "has_calculated_pose": false
+        }
+    ],
+    "was_skipped": false,
+    "is_optional": false,
+    "is_all_checks_done": false
+}

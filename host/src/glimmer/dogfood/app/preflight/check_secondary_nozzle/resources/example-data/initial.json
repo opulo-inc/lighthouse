@@ -1,0 +1,55 @@
+{
+    "check": {
+        "state": "initial",
+        "name": "secondary",
+        "reference_position": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "initial_offset": [
+            0.0,
+            0.0
+        ],
+        "position": [
+            0.0,
+            0.0
+        ],
+        "initial_position": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "options": {
+            "light_sensitivity": 0.5,
+            "diameter": 1.0
+        },
+        "result": null,
+        "offset": [
+            0.0,
+            0.0
+        ],
+        "was_skipped": false,
+        "was_manual": false
+    },
+    "jogger": {
+        "name": "secondary:xy",
+        "was_moved": false,
+        "saved": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "target": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "position": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "is_moving": false
+    }
+}

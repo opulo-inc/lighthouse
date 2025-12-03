@@ -1,0 +1,95 @@
+{
+    "name": "ring-light",
+    "position": [
+        300.0,
+        200.0
+    ],
+    "rotation": 0.0,
+    "state": "checking_fiducials",
+    "current_fiducial": "FID1",
+    "fiducials": [
+        {
+            "name": "FID1",
+            "board_name": "ring-light",
+            "board_position": [
+                15.75,
+                31.0
+            ],
+            "state": "initial",
+            "initial_xy": [
+                315.75,
+                231.0
+            ],
+            "xy": [
+                315.75,
+                231.0
+            ],
+            "options": {
+                "light_sensitivity": 0.25,
+                "diameter": 1.0,
+                "margin": 0.25
+            },
+            "result": null,
+            "is_optional": false,
+            "was_skipped": false,
+            "was_manual": false
+        },
+        {
+            "name": "FID2",
+            "board_name": "ring-light",
+            "board_position": [
+                9.25,
+                15.25
+            ],
+            "state": "initial",
+            "initial_xy": [
+                309.25,
+                215.25
+            ],
+            "xy": [
+                309.25,
+                215.25
+            ],
+            "options": {
+                "light_sensitivity": 0.25,
+                "diameter": 1.0,
+                "margin": 0.25
+            },
+            "result": null,
+            "is_optional": false,
+            "was_skipped": false,
+            "was_manual": false
+        },
+        {
+            "name": "FID3",
+            "board_name": "ring-light",
+            "board_position": [
+                31.0,
+                15.4
+            ],
+            "state": "initial",
+            "initial_xy": [
+                331.0,
+                215.4
+            ],
+            "xy": [
+                331.0,
+                215.4
+            ],
+            "options": {
+                "light_sensitivity": 0.25,
+                "diameter": 1.0,
+                "margin": 0.25
+            },
+            "result": null,
+            "is_optional": false,
+            "was_skipped": false,
+            "was_manual": false
+        }
+    ],
+    "was_skipped": false,
+    "is_optional": false,
+    "is_all_checks_done": false,
+    "is_ready_for_flight": false,
+    "has_calculated_pose": false
+}
