@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from glimmer.common import resources
@@ -24,11 +26,11 @@ def repository():
     )
 
 
-def test_basics(repository: RepositoryStub):
+def test_basics(repository: RepositoryStub, example_data_path: Path):
     scenario = ApplicationScenario()
     activity = scenario.launch(SetupJobActivity(repository=repository))
 
-    # activity.save_encoded_state("example-state.json")
+    activity.save_encoded_state(example_data_path / "example.json")
 
     state = activity.state()
 

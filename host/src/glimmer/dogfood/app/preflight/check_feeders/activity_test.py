@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -14,7 +15,6 @@ from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
 from glimmer.dogfood.app.preflight.check_feeder.activity import CheckFeederActivity
 from glimmer.dogfood.framework import ApplicationScenario
-from glimmer.dogfood.framework.state_recorder import StateRecorder
 
 from .activity import CheckFeedersActivity
 from .machine_service import MachineServiceStub
@@ -68,26 +68,21 @@ def test_basics(service_factory: ServiceFactory):
     assert state.state == "checking", "should have advanced to checking the first feeder"
 
 
-def test_check_all_workflow(service_factory: ServiceFactory, machine: MachineServiceStub):
+def test_check_all_workflow(service_factory: ServiceFactory, machine: MachineServiceStub, example_data_path: Path):
     # Tests the workflow where the operator needs to check every feeder - no feeders are present when starting.
     service = service_factory()
 
     scenario = ApplicationScenario()
-    activity = scenario.launch(CheckFeedersActivity(service=service), step=False)
-    recorder = StateRecorder(activity)
-    scenario.step_until_idle()
+    activity = scenario.launch(CheckFeedersActivity(service=service), enable_recorder=True)
 
     # Should automatically advance through preparing and into checking.
-    assert recorder.unique_history_of("state") == ("initial", "preparing", "checking")
-    # scenario.encode_and_save(recorder.where("state", "preparing"), "preparing.json")
+    assert activity.recorder().unique_history_of("state") == ("initial", "preparing", "checking")
 
     state = activity.state()
 
     assert state.state == "checking", "should have advanced to checking the first feeder"
     assert all(check.is_optional is False for check in state.checks), "all checks should be required"
     assert all(check.is_present is False for check in state.checks), "all feeders should be non-present"
-
-    # activity.save_encoded_state("checking.json")
 
     for n in range(len(state.checks)):
         # It should have launched a CheckFeederActivity for the the feeder
@@ -122,8 +117,6 @@ def test_check_all_workflow(service_factory: ServiceFactory, machine: MachineSer
     assert state.is_ready_for_flight is True, "should be ready for flight"
     assert state.current_check is None, "should not have an active check when done"
 
-    # activity.save_encoded_state("ready.json")
-
     activity.actions.confirm()
 
     state = activity.state()
@@ -131,6 +124,10 @@ def test_check_all_workflow(service_factory: ServiceFactory, machine: MachineSer
     assert state.was_skipped is False
 
     assert not activity.is_current, "should have popped itself off the stack"
+
+    # Save example data
+    for state in activity.recorder().unique_timeline_of(lambda s: s.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
 def test_skip_entire_workflow(
@@ -159,7 +156,7 @@ def test_skip_entire_workflow(
     assert state.is_ready_for_flight is True, "...but they should all be ready for flight"
     assert state.current_check is None, "should not have an active check"
 
-    # activity.save_encoded_state("ready-optional.json")
+    activity.save_encoded_state("already_ready.json")
 
     activity.actions.skip()
 

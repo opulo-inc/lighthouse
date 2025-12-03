@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 
@@ -56,18 +57,22 @@ def scenario() -> Generator[ApplicationScenario]:
         scenario.shutdown()
 
 
-def test_basic_workflow(fiducial: Fiducial, machine: MachineServiceStub, scenario: ApplicationScenario):
+def test_basic_workflow(
+    fiducial: Fiducial,
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     # Runs through the typical workflow with a single, successful measurement
     rough_xy = fiducial.pose.world_position
 
     check = CheckFiducial(fiducial=fiducial)
     service = CheckFiducialService(check=check, machine=machine)
-    activity = scenario.launch(CheckFiducialActivity(service=service))
+    activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     state = activity.state()
     assert state.check.state == "prepared", "should have prepared"
     assert state.check.is_optional is False, "should be required"
-    activity.save_encoded_state("prepared.json")
 
     machine.set_measure_result_ok_((42, 24))
 
@@ -78,25 +83,32 @@ def test_basic_workflow(fiducial: Fiducial, machine: MachineServiceStub, scenari
     assert state.check.xy == (42, 24), "should be set to the result's xy"
     assert state.check.initial_xy == rough_xy, "should be the initial xy"
     assert is_ok(state.check.result), "should be ok"
-    activity.save_encoded_state(dest="measured.json")
 
     activity.actions.confirm_measured()
 
     state = activity.state()
     assert state.check.state == "done", "should be done"
     assert state.check.was_manual is False, "should not be manual"
-    activity.save_encoded_state(dest="done-measured.json")
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
     assert fiducial.is_position_confirmed is True, "should have confirmed the fiducial"
     assert fiducial.confirmed_position == (42, 24), "should have set the confirmed position"
 
+    # Save example data
+    for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
 
-def test_measure_fail_and_manual(fiducial: Fiducial, machine: MachineServiceStub, scenario: ApplicationScenario):
+
+def test_measure_fail_and_manual(
+    fiducial: Fiducial,
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     check = CheckFiducial(fiducial=fiducial)
     service = CheckFiducialService(check=check, machine=machine)
-    activity = scenario.launch(CheckFiducialActivity(service=service))
+    activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     machine.set_measure_result_err_("oh no")
 
@@ -105,6 +117,7 @@ def test_measure_fail_and_manual(fiducial: Fiducial, machine: MachineServiceStub
     state = activity.state()
     assert state.check.state == "modified", "should be set to modified, since measure failed"
     assert is_err(state.check.result), "should be an error"
+    activity.save_encoded_state(example_data_path / "modified_error.json")
 
     activity.actions.adjust_xy(xy=(20, 40))
     activity.actions.confirm_manual()

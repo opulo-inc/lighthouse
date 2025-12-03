@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from glimmer.common import resources
@@ -43,16 +45,15 @@ def machine() -> MachineServiceStub:
     return MachineServiceStub()
 
 
-def test_check_all_workflow(board: Board, machine: MachineServiceStub):
+def test_check_all_workflow(board: Board, machine: MachineServiceStub, example_data_path: Path):
     # Tests the workflow where every fiducial needs to be checked.
     check = CheckBoard(board=board)
     service = CheckBoardService(check=check, machine=machine)
 
     scenario = ApplicationScenario()
-    activity = scenario.launch(CheckBoardActivity(service=service))
+    activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
 
     state = activity.state()
-
     assert state.state == "checking_fiducials", "should have advanced to checking the first fiducial"
     assert state.current_fiducial == "FID1", "should be checking the first fiducial"
     assert state.is_optional is False, "should not be optional"
@@ -88,3 +89,7 @@ def test_check_all_workflow(board: Board, machine: MachineServiceStub):
     state = activity.state()
     assert state.state == "done", "should be done"
     assert board.is_pose_confirmed is True, "should have confirmed the pose"
+
+    # Save example data
+    for state in activity.recorder().unique_timeline_of("state"):
+        scenario.encode_and_save(state, example_data_path / f"{state.state}.json")

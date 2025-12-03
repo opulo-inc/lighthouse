@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
@@ -44,13 +45,13 @@ def machine() -> MachineServiceStub:
     return MachineServiceStub()
 
 
-def test_basics(boards: Sequence[Board], machine: MachineServiceStub):
+def test_basics(boards: Sequence[Board], machine: MachineServiceStub, example_data_path: Path):
     # Tests the workflow where every fiducial needs to be checked.
     check = CheckBoards(boards=boards)
     service = CheckBoardsService(check=check, machine=machine)
 
     scenario = ApplicationScenario()
-    activity = scenario.launch(CheckBoardsActivity(service=service))
+    activity = scenario.launch(CheckBoardsActivity(service=service), enable_recorder=True)
 
     state = activity.state()
 
@@ -58,3 +59,9 @@ def test_basics(boards: Sequence[Board], machine: MachineServiceStub):
     assert state.current_board == "ring-light", "should be checking the first (and only) board"
     assert state.is_optional is False, "should not be optional"
     assert all(board.is_optional is False for board in state.boards), "all board checks should be required"
+
+    # TODO: Test READY and DONE
+
+    # Save example data
+    for state in activity.recorder().unique_timeline_of("state"):
+        scenario.encode_and_save(state, example_data_path / f"{state.state}.json")

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from glimmer.common import resources
@@ -42,7 +44,7 @@ def job(job_repository: JobRepositoryStub) -> Job:
     return job_repository.get()
 
 
-def test_full_workflow(job_repository: JobRepositoryStub):
+def test_full_workflow(job_repository: JobRepositoryStub, example_data_path: Path):
     job = job_repository.get()
 
     machine = MachineServicesStub()
@@ -61,7 +63,8 @@ def test_full_workflow(job_repository: JobRepositoryStub):
     activity = scenario.launch(
         PreflightActivity(
             service=service,
-        )
+        ),
+        enable_recorder=True,
     )
 
     state = activity.state()
@@ -168,3 +171,7 @@ def test_full_workflow(job_repository: JobRepositoryStub):
     assert step_activity.state() == "review"
 
     step_activity.actions.skip()
+
+    # Save example data
+    for n, state in enumerate(activity.recorder().unique_timeline_of(lambda s: s.current_step)):
+        scenario.encode_and_save(state, example_data_path / f"{n:02}_at_{state.current_step}.json")

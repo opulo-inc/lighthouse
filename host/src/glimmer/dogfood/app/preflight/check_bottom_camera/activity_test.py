@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 
@@ -32,18 +33,17 @@ def scenario() -> Generator[ApplicationScenario]:
         scenario.shutdown()
 
 
-def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenario):
+def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenario, example_data_path: Path):
     machine.position_ = Vec3(10, 20, 5)
     machine.pixels_per_mm_ = 42
 
     service = CheckBottomCameraService(machine=machine)
-    activity = scenario.launch(CheckBottomCameraActivity(service=service))
+    activity = scenario.launch(CheckBottomCameraActivity(service=service), enable_recorder=True)
 
     state = activity.state()
     assert state.check.state == "prepared", "should have prepared"
     assert state.check.position == (10, 20, 5), "should be set to the initial position"
     assert state.check.pixels_per_mm == 42, "should be set to the initial pixels/mm"
-    activity.save_encoded_state("prepared.json")
 
     machine.set_measure_position_result_ok_((11, 19))
     activity.actions.measure_position()
@@ -52,7 +52,6 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     assert state.check.state == "position_measured", "should have successfully measured the position"
     assert state.check.position == (11, 19, 5), "should have updated position based on the result"
     assert state.jogger.position == (11, 19, 5), "should have updated the jogger position as well"
-    activity.save_encoded_state("position-measured.json")
 
     machine.set_measure_pixels_per_mm_result_ok_(41)
 
@@ -64,7 +63,6 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     assert state.check.state == "pixels_per_mm_measured", "should have successfully measured pixels/mm"
     assert state.check.pixels_per_mm == 41, "should have set pixels/mm from result"
     assert state.check.position == (11, 19, 5), "should not have modified position"
-    activity.save_encoded_state("pixels-per-mm-measured.json")
 
     activity.actions.confirm_pixels_per_mm()
 
@@ -72,4 +70,7 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
 
     state = activity.state()
     assert state.check.state == "done", "should be done"
-    activity.save_encoded_state("done.json")
+
+    # Save example data
+    for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")

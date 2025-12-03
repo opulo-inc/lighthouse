@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 
@@ -33,13 +34,17 @@ def scenario() -> Generator[ApplicationScenario]:
         scenario.shutdown()
 
 
-def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenario):
+def test_basic_workflow(
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     machine.reference_position_ = Vec3(10, 20, 5)
     machine.offset_ = Vec2(1, -1)
     machine.set_measure_result_ok_((9, 21))
 
     service = CheckSecondaryNozzleService(machine=machine)
-    activity = scenario.launch(CheckSecondaryNozzleActivity(service=service))
+    activity = scenario.launch(CheckSecondaryNozzleActivity(service=service), enable_recorder=True)
 
     state = activity.state()
     assert state.check.state == "prepared", "should be prepared"
@@ -69,8 +74,16 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
 
     assert machine.set_offset_ == (1, -1), "should have set the offset back to the machine"
 
+    # Save example data
+    for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
 
-def test_measure_fail_and_manual(machine: MachineServiceStub, scenario: ApplicationScenario):
+
+def test_measure_fail_and_manual(
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     machine.reference_position_ = Vec3(10, 20, 5)
     machine.offset_ = Vec2(1, -1)
 
@@ -85,6 +98,7 @@ def test_measure_fail_and_manual(machine: MachineServiceStub, scenario: Applicat
     assert state.check.state == "modified", "should be set to modified, since measure failed"
     assert is_err(state.check.result), "should be an error"
     assert state.check.position == (9, 21), "should still be over the the measure position"
+    activity.save_encoded_state(example_data_path / "modified_errored.json")
 
     activity.actions.adjust_xy(xy=(10, 20))
     activity.actions.confirm_manual()

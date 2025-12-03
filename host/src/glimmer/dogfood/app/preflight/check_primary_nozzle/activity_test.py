@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 
@@ -32,12 +33,16 @@ def scenario() -> Generator[ApplicationScenario]:
         scenario.shutdown()
 
 
-def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenario):
+def test_basic_workflow(
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     machine.reference_position_ = Vec3(10, 20, 5)
     machine.offset_ = Vec3(1, -1, 0)
 
     service = CheckPrimaryNozzleService(machine=machine)
-    activity = scenario.launch(CheckPrimaryNozzleActivity(service=service))
+    activity = scenario.launch(CheckPrimaryNozzleActivity(service=service), enable_recorder=True)
 
     state = activity.state()
     assert state.check.state == "prepared", "should be prepared"
@@ -72,3 +77,7 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     assert activity.is_current is False, "should have popped itself off the stack"
 
     assert machine.offset_ == (-2, -3, -1), "should have set the new offset on the machine"
+
+    # Save example data
+    for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
