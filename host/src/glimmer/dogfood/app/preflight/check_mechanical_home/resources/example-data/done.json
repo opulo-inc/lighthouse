@@ -1,8 +1,8 @@
 {
-    "is_optional": false,
-    "was_skipped": false,
-    "state": "done",
-    "result": {
-        "value": null
-    }
+  "is_optional": false,
+  "was_skipped": false,
+  "state": "done",
+  "result": {
+    "value": null
+  }
 }

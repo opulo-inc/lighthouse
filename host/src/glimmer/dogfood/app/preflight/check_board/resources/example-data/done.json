@@ -1,119 +1,119 @@
 {
-    "name": "ring-light",
-    "position": [
-        300.0,
-        200.0000007799839
-    ],
-    "rotation": -0.00001511654598961344,
-    "state": "done",
-    "current_fiducial": null,
-    "fiducials": [
-        {
-            "name": "FID1",
-            "board_name": "ring-light",
-            "board_position": [
-                15.75,
-                31.0
-            ],
-            "state": "done",
-            "initial_xy": [
-                315.75,
-                231.0
-            ],
-            "xy": [
-                315.75,
-                231.0
-            ],
-            "options": {
-                "light_sensitivity": 0.25,
-                "diameter": 1.0,
-                "margin": 0.25
-            },
-            "result": {
-                "value": {
-                    "position": [
-                        315.75,
-                        231.0
-                    ],
-                    "image": null
-                }
-            },
-            "is_optional": false,
-            "was_skipped": false,
-            "was_manual": false
-        },
-        {
-            "name": "FID2",
-            "board_name": "ring-light",
-            "board_position": [
-                9.25,
-                15.25
-            ],
-            "state": "done",
-            "initial_xy": [
-                309.25,
-                215.25
-            ],
-            "xy": [
-                309.25,
-                215.25
-            ],
-            "options": {
-                "light_sensitivity": 0.25,
-                "diameter": 1.0,
-                "margin": 0.25
-            },
-            "result": {
-                "value": {
-                    "position": [
-                        309.25,
-                        215.25
-                    ],
-                    "image": null
-                }
-            },
-            "is_optional": false,
-            "was_skipped": false,
-            "was_manual": false
-        },
-        {
-            "name": "FID3",
-            "board_name": "ring-light",
-            "board_position": [
-                31.0,
-                15.4
-            ],
-            "state": "done",
-            "initial_xy": [
-                331.0,
-                215.4
-            ],
-            "xy": [
-                331.0,
-                215.4
-            ],
-            "options": {
-                "light_sensitivity": 0.25,
-                "diameter": 1.0,
-                "margin": 0.25
-            },
-            "result": {
-                "value": {
-                    "position": [
-                        331.0,
-                        215.4
-                    ],
-                    "image": null
-                }
-            },
-            "is_optional": false,
-            "was_skipped": false,
-            "was_manual": false
+  "name": "ring-light",
+  "position": [
+    300.0,
+    200.0000007799839
+  ],
+  "rotation": -0.00001511654598961344,
+  "state": "done",
+  "current_fiducial": null,
+  "fiducials": [
+    {
+      "name": "FID1",
+      "board_name": "ring-light",
+      "board_position": [
+        15.75,
+        31.0
+      ],
+      "state": "done",
+      "initial_xy": [
+        315.75,
+        231.0
+      ],
+      "xy": [
+        315.75,
+        231.0
+      ],
+      "options": {
+        "light_sensitivity": 0.25,
+        "diameter": 1.0,
+        "margin": 0.25
+      },
+      "result": {
+        "value": {
+          "value": [
+            315.75,
+            231.0
+          ],
+          "image": null
         }
-    ],
-    "was_skipped": false,
-    "is_optional": false,
-    "is_all_checks_done": true,
-    "is_ready_for_flight": true,
-    "has_calculated_pose": true
+      },
+      "is_optional": false,
+      "was_skipped": false,
+      "was_manual": false
+    },
+    {
+      "name": "FID2",
+      "board_name": "ring-light",
+      "board_position": [
+        9.25,
+        15.25
+      ],
+      "state": "done",
+      "initial_xy": [
+        309.25,
+        215.25
+      ],
+      "xy": [
+        309.25,
+        215.25
+      ],
+      "options": {
+        "light_sensitivity": 0.25,
+        "diameter": 1.0,
+        "margin": 0.25
+      },
+      "result": {
+        "value": {
+          "value": [
+            309.25,
+            215.25
+          ],
+          "image": null
+        }
+      },
+      "is_optional": false,
+      "was_skipped": false,
+      "was_manual": false
+    },
+    {
+      "name": "FID3",
+      "board_name": "ring-light",
+      "board_position": [
+        31.0,
+        15.4
+      ],
+      "state": "done",
+      "initial_xy": [
+        331.0,
+        215.4
+      ],
+      "xy": [
+        331.0,
+        215.4
+      ],
+      "options": {
+        "light_sensitivity": 0.25,
+        "diameter": 1.0,
+        "margin": 0.25
+      },
+      "result": {
+        "value": {
+          "value": [
+            331.0,
+            215.4
+          ],
+          "image": null
+        }
+      },
+      "is_optional": false,
+      "was_skipped": false,
+      "was_manual": false
+    }
+  ],
+  "was_skipped": false,
+  "is_optional": false,
+  "is_all_checks_done": true,
+  "is_ready_for_flight": true,
+  "has_calculated_pose": true
 }

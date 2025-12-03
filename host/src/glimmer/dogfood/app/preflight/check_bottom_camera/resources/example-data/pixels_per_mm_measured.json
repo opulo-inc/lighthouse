@@ -1,51 +1,51 @@
 {
-    "check": {
-        "state": "pixels_per_mm_measured",
-        "position": [
-            11.0,
-            19.0,
-            5.0
-        ],
-        "pixels_per_mm": 41.0,
-        "options": {
-            "light_sensitivity": 0.5,
-            "diameter": 1.0
-        },
-        "position_result": {
-            "value": {
-                "position": [
-                    11.0,
-                    19.0
-                ],
-                "image": null
-            }
-        },
-        "pixels_per_mm_result": {
-            "value": {
-                "pixels_per_mm": 41.0,
-                "image": null
-            }
-        },
-        "was_skipped": false
+  "check": {
+    "state": "pixels_per_mm_measured",
+    "position": [
+      11.0,
+      19.0,
+      5.0
+    ],
+    "pixels_per_mm": 41.0,
+    "options": {
+      "light_sensitivity": 0.5,
+      "diameter": 1.0
     },
-    "jogger": {
-        "name": "bottom-camera:xy",
-        "was_moved": false,
-        "saved": [
-            11.0,
-            19.0,
-            5.0
+    "position_result": {
+      "value": {
+        "value": [
+          11.0,
+          19.0
         ],
-        "target": [
-            11.0,
-            19.0,
-            5.0
-        ],
-        "position": [
-            11.0,
-            19.0,
-            5.0
-        ],
-        "is_moving": false
-    }
+        "image": null
+      }
+    },
+    "pixels_per_mm_result": {
+      "value": {
+        "value": 41.0,
+        "image": null
+      }
+    },
+    "was_skipped": false
+  },
+  "jogger": {
+    "name": "bottom-camera:xy",
+    "was_moved": false,
+    "saved": [
+      11.0,
+      19.0,
+      5.0
+    ],
+    "target": [
+      11.0,
+      19.0,
+      5.0
+    ],
+    "position": [
+      11.0,
+      19.0,
+      5.0
+    ],
+    "is_moving": false
+  }
 }

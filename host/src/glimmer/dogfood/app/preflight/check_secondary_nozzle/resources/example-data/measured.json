@@ -1,63 +1,63 @@
 {
-    "check": {
-        "state": "measured",
-        "name": "secondary",
-        "reference_position": [
-            10.0,
-            20.0,
-            5.0
-        ],
-        "initial_offset": [
-            1.0,
-            -1.0
-        ],
-        "position": [
-            9.0,
-            21.0
-        ],
-        "initial_position": [
-            9.0,
-            21.0,
-            5.0
-        ],
-        "options": {
-            "light_sensitivity": 0.5,
-            "diameter": 1.0
-        },
-        "result": {
-            "value": {
-                "position": [
-                    9.0,
-                    21.0
-                ],
-                "image": null
-            }
-        },
-        "offset": [
-            1.0,
-            -1.0
-        ],
-        "was_skipped": false,
-        "was_manual": false
+  "check": {
+    "state": "measured",
+    "name": "secondary",
+    "reference_position": [
+      10.0,
+      20.0,
+      5.0
+    ],
+    "initial_offset": [
+      1.0,
+      -1.0
+    ],
+    "position": [
+      9.0,
+      21.0
+    ],
+    "initial_position": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "options": {
+      "light_sensitivity": 0.5,
+      "diameter": 1.0
     },
-    "jogger": {
-        "name": "secondary:xy",
-        "was_moved": false,
-        "saved": [
-            9.0,
-            21.0,
-            5.0
+    "result": {
+      "value": {
+        "value": [
+          9.0,
+          21.0
         ],
-        "target": [
-            9.0,
-            21.0,
-            5.0
-        ],
-        "position": [
-            9.0,
-            21.0,
-            5.0
-        ],
-        "is_moving": false
-    }
+        "image": null
+      }
+    },
+    "offset": [
+      1.0,
+      -1.0
+    ],
+    "was_skipped": false,
+    "was_manual": false
+  },
+  "jogger": {
+    "name": "secondary:xy",
+    "was_moved": false,
+    "saved": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "target": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "position": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "is_moving": false
+  }
 }

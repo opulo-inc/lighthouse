@@ -1,38 +1,38 @@
 {
-    "check": {
-        "state": "initial",
-        "position": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "pixels_per_mm": 1.0,
-        "options": {
-            "light_sensitivity": 0.5,
-            "diameter": 1.0
-        },
-        "position_result": null,
-        "pixels_per_mm_result": null,
-        "was_skipped": false
+  "check": {
+    "state": "initial",
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "pixels_per_mm": 1.0,
+    "options": {
+      "light_sensitivity": 0.5,
+      "diameter": 1.0
     },
-    "jogger": {
-        "name": "bottom-camera:xy",
-        "was_moved": false,
-        "saved": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "target": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "position": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "is_moving": false
-    }
+    "position_result": null,
+    "pixels_per_mm_result": null,
+    "was_skipped": false
+  },
+  "jogger": {
+    "name": "bottom-camera:xy",
+    "was_moved": false,
+    "saved": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "target": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "is_moving": false
+  }
 }

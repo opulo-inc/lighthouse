@@ -1,37 +1,37 @@
 {
-    "current_step": "review",
-    "steps": [
-        {
-            "name": "check_mechanical_home",
-            "state": "completed"
-        },
-        {
-            "name": "check_visual_home",
-            "state": "completed"
-        },
-        {
-            "name": "check_primary_nozzle",
-            "state": "completed"
-        },
-        {
-            "name": "check_bottom_camera",
-            "state": "completed"
-        },
-        {
-            "name": "check_secondary_nozzle",
-            "state": "completed"
-        },
-        {
-            "name": "check_feeders",
-            "state": "completed"
-        },
-        {
-            "name": "check_boards",
-            "state": "completed"
-        },
-        {
-            "name": "review",
-            "state": "in_progress"
-        }
-    ]
+  "current_step": "review",
+  "steps": [
+    {
+      "name": "check_mechanical_home",
+      "state": "completed"
+    },
+    {
+      "name": "check_visual_home",
+      "state": "completed"
+    },
+    {
+      "name": "check_primary_nozzle",
+      "state": "completed"
+    },
+    {
+      "name": "check_bottom_camera",
+      "state": "completed"
+    },
+    {
+      "name": "check_secondary_nozzle",
+      "state": "completed"
+    },
+    {
+      "name": "check_feeders",
+      "state": "completed"
+    },
+    {
+      "name": "check_boards",
+      "state": "completed"
+    },
+    {
+      "name": "review",
+      "state": "in_progress"
+    }
+  ]
 }

@@ -1,39 +1,56 @@
 {
-  "check": {
-    "state": "prepared",
-    "rough_xy": [
-      42.0,
-      62.0
-    ],
-    "xy": [
-      42.0,
-      62.0
-    ],
-    "options": {
-      "light_sensitivity": 0.5,
-      "diameter": 1.0,
-      "margin": 0.25
+  "state": {
+    "check": {
+      "state": "prepared",
+      "rough_xy": [
+        42.0,
+        62.0
+      ],
+      "xy": [
+        42.0,
+        62.0
+      ],
+      "options": {
+        "light_sensitivity": 0.5,
+        "diameter": 1.0,
+        "margin": 0.25
+      },
+      "result": null,
+      "is_optional": true,
+      "was_skipped": false,
+      "was_manual": false
     },
-    "result": null,
-    "is_optional": true,
-    "was_skipped": false,
-    "was_manual": false
+    "jogger": {
+      "name": "head:xy",
+      "was_moved": false,
+      "saved": [
+        0.0,
+        0.0
+      ],
+      "target": [
+        0.0,
+        0.0
+      ],
+      "position": [
+        0.0,
+        0.0
+      ],
+      "is_moving": false
+    }
   },
-  "jogger": {
-    "name": "head:xy",
-    "was_moved": false,
-    "saved": [
-      0.0,
-      0.0
-    ],
-    "target": [
-      0.0,
-      0.0
-    ],
-    "position": [
-      0.0,
-      0.0
-    ],
-    "is_moving": false
+  "meta": {
+    "id": 1,
+    "key": "/check_visual_home",
+    "name": "check_visual_home",
+    "is_current": true,
+    "running_action": null,
+    "completed_action": {
+      "id": 3,
+      "name": "prepare",
+      "started": 1764785843681,
+      "finished": 1764785843681
+    },
+    "failed_actions": {},
+    "value": null
   }
 }
