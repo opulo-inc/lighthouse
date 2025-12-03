@@ -35,7 +35,7 @@ class CheckVisualHome(Schema, frozen=True):
     rough_xy: Vec2 | None
     xy: Vec2 | None
     options: MeasureOptions
-    result: measurement_schema.MeasureResult | None
+    result: measurement_schema.XYMeasureResult | None
     is_optional: bool
     was_skipped: bool
     was_manual: bool

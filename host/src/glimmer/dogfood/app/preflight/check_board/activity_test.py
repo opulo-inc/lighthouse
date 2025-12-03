@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.itertools_ext import first
 from glimmer.dogfood.app.job import Board, Job
 from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducialActivity, MachineServiceStub
@@ -53,7 +54,7 @@ def test_check_all_workflow(
         state = fid_activity.state()
         assert state.check.state == "prepared"
 
-        machine.set_measure_result_ok_(service.check.fiducials[n].initial_xy)
+        machine.set_measure_result_ok_(Vec2(service.check.fiducials[n].initial_xy))
         fid_activity.actions.measure()
 
         state = fid_activity.state()

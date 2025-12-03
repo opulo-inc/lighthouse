@@ -12,7 +12,7 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Fiducial
-from glimmer.dogfood.app.preflight.common.measurement import MeasureResult
+from glimmer.dogfood.app.preflight.common.measurement import XYMeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
 from .values import MeasureOptions
@@ -63,7 +63,7 @@ class CheckFiducial:
 
     state: State = field(init=False, default=State.INITIAL)
 
-    result: MeasureResult | None = field(init=False, default=None)
+    result: XYMeasureResult | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.xy = self.initial_xy = self.fiducial.pose.world_position
@@ -109,14 +109,14 @@ class CheckFiducial:
         self.result = None
         return self.xy
 
-    def finish_measuring(self, result: MeasureResult) -> bool:
+    def finish_measuring(self, result: XYMeasureResult) -> bool:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
         match result:
-            case Ok(value):
+            case Ok(measurement):
                 self.state = State.MEASURED
-                self.xy = value.position
+                self.xy = measurement.value
                 return True
             case Err():
                 self.state = State.MODIFIED

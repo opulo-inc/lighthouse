@@ -11,15 +11,15 @@ from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.geometry.vec2 import Vec2Like
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
-
-from .values import (
+from glimmer.dogfood.app.preflight.common.measurement import (
     MeasureError,
-    Measurement,
-    MeasureOptions,
-    MeasurePixelsPerMMResult,
-    MeasureResult,
-    PixelsPerMMMeasurement,
+    ScalarMeasurement,
+    ScalarMeasureResult,
+    XYMeasurement,
+    XYMeasureResult,
 )
+
+from .values import MeasureOptions
 
 
 class IMachineService(Protocol):
@@ -28,8 +28,8 @@ class IMachineService(Protocol):
     def get_bottom_camera_pixels_per_mm(self) -> float: ...
     def set_bottom_camera_pixels_per_mm(self, pixels_per_mm: float) -> None: ...
 
-    def measure_bottom_camera_position(self, xy: Vec2, options: MeasureOptions) -> MeasureResult: ...
-    def measure_bottom_camera_pixels_per_mm(self, xy: Vec2, options: MeasureOptions) -> MeasurePixelsPerMMResult: ...
+    def measure_bottom_camera_position(self, xy: Vec2, options: MeasureOptions) -> XYMeasureResult: ...
+    def measure_bottom_camera_pixels_per_mm(self, xy: Vec2, options: MeasureOptions) -> ScalarMeasureResult: ...
 
     def create_bottom_camera_robot(self) -> IRobotXYZ:
         """This robot should work in nozzle coordinates"""
@@ -42,20 +42,20 @@ class MachineServiceStub(IMachineService):
     pixels_per_mm_: float = 1
 
     robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
-    measure_position_result_: MeasureResult | None = None
+    measure_position_result_: XYMeasureResult | None = None
     measure_position_xy_: Vec2 | None = None
     measure_options_: MeasureOptions | None = None
-    measure_pixels_per_mm_result_: MeasurePixelsPerMMResult | None = None
+    measure_pixels_per_mm_result_: ScalarMeasureResult | None = None
     measure_pixels_per_mm_xy_: Vec2 | None = None
 
     def set_measure_position_result_ok_(self, xy: Vec2Like):
-        self.measure_position_result_ = Ok(Measurement(Vec2(xy)))
+        self.measure_position_result_ = Ok(XYMeasurement(Vec2(xy)))
 
     def set_measure_position_result_err_(self, message: str):
         self.measure_position_result_ = Err(MeasureError(message=message))
 
     def set_measure_pixels_per_mm_result_ok_(self, pixels_per_mm: float):
-        self.measure_pixels_per_mm_result_ = Ok(PixelsPerMMMeasurement(pixels_per_mm=pixels_per_mm))
+        self.measure_pixels_per_mm_result_ = Ok(ScalarMeasurement(pixels_per_mm))
 
     def set_measure_pixels_per_mm_result_err_(self, message: str):
         self.measure_pixels_per_mm_result_ = Err(MeasureError(message=message))
@@ -84,7 +84,7 @@ class MachineServiceStub(IMachineService):
 
         match self.measure_position_result_:
             case Ok(result):
-                self.robot_.position_ = Vec3(result.position, self.robot_.position_.z)
+                self.robot_.position_ = Vec3(result.value, self.robot_.position_.z)
             case _:
                 pass
 

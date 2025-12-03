@@ -43,3 +43,6 @@ class CheckBoard(Schema, frozen=True):
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
         )
+
+
+CheckBoard.model_rebuild()

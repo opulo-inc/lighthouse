@@ -10,7 +10,7 @@ from typing import Protocol, override
 from glimmer.common.geometry import Vec2, Vec2Like, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
-from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement, MeasureResult
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement, XYMeasureResult
 
 from .values import MeasureOptions
 
@@ -21,7 +21,7 @@ class IMachineService(Protocol):
     def get_secondary_nozzle_offset(self) -> Vec2: ...
     def set_secondary_nozzle_offset(self, xy: Vec2): ...
     def clear_secondary_nozzle_rotation(self): ...
-    def measure_secondary_nozzle(self, xy: Vec2, options: MeasureOptions) -> MeasureResult: ...
+    def measure_secondary_nozzle(self, xy: Vec2, options: MeasureOptions) -> XYMeasureResult: ...
     def create_secondary_nozzle_robot(self) -> IRobotXYZ:
         """NOTE: This robot must work on head coordinates, not nozzle coordinates"""
         ...
@@ -35,12 +35,12 @@ class MachineServiceStub(IMachineService):
     set_offset_: Vec2 | None = None
     did_clear_rotation_: bool = False
     robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
-    measure_result_: MeasureResult | None = None
+    measure_result_: XYMeasureResult | None = None
     measure_xy_: Vec2 | None = None
     options_: MeasureOptions | None = None
 
     def set_measure_result_ok_(self, position: Vec2Like):
-        self.measure_result_ = Ok(Measurement(position=Vec2(position)))
+        self.measure_result_ = Ok(XYMeasurement(Vec2(position)))
 
     def set_measure_result_err_(self, message: str):
         self.measure_result_ = Err(MeasureError(message=message))
@@ -67,7 +67,7 @@ class MachineServiceStub(IMachineService):
         self.did_clear_rotation_ = True
 
     @override
-    def measure_secondary_nozzle(self, xy: Vec2, options: MeasureOptions) -> MeasureResult:
+    def measure_secondary_nozzle(self, xy, options):
         self.measure_xy = xy
         self.options_ = options
         assert self.measure_result_ is not None

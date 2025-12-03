@@ -5,11 +5,10 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
-from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
 from glimmer.dogfood.app.preflight.common import measurement_schema
-from glimmer.dogfood.app.preflight.common.image_service import NULL_IMAGE_SERVICE, IImageService
+from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
 from . import values as v
@@ -38,8 +37,8 @@ class CheckBottomCamera(Schema, frozen=True):
     pixels_per_mm: float
 
     options: v.MeasureOptions
-    position_result: measurement_schema.MeasureResult | None
-    pixels_per_mm_result: MeasurePixelsPerMMResult | None
+    position_result: measurement_schema.XYMeasureResult | None
+    pixels_per_mm_result: measurement_schema.ScalarMeasureResult | None
 
     was_skipped: bool
 
@@ -56,7 +55,7 @@ class CheckBottomCamera(Schema, frozen=True):
             )
             if check.position_result is not None
             else None,
-            pixels_per_mm_result=pixels_per_mm_result_to_schema(
+            pixels_per_mm_result=measurement_schema.to_schema(
                 check.pixels_per_mm_result,
                 image_service=image_service,
             )
@@ -66,33 +65,5 @@ class CheckBottomCamera(Schema, frozen=True):
         )
 
 
-# TODO: This is messy!
-
-
-class PixelsPerMMMeasurement(Schema, frozen=True):
-    pixels_per_mm: float
-    image: str | None = None
-
-
-type MeasurePixelsPerMMResult = Result[PixelsPerMMMeasurement, measurement_schema.MeasureError]
-
-
-def pixels_per_mm_result_to_schema(result: v.MeasurePixelsPerMMResult, *, image_service: IImageService | None = None):
-    image_service = image_service or NULL_IMAGE_SERVICE
-
-    return map_either(
-        result,
-        lambda value: PixelsPerMMMeasurement(
-            pixels_per_mm=value.pixels_per_mm,
-            image=image_service.publish_image(value.image),
-        ),
-        lambda error: measurement_schema.MeasureError.create(
-            error,
-            image_service=image_service,
-        ),
-    )
-
-
 State.model_rebuild()
 CheckBottomCamera.model_rebuild()
-PixelsPerMMMeasurement.model_rebuild()

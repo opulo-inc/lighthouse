@@ -6,14 +6,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from glimmer.common.geometry import Vec2
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Result
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 @dataclass(frozen=True, slots=True)
-class Measurement:
-    position: Vec2
+class Measurement[V]:
+    value: V
     image: ImageOrSupportsToImage | None = None
 
 
@@ -24,4 +24,28 @@ class MeasureError:
     error: Exception | None = None
 
 
-type MeasureResult = Result[Measurement, MeasureError]
+type MeasureResult[V] = Result[Measurement[V], MeasureError]
+
+
+@dataclass(frozen=True, slots=True)
+class ScalarMeasurement(Measurement[float]):
+    pass
+
+
+type ScalarMeasureResult = Result[ScalarMeasurement, MeasureError]
+
+
+@dataclass(frozen=True, slots=True)
+class XYMeasurement(Measurement[Vec2]):
+    pass
+
+
+type XYMeasureResult = Result[XYMeasurement, MeasureError]
+
+
+@dataclass(frozen=True, slots=True)
+class XYZMeasurement(Measurement[Vec3]):
+    pass
+
+
+type XYZMeasureResult = Result[XYZMeasurement, MeasureError]

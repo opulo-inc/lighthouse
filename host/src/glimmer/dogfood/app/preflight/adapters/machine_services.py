@@ -21,8 +21,7 @@ from glimmer.dogfood.app.preflight import (
     check_visual_home,
     preflight,
 )
-from glimmer.dogfood.app.preflight.check_bottom_camera.values import PixelsPerMMMeasurement
-from glimmer.dogfood.app.preflight.common.measurement import MeasureError, Measurement
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, ScalarMeasurement, XYMeasurement
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator
@@ -119,8 +118,8 @@ class CheckVisualHomeMachineService(check_visual_home.IMachineService):
             return Err(MeasureError(err.message, error=err))
         else:
             return Ok(
-                Measurement(
-                    position=result.final_position,
+                XYMeasurement(
+                    result.final_position,
                     image=result.annotated_image,
                 )
             )
@@ -218,8 +217,8 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
             return Err(MeasureError(err.message, error=err))
         else:
             return Ok(
-                Measurement(
-                    position=result.final_position + offset,
+                XYMeasurement(
+                    result.final_position + offset,
                     image=result.annotated_image,
                 )
             )
@@ -246,8 +245,8 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
         else:
             assert calibrator.result is not None
             return Ok(
-                PixelsPerMMMeasurement(
-                    pixels_per_mm=calibrator.result.pose.pixels_per_mm,
+                ScalarMeasurement(
+                    calibrator.result.pose.pixels_per_mm,
                     image=calibrator.result.image,
                 )
             )
@@ -303,8 +302,8 @@ class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService)
             return Err(MeasureError(err.message, error=err))
         else:
             return Ok(
-                Measurement(
-                    position=result.final_position,
+                XYMeasurement(
+                    result.final_position,
                     image=result.annotated_image,
                 )
             )
@@ -363,8 +362,8 @@ class CheckFiducialMachineService(check_fiducial.IMachineService):
             return Err(MeasureError(err.message, error=err))
         else:
             return Ok(
-                Measurement(
-                    position=result.final_position,
+                XYMeasurement(
+                    result.final_position,
                     image=result.annotated_image,
                 )
             )

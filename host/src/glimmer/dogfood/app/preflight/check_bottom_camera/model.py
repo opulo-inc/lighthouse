@@ -10,9 +10,10 @@ from dataclasses import dataclass, field
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasureResult, XYMeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
-from .values import MeasureOptions, MeasurePixelsPerMMResult, MeasureResult
+from .values import MeasureOptions
 
 
 class State(StateEnum):
@@ -72,8 +73,8 @@ class CheckBottomCamera:
     state: State = field(init=False, default=State.INITIAL)
     was_skipped: bool = field(init=False, default=False)
 
-    position_result: MeasureResult | None = field(init=False, default=None)
-    pixels_per_mm_result: MeasurePixelsPerMMResult | None = field(init=False, default=None)
+    position_result: XYMeasureResult | None = field(init=False, default=None)
+    pixels_per_mm_result: ScalarMeasureResult | None = field(init=False, default=None)
 
     @property
     def is_done(self):
@@ -102,14 +103,14 @@ class CheckBottomCamera:
         )
         self.position_result = None
 
-    def finish_measuring_position(self, result: MeasureResult):
+    def finish_measuring_position(self, result: XYMeasureResult):
         self.state.assert_in(State.MEASURING_POSITION)
         self.position_result = result
 
         match result:
-            case Ok(value):
+            case Ok(measurement):
                 self.state = State.POSITION_MEASURED
-                self.position = Vec3(value.position, self.position.z)
+                self.position = Vec3(measurement.value, self.position.z)
                 return True
             case Err():
                 self.state = State.POSITION_MODIFIED
@@ -148,13 +149,13 @@ class CheckBottomCamera:
         )
         self.pixels_per_mm_result = None
 
-    def finish_measuring_pixels_per_mm(self, result: MeasurePixelsPerMMResult):
+    def finish_measuring_pixels_per_mm(self, result: ScalarMeasureResult):
         self.state.assert_in(State.MEASURING_PIXELS_PER_MM)
         self.pixels_per_mm_result = result
 
         match result:
-            case Ok(value):
-                self.pixels_per_mm = value.pixels_per_mm
+            case Ok(measurement):
+                self.pixels_per_mm = measurement.value
                 self.state = State.PIXELS_PER_MM_MEASURED
                 return True
             case Err():

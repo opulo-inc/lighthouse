@@ -11,7 +11,7 @@ from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight.common.measurement import MeasureResult
+from glimmer.dogfood.app.preflight.common.measurement import XYMeasureResult
 from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
 from .values import MeasureOptions
@@ -65,7 +65,7 @@ class CheckSecondaryNozzle:
     state: State = field(init=False, default=State.INITIAL)
     was_skipped: bool = field(init=False, default=False)
     was_manual: bool = field(init=False, default=False)
-    result: MeasureResult | None = field(init=False, default=None)
+    result: XYMeasureResult | None = field(init=False, default=None)
 
     @property
     def is_done(self):
@@ -98,14 +98,14 @@ class CheckSecondaryNozzle:
         self.state = self.state.transition((State.MOVED_TO_REFERENCE, State.MEASURED, State.MODIFIED), State.MEASURING)
         self.result = None
 
-    def finish_measuring(self, result: MeasureResult):
+    def finish_measuring(self, result: XYMeasureResult):
         self.state.assert_in(State.MEASURING)
         self.result = result
 
         match result:
-            case Ok(value):
+            case Ok(measurement):
                 self.state = State.MEASURED
-                self.position = value.position
+                self.position = measurement.value
                 return True
             case Err():
                 self.state = State.MODIFIED

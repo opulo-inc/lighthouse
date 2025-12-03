@@ -38,7 +38,7 @@ class CheckSecondaryNozzle(Schema, frozen=True):
     position: Vec2
     initial_position: Vec3
     options: MeasureOptions
-    result: measurement_schema.MeasureResult | None
+    result: measurement_schema.XYMeasureResult | None
     offset: Vec2
     was_skipped: bool
     was_manual: bool
