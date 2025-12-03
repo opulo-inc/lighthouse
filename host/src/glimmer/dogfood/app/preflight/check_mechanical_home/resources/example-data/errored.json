@@ -1,36 +1,19 @@
 {
-  "state": {
-    "is_optional": false,
-    "was_skipped": false,
-    "state": "errored",
-    "result": {
-      "error": {
-        "type": "RuntimeError",
-        "module": "builtins",
-        "string": "homing failed",
-        "repr": "RuntimeError('homing failed')",
-        "notes": null,
-        "stack": null,
-        "cause": null,
-        "context": null,
-        "exceptions": null,
-        "suppress_context": false
-      }
+  "is_optional": false,
+  "was_skipped": false,
+  "state": "errored",
+  "result": {
+    "error": {
+      "type": "RuntimeError",
+      "module": "builtins",
+      "string": "homing failed",
+      "repr": "RuntimeError('homing failed')",
+      "notes": null,
+      "stack": null,
+      "cause": null,
+      "context": null,
+      "exceptions": null,
+      "suppress_context": false
     }
-  },
-  "meta": {
-    "id": 1,
-    "key": "/check_mechanical_home",
-    "name": "check_mechanical_home",
-    "is_current": true,
-    "running_action": null,
-    "completed_action": {
-      "id": 3,
-      "name": "home",
-      "started": 1764785843670,
-      "finished": 1764785843670
-    },
-    "failed_actions": {},
-    "value": null
   }
 }

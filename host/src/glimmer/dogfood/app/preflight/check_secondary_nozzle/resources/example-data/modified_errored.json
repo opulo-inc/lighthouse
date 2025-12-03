@@ -1,78 +1,61 @@
 {
-  "state": {
-    "check": {
-      "state": "modified",
-      "name": "secondary",
-      "reference_position": [
-        10.0,
-        20.0,
-        5.0
-      ],
-      "initial_offset": [
-        1.0,
-        -1.0
-      ],
-      "position": [
-        9.0,
-        21.0
-      ],
-      "initial_position": [
-        9.0,
-        21.0,
-        5.0
-      ],
-      "options": {
-        "light_sensitivity": 0.5,
-        "diameter": 1.0
-      },
-      "result": {
-        "error": {
-          "message": "oh no",
-          "image": null,
-          "error": null
-        }
-      },
-      "offset": [
-        1.0,
-        -1.0
-      ],
-      "was_skipped": false,
-      "was_manual": false
+  "check": {
+    "state": "modified",
+    "name": "secondary",
+    "reference_position": [
+      10.0,
+      20.0,
+      5.0
+    ],
+    "initial_offset": [
+      1.0,
+      -1.0
+    ],
+    "position": [
+      9.0,
+      21.0
+    ],
+    "initial_position": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "options": {
+      "light_sensitivity": 0.5,
+      "diameter": 1.0
     },
-    "jogger": {
-      "name": "secondary:xy",
-      "was_moved": false,
-      "saved": [
-        9.0,
-        21.0,
-        5.0
-      ],
-      "target": [
-        9.0,
-        21.0,
-        5.0
-      ],
-      "position": [
-        9.0,
-        21.0,
-        5.0
-      ],
-      "is_moving": false
-    }
+    "result": {
+      "error": {
+        "message": "oh no",
+        "image": null,
+        "error": null
+      }
+    },
+    "offset": [
+      1.0,
+      -1.0
+    ],
+    "was_skipped": false,
+    "was_manual": false
   },
-  "meta": {
-    "id": 1,
-    "key": "/check_secondary_nozzle",
-    "name": "check_secondary_nozzle",
-    "is_current": true,
-    "running_action": null,
-    "completed_action": {
-      "id": 4,
-      "name": "measure",
-      "started": 1764785843677,
-      "finished": 1764785843677
-    },
-    "failed_actions": {},
-    "value": null
+  "jogger": {
+    "name": "secondary:xy",
+    "was_moved": false,
+    "saved": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "target": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "position": [
+      9.0,
+      21.0,
+      5.0
+    ],
+    "is_moving": false
   }
 }

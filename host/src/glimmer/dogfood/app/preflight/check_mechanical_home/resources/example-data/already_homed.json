@@ -1,25 +1,8 @@
 {
-  "state": {
-    "is_optional": true,
-    "was_skipped": false,
-    "state": "homed",
-    "result": {
-      "value": null
-    }
-  },
-  "meta": {
-    "id": 1,
-    "key": "/check_mechanical_home",
-    "name": "check_mechanical_home",
-    "is_current": true,
-    "running_action": null,
-    "completed_action": {
-      "id": 2,
-      "name": "on_resume",
-      "started": 1764785843667,
-      "finished": 1764785843667
-    },
-    "failed_actions": {},
+  "is_optional": true,
+  "was_skipped": false,
+  "state": "homed",
+  "result": {
     "value": null
   }
 }
