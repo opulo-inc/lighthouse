@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
-
 import pytest
 
 from glimmer.dogfood.framework import ActivityKey, ApplicationScenario
@@ -25,15 +23,6 @@ def flight() -> Flight:
     provider = ProviderStub()
     flight = Flight.create(provider=provider, repository=repository)
     return flight
-
-
-@pytest.fixture
-def scenario() -> Generator[ApplicationScenario]:
-    scenario = ApplicationScenario()
-    try:
-        yield scenario
-    finally:
-        scenario.shutdown()
 
 
 def test_startup_and_single_step(scenario: ApplicationScenario, flight: Flight):

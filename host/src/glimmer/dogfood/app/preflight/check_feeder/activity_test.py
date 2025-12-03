@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
@@ -59,16 +59,6 @@ def service_factory(machine: MachineServiceStub) -> ServiceFactory:
 
 
 type ServiceFactory = Callable[[Feeder], CheckFeederService]
-
-
-@pytest.fixture
-def scenario() -> Generator[ApplicationScenario]:
-    scenario = ApplicationScenario()
-
-    try:
-        yield scenario
-    finally:
-        scenario.shutdown()
 
 
 def test_basics(

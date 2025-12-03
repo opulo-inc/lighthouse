@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
 from pathlib import Path
 
 import pytest
@@ -27,16 +26,6 @@ def machine() -> MachineServiceStub:
 @pytest.fixture
 def service(machine: MachineServiceStub) -> CheckMechanicalHomeService:
     return CheckMechanicalHomeService(machine=machine, check=CheckMechanicalHome())
-
-
-@pytest.fixture
-def scenario() -> Generator[ApplicationScenario]:
-    scenario = ApplicationScenario()
-
-    try:
-        yield scenario
-    finally:
-        scenario.shutdown()
 
 
 def test_not_homed_workflow(

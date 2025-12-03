@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
 from pathlib import Path
 
 import pytest
@@ -21,16 +20,6 @@ from .service import CheckBottomCameraService
 @pytest.fixture
 def machine() -> MachineServiceStub:
     return MachineServiceStub()
-
-
-@pytest.fixture
-def scenario() -> Generator[ApplicationScenario]:
-    scenario = ApplicationScenario()
-
-    try:
-        yield scenario
-    finally:
-        scenario.shutdown()
 
 
 def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenario, example_data_path: Path):

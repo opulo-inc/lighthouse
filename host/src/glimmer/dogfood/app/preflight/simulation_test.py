@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
-
 import pytest
 
 from glimmer.common import resources
@@ -88,15 +86,6 @@ def machine_services(
     machine_services = PreflightMachineServices(pnp=pnp, feeders=feeders)
 
     return machine_services
-
-
-@pytest.fixture
-def scenario() -> Generator[ApplicationScenario]:
-    app = ApplicationScenario()
-    try:
-        yield app
-    finally:
-        app.shutdown()
 
 
 def test_full_workflow(
