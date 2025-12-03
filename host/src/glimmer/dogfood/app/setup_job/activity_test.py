@@ -14,8 +14,11 @@ from glimmer.dogfood.framework.state_recorder import StateRecorder
 from .activity import SetupJobActivity
 
 
-def test_basics(job_repository: RepositoryStub, example_data_path: Path):
-    scenario = ApplicationScenario()
+def test_basics(
+    job_repository: RepositoryStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     activity = scenario.launch(SetupJobActivity(repository=job_repository))
 
     activity.save_encoded_state(example_data_path / "example.json")
@@ -29,8 +32,7 @@ def test_basics(job_repository: RepositoryStub, example_data_path: Path):
     assert len(state.boards[0].placements) == 3
 
 
-def test_set_enabled(job_repository: RepositoryStub):
-    scenario = ApplicationScenario()
+def test_set_enabled(job_repository: RepositoryStub, scenario: ApplicationScenario):
     activity = SetupJobActivity(repository=job_repository)
     rec = StateRecorder(activity)
 

@@ -33,8 +33,8 @@ def machine() -> MachineServiceStub:
 
 
 @pytest.fixture
-def service_factory(machine: MachineServiceStub) -> ServiceFactory:
-    def service_factory(feeder: Feeder):
+def service_factory(machine: MachineServiceStub, feeder: Feeder) -> ServiceFactory:
+    def service_factory():
         check = CheckFeeder(feeder=feeder)
         service = CheckFeederService(check=check, machine=machine)
         return service
@@ -42,7 +42,7 @@ def service_factory(machine: MachineServiceStub) -> ServiceFactory:
     return service_factory
 
 
-type ServiceFactory = Callable[[Feeder], CheckFeederService]
+type ServiceFactory = Callable[[], CheckFeederService]
 
 
 def test_basics(
@@ -50,7 +50,7 @@ def test_basics(
     service_factory: ServiceFactory,
     scenario: ApplicationScenario,
 ):
-    service = service_factory(feeder)
+    service = service_factory()
     activity = scenario.launch(CheckFeederActivity(service=service))
 
     state = activity.state()
@@ -66,7 +66,7 @@ def test_common_workflow(
     example_data_path: Path,
 ):
     # Tests the common workflow of checking presence, assigning pick location, and confirming.
-    service = service_factory(feeder)
+    service = service_factory()
     on_service_complete = mock.Mock()
     service.on_complete.add_listener(on_service_complete)
 
@@ -125,14 +125,14 @@ def test_already_present(
 ):
     feeder.is_initialized = True
 
-    service = service_factory(feeder)
+    service = service_factory()
 
     assert service.check.state == "present"
 
     # NOTE: Even though it's "present" going in, it'll still recheck it just to be sure.
     machine.is_feeder_present_ = True
 
-    service = service_factory(feeder)
+    service = service_factory()
 
     activity = scenario.launch(CheckFeederActivity(service=service))
 
@@ -154,7 +154,7 @@ def test_already_ready_and_skip(
     feeder.pick_xyz = Vec3(1, 2, 3)
     assert feeder.is_ready_for_flight is True
 
-    service = service_factory(feeder)
+    service = service_factory()
     on_service_complete = mock.Mock()
     service.on_complete.add_listener(on_service_complete)
 

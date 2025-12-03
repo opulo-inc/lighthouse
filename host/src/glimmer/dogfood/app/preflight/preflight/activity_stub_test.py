@@ -14,7 +14,7 @@ from .step_activities import StepActivityStub
 from .step_services import StepServiceFactoryStub
 
 
-def test_stub_basics():
+def test_stub_basics(scenario: ApplicationScenario):
     # Simple test with stubbed steps to make sure the foundational pieces work.
     preflight = Preflight(
         steps=[
@@ -30,7 +30,6 @@ def test_stub_basics():
         step_service_factory=step_service_factory,
     )
 
-    scenario = ApplicationScenario()
     activity = scenario.launch(
         PreflightActivity(
             service=service,

@@ -28,12 +28,16 @@ def machine() -> MachineServiceStub:
     return MachineServiceStub()
 
 
-def test_basics(boards: Sequence[Board], machine: MachineServiceStub, example_data_path: Path):
+def test_basics(
+    boards: Sequence[Board],
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     # Tests the workflow where every fiducial needs to be checked.
     check = CheckBoards(boards=boards)
     service = CheckBoardsService(check=check, machine=machine)
 
-    scenario = ApplicationScenario()
     activity = scenario.launch(CheckBoardsActivity(service=service), enable_recorder=True)
 
     state = activity.state()

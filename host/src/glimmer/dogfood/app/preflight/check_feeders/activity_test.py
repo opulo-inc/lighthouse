@@ -40,10 +40,9 @@ def service_factory(job: Job, machine: MachineServiceStub) -> ServiceFactory:
 type ServiceFactory = Callable[[], CheckFeedersService]
 
 
-def test_basics(service_factory: ServiceFactory):
+def test_basics(service_factory: ServiceFactory, scenario: ApplicationScenario):
     service = service_factory()
 
-    scenario = ApplicationScenario()
     activity = scenario.launch(CheckFeedersActivity(service=service))
 
     state = activity.state()
@@ -54,12 +53,12 @@ def test_basics(service_factory: ServiceFactory):
 def test_check_all_workflow(
     service_factory: ServiceFactory,
     machine: MachineServiceStub,
+    scenario: ApplicationScenario,
     example_data_path: Path,
 ):
     # Tests the workflow where the operator needs to check every feeder - no feeders are present when starting.
     service = service_factory()
 
-    scenario = ApplicationScenario()
     activity = scenario.launch(CheckFeedersActivity(service=service), enable_recorder=True)
 
     # Should automatically advance through preparing and into checking.
@@ -121,6 +120,7 @@ def test_skip_entire_workflow(
     service_factory: ServiceFactory,
     job: Job,
     machine: MachineServiceStub,
+    scenario: ApplicationScenario,
     example_data_path: Path,
 ):
     # Tests the workflow where all feeders have been previously confirmed, so the whole step can be skipped. This
@@ -132,7 +132,6 @@ def test_skip_entire_workflow(
 
     service = service_factory()
 
-    scenario = ApplicationScenario()
     activity = scenario.launch(CheckFeedersActivity(service=service))
 
     state = activity.state()

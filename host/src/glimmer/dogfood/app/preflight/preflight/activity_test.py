@@ -26,7 +26,12 @@ from .machine_services import MachineServicesStub
 from .step_activities import StepActivityStub
 
 
-def test_full_workflow(job: Job, job_repository: JobRepositoryStub, example_data_path: Path):
+def test_full_workflow(
+    job: Job,
+    job_repository: JobRepositoryStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     machine = MachineServicesStub()
     machine.for_check_visual_home_.set_measure_result_ok_((100, 100))
     machine.for_check_bottom_camera_.set_measure_position_result_ok_((50, 50))
@@ -39,7 +44,6 @@ def test_full_workflow(job: Job, job_repository: JobRepositoryStub, example_data
         machine_services=machine,
     )
 
-    scenario = ApplicationScenario()
     activity = scenario.launch(
         PreflightActivity(
             service=service,

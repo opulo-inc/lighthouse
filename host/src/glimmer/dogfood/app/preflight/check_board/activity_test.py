@@ -28,12 +28,16 @@ def machine() -> MachineServiceStub:
     return MachineServiceStub()
 
 
-def test_check_all_workflow(board: Board, machine: MachineServiceStub, example_data_path: Path):
+def test_check_all_workflow(
+    board: Board,
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
     # Tests the workflow where every fiducial needs to be checked.
     check = CheckBoard(board=board)
     service = CheckBoardService(check=check, machine=machine)
 
-    scenario = ApplicationScenario()
     activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
 
     state = activity.state()
