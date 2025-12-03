@@ -181,7 +181,7 @@ class ActivityScenarioProxy[T: IActivity](ActivityProxy[T], IListenable):
 
     @property
     def encoded_state(self) -> bytes:
-        return self.scenario.encode(self.summary)
+        return self.scenario.encode(self.state())
 
     def save_encoded_summary(self, dest: PathLikeOrStr) -> Path:
         dest = Path(dest)
