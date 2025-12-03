@@ -307,21 +307,21 @@ def test_full_workflow(
     # TODO: Implement me :)
 
 
-def test_optional_homing(self):
+def test_optional_homing():
     # TODO: Implement me :)
     pass
 
 
-def test_dependent_homing(self):
+def test_dependent_homing():
     # TODO: Implement me :)
     pass
 
 
-def test_cancel(self):
+def test_cancel():
     # TODO: Implement me :)
     pass
 
 
-def test_cancel_deep(self):
+def test_cancel_deep():
     # TODO: Implement me :)
     pass
