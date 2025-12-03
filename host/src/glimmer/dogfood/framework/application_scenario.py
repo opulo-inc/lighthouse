@@ -14,11 +14,13 @@ from glimmer.common.change_notifier import IListenable
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.common.unstructure_converter import UnstructureConverter
 
-from .activity import IActivity
+from .activity import IActivity, IActivityWithState
 from .activity_context import ActivityKeyOrName
 from .activity_introspection import ActivityDefinition
 from .activity_proxy import ActivityProxy
+from .activity_state import ActivityState
 from .application import Application, ApplicationState
+from .state_recorder import StateRecorder
 
 """Helpers for testing full applications, including moving between multiple activities."""
 
@@ -56,6 +58,7 @@ class ApplicationScenario:
         activity: T,
         *,
         step: bool = True,
+        enable_recorder: bool = False,
     ) -> ActivityScenarioProxy[T]:
         """Launches a given activity and returns a *proxy* to it.
 
@@ -64,14 +67,19 @@ class ApplicationScenario:
         """
         handle = self.app.launch(activity)
 
-        if step:
-            self.app.step_until_idle()
-
-        return ActivityScenarioProxy[T](
+        proxy = ActivityScenarioProxy[T](
             scenario=self,
             run_action_=self.run_action,
             handle=handle,
         )
+
+        if enable_recorder:
+            proxy.recorder().enable()
+
+        if step:
+            self.app.step_until_idle()
+
+        return proxy
 
     def activity[T: IActivity](
         self, activity_type: type[T], key: ActivityKeyOrName | None = None, *, wait: bool = True
@@ -145,11 +153,21 @@ class ApplicationScenario:
         return self.encode_and_save(activity.state, dest)
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
+@dataclass(kw_only=True)
 class ActivityScenarioProxy[T: IActivity](ActivityProxy[T], IListenable):
     """Extends `ActivityProxy` with some useful bits for testing."""
 
-    scenario: Final[ApplicationScenario]
+    scenario: Final[ApplicationScenario] = field(repr=False)
+    _recorder: StateRecorder = field(init=False, repr=False)
+
+    def __post_init__(self):
+        super().__post_init__()
+        self._recorder = StateRecorder(self, start_disabled=True)
+
+    # NOTE: This is a method instead of property due to how limitations with Python's type system, without it,
+    # recorder would be untyped.
+    def recorder[S_: ActivityState](self: ActivityScenarioProxy[IActivityWithState[S_]]) -> StateRecorder[S_]:
+        return self._recorder
 
     @property
     def destructured_summary(self) -> Any:

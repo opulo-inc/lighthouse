@@ -12,12 +12,12 @@ from glimmer.common.change_notifier import IListenable
 from glimmer.dogfood.framework.activity_state import ActivityMeta, ActivityState, ActivitySummary
 from glimmer.dogfood.framework.lifecycle import Lifecycle
 
-from .activity import IActivity
+from .activity import IActivity, IActivityWithState
 from .activity_context import ActivityKey, ActivityKeyOrName
 from .activity_handle import ActivityHandle
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
+@dataclass(kw_only=True)
 class ActivityProxy[A: IActivity](IListenable):
     """A helpful proxy for interacting with activities within an `Application`.
 
@@ -48,7 +48,7 @@ class ActivityProxy[A: IActivity](IListenable):
     _actions_proxy: ActionsProxy = field(init=False, repr=False)
 
     def __post_init__(self):
-        object.__setattr__(self, "_actions_proxy", ActionsProxy(host_=self))
+        self._actions_proxy = ActionsProxy(host_=self)
 
     @property
     def activity(self) -> A:
@@ -81,7 +81,7 @@ class ActivityProxy[A: IActivity](IListenable):
 
     # NOTE: This is a method instead of property due to how limitations with Python's type system. Without this, state
     # would be untyped, which isn't very useful for tests.
-    def state[S_: ActivityState](self: ActivityProxy[_ActivityWithState[S_]]) -> S_:
+    def state[S_: ActivityState](self: ActivityProxy[IActivityWithState[S_]]) -> S_:
         return self.activity.state
 
     @property
@@ -140,10 +140,3 @@ class ActionsProxy:
 
     def __getattr__(self, name: str):
         return self.host_.action_proxy(name)
-
-
-# Generic type to help type ActivityProxy.state().
-class _ActivityWithState[S: ActivityState](IActivity, Protocol):
-    @property
-    @override
-    def state(self) -> S: ...

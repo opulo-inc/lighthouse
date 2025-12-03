@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, override
 
 from glimmer.common.change_notifier import IListenable
 
@@ -24,3 +24,9 @@ class IActivity(IListenable, Protocol):
     def on_resume(self) -> None: ...
     def on_pause(self) -> None: ...
     def on_stop(self) -> None: ...
+
+
+class IActivityWithState[S: ActivityState](IActivity, Protocol):
+    @property
+    @override
+    def state(self) -> S: ...

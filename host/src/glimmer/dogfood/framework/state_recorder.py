@@ -4,8 +4,8 @@
 
 
 import itertools
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import InitVar, dataclass, field
 from typing import Any, Protocol, cast
 
 from glimmer.common import logging
@@ -30,11 +30,23 @@ type AttributeNameOrGetter[T] = str | Callable[[T], Any]
 @dataclass(frozen=True, slots=True)
 class StateRecorder[T]:
     target: HasState[T]
+    start_disabled: InitVar[bool] = False
+
     history: list[T] = field(init=False, default_factory=list)
 
-    def __post_init__(self):
+    def __post_init__(self, start_disabled: bool):
+        if not start_disabled:
+            self.enable()
+
+    def enable(self, *, capture: bool = True):
+        self.target.remove_listener(self.capture)
         self.target.add_listener(self.capture)
-        self.capture()
+
+        if capture:
+            self.capture()
+
+    def disable(self):
+        self.target.remove_listener(self.capture)
 
     def capture(self):
         logging.info("captured state")
@@ -66,7 +78,15 @@ class StateRecorder[T]:
         unfiltered = self.history_of(key)
         return tuple(k for k, _ in itertools.groupby(unfiltered))
 
-    def where[V](self, key: AttributeNameOrGetter[T], expected: V | Callable[[V, T], bool]) -> T | None:
+    def unique_timeline_of(self, key: AttributeNameOrGetter[T]) -> Iterable[T]:
+        last_value = object()
+        for state in self.history:
+            current_value = _get(state, key)
+            if current_value is not last_value:
+                yield state
+            last_value = current_value
+
+    def first_where[V](self, key: AttributeNameOrGetter[T], expected: V | Callable[[V, T], bool]) -> T | None:
         if not callable(expected):
             expected_fn = lambda actual, _: actual == expected  # noqa: E731
         else:
