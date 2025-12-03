@@ -165,7 +165,7 @@ def test_convert_errors():
 
     assert result["type"] == "ValueError"
     assert result["module"] == "builtins"
-    assert result["str"] == "test error"
+    assert result["string"] == "test error"
 
 
 class CustomError(Exception):
@@ -199,7 +199,7 @@ def test_convert_custom_dataclass_error():
 
     assert result["type"] == "CustomDataclassError"
     assert result["module"] == __name__
-    assert result["str"] == "test error"
+    assert result["string"] == "test error"
     assert result["message"] == "test error"
     assert result["extra_data"] == "extras"
 
