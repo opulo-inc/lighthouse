@@ -16,11 +16,11 @@
         31.0
       ],
       "state": "done",
-      "initial_xy": [
+      "initial_position": [
         315.75,
         231.0
       ],
-      "xy": [
+      "position": [
         315.75,
         231.0
       ],
@@ -50,11 +50,11 @@
         15.25
       ],
       "state": "done",
-      "initial_xy": [
+      "initial_position": [
         309.25,
         215.25
       ],
-      "xy": [
+      "position": [
         309.25,
         215.25
       ],
@@ -84,11 +84,11 @@
         15.4
       ],
       "state": "done",
-      "initial_xy": [
+      "initial_position": [
         331.0,
         215.4
       ],
-      "xy": [
+      "position": [
         331.0,
         215.4
       ],

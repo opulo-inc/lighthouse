@@ -1,10 +1,10 @@
 {
   "check": {
-    "state": "moving_to_pick_xyz",
+    "state": "checking_pick_position",
     "name": "photon:1",
     "part": "R-0805-330R",
     "nozzle": "left",
-    "pick_xyz": [
+    "pick_position": [
       50.0,
       100.0,
       5.0
@@ -20,19 +20,19 @@
     "name": "feeder:photon:1:xyz",
     "was_moved": false,
     "saved": [
-      0.0,
-      0.0,
-      0.0
+      50.0,
+      100.0,
+      5.0
     ],
     "target": [
-      0.0,
-      0.0,
-      0.0
+      50.0,
+      100.0,
+      5.0
     ],
     "position": [
-      0.0,
-      0.0,
-      0.0
+      50.0,
+      100.0,
+      5.0
     ],
     "is_moving": false
   }

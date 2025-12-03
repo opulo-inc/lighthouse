@@ -1,11 +1,11 @@
 {
   "check": {
     "state": "measured",
-    "rough_xy": [
+    "rough_position": [
       0.0,
       0.0
     ],
-    "xy": [
+    "position": [
       42.0,
       24.0
     ],

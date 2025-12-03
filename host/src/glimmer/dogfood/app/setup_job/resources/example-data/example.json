@@ -41,7 +41,7 @@
     {
       "name": "photon:1",
       "part": "R-0805-330R",
-      "pick_xyz": [
+      "pick_position": [
         50.0,
         100.0,
         5.0
@@ -61,7 +61,7 @@
     {
       "name": "photon:3",
       "part": "WS2812B",
-      "pick_xyz": [
+      "pick_position": [
         80.0,
         100.0,
         5.0
@@ -81,7 +81,7 @@
     {
       "name": "photon:4",
       "part": "74AHCT1G32",
-      "pick_xyz": [
+      "pick_position": [
         95.0,
         100.0,
         5.0

@@ -7,11 +7,11 @@
       31.0
     ],
     "state": "moving_to_start",
-    "initial_xy": [
+    "initial_position": [
       315.75,
       231.0
     ],
-    "xy": [
+    "position": [
       315.75,
       231.0
     ],
