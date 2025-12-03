@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
+from glimmer.dogfood.app.preflight.check_board import model as check_board_model
 
 from . import model as m
 
@@ -38,7 +39,7 @@ class CheckBoard(Schema, frozen=True):
     name: str
     position: Vec2
     rotation: Angle
-    state: m.State
+    state: check_board_model.State
     num_fiducials: int
     was_skipped: bool
     is_optional: bool
@@ -60,3 +61,7 @@ class CheckBoard(Schema, frozen=True):
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
         )
+
+
+CheckBoard.model_rebuild()
+CheckBoards.model_rebuild()
