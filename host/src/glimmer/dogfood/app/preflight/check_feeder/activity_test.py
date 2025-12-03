@@ -11,8 +11,6 @@ from unittest import mock
 
 import pytest
 
-import glimmer.dogfood.app.job
-from glimmer.common import resources
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.dogfood.app.job import Feeder, Job
@@ -22,20 +20,6 @@ from .activity import CheckFeederActivity
 from .machine_service import MachineServiceStub
 from .model import CheckFeeder
 from .service import CheckFeederService
-
-
-@pytest.fixture
-def job_repository() -> glimmer.dogfood.app.job.RepositoryStub:
-    return glimmer.dogfood.app.job.RepositoryStub.create(
-        glimmer.dogfood.app.job.TOMLRepository.create_and_load(
-            resources.path("configs/ring-light-two/job.toml"),
-        )
-    )
-
-
-@pytest.fixture
-def job(job_repository: glimmer.dogfood.app.job.RepositoryStub) -> Job:
-    return job_repository.get()
 
 
 @pytest.fixture

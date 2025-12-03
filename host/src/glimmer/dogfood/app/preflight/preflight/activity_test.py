@@ -6,12 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
-from glimmer.common import resources
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
-from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
 from glimmer.dogfood.app.preflight.check_board import CheckBoardActivity
 from glimmer.dogfood.app.preflight.check_boards import CheckBoardsActivity
 from glimmer.dogfood.app.preflight.check_bottom_camera import CheckBottomCameraActivity
@@ -30,23 +26,7 @@ from .machine_services import MachineServicesStub
 from .step_activities import StepActivityStub
 
 
-@pytest.fixture
-def job_repository() -> JobRepositoryStub:
-    return JobRepositoryStub.create(
-        JobTOMLRepository.create_and_load(
-            resources.path("configs/ring-light-two/job.toml"),
-        )
-    )
-
-
-@pytest.fixture
-def job(job_repository: JobRepositoryStub) -> Job:
-    return job_repository.get()
-
-
-def test_full_workflow(job_repository: JobRepositoryStub, example_data_path: Path):
-    job = job_repository.get()
-
+def test_full_workflow(job: Job, job_repository: JobRepositoryStub, example_data_path: Path):
     machine = MachineServicesStub()
     machine.for_check_visual_home_.set_measure_result_ok_((100, 100))
     machine.for_check_bottom_camera_.set_measure_position_result_ok_((50, 50))

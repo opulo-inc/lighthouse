@@ -6,13 +6,10 @@ from __future__ import annotations
 
 import pytest
 
-from glimmer.common import resources
 from glimmer.common.result import is_ok
 from glimmer.dogfood.app.feeders.job_adapter import JobPhotonFeedersAdapter
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
-from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
-from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
 from glimmer.dogfood.framework import ApplicationScenario
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
@@ -32,20 +29,6 @@ from .check_primary_nozzle import CheckPrimaryNozzleActivity
 from .check_secondary_nozzle import CheckSecondaryNozzleActivity
 from .check_visual_home import CheckVisualHomeActivity
 from .preflight import PreflightActivity, create_preflight_service
-
-
-@pytest.fixture
-def job_repository() -> JobRepositoryStub:
-    return JobRepositoryStub.create(
-        JobTOMLRepository.create_and_load(
-            resources.path("configs/ring-light-two/job.toml"),
-        )
-    )
-
-
-@pytest.fixture
-def job(job_repository: JobRepositoryStub) -> Job:
-    return job_repository.get()
 
 
 @pytest.fixture

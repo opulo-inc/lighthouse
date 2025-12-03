@@ -9,8 +9,6 @@ from pathlib import Path
 
 import pytest
 
-import glimmer.dogfood.app.job
-from glimmer.common import resources
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import is_err, is_ok
 from glimmer.dogfood.app.job import Fiducial, Job
@@ -20,20 +18,6 @@ from glimmer.dogfood.framework import ApplicationScenario
 from .activity import CheckFiducialActivity
 from .machine_service import MachineServiceStub
 from .service import CheckFiducialService
-
-
-@pytest.fixture
-def job_repository() -> glimmer.dogfood.app.job.RepositoryStub:
-    return glimmer.dogfood.app.job.RepositoryStub.create(
-        glimmer.dogfood.app.job.TOMLRepository.create_and_load(
-            resources.path("configs/ring-light-two/job.toml"),
-        )
-    )
-
-
-@pytest.fixture
-def job(job_repository: glimmer.dogfood.app.job.RepositoryStub) -> Job:
-    return job_repository.get()
 
 
 @pytest.fixture

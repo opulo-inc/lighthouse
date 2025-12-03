@@ -11,6 +11,8 @@ import pytest
 from glimmer.common import resources
 from glimmer.dogfood.framework.application_scenario import ApplicationScenario
 
+from . import job as _job
+
 
 # TODO: Should this maybe live in framework?
 @pytest.fixture
@@ -30,3 +32,27 @@ def example_data_path(request: pytest.FixtureRequest):
         example_dir.mkdir(parents=True)
 
     return example_dir
+
+
+@pytest.fixture
+def ring_light_two_job_repository() -> _job.RepositoryStub:
+    return _job.RepositoryStub.create(
+        _job.TOMLRepository.create_and_load(
+            resources.path("configs/ring-light-two/job.toml"),
+        )
+    )
+
+
+@pytest.fixture
+def ring_light_two_job(ring_light_two_job_repository: _job.RepositoryStub) -> _job.Job:
+    return ring_light_two_job_repository.get()
+
+
+@pytest.fixture
+def job_repository(ring_light_two_job_repository) -> _job.RepositoryStub:
+    return ring_light_two_job_repository
+
+
+@pytest.fixture
+def job(job_repository) -> _job.Job:
+    return job_repository.get()

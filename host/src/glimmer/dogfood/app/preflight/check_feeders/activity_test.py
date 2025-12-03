@@ -9,10 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from glimmer.common import resources
 from glimmer.dogfood.app.job import Job
-from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
-from glimmer.dogfood.app.job import TOMLRepository as JobTOMLRepository
 from glimmer.dogfood.app.preflight.check_feeder.activity import CheckFeederActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
@@ -20,20 +17,6 @@ from .activity import CheckFeedersActivity
 from .machine_service import MachineServiceStub
 from .model import CheckFeeders
 from .service import CheckFeedersService
-
-
-@pytest.fixture
-def job_repository() -> JobRepositoryStub:
-    return JobRepositoryStub.create(
-        JobTOMLRepository.create_and_load(
-            resources.path("configs/ring-light-two/job.toml"),
-        )
-    )
-
-
-@pytest.fixture
-def job(job_repository: JobRepositoryStub) -> Job:
-    return job_repository.get()
 
 
 @pytest.fixture
