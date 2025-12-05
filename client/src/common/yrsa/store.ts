@@ -18,6 +18,7 @@
 
 import type { IDisposable } from "../disposable";
 import { Emitter, Event } from "../events";
+import { mapValues } from "../object";
 import { isFunction } from "../types";
 import { shallowEqual } from "./shallow-equal";
 
@@ -54,10 +55,15 @@ export interface IStore<S> {
     get: () => S;
     /** Get the initial state returned by the function passed into `create()` */
     getInitial: () => S;
-    /** Create a `Selector` for this store, this is an alias to the top-level `select()` creator */
-    select: <K>(selectFn: SelectFn<S, K>, equalityFn?: EqualityFn<K>) => ISelector<K>;
     /** Subscribe to changes to this store's state */
     subscribe: (listener: Listener<S>) => Unsubscribe;
+    /** Create a `Selector` for this store, this is an alias to the top-level `select()` creator. */
+    select: SelectorFactory<S>;
+    /** Automatically generated property selectors, These cut down on ceremony when using select() to grab single fields.
+     *
+     * They're named `leaves` as a play on words, with `select()` producing a "subtree" of the store, then a selector of a single property is a "leaf".
+     */
+    leaves: AutoSelectors<S>;
 }
 
 /**
@@ -74,6 +80,15 @@ export interface ISelector<K> extends IDisposable {
     /** Disconnect this selector and ignore any future changes */
     dispose: () => void;
 }
+
+export type SelectorFactory<S> = <K>(selectFn: SelectFn<S, K>, equalityFn?: EqualityFn<K>) => ISelector<K>;
+export type AutoSelectorFactory<V> = (equalityFn?: EqualityFn<V>) => ISelector<V>;
+export type AutoSelectors<S> = {
+    [K in keyof OnlyStringProperties<S>]: AutoSelectorFactory<S[K]>;
+};
+type OnlyStringProperties<S> = {
+    [K in keyof S as K extends string ? K : never]: S[K];
+};
 
 /**
  * Creates a new reactive store given a `creator`.
@@ -101,14 +116,16 @@ export interface ISelector<K> extends IDisposable {
  * Refs:
  * - https://github.com/pmndrs/zustand/blob/main/src/vanilla.ts
  */
-export function create<S>(creator: StateCreator<S>): IStore<S> {
+export function create<S extends object>(creator: StateCreator<S>): IStore<S> {
     type StoreS = IStore<S>;
     const emitter = new Emitter<StateChangeEventData<S>>();
     let state: S;
 
-    const selectAlias: StoreS["select"] = (selectFn, equalityFn) => {
+    const selectorFactory = ((selectFn, equalityFn) => {
         return select(store, selectFn, equalityFn);
-    };
+    }) as SelectorFactory<S>;
+
+    const leaves = {} as AutoSelectors<S>;
 
     const store = {
         get: () => state,
@@ -128,10 +145,19 @@ export function create<S>(creator: StateCreator<S>): IStore<S> {
         subscribe: (listener) => {
             return attachStateChangeListener(emitter.event, listener);
         },
-        select: selectAlias,
+        select: selectorFactory,
+        leaves,
     } satisfies StoreS;
 
     const initialState: S = (state = creator(store));
+
+    // Generate property selectors
+    Object.assign(
+        leaves,
+        mapValues(initialState, (_, key) => {
+            return ((equalityFn) => store.select((s) => s[key], equalityFn)) as AutoSelectorFactory<unknown>;
+        }) as AutoSelectors<S>,
+    );
 
     return store;
 }

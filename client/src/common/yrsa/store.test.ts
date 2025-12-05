@@ -110,6 +110,19 @@ suite("yrsa.store", function () {
         assert.deepEqual(listener.state, { count: -1 });
     });
 
+    test("use", function () {
+        const store = create(makeCounterState);
+
+        const count = store.leaves.count();
+        const increase = store.get().increase;
+
+        assert.equal(count.get(), 0);
+
+        increase();
+
+        assert.equal(count.get(), 1);
+    });
+
     test("composed", function () {
         const store = create((store: IStore<CounterState & ExtraState>) => {
             return {
