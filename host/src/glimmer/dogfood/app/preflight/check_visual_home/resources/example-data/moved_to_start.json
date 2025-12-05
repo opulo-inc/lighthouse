@@ -1,7 +1,7 @@
 {
   "check": {
     "state": "moved_to_start",
-    "rough_position": [
+    "initial_position": [
       0.0,
       0.0
     ],

@@ -1,7 +1,7 @@
 {
   "check": {
     "state": "measured",
-    "rough_position": [
+    "initial_position": [
       0.0,
       0.0
     ],

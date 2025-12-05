@@ -44,7 +44,7 @@ def test_basic_workflow(
     state = activity.state()
     assert state.check.state == "measured", "should have successfully measured"
     assert state.check.position == (42, 24), "should be set to the result's position"
-    assert state.check.rough_position == (0, 0), "should be the initial position"
+    assert state.check.initial_position == (0, 0), "should be the initial position"
     assert is_ok(state.check.result), "should be ok"
 
     activity.actions.confirm_measured()
@@ -114,7 +114,7 @@ def test_optional_recheck(
     state = activity.state()
     assert state.check.state == "measured", "should have successfully measured"
     assert state.check.position == (42, 24), "should be set to the result's position"
-    assert state.check.rough_position == (42, 62), "should be the initial position"
+    assert state.check.initial_position == (42, 62), "should be the initial position"
     assert state.check.is_optional is False, "should no longer be optional"
 
 
@@ -131,10 +131,10 @@ def test_measure_fail_and_retry(
     activity.actions.measure()
 
     state = activity.state()
-    assert state.check.state == "modified", "should be set to modified, since measure failed"
+    assert state.check.state == "errored", "should be set to errored"
     assert is_err(state.check.result), "should be an error"
     assert state.check.result.error.message == "oh no"
-    activity.save_encoded_state(example_data_path / "modified_errored.json")
+    activity.save_encoded_state(example_data_path / "errored.json")
 
     machine.set_measure_result_ok_((42, 24))
 
@@ -159,7 +159,7 @@ def test_measure_fail_and_manual(
     activity.actions.measure()
 
     state = activity.state()
-    assert state.check.state == "modified", "should be set to modified, since measure failed"
+    assert state.check.state == "errored", "should be errored"
     assert is_err(state.check.result), "should be an error"
 
     activity.actions.adjust_position(position=(20, 40))

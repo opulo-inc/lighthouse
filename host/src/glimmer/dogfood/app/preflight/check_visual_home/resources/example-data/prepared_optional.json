@@ -1,7 +1,7 @@
 {
   "check": {
     "state": "prepared",
-    "rough_position": [
+    "initial_position": [
       42.0,
       62.0
     ],

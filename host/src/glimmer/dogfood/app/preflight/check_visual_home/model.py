@@ -37,17 +37,24 @@ class State(StateEnum):
     MEASURED = enum.auto()
     """Measured and pending operator confirmation"""
 
+    ERRORED = enum.auto()
+    """Measurement failed"""
+
     MODIFIED = enum.auto()
-    """Measurement failed, operator has changed the options, or jogged, awaiting operator action"""
+    """Operator has changed position or options"""
 
     DONE = enum.auto()
     """Confirmed or skipped, if optional"""
 
 
+_ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.ERRORED)
+
+
 @dataclass(kw_only=True, slots=True)
 class CheckVisualHome:
-    rough_position: Vec2 | None = field(default=None)
     initial_position: Vec2 | None = field(default=None)
+    position: Vec2 | None = field(default=None)
+
     options: MeasureFiducialOptions = field(default_factory=MeasureFiducialOptions)
     step_observer: IStepObserver | None = None
 
@@ -63,8 +70,8 @@ class CheckVisualHome:
 
     def prepare(self, *, rough_position: Vec2, was_previously_homed: bool = False):
         self.is_optional = was_previously_homed
-        self.rough_position = rough_position
         self.initial_position = rough_position
+        self.position = rough_position
         self.state = State.PREPARED
 
     def start_moving_to_start(self):
@@ -79,7 +86,7 @@ class CheckVisualHome:
     def start_measuring(self):
         self.is_optional = False
         self.state = self.state.transition(
-            (State.MOVED_TO_START, State.MEASURED, State.MODIFIED),
+            (State.MOVED_TO_START, *_ADJUSTABLE_STATES),
             State.MEASURING,
         )
         self.result = None
@@ -91,22 +98,23 @@ class CheckVisualHome:
         match result:
             case Ok(measurement):
                 self.state = State.MEASURED
-                self.initial_position = measurement.value
+                self.position = measurement.value
                 return True
+
             case Err():
-                self.state = State.MODIFIED
+                self.state = State.ERRORED
                 return False
 
     def adjust_position(self, position: Vec2):
         self.state = self.state.transition(
-            (State.MEASURED, State.MODIFIED),
+            _ADJUSTABLE_STATES,
             State.MODIFIED,
         )
-        self.initial_position = position
+        self.position = position
 
     def adjust_options(self, options: MeasureFiducialOptions):
         self.state = self.state.transition(
-            (State.MEASURED, State.MODIFIED),
+            _ADJUSTABLE_STATES,
             State.MODIFIED,
         )
         self.options = options
@@ -117,7 +125,7 @@ class CheckVisualHome:
             State.DONE,
             (
                 (is_ok(self.result), "must have a valid measurement"),
-                (self.initial_position is not None, "must have valid position"),
+                (self.position is not None, "must have valid position"),
             ),
         )
 
@@ -127,14 +135,14 @@ class CheckVisualHome:
             self.step_observer.on_complete()
 
         # This is always true because of the state.transition above
-        assert self.initial_position is not None
-        return self.initial_position
+        assert self.position is not None
+        return self.position
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
-            (State.MODIFIED, State.MEASURED),
+            _ADJUSTABLE_STATES,
             State.DONE,
-            (self.initial_position is not None, "must have valid position"),
+            (self.position is not None, "must have valid position"),
         )
 
         self.was_manual = True
@@ -143,8 +151,8 @@ class CheckVisualHome:
             self.step_observer.on_complete()
 
         # This is always true because of the state.transition above
-        assert self.initial_position is not None
-        return self.initial_position
+        assert self.position is not None
+        return self.position
 
     def skip(self):
         self.state = self.state.transition(

@@ -1,7 +1,7 @@
 {
   "check": {
-    "state": "modified",
-    "rough_position": [
+    "state": "errored",
+    "initial_position": [
       0.0,
       0.0
     ],

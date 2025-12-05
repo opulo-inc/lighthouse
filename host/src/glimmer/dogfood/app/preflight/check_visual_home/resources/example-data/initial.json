@@ -1,7 +1,7 @@
 {
   "check": {
     "state": "initial",
-    "rough_position": null,
+    "initial_position": null,
     "position": null,
     "options": {
       "light_sensitivity": 0.5,

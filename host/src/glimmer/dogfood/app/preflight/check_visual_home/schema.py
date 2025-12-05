@@ -32,7 +32,7 @@ class State(Schema, frozen=True):
 
 class CheckVisualHome(Schema, frozen=True):
     state: m.State
-    rough_position: Vec2 | None
+    initial_position: Vec2 | None
     position: Vec2 | None
     options: MeasureFiducialOptions
     result: measurement_schema.XYMeasureResult | None
@@ -44,8 +44,8 @@ class CheckVisualHome(Schema, frozen=True):
     def from_model(cls, check: m.CheckVisualHome, *, image_service: IImageService | None = None):
         return cls.model_construct(
             state=check.state,
-            rough_position=check.rough_position,
-            position=check.initial_position,
+            initial_position=check.initial_position,
+            position=check.position,
             options=check.options,
             result=measurement_schema.to_schema(
                 check.result,

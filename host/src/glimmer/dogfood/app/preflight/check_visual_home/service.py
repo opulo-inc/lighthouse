@@ -41,12 +41,12 @@ class CheckVisualHomeService(ChangeNotifier):
 
     @notify_listeners
     def move_to_start(self):
-        assert self.check.rough_position is not None, "must call prepare() first"
+        assert self.check.initial_position is not None, "must call prepare() first"
 
         self.check.start_moving_to_start()
         self.notify_listeners()
 
-        self.jogger.move(self.check.rough_position, save=True)
+        self.jogger.move(self.check.initial_position, save=True)
 
         self.check.finish_moving_to_start()
 
