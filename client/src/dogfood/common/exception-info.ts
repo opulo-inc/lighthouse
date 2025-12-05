@@ -6,7 +6,7 @@
 
 export type ExceptionInfo = {
     type: string;
-    str: string;
+    string: string;
     repr: string;
     module: string;
     notes?: string[] | null;
@@ -28,7 +28,7 @@ export type ExceptionInfo = {
 
 export const emptyExceptionInfo = (): ExceptionInfo => ({
     type: "",
-    str: "",
+    string: "",
     repr: "",
     module: "",
 });

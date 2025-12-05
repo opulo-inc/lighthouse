@@ -35,7 +35,7 @@ export class GlHostError extends GlimmerElement {
             return nothing;
         }
 
-        const { str, type } = error;
+        const { string: str, type } = error;
 
         const title = this.title || (str ? `${type}: ${str}` : `${type}`);
 
@@ -71,7 +71,7 @@ export class GlHostErrorDetails extends GlimmerElement {
             return nothing;
         }
 
-        const { str, type, notes, stack } = error;
+        const { string: str, type, notes, stack } = error;
 
         const title = this.title || str ? `${type}: ${str}` : `${type}`;
 
