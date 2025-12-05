@@ -4,41 +4,42 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { classMap, element, html } from "@glimmer/lit";
-import { renderTable } from "@glimmer/workbenches/base";
 
 import Formatters from "../common/formatters";
 import type { Board, Feeder, Part } from "./schema";
-import { store } from "./store";
+import {
+    setBoardEnabled,
+    setFeederEnabled,
+    setFiducialEnabled,
+    setPlacementEnabled,
+    startFlight,
+    startPreflight,
+    store,
+} from "./store";
 
 @element
 export class DfSetupJob extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles];
 
-    private _parts = useSelector(
-        this,
-        store.select(({ parts }) => parts),
-    );
-    private _feeders = useSelector(
-        this,
-        store.select(({ feeders }) => feeders),
-    );
-    private _boards = useSelector(
-        this,
-        store.select(({ boards }) => boards),
-    );
+    @watch(store.leaves.parts)
+    accessor _parts!: Part[];
+
+    @watch(store.leaves.feeders)
+    accessor _feeders!: Feeder[];
+
+    @watch(store.leaves.boards)
+    accessor _boards!: Board[];
 
     override render() {
-        const parts = this._parts.get();
-        const feeders = this._feeders.get();
-        const boards = this._boards.get();
+        const { _parts, _feeders, _boards } = this;
 
-        const partsTable = this._renderPartsTable(parts);
-        const feedersTable = this._renderFeedersTable(feeders);
-        const boardTables = boards.map((board) => this._renderBoardTable(board));
+        const partsTable = this._renderPartsTable(_parts);
+        const feedersTable = this._renderFeedersTable(_feeders);
+        const boardTables = _boards.map((board) => this._renderBoardTable(board));
 
         return html`<gl-tab-group>
             <gl-workbench-header>
@@ -72,11 +73,11 @@ export class DfSetupJob extends GlimmerElement {
     }
 
     private _handleStartPreflightClick = async () => {
-        await store.get().startPreflight();
+        await startPreflight();
     };
 
     private _handleStartFlightClick = async () => {
-        await store.get().startFlight();
+        await startFlight();
     };
 
     private _renderBoardTable(board: Board) {
@@ -227,21 +228,21 @@ export class DfSetupJob extends GlimmerElement {
                 {
                     const { boardName } = dataset;
                     if (!boardName) return;
-                    await store.get().setBoardEnabled(boardName, checked);
+                    await setBoardEnabled(boardName, checked);
                 }
                 break;
             case "fiducial.enabled":
                 {
                     const { boardName, fiducialName } = dataset;
                     if (!boardName || !fiducialName) return;
-                    await store.get().setFiducialEnabled(boardName, fiducialName, checked);
+                    await setFiducialEnabled(boardName, fiducialName, checked);
                 }
                 break;
             case "placement.enabled":
                 {
                     const { boardName, placementName } = dataset;
                     if (!boardName || !placementName) return;
-                    await store.get().setPlacementEnabled(boardName, placementName, checked);
+                    await setPlacementEnabled(boardName, placementName, checked);
                 }
                 break;
             default:
@@ -250,50 +251,65 @@ export class DfSetupJob extends GlimmerElement {
     }
 
     private _renderFeedersTable(feeders: Feeder[]) {
-        return renderTable({
-            headers: [
-                "Name",
-                "Address",
-                "Part",
-                { text: "Feed distance", align: "right" },
-                { text: "Part rotation in tape", align: "right" },
-                { text: "X", align: "right" },
-                { text: "Y", align: "right" },
-                { text: "Z", align: "right" },
-                { text: "Enabled", align: "right" },
-            ],
-            body: feeders.map(
-                ({ is_enabled, name, photon_address, part, nozzle, rotation_in_tape, feed_distance_mm, pick_xyz }) => {
-                    const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
+        const rows = feeders.map(
+            ({
+                is_enabled,
+                name,
+                photon_address,
+                part,
+                nozzle,
+                rotation_in_tape,
+                feed_distance_mm,
+                pick_location: pick_xyz,
+            }) => {
+                const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
 
-                    return html`<tr
-                        class=${classMap({
-                            feeder: true,
-                            "status-active": is_enabled,
-                            "status-inactive": !is_enabled,
-                        })}>
-                        <td>${name}</td>
-                        <td>${photon_address}</td>
-                        <td class="ref">${part ?? "None"}</td>
-                        <td align="right">${Formatters.mm(feed_distance_mm)} mm</td>
-                        <td align="right">${Formatters.degrees(rotation_in_tape)}°</td>
-                        <td align="right">${x}</td>
-                        <td align="right">${y}</td>
-                        <td align="right">${z}</td>
-                        <td align="right">
-                            <gl-button
-                                data-feeder-name="${name}"
-                                name="enabled"
-                                toggle
-                                icon="check_box_outline_blank"
-                                checked-icon="check"
-                                ?checked=${is_enabled}></gl-button>
-                        </td>
-                    </tr>`;
-                },
-            ),
-            buttonClickHandler: this._handleFeederAction,
-        });
+                return html`<tr
+                    class=${classMap({
+                        feeder: true,
+                        "status-active": is_enabled,
+                        "status-inactive": !is_enabled,
+                    })}>
+                    <td>${name}</td>
+                    <td>${photon_address}</td>
+                    <td class="ref">${part ?? "-"}</td>
+                    <td>${nozzle ?? "-"}</td>
+                    <td align="right">${Formatters.mm(feed_distance_mm)} mm</td>
+                    <td align="right">${Formatters.degrees(rotation_in_tape)}°</td>
+                    <td align="right">${x}</td>
+                    <td align="right">${y}</td>
+                    <td align="right">${z}</td>
+                    <td align="right">
+                        <gl-button
+                            data-feeder-name="${name}"
+                            name="enabled"
+                            toggle
+                            icon="check_box_outline_blank"
+                            checked-icon="check"
+                            ?checked=${is_enabled}></gl-button>
+                    </td>
+                </tr>`;
+            },
+        );
+        return html`<table class="is-full-width" @--button-click=${this._handleFeederAction}>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Address</th>
+                    <th>Part</th>
+                    <th>Nozzle</th>
+                    <th align="right">Feed distance</th>
+                    <th align="right">Part rotation in tape</th>
+                    <th align="right">X</th>
+                    <th align="right">Y</th>
+                    <th align="right">Z</th>
+                    <th align="right">Enabled</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rows}
+            </tbody>
+        </table>`;
     }
 
     private _handleFeederAction = async (e: ButtonClickEvent) => {
@@ -307,34 +323,39 @@ export class DfSetupJob extends GlimmerElement {
         if (!feederName || !action) {
             return;
         }
-        await store.get().setFeederEnabled(feederName, checked);
+        await setFeederEnabled(feederName, checked);
     };
 
     private _renderPartsTable(parts: Part[]) {
-        return renderTable({
-            headers: [
-                "Name",
-                { text: "Size", align: "right" },
-                { text: "Thickness", align: "right" },
-                { text: "Light sensitivity", align: "right" },
-                { text: "Use visual align", align: "right" },
-                { text: "Nozzle", align: "right" },
-                { text: "Rotation in tape", align: "right" },
-            ],
-            body: parts.map(
-                ({ name, size, thickness, light_sensitivity, use_visual_align, nozzle, rotation_in_tape }) => {
-                    return html`<tr class="part">
-                        <td>${name}</td>
-                        <td align="right">${size} mm</td>
-                        <td align="right">${thickness} mm</td>
-                        <td align="right">${light_sensitivity}</td>
-                        <td align="right">${use_visual_align}</td>
-                        <td align="right">${nozzle}</td>
-                        <td align="right">${rotation_in_tape}°</td>
-                    </tr>`;
-                },
-            ),
-            buttonClickHandler: this._handleFeederAction,
-        });
+        const rows = parts.map(
+            ({ name, size, thickness, light_sensitivity, use_visual_align, nozzle, rotation_in_tape }) => {
+                return html`<tr class="part">
+                    <td>${name}</td>
+                    <td align="right">${size} mm</td>
+                    <td align="right">${thickness} mm</td>
+                    <td align="right">${light_sensitivity}</td>
+                    <td align="right">${use_visual_align}</td>
+                    <td align="right">${nozzle}</td>
+                    <td align="right">${rotation_in_tape}°</td>
+                </tr>`;
+            },
+        );
+
+        return html`<table class="is-full-width">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th align="right">Size</th>
+                    <th align="right">Thickness</th>
+                    <th align="right">Light sensitivity</th>
+                    <th align="right">Vision</th>
+                    <th align="right">Nozzle</th>
+                    <th align="right">Rotation</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rows}
+            </tbody>
+        </table>`;
     }
 }

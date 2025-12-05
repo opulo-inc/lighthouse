@@ -11,20 +11,9 @@ import type { Job } from "./schema";
 
 export type SetupJob = Job;
 
-export type Store = SetupJob & {
-    setBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
-    setFiducialEnabled: (board_name: string, fiducial_name: string, enabled: boolean) => Promise<void>;
-    setPlacementEnabled: (board_name: string, placement_name: string, enabled: boolean) => Promise<void>;
-    setFeederEnabled: (feeeder_name: string, enabled: boolean) => Promise<void>;
-    startPreflight: () => Promise<void>;
-    startFlight: () => Promise<void>;
-};
-
-export const store = create<Store>(({ get, set }) => {
-    const activity = createActivityStore<Store>("setup_job");
-    const { run } = activity.get();
-
-    activity.subscribe(({ state }) => {
+const activityStore = createActivityStore<SetupJob>("setup_job");
+export const store = create<SetupJob>(({ get, set }) => {
+    activityStore.subscribe(({ state }) => {
         set({ ...state });
     });
 
@@ -32,14 +21,33 @@ export const store = create<Store>(({ get, set }) => {
         parts: [],
         feeders: [],
         boards: [],
-        setBoardEnabled: async (board_name: string, enabled: boolean) =>
-            await run("set_board_enabled", { board_name, enabled }),
-        setFiducialEnabled: async (board_name, fiducial_name, enabled) =>
-            await run("set_fiducial_enabled", { board_name, fiducial_name, enabled }),
-        setPlacementEnabled: async (board_name, placement_name, enabled) =>
-            await run("set_placement_enabled", { board_name, placement_name, enabled }),
-        setFeederEnabled: async (feeder_name, enabled) => await run("set_feeder_enabled", { feeder_name, enabled }),
-        startPreflight: async () => await run("start_preflight"),
-        startFlight: async () => await run("start_flight"),
     };
 });
+
+export async function setBoardEnabled(board_name: string, enabled: boolean) {
+    return await activityStore.get().run("set_board_enabled", { board_name, enabled });
+}
+
+export async function setFiducialEnabled(boardName: string, fiducialName: string, enabled: boolean) {
+    return await activityStore
+        .get()
+        .run("set_fiducial_enabled", { board_name: boardName, fiducial_name: fiducialName, enabled });
+}
+
+export async function setPlacementEnabled(boardName: string, placementName: string, enabled: boolean) {
+    return await activityStore
+        .get()
+        .run("set_placement_enabled", { board_name: boardName, placement_name: placementName, enabled });
+}
+
+export async function setFeederEnabled(feederName: string, enabled: boolean) {
+    return await activityStore.get().run("set_feeder_enabled", { feeder_name: feederName, enabled });
+}
+
+export async function startPreflight() {
+    return await activityStore.get().run("start_preflight");
+}
+
+export async function startFlight() {
+    return await activityStore.get().run("start_flight");
+}

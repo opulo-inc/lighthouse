@@ -7,7 +7,7 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import _exampleData from "./example-data.json";
+import _exampleData from "./example-data/example.json";
 import "./setup-job";
 import { store, type SetupJob } from "./store";
 
