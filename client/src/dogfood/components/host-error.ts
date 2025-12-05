@@ -30,19 +30,24 @@ export class GlHostError extends GlimmerElement {
     error: ExceptionInfo | null | undefined;
 
     protected override render() {
-        const { error } = this;
-        if (!error) {
+        let { title, error } = this;
+        if (!error && !title) {
             return nothing;
         }
 
-        const { string: str, type } = error;
-
-        const title = this.title || (str ? `${type}: ${str}` : `${type}`);
+        if (!title && error) {
+            title = error.string ? `${error.type}: ${error.string}` : `${error.type}`;
+        }
 
         return html`<gl-message part="message" variant="danger">
                 <gl-stack horizontal align-items="center" spacing="5" justify-content="space-between">
                     <span>${title}</span>
-                    <gl-button action icon="more_horiz" invoke-action="open" invoke-target="dialog"></gl-button>
+                    <gl-button
+                        action
+                        icon="more_horiz"
+                        invoke-action="open"
+                        invoke-target="dialog"
+                        ?hidden=${!error}></gl-button>
                 </gl-stack>
             </gl-message>
             <gl-dialog part="dialog" id="dialog" title="Error details" size="large" dismissable>
