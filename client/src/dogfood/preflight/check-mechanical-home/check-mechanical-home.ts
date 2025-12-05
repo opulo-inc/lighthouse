@@ -4,82 +4,104 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 
 import "../../components/host-error";
-import { Buttons } from "../components/buttons";
+import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
-import { store } from "./store";
+import type { Result } from "@glimmer/dogfood/common/result";
+import type { CheckMechanicalHome } from "./schema";
+import { cancel, confirm, home, prepare, skip, store } from "./store";
 
 @element
 export class DfCheckMechanicalHome extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    private _state = useSelector(
-        this,
-        store.select(({ state, result }) => ({ state, result })),
+    @watch(store.leaves.state)
+    accessor _state!: CheckMechanicalHome["state"];
+
+    @watch(store.leaves.result)
+    accessor _result!: Result<null> | null;
+
+    @watch(store.leaves.is_optional)
+    accessor _isOptional!: boolean;
+
+    @watch(store.leaves.busy)
+    accessor _isBusy!: boolean;
+
+    private _buttons = makeButtons(
+        {
+            skip: {
+                action: skip,
+                variant: "success",
+            },
+            prepare: {
+                title: "continue",
+                action: prepare,
+            },
+            home: {
+                title: "continue",
+                action: home,
+            },
+            retry: {
+                action: prepare,
+            },
+            redo: {
+                action: prepare,
+                variant: "accent",
+            },
+            confirm: {
+                action: confirm,
+                variant: "success",
+            },
+            cancel: cancelButtonDefinition(cancel),
+        },
+        () => this._isBusy,
     );
 
-    private _buttons = new Buttons(this, store, {
-        skip: {
-            action: "skip",
-            variant: "secondary",
-        },
-        prepare: {
-            action: "prepare",
-            name: "continue",
-        },
-        home: {
-            action: "home",
-            name: "continue",
-        },
-        retry: {
-            action: "prepare",
-        },
-        confirm: {
-            action: "confirm",
-            variant: "success",
-        },
-    });
-
     protected override render(): unknown {
-        const buttons = this._buttons.render;
-        const { state, result } = this._state.get();
+        const { _buttons, _state, _result, _isOptional } = this;
 
         const parts = {
-            initial: [
-                html`<p>The machine has already been mechanically homed, would you like to re-do it?</p>`,
-                buttons({ skip: true, prepare: true }),
-            ],
+            initial: html`<p>initializing...</p>`,
+            preparing: html`<p>Turning off steppers...</p>`,
             prepared: [
                 html`<p>
                     Stepper drivers have been turned off. Make sure the machine nozzles are level and that there is no
                     obstructions and click <strong>continue</strong> to start the homing procedure.
                 </p>`,
-                buttons({ home: true }),
+                _buttons.home(),
             ],
-            homing: [html`<p>Homing...</p>`, buttons({ retry: false, confirm: false })],
-            homed: [
-                html`<p>
-                    Homing complete, check that the head has succesfully moved to the front-left of the machine and that
-                    the nozzles are level.
-                </p>`,
-                buttons({ retry: true, confirm: true }),
-            ],
+            homing: html`<p>Homing...</p>`,
             errored: [
                 html`<p>Homing failed. Check the machine connection and check the machine for mechanical issues.</p>
                     <p>
-                        <gl-host-error .error=${result?.error}></gl-host-error>
+                        <gl-host-error .error=${_result?.error}></gl-host-error>
                     </p>`,
-                buttons({ retry: true }),
+                _buttons.retry(),
             ],
-            confirmed: nothing,
-            skipped: nothing,
-        }[state];
+            homed: _isOptional
+                ? [
+                      html`<p>The machine has already been homed. Would you like to perform this again or skip?</p>`,
+                      _buttons.redo(),
+                      _buttons.skip(),
+                  ]
+                : [
+                      html`<p>
+                          Homing complete, check that the head has succesfully moved to the front-left of the machine
+                          and that the nozzles are level.
+                      </p>`,
+                      _buttons.retry(),
+                      _buttons.confirm(),
+                  ],
+            done: html`<p>Done!</p>`,
+        }[_state];
 
-        return html`<df-step-layout title="Mechanical home"> ${parts} </df-step-layout>`;
+        return html`<df-step-layout title="Mechanical home">
+            ${_buttons.cancel()} ${_buttons.busyIndicator()} ${parts}
+        </df-step-layout>`;
     }
 }
