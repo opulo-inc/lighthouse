@@ -15,11 +15,11 @@ import { isObject } from "./types";
  */
 export function mapValues<T extends object, R>(
     obj: T,
-    fn: (value: T[keyof T], key: string) => R,
+    fn: (value: T[keyof T], key: keyof T) => R,
 ): { [K in keyof T]: R } {
     const result: { [key: string]: R } = {};
     for (const [key, value] of Object.entries(obj)) {
-        result[key] = fn(<T[keyof T]>value, key);
+        result[key] = fn(<T[keyof T]>value, key as keyof T);
     }
     return result as { [K in keyof T]: R };
 }
