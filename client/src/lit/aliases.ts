@@ -15,6 +15,7 @@ export {
     render,
     svg,
     unsafeCSS,
+    type AttributePart,
     type CompiledTemplate,
     type CompiledTemplateResult,
     type CSSResultArray,

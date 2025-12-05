@@ -20,6 +20,7 @@ export {
     type FormValue,
 } from "./form-associated";
 export { defaultSlot, SlotPresenceController } from "./has-slot";
+export { hold } from "./hold";
 export {
     KeyboardFocusEvent,
     KeyboardNavigationController,
