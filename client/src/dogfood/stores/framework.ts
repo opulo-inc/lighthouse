@@ -127,9 +127,11 @@ export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, 
     };
 });
 
+export type RunAction = <R = unknown>(action: string, kwargs?: Record<string, unknown>) => Promise<R>;
+
 export type ActivityStoreState<T> = Omit<ActivitySummary<T>, "state"> & {
     state: T | null;
-    run: <R = unknown>(action: string, kwargs?: Record<string, unknown>) => Promise<R>;
+    run: RunAction;
 };
 
 export function createActivityStore<T>(name: string): IStore<ActivityStoreState<T>> {
@@ -151,13 +153,13 @@ export function createActivityStore<T>(name: string): IStore<ActivityStoreState<
                 failed_actions: {},
             },
             state: null,
-            run: async <R>(action: string, kwargs: Record<string, unknown> = {}) => {
-                const response = await connectionCall<R>(`app.${name}.${action}`, {
+            run: (async (action: string, kwargs: Record<string, unknown> = {}) => {
+                const response = await connectionCall(`app.${name}.${action}`, {
                     activity_key: get().meta.key,
                     ...kwargs,
                 });
                 return response;
-            },
+            }) as RunAction,
         };
     });
 }
