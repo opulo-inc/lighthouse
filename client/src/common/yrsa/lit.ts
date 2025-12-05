@@ -5,6 +5,7 @@
  */
 
 import { nothing, type ReactiveController, type ReactiveControllerHost, type ReactiveElement } from "lit";
+import { isFunction } from "../types";
 import type { ISelector, IStore, Unsubscribe } from "./store";
 
 type Host = ReactiveControllerHost & ReactiveElement;
@@ -83,4 +84,26 @@ export function useStore<S>(host: Host, store: IStore<S>): SelectorController<S>
         host,
         store.select((s) => s),
     );
+}
+
+// NOTE: TODO: Since we're currently using experimental decorators, it's not possible to properly type check the property that this is used on.
+// Once we switch to standard decorators, this can be fully type checked.
+export function watch(selector: ISelector<unknown> | (() => ISelector<unknown>)) {
+    return (proto: ReactiveElement, name: PropertyKey, descriptor: PropertyDescriptor): any => {
+        const resolvedSelector = isFunction(selector) ? selector() : selector;
+
+        const { get } = descriptor;
+
+        let controller: SelectorController<any> | null = null;
+
+        (proto.constructor as typeof ReactiveElement).addInitializer((element) => {
+            controller = new SelectorController(element, resolvedSelector);
+        });
+
+        descriptor.get = function (): unknown {
+            return controller?.get() ?? get?.call(this);
+        };
+
+        return descriptor;
+    };
 }

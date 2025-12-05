@@ -7,7 +7,7 @@
 import { assert, expect, fixture, html } from "@open-wc/testing";
 import { LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
-import { SelectorController } from "./lit";
+import { watch } from "./lit";
 import { create, type IStore } from "./store";
 
 type CounterState = {
@@ -30,13 +30,12 @@ const counterStore = create(({ set }: IStore<CounterState>) => {
 class TestElement extends LitElement {
     public renderCount = 0;
 
-    private selector = new SelectorController(
-        this,
-        counterStore.select(({ count }) => ({ count })),
-    );
+    @watch(counterStore.leaves.count)
+    accessor count!: string;
 
     override render() {
-        const { count } = this.selector.get();
+        const { count } = this;
+
         this.renderCount++;
         return html`count: ${count}`;
     }

@@ -53,7 +53,7 @@
  */
 
 export { combine } from "./combine";
-export { SelectorController, useSelector, useStore } from "./lit";
+export { SelectorController, useSelector, useStore, watch } from "./lit";
 export { shallowEqual } from "./shallow-equal";
 export {
     create,
