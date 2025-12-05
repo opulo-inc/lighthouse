@@ -27,7 +27,7 @@ class CheckVisualHomeActivity(BaseActivity):
     @property
     @override
     def state(self) -> s.State:
-        return s.State.from_service(self.service)
+        return s.State.from_service(self.service, image_service=self.image_service)
 
     @override
     def on_start(self):
