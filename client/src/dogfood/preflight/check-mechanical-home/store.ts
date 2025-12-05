@@ -30,18 +30,20 @@ export const store = create<Store>(({ set }) => {
     };
 });
 
-export async function prepare() {
-    return await activityStore.get().run<void>("prepare");
-}
-export async function home() {
-    return await activityStore.get().run<void>("home");
-}
-export async function confirm() {
-    return await activityStore.get().run<void>("confirm");
-}
-export async function skip() {
-    return await activityStore.get().run<void>("skip");
-}
-export async function cancel() {
-    return await activityStore.get().run<void>("cancel");
-}
+export const actions = {
+    async prepare() {
+        return await activityStore.get().run<void>("prepare");
+    },
+    async home() {
+        return await activityStore.get().run<void>("home");
+    },
+    async confirm() {
+        return await activityStore.get().run<void>("confirm");
+    },
+    async skip() {
+        return await activityStore.get().run<void>("skip");
+    },
+    async cancel() {
+        return await activityStore.get().run<void>("cancel");
+    },
+};

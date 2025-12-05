@@ -14,7 +14,7 @@ import { baseStepStyles } from "../components/step-layout";
 
 import type { Result } from "@glimmer/dogfood/common/result";
 import type { CheckMechanicalHome } from "./schema";
-import { cancel, confirm, home, prepare, skip, store } from "./store";
+import { actions, store } from "./store";
 
 @element
 export class DfCheckMechanicalHome extends GlimmerElement {
@@ -35,29 +35,29 @@ export class DfCheckMechanicalHome extends GlimmerElement {
     private _buttons = makeButtons(
         {
             skip: {
-                action: skip,
+                action: actions.skip,
                 variant: "success",
             },
             prepare: {
                 title: "continue",
-                action: prepare,
+                action: actions.prepare,
             },
             home: {
                 title: "continue",
-                action: home,
+                action: actions.home,
             },
             retry: {
-                action: prepare,
+                action: actions.prepare,
             },
             redo: {
-                action: prepare,
+                action: actions.prepare,
                 variant: "accent",
             },
             confirm: {
-                action: confirm,
+                action: actions.confirm,
                 variant: "success",
             },
-            cancel: cancelButtonDefinition(cancel),
+            cancel: cancelButtonDefinition(actions.cancel),
         },
         () => this._isBusy,
     );
