@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
 
-import { store, type Step, type StepName } from "./store";
+import { store, type StepRecord } from "./store";
 import styles from "./styles";
 
 import "../check-board";
@@ -27,33 +27,34 @@ import "../review-preflight";
 export class DfPreflight extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _preflight = useSelector(
-        this,
-        store.select(({ current_step, steps }) => ({ current_step, steps })),
-    );
+    @watch(store.leaves.current_step)
+    accessor _currentStep!: string | null;
+
+    @watch(store.leaves.steps)
+    accessor _steps!: StepRecord[];
 
     override render() {
-        const { current_step, steps } = this._preflight.get();
+        const { _currentStep, _steps } = this;
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
                 <span slot="title">Preflight</span>
             </gl-workbench-header>
-            <gl-sidenav slot="nav"> ${steps.map((step) => this._renderSideNavItem(step))} </gl-sidenav>
-            <main>${this._renderMain(current_step)}</main>
+            <gl-sidenav slot="nav"> ${_steps.map((step) => this._renderSideNavItem(step))} </gl-sidenav>
+            <main>${this._renderMain(_currentStep)}</main>
         </gl-workbench-layout>`;
     }
 
-    private _renderSideNavItem({ state, name }: Step) {
+    private _renderSideNavItem({ state, name }: StepRecord) {
         const title =
             {
-                mechanical_home: "Mechanical home",
-                visual_home: "Visual home",
-                primary_nozzle: "Primary nozzle",
-                bottom_camera: "Bottom camera",
-                secondary_nozzle: "Secondary nozzle",
-                feeders: "Feeders",
-                boards: "Boards",
+                check_mechanical_home: "Mechanical home",
+                check_visual_home: "Visual home",
+                check_primary_nozzle: "Primary nozzle",
+                check_bottom_camera: "Bottom camera",
+                check_secondary_nozzle: "Secondary nozzle",
+                check_feeders: "Feeders",
+                check_boards: "Boards",
                 review: "Review",
             }[name] ?? name;
 
@@ -69,28 +70,30 @@ export class DfPreflight extends GlimmerElement {
         return html`<gl-sidenav-item inert icon=${icon} ?selected=${inProgress}>${title}</gl-sidenav-item>`;
     }
 
-    private _renderMain(current: StepName | null) {
+    private _renderMain(current: string | null) {
         if (!current) {
             return nothing;
         }
 
         switch (current) {
-            case "mechanical_home":
+            case "check_mechanical_home":
                 return html`<df-check-mechanical-home></df-check-mechanical-home>`;
-            case "visual_home":
+            case "check_visual_home":
                 return html`<df-check-visual-home></df-check-visual-home>`;
-            case "primary_nozzle":
+            case "check_primary_nozzle":
                 return html`<df-check-primary-nozzle></df-check-primary-nozzle>`;
-            case "secondary_nozzle":
+            case "check_secondary_nozzle":
                 return html`<df-check-secondary-nozzle></df-check-secondary-nozzle>`;
-            case "bottom_camera":
+            case "check_bottom_camera":
                 return html`<df-check-bottom-camera></df-check-bottom-camera>`;
-            case "feeders":
+            case "check_feeders":
                 return html`<df-check-feeders></df-check-feeders>`;
-            case "boards":
+            case "check_boards":
                 return html`<df-check-boards></df-check-boards>`;
-            case "review":
+            case "check_review":
                 return html`<df-review-preflight></df-review-preflight>`;
+            default:
+                return html`<div>unknown step ${current}</div>`;
         }
     }
 }

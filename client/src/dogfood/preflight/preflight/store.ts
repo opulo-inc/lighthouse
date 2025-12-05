@@ -8,30 +8,16 @@ import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
 
-export type Preflight = {
-    current_step: StepName | null;
-    steps: Step[];
-};
+import type { Preflight, StepRecord } from "./schema";
 
-export type StepName =
-    | "mechanical_home"
-    | "visual_home"
-    | "primary_nozzle"
-    | "bottom_camera"
-    | "secondary_nozzle"
-    | "feeders"
-    | "boards"
-    | "review";
-
-export type Step = {
-    name: StepName;
-    state: "not_started" | "in_progress" | "completed" | "skipped";
-};
+export type { Preflight, StepRecord };
 
 export type Store = Preflight;
 
+const activityStore = createActivityStore<Preflight>("preflight");
+
 export const store = create<Store>(({ get, set }) => {
-    createActivityStore<Preflight>("preflight").subscribe(({ state }) => set({ ...state }));
+    activityStore.subscribe(({ state }) => set({ ...state }));
 
     return {
         current_step: null,
