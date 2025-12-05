@@ -6,20 +6,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from pydantic import BaseModel
-
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.pydantic_ext import pluck_matching_attributes
+from glimmer.common.schema import Schema
 from glimmer.dogfood.app.job import models as m
-
-
-class Schema(
-    BaseModel,
-    extra="allow",
-    frozen=True,
-):
-    pass
-
 
 # NOTE: Sequence is used over Mapping to preserve order, the client can reconstruct a mapping if needed.
 # NOTE: model_construct is used over model_validate to avoid overhead with validating known-good data.
