@@ -4,141 +4,194 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, live, nothing } from "@glimmer/lit";
+import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/host-error";
-import { Buttons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import {
-    emptyMeasureFiducialOptions,
-    store,
-    type CheckVisualHomeState,
-    type MeasureError,
-    type MeasureFiducialOptions,
-    type PendingVisualHome,
-} from "./store";
+import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import type { Vec2 } from "@glimmer/dogfood/common/geometry";
+import { emptyMeasureFiducialOptions } from "../common/fiducials";
+import type { JoggerXY } from "../common/jogger";
+import { cancelButtonDefinition, makeButtons } from "../components/buttons";
+import type { CheckVisualHome, MeasureError, MeasureFiducialOptions, XYMeasurementResult } from "./schema";
+import { actions, store } from "./store";
 
 @element
 export class DfCheckVisualHome extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    private _state = useSelector(
-        this,
-        store.select(({ state, pending, result, jogger, lastActionWasMeasure }) => ({
-            state,
-            pending,
-            result,
-            jogger,
-            lastActionWasMeasure,
-        })),
+    @watch(store.select(({ check: { state } }) => state))
+    accessor _state!: CheckVisualHome["state"];
+
+    @watch(store.select(({ check: { is_optional } }) => is_optional))
+    accessor _isOptional!: boolean;
+
+    @watch(store.select(({ check: { result } }) => result))
+    accessor _result!: XYMeasurementResult;
+
+    @watch(store.select(({ check: { initial_position: rough_position } }) => rough_position))
+    accessor _initialPosition!: Vec2;
+
+    @watch(store.select(({ check: { position } }) => position))
+    accessor _position!: Vec2;
+
+    @watch(store.select(({ check: { options } }) => options))
+    accessor _options!: MeasureFiducialOptions;
+
+    @watch(store.leaves.jogger)
+    accessor _jogger!: JoggerXY;
+
+    @watch(store.leaves.busy)
+    accessor _isBusy!: boolean;
+
+    private _busyKeeper = new BusyKeeper(this, { onBusy: false, onIdle: true });
+
+    private _buttons = makeButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            redo: {
+                action: actions.measure,
+                variant: "accent",
+            },
+            continue: {
+                action: actions.measure,
+            },
+            retry: {
+                action: actions.measure,
+            },
+            confirmManual: {
+                action: actions.confirmManual,
+                title: "Manual",
+                variant: "danger",
+            },
+            confirmMeasured: {
+                action: actions.confirmMeasured,
+                title: "Confirm",
+                variant: "success",
+            },
+            cancel: cancelButtonDefinition(actions.cancel),
+        },
+        () => this._isBusy,
     );
 
-    private _buttons = new Buttons(this, store, {
-        skip: {
-            action: "skip",
-            variant: "secondary",
-        },
-        start: {
-            action: "prepare",
-            name: "continue",
-        },
-        manual: {
-            action: "confirm",
-            variant: "danger",
-        },
-        measure: {
-            action: "measure",
-            variant: "secondary",
-        },
-        confirm: {
-            action: "confirm",
-            variant: "success",
-        },
-    });
-
     protected override render(): unknown {
-        const { state, pending, result, jogger, lastActionWasMeasure } = this._state.get();
-        const buttons = this._buttons.render;
+        const {
+            _state: state,
+            _isOptional: isOptional,
+            _result: result,
+            _jogger: jogger,
+            _initialPosition: initialPosition,
+            _position: position,
+            _options: options,
+            _buttons: buttons,
+        } = this;
 
         const sidebarParts = [
-            this._renderPending(state, pending),
+            this._renderInfo(state == "measured", initialPosition, position),
+            this._renderDetectionOptions(options),
             html`<df-jogger-xy
                 slot="sidebar"
                 .jogger=${jogger}
-                .adjustPosition=${store.get().adjustPosition}
+                .adjustPosition=${actions.adjustPosition}
                 name="head"></df-jogger-xy>`,
-            this._renderDetectionOptions(pending.options),
         ];
-        const cameraPart = this._renderCamera(lastActionWasMeasure, result?.error);
+
+        const cameraPart = this._renderCamera(state == "measured" || state == "errored", result?.error);
 
         const parts = {
-            initial: [
-                html`<p>The machine has already been visually homed, would you like to re-do it?</p>`,
-                buttons({ skip: true, start: true }),
-            ],
-            preparing: [html`<p>Moving to visual home fiducial...</p>`, buttons({ skip: false, start: false })],
-            pending: [
-                html`<p>
-                    Check the homing fiducial and either retry measurement or manually set the visual home position.
-                </p>`,
-                buttons({ manual: true, measure: true, confirm: false }),
-                cameraPart,
-                ...sidebarParts,
-            ],
-            measuring: [
-                html`<p>Homing...</p>`,
-                buttons({ manual: false, measure: false, confirm: false }),
-                cameraPart,
-                ...sidebarParts,
-            ],
+            initial: html`<p>initializing...</p>`,
+            prepared: isOptional
+                ? [
+                      html`<p>
+                          The machine has already been visually homed. Would you like to perform this again or skip?
+                      </p>`,
+                      buttons.redo(),
+                      buttons.skip(),
+                  ]
+                : [html`<p>Ensure machine is clear and click continue to start visual homing.</p>`, buttons.continue()],
+            moving_to_start: html`<p>Moving to rough homing fiducial position...</p>`,
+            moved_to_start: html`<p>Moved to rough position, starting measurement...</p>`,
+            measuring: html`<p>Measuring homing fiducial...</p>`,
             measured: [
-                html`<p>Visual homing complete, double check that the homing fiducial is centered.</p>`,
-                buttons({ manual: false, measure: true, confirm: true }),
+                html`<p>
+                    Visual homing complete, double check that the homing fiducial is centered and adjust or confirm to
+                    continue.
+                </p>`,
+                buttons.retry(),
+                buttons.confirmMeasured(),
                 cameraPart,
                 ...sidebarParts,
             ],
-            confirmed: nothing,
-            skipped: nothing,
+            errored: [
+                html`<p>
+                    Visual homing failed, adjust position and options and retry homing or manually align the homing
+                    fiducial to continue.
+                </p>`,
+                buttons.confirmManual(),
+                buttons.retry(),
+                cameraPart,
+                ...sidebarParts,
+            ],
+            modified: [
+                html`<p>
+                    Adjust position and options and either retry homing or confirm the position manually to continue.
+                </p>`,
+                buttons.confirmManual(),
+                buttons.retry(),
+                cameraPart,
+                ...sidebarParts,
+            ],
+            done: html`<p>Done!</p>`,
         }[state];
 
-        return html` <df-step-layout title="Visual home"> ${parts} </df-step-layout> `;
+        return html`<df-step-layout title="Visual home">
+            ${buttons.cancel()} ${buttons.busyIndicator()} ${parts}
+        </df-step-layout> `;
     }
 
-    private _renderCamera(lastActionWasMeasure: boolean, error?: MeasureError | null) {
-        return html`<df-camera-preview
-            slot="camera"
-            show-top
-            show-vision
-            selected=${lastActionWasMeasure ? "vision" : "top"}>
+    private _renderCamera(showVision: boolean, error?: MeasureError | null) {
+        return html`<df-camera-preview slot="camera" show-top show-vision selected=${showVision ? "vision" : "top"}>
             ${error
                 ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
                 : nothing}
         </df-camera-preview>`;
     }
 
-    private _renderPending(state: CheckVisualHomeState, { position: [x, y] }: PendingVisualHome) {
-        const isDetected = state == "measured";
-
+    private _renderInfo(isDetected: boolean, initialPosition: Vec2 | null, position: Vec2 | null) {
+        const [rx, ry] = initialPosition ?? [0, 0];
+        const [x, y] = position ?? [0, 0];
         return html`<gl-panel slot="sidebar" title="Visual home" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
-                <gl-field label="X">
-                    <gl-text-input readonly value="${x.toFixed(3)}" suffix="mm"></gl-text-input>
+                <gl-field label="Initial position">
+                    <label for="x">X</label>
+                    <gl-text-input name="x" readonly value="${Formatters.mm(rx)}"></gl-text-input>
+                    <label for="y">Y</label>
+                    <gl-text-input name="y" readonly value="${Formatters.mm(ry)}" suffix="mm"></gl-text-input>
                 </gl-field>
-                <gl-field label="Y">
-                    <gl-text-input readonly value="${y.toFixed(3)}" suffix="mm"></gl-text-input>
+                <gl-field label="Measured position">
+                    <label for="x">X</label>
+                    <gl-text-input name="x" readonly value="${Formatters.mm(x)}"></gl-text-input>
+                    <label for="y">Y</label>
+                    <gl-text-input name="y" readonly value="${Formatters.mm(y)}" suffix="mm"></gl-text-input>
                 </gl-field>
             </gl-stack>
         </gl-panel>`;
     }
 
-    private _renderDetectionOptions({ light_sensitivity, diameter }: MeasureFiducialOptions) {
-        return html` <gl-panel slot="sidebar" title="Options" icon="settings">
+    private _renderDetectionOptions({ light_sensitivity, diameter, margin }: MeasureFiducialOptions) {
+        const canUpdateValues = this._busyKeeper.isIdle;
+
+        return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>
                     <gl-field label="Light sensitivity">
@@ -146,8 +199,9 @@ export class DfCheckVisualHome extends GlimmerElement {
                             name="light_sensitivity"
                             min="0"
                             max="2"
-                            value="${live(light_sensitivity.toFixed(2))}"
+                            value="${hold(light_sensitivity.toFixed(2), canUpdateValues)}"
                             step="0.01"></gl-slider>
+                        <gl-icon slot="label-addons" spin ?hidden=${canUpdateValues}></gl-icon>
                     </gl-field>
                     <gl-field label="Diameter">
                         <gl-text-input
@@ -155,8 +209,17 @@ export class DfCheckVisualHome extends GlimmerElement {
                             type="number"
                             min="0"
                             max="100"
+                            step="0.01"
                             suffix="mm"
                             value="${live(diameter.toFixed(2))}"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Margin">
+                        <gl-slider
+                            name="margin"
+                            min="0"
+                            max="1"
+                            value="${hold(margin.toFixed(2), canUpdateValues)}"
+                            step="0.01"></gl-slider>
                     </gl-field>
                 </gl-stack>
             </form>
@@ -172,6 +235,6 @@ export class DfCheckVisualHome extends GlimmerElement {
 
         const options = { ...emptyMeasureFiducialOptions(), ...formData };
 
-        await store.get().adjustOptions(options);
+        return await this._busyKeeper.track(actions.adjustOptions(options));
     }
 }

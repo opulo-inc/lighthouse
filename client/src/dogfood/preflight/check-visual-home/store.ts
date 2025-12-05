@@ -9,69 +9,80 @@ import { create } from "@glimmer/common/yrsa";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 
 import { createActivityStore } from "../../stores/framework";
-import { emptyMeasureFiducialOptions, type MeasureFiducialOptions } from "../common/fiducials";
-import { emptyPendingVisualHome, type PendingVisualHome } from "../common/home";
-import { emptyJoggerXY, type JoggerXY } from "../common/jogger";
-import type { MeasureError, MeasureResult } from "../common/measurement";
+import { emptyJoggerXY } from "../common/jogger";
 
-export { emptyMeasureFiducialOptions, emptyPendingVisualHome };
-export type { MeasureError, MeasureFiducialOptions, MeasureResult, PendingVisualHome };
+import type { State } from "./schema";
+import { type MeasureFiducialOptions } from "./schema";
 
-export type CheckVisualHomeState =
-    | "initial"
-    | "preparing"
-    | "pending"
-    | "measuring"
-    | "measured"
-    | "confirmed"
-    | "skipped";
-
-export type CheckVisualHome = {
-    state: CheckVisualHomeState;
-    pending: PendingVisualHome;
-    result: MeasureResult | null;
-    jogger: JoggerXY;
-};
-
-export type Store = CheckVisualHome & {
+export type Store = State & {
     busy: boolean;
-    lastActionWasMeasure: boolean;
-    prepare: () => Promise<void>;
-    measure: () => Promise<void>;
-    adjustOptions: (options: MeasureFiducialOptions) => Promise<void>;
-    adjustPosition: (xy: Vec2) => Promise<void>;
-    confirm: () => Promise<void>;
-    skip: () => Promise<void>;
-    cancel: () => Promise<void>;
 };
+
+const activityStore = createActivityStore<State>("check_visual_home");
 
 export const store = create<Store>(({ set }) => {
-    const activity = createActivityStore<CheckVisualHome>("check_visual_home");
-    const { run } = activity.get();
-
-    activity.subscribe(({ state, meta: { running_action, completed_action } }) => {
+    activityStore.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,
-            lastActionWasMeasure: completed_action?.name == "measure",
         });
     });
 
     return {
-        state: "initial",
-        result: null,
-        pending: emptyPendingVisualHome(),
+        check: {
+            state: "initial",
+            initial_position: null,
+            position: null,
+            options: {
+                light_sensitivity: 0,
+                diameter: 0,
+                margin: 0,
+            },
+            result: null,
+            is_optional: false,
+            was_skipped: false,
+            was_manual: false,
+        },
         jogger: emptyJoggerXY(),
 
         busy: false,
-        lastActionWasMeasure: false,
-
-        prepare: async () => await run("prepare"),
-        measure: async () => await run("measure"),
-        adjustOptions: async (options) => await run("adjust_options", { options }),
-        adjustPosition: async (xy) => await run("adjust_position", { xy }),
-        confirm: async () => await run("confirm"),
-        skip: async () => await run("skip"),
-        cancel: async () => await run("cancel"),
     };
 });
+
+export const actions = {
+    async prepare(): Promise<void> {
+        return await activityStore.get().run("prepare");
+    },
+
+    async moveToStart(): Promise<void> {
+        return await activityStore.get().run("move_to_start");
+    },
+
+    async measure(): Promise<void> {
+        return await activityStore.get().run("measure");
+    },
+
+    async adjustOptions(options: MeasureFiducialOptions): Promise<void> {
+        return await activityStore.get().run("adjust_options", { options });
+    },
+
+    async adjustPosition(position: Vec2): Promise<void> {
+        return await activityStore.get().run("adjust_position", { position });
+    },
+
+    async confirmMeasured(): Promise<void> {
+        return await activityStore.get().run("confirm_measured");
+    },
+
+    async confirmManual(): Promise<void> {
+        return await activityStore.get().run("confirm_manual");
+    },
+
+    async skip(): Promise<void> {
+        return await activityStore.get().run("skip");
+    },
+
+    async cancel(): Promise<void> {
+        return await activityStore.get().run("cancel");
+    },
+};
