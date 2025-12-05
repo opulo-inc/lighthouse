@@ -85,40 +85,34 @@ export class DfCheckVisualHome extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const {
-            _state: state,
-            _isOptional: isOptional,
-            _result: result,
-            _jogger: jogger,
-            _initialPosition: initialPosition,
-            _position: position,
-            _options: options,
-            _buttons: buttons,
-        } = this;
+        const { _state, _isOptional, _result, _jogger, _initialPosition, _position, _options, _buttons } = this;
 
         const sidebarParts = [
-            this._renderInfo(state == "measured", initialPosition, position),
-            this._renderDetectionOptions(options),
+            this._renderInfo(_state == "measured", _initialPosition, _position),
+            this._renderDetectionOptions(_options),
             html`<df-jogger-xy
                 slot="sidebar"
-                .jogger=${jogger}
+                .jogger=${_jogger}
                 .adjustPosition=${actions.adjustPosition}
                 name="head"></df-jogger-xy>`,
         ];
 
-        const cameraPart = this._renderCamera(state == "measured" || state == "errored", result?.error);
+        const cameraPart = this._renderCamera(_state == "measured" || _state == "errored", _result?.error);
 
         const parts = {
             initial: html`<p>initializing...</p>`,
-            prepared: isOptional
+            prepared: _isOptional
                 ? [
                       html`<p>
                           The machine has already been visually homed. Would you like to perform this again or skip?
                       </p>`,
-                      buttons.redo(),
-                      buttons.skip(),
+                      _buttons.redo(),
+                      _buttons.skip(),
                   ]
-                : [html`<p>Ensure machine is clear and click continue to start visual homing.</p>`, buttons.continue()],
+                : [
+                      html`<p>Ensure machine is clear and click continue to start visual homing.</p>`,
+                      _buttons.continue(),
+                  ],
             moving_to_start: html`<p>Moving to rough homing fiducial position...</p>`,
             moved_to_start: html`<p>Moved to rough position, starting measurement...</p>`,
             measuring: html`<p>Measuring homing fiducial...</p>`,
@@ -127,8 +121,8 @@ export class DfCheckVisualHome extends GlimmerElement {
                     Visual homing complete, double check that the homing fiducial is centered and adjust or confirm to
                     continue.
                 </p>`,
-                buttons.retry(),
-                buttons.confirmMeasured(),
+                _buttons.retry(),
+                _buttons.confirmMeasured(),
                 cameraPart,
                 ...sidebarParts,
             ],
@@ -137,8 +131,8 @@ export class DfCheckVisualHome extends GlimmerElement {
                     Visual homing failed, adjust position and options and retry homing or manually align the homing
                     fiducial to continue.
                 </p>`,
-                buttons.confirmManual(),
-                buttons.retry(),
+                _buttons.confirmManual(),
+                _buttons.retry(),
                 cameraPart,
                 ...sidebarParts,
             ],
@@ -146,16 +140,16 @@ export class DfCheckVisualHome extends GlimmerElement {
                 html`<p>
                     Adjust position and options and either retry homing or confirm the position manually to continue.
                 </p>`,
-                buttons.confirmManual(),
-                buttons.retry(),
+                _buttons.confirmManual(),
+                _buttons.retry(),
                 cameraPart,
                 ...sidebarParts,
             ],
             done: html`<p>Done!</p>`,
-        }[state];
+        }[_state];
 
         return html`<df-step-layout title="Visual home">
-            ${buttons.cancel()} ${buttons.busyIndicator()} ${parts}
+            ${_buttons.cancel()} ${_buttons.busyIndicator()} ${parts}
         </df-step-layout> `;
     }
 
