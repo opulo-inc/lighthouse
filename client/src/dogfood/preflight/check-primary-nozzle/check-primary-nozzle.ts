@@ -83,7 +83,6 @@ export class DfCheckPrimaryNozzle extends GlimmerElement {
                 html`<p>
                     Ready to check the primary nozzle offset. Ensure that the machine is clear and click continue to
                     move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
-                    TODO: Show current offset?
                 </p>`,
                 html`<gl-panel title="Primary nozzle">
                     <gl-stack>
