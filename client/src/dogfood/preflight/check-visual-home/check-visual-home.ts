@@ -20,7 +20,6 @@ import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import { emptyMeasureFiducialOptions } from "../common/measure-fiducial-options";
 import type { CheckVisualHome, MeasureError, MeasureFiducialOptions, XYMeasurementResult } from "./schema";
 import { actions, store } from "./store";
 
@@ -228,7 +227,7 @@ export class DfCheckVisualHome extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const options = { ...emptyMeasureFiducialOptions(), ...formData };
+        const options = { ...this._options, ...formData };
 
         return await this._busyKeeper.track(actions.adjustOptions(options));
     }
