@@ -44,7 +44,7 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
 
     machine.set_measure_pixels_per_mm_result_ok_(41)
 
-    activity.actions.confirm_position()
+    activity.actions.confirm_measured_position()
 
     assert machine.position_ == (11, 19, 5), "should have saved the position to the machine"
 
@@ -53,7 +53,7 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     assert state.check.pixels_per_mm == 41, "should have set pixels/mm from result"
     assert state.check.position == (11, 19, 5), "should not have modified position"
 
-    activity.actions.confirm_pixels_per_mm()
+    activity.actions.confirm_measured_pixels_per_mm()
 
     assert machine.pixels_per_mm_ == 41, "should have saved the pixels/mm to the machine"
 
@@ -63,3 +63,46 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     # Save example data
     for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
         scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
+
+
+def test_manual_workflow(machine: MachineServiceStub, scenario: ApplicationScenario, example_data_path: Path):
+    machine.position_ = Vec3(10, 20, 5)
+    machine.pixels_per_mm_ = 42
+    machine.set_measure_position_result_err_("naur")
+    machine.set_measure_pixels_per_mm_result_err_("nope")
+
+    service = CheckBottomCameraService(machine=machine)
+    activity = scenario.launch(CheckBottomCameraActivity(service=service), enable_recorder=True)
+
+    state = activity.state()
+    assert state.check.state == "prepared", "should have prepared"
+
+    activity.actions.measure_position()
+
+    state = activity.state()
+    assert state.check.state == "position_failed", "should be failed"
+    assert state.check.position == machine.position_, "should be at the initial position"
+    scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
+
+    manual_position = machine.position_ + Vec3(1, 2, 0)
+    activity.actions.adjust_position(manual_position)
+
+    state = activity.state()
+    assert state.check.state == "position_modified", "should be modified since the position was changed"
+    assert state.check.position == manual_position, "should be at the new position"
+    assert machine.position_ != manual_position, "should not have updated the machine position yet"
+    scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
+
+    activity.actions.confirm_manual_position()
+
+    assert machine.position_ == manual_position, "should have updated the machine position"
+
+    state = activity.state()
+    assert state.check.state == "pixels_per_mm_failed", "should have tried to measure pixels/mm and failed"
+    assert state.check.pixels_per_mm == machine.pixels_per_mm_, "should still be the initial pixels/mm"
+    scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
+
+    activity.actions.confirm_manual_pixels_per_mm()
+
+    state = activity.state()
+    assert state.check.state == "done", "should be done"

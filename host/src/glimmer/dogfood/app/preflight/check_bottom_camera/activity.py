@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.common.geometry import Vec2, Vec2Like
+from glimmer.common.geometry import Vec3, Vec3Like
 from glimmer.dogfood.framework import BaseActivity, action
 
 from . import schema as s
@@ -44,16 +44,21 @@ class CheckBottomCameraActivity(BaseActivity):
         self.service.measure_position()
 
     @action
-    def adjust_position(self, position: Vec2Like):
-        self.service.adjust_position(Vec2(position))
+    def adjust_position(self, position: Vec3Like):
+        self.service.adjust_position(Vec3(position))
 
     @action
     def adjust_options(self, options: s.MeasureNozzleOptions):
         self.service.adjust_options(options)
 
     @action
-    def confirm_position(self):
-        self.service.confirm_position()
+    def confirm_measured_position(self):
+        self.service.confirm_measured_position()
+        self.run_action(self.measure_pixels_per_mm)
+
+    @action
+    def confirm_manual_position(self):
+        self.service.confirm_manual_position()
         self.run_action(self.measure_pixels_per_mm)
 
     @action
@@ -61,8 +66,13 @@ class CheckBottomCameraActivity(BaseActivity):
         self.service.measure_pixels_per_mm()
 
     @action
-    def confirm_pixels_per_mm(self):
-        self.service.confirm_pixels_per_mm()
+    def confirm_measured_pixels_per_mm(self):
+        self.service.confirm_measured_pixels_per_mm()
+        self.context.pop_activity()
+
+    @action
+    def confirm_manual_pixels_per_mm(self):
+        self.service.confirm_manual_pixels_per_mm()
         self.context.pop_activity()
 
     @action

@@ -1,6 +1,12 @@
 {
   "check": {
     "state": "position_confirmed",
+    "initial_position": [
+      10.0,
+      20.0,
+      5.0
+    ],
+    "initial_pixels_per_mm": 42.0,
     "position": [
       11.0,
       19.0,

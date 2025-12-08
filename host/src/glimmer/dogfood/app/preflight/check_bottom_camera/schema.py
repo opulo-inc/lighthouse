@@ -33,6 +33,9 @@ class State(Schema, frozen=True):
 class CheckBottomCamera(Schema, frozen=True):
     state: m.State
 
+    initial_position: Vec3
+    initial_pixels_per_mm: float
+
     position: Vec3
     pixels_per_mm: float
 
@@ -46,8 +49,10 @@ class CheckBottomCamera(Schema, frozen=True):
     def from_model(cls, check: m.CheckBottomCamera, *, image_service: IImageService | None = None):
         return cls.model_construct(
             state=check.state,
-            pixels_per_mm=check.pixels_per_mm,
+            initial_position=check.initial_position,
+            initial_pixels_per_mm=check.initial_pixels_per_mm,
             position=check.position,
+            pixels_per_mm=check.pixels_per_mm,
             options=check.options,
             position_result=measurement_schema.to_schema(
                 check.position_result,

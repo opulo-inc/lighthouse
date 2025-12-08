@@ -7,7 +7,7 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass, field
 
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasureResult, XYMeasureResult
@@ -38,6 +38,9 @@ class State(StateEnum):
     POSITION_MEASURED = enum.auto()
     """Measured and pending operator confirmation"""
 
+    POSITION_FAILED = enum.auto()
+    """Measurement failed, awaiting operator action"""
+
     POSITION_MODIFIED = enum.auto()
     """Measurement failed, operator has changed the options, or jogged, awaiting operator action"""
 
@@ -59,13 +62,22 @@ class State(StateEnum):
     """Confirmed or skipped, if optional"""
 
 
+_POSITION_ADJUSTABLE_STATES = (
+    State.POSITION_MEASURED,
+    State.POSITION_MODIFIED,
+    State.POSITION_FAILED,
+)
+
+
 @dataclass(kw_only=True, slots=True)
 class CheckBottomCamera:
     options: MeasureNozzleOptions = field(default_factory=MeasureNozzleOptions)
 
+    initial_position: Vec3 = field(default_factory=Vec3)
     position: Vec3 = field(default_factory=Vec3)
     """Bottom position of the camera, Z is the focal Z"""
 
+    initial_pixels_per_mm: float = field(default=1)
     pixels_per_mm: float = field(default=1)
 
     step_observer: IStepObserver | None = None
@@ -81,8 +93,8 @@ class CheckBottomCamera:
         return self.state == State.DONE
 
     def prepare(self, *, position: Vec3, pixels_per_mm: float):
-        self.position = position
-        self.pixels_per_mm = pixels_per_mm
+        self.initial_position = self.position = position
+        self.initial_pixels_per_mm = self.pixels_per_mm = pixels_per_mm
         self.state = State.PREPARED
 
     def start_moving_to_start(self) -> Vec3:
@@ -98,7 +110,10 @@ class CheckBottomCamera:
 
     def start_measuring_position(self):
         self.state = self.state.transition(
-            (State.MOVED_TO_START, State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            (
+                State.MOVED_TO_START,
+                *_POSITION_ADJUSTABLE_STATES,
+            ),
             State.MEASURING_POSITION,
         )
         self.position_result = None
@@ -113,31 +128,38 @@ class CheckBottomCamera:
                 self.position = Vec3(measurement.value, self.position.z)
                 return True
             case Err():
-                self.state = State.POSITION_MODIFIED
+                self.state = State.POSITION_FAILED
                 return False
 
     @property
     def can_adjust_position(self) -> bool:
-        return self.state in (State.POSITION_MEASURED, State.POSITION_MODIFIED)
+        return self.state in _POSITION_ADJUSTABLE_STATES
 
-    def adjust_position(self, position: Vec2):
+    def adjust_position(self, position: Vec3):
         self.state = self.state.transition(
-            (State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            _POSITION_ADJUSTABLE_STATES,
             State.POSITION_MODIFIED,
         )
-        self.position = Vec3(position, self.position.z)
+        self.position = position
 
     def adjust_options(self, options: MeasureNozzleOptions):
         # TODO: Allow adjusting options during measuring pixels/mm
         self.state = self.state.transition(
-            (State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            _POSITION_ADJUSTABLE_STATES,
             State.POSITION_MODIFIED,
         )
         self.options = options
 
-    def confirm_position(self) -> Vec3:
+    def confirm_measured_position(self) -> Vec3:
         self.state = self.state.transition(
             (State.POSITION_MEASURED, State.POSITION_MODIFIED),
+            State.POSITION_CONFIRMED,
+        )
+        return self.position
+
+    def confirm_manual_position(self) -> Vec3:
+        self.state = self.state.transition(
+            (State.POSITION_FAILED, State.POSITION_MODIFIED),
             State.POSITION_CONFIRMED,
         )
         return self.position
@@ -162,7 +184,7 @@ class CheckBottomCamera:
                 self.state = State.PIXELS_PER_MM_FAILED
                 return False
 
-    def confirm_pixels_per_mm(self) -> float:
+    def confirm_measured_pixels_per_mm(self) -> float:
         self.state = self.state.transition(
             State.PIXELS_PER_MM_MEASURED,
             State.DONE,
@@ -172,10 +194,23 @@ class CheckBottomCamera:
             ),
         )
 
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self._complete()
 
         return self.pixels_per_mm
+
+    def confirm_manual_pixels_per_mm(self) -> float:
+        self.state = self.state.transition(
+            State.PIXELS_PER_MM_FAILED,
+            State.DONE,
+        )
+
+        self._complete()
+
+        return self.pixels_per_mm
+
+    def _complete(self):
+        if self.step_observer:
+            self.step_observer.on_complete()
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)

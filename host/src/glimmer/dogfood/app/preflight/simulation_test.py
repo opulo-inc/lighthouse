@@ -168,14 +168,14 @@ def test_full_workflow(
     true_position = simulator.lumen.bottom_camera_xyz().xy
     assert state.check.position.xy == true_position, "should match the true bottom camera position"
 
-    step_activity.actions.confirm_position()
+    step_activity.actions.confirm_measured_position()
 
     state = step_activity.state()
     assert is_ok(state.check.pixels_per_mm_result), "should have measured pixels/mm"
     true_pixels_per_mm = simulator.lumen.bottom_camera.pixels_per_mm
     assert state.check.pixels_per_mm == true_pixels_per_mm, "should match the true pixels/mm"
 
-    step_activity.actions.confirm_pixels_per_mm()
+    step_activity.actions.confirm_measured_pixels_per_mm()
 
     state = step_activity.state()
     assert state.check.state == "done", "should be done"

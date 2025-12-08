@@ -75,10 +75,13 @@ class CheckBottomCameraService(ChangeNotifier):
                 commit()
 
     @notify_listeners
-    def adjust_position(self, position: Vec2):
+    def adjust_position(self, position: Vec2 | Vec3):
         assert self.check.can_adjust_position
 
-        self.jogger.move(Vec3(position, self.jogger.position.z))
+        if isinstance(position, Vec2):
+            position = Vec3(position, self.jogger.position.z)
+
+        self.jogger.move(position)
 
         self.check.adjust_position(position)
 
@@ -87,9 +90,14 @@ class CheckBottomCameraService(ChangeNotifier):
         self.check.adjust_options(options=options)
 
     @notify_listeners
-    def confirm_position(self):
-        confirmed_position = self.check.confirm_position()
+    def confirm_measured_position(self):
+        confirmed_position = self.check.confirm_measured_position()
+        self.machine.set_bottom_camera_position(confirmed_position)
+        self.on_position_confirmed.fire(confirmed_position)
 
+    @notify_listeners
+    def confirm_manual_position(self):
+        confirmed_position = self.check.confirm_manual_position()
         self.machine.set_bottom_camera_position(confirmed_position)
         self.on_position_confirmed.fire(confirmed_position)
 
@@ -112,11 +120,26 @@ class CheckBottomCameraService(ChangeNotifier):
                 commit()
 
     @notify_listeners
-    def confirm_pixels_per_mm(self):
-        pixels_per_mm = self.check.confirm_pixels_per_mm()
+    def confirm_measured_pixels_per_mm(self):
+        pixels_per_mm = self.check.confirm_measured_pixels_per_mm()
 
         self.machine.set_bottom_camera_pixels_per_mm(pixels_per_mm)
+
         self.on_pixels_per_mm_confirmed.fire(pixels_per_mm)
+
+        self._complete()
+
+    @notify_listeners
+    def confirm_manual_pixels_per_mm(self):
+        pixels_per_mm = self.check.confirm_manual_pixels_per_mm()
+
+        self.machine.set_bottom_camera_pixels_per_mm(pixels_per_mm)
+
+        self.on_pixels_per_mm_confirmed.fire(pixels_per_mm)
+
+        self._complete()
+
+    def _complete(self):
         self.on_complete.fire(self.check)
 
     @notify_listeners

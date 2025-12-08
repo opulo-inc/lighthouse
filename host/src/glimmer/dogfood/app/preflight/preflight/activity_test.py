@@ -85,8 +85,8 @@ def test_full_workflow(
     assert step_activity.state().check.state == "prepared"
 
     step_activity.actions.measure_position()
-    step_activity.actions.confirm_position()
-    step_activity.actions.confirm_pixels_per_mm()
+    step_activity.actions.confirm_measured_position()
+    step_activity.actions.confirm_measured_pixels_per_mm()
 
     # Complete secondary nozzle
     state = activity.state()
