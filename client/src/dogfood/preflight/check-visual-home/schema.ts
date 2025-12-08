@@ -4,10 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { ExceptionInfo } from "@glimmer/dogfood/common/exception-info";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-import type { Result } from "@glimmer/dogfood/common/result";
 import type { JoggerXY } from "../common/jogger";
+import type { MeasureFiducialOptions } from "../common/measure-fiducial-options";
+import type { MeasureError, XYMeasurementResult } from "../common/measurement";
+
+export type { JoggerXY, MeasureError, MeasureFiducialOptions, XYMeasurementResult };
 
 /* See host/src/glimmer/dogfood/app/preflight/check_visual_home/schema.py */
 
@@ -34,25 +36,4 @@ export type CheckVisualHome = {
     is_optional: boolean;
     was_skipped: boolean;
     was_manual: boolean;
-};
-
-// TODO: MOVE ME
-
-export type MeasureFiducialOptions = {
-    light_sensitivity: number;
-    diameter: number;
-    margin: number;
-};
-
-export type XYMeasurementResult = Result<XYMeasurement, MeasureError>;
-
-export type XYMeasurement = {
-    value: Vec2;
-    image: string | null;
-};
-
-export type MeasureError = {
-    message: string;
-    image: string | null;
-    error: ExceptionInfo | null;
 };

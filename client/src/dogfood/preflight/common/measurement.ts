@@ -5,13 +5,10 @@
  */
 
 import type { ExceptionInfo } from "@glimmer/dogfood/common/exception-info";
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
+import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { Result } from "@glimmer/dogfood/common/result";
 
-export type Measurement = {
-    position: Vec2;
-    image: string | null;
-};
+/* See: host/src/glimmer/dogfood/app/preflight/common/measurement_schema.py */
 
 export type MeasureError = {
     message: string;
@@ -19,4 +16,14 @@ export type MeasureError = {
     error: ExceptionInfo | null;
 };
 
-export type MeasureResult = Result<Measurement, MeasureError>;
+export type Measurement<V> = {
+    value: V;
+    image: string | null;
+};
+
+export type ScalarMeasurement = Measurement<number>;
+export type ScalarMeasurementResult = Result<ScalarMeasurement, MeasureError>;
+export type XYMeasurement = Measurement<Vec2>;
+export type XYMeasurementResult = Result<XYMeasurement, MeasureError>;
+export type XYZMeasurement = Measurement<Vec3>;
+export type XYZMeasurementResult = Result<XYZMeasurement, MeasureError>;
