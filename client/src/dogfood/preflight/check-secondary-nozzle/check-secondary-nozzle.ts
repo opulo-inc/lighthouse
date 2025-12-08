@@ -4,145 +4,222 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, live, nothing } from "@glimmer/lit";
+import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
+import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
+import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
+
 import "../../components/host-error";
-import { Buttons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import {
-    store,
-    type CheckSecondaryNozzleState,
-    type MeasureError,
-    type MeasureNozzleXYOptions,
-    type PendingNozzleXY,
-} from "./store";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import type { JoggerXY } from "../common/jogger";
+import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
+import type { MeasureError, XYMeasurementResult } from "../common/measurement";
+import { cancelButtonDefinition, makeButtons } from "../components/buttons";
+import type { CheckSecondaryNozzle } from "./schema";
+import { actions, store } from "./store";
 
 @element
 export class DfCheckSecondaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    private _state = useSelector(
-        this,
-        store.select(({ state, result, pending, name, jogger, lastActionWasMeasure }) => ({
-            state,
-            result,
-            pending,
-            name,
-            jogger,
-            lastActionWasMeasure,
-        })),
+    @watch(store.select(({ check: { state } }) => state))
+    accessor _state!: CheckSecondaryNozzle["state"];
+
+    @watch(store.select(({ check: { name } }) => name))
+    accessor _name!: string;
+
+    @watch(store.select(({ check: { reference_position } }) => reference_position))
+    accessor _referencePosition!: Vec3;
+
+    @watch(store.select(({ check: { initial_position: rough_position } }) => rough_position))
+    accessor _initialPosition!: Vec2;
+
+    @watch(store.select(({ check: { initial_offset } }) => initial_offset))
+    accessor _initialOffset!: Vec3;
+
+    @watch(store.select(({ check: { position } }) => position))
+    accessor _position!: Vec2;
+
+    @watch(store.select(({ check: { offset } }) => offset))
+    accessor _offset!: Vec3;
+
+    @watch(store.select(({ check: { options } }) => options))
+    accessor _options!: MeasureNozzleOptions;
+
+    @watch(store.select(({ check: { result } }) => result))
+    accessor _result!: XYMeasurementResult | null;
+
+    @watch(store.leaves.jogger)
+    accessor _jogger!: JoggerXY;
+
+    @watch(store.leaves.busy)
+    accessor _isBusy!: boolean;
+
+    private _busyKeeper = new BusyKeeper(this, { onBusy: false, onIdle: true });
+
+    private _buttons = makeButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            redo: {
+                action: actions.measure,
+                variant: "accent",
+            },
+            continue: {
+                action: actions.measure,
+            },
+            retry: {
+                action: actions.measure,
+            },
+            confirmManual: {
+                action: actions.confirmManual,
+                title: "Manual",
+                variant: "danger",
+            },
+            confirmMeasured: {
+                action: actions.confirmMeasured,
+                title: "Confirm",
+                variant: "success",
+            },
+            cancel: cancelButtonDefinition(actions.cancel),
+        },
+        () => this._isBusy,
     );
 
-    private _buttons = new Buttons(this, store, {
-        skip: {
-            action: "skip",
-            variant: "secondary",
-        },
-        start: {
-            name: "continue",
-            action: "start",
-        },
-        manual: {
-            action: "confirm",
-            variant: "danger",
-        },
-        measure: {
-            action: "measure",
-        },
-        confirm: {
-            action: "confirm",
-            variant: "success",
-        },
-    });
-
     protected override render(): unknown {
-        const { state, result, pending, name, jogger, lastActionWasMeasure } = this._state.get();
-        const buttons = this._buttons.render;
+        const { _state, _name, _result, _jogger, _initialOffset, _offset, _options, _buttons } = this;
 
-        const cameraPart = this._renderCamera(lastActionWasMeasure, result?.error);
-        const sidebarParts = [
-            this._renderPending(state, pending, "sidebar"),
-            html`<df-jogger-xy
-                slot="sidebar"
-                .jogger=${jogger}
-                .adjustPosition=${store.get().adjustPosition}
-                name="${name} nozzle"></df-jogger-xy>`,
-            this._renderDetectionOptions(pending.options),
-        ];
+        const cameraPart = this._renderCamera(_state == "measured", _result?.error);
+
+        const infoPart = this._renderInfo(_name, _state == "measured", _initialOffset, _offset);
+
+        const optionsPart = this._renderDetectionOptions(_options);
+
+        const joggerPart = html`<df-jogger-xy
+            slot="sidebar"
+            .jogger=${_jogger}
+            .adjustPosition=${actions.adjustPosition}
+            name="head"></df-jogger-xy>`;
 
         const parts = {
-            initial: [
-                html`<p>The secondary nozzle offset has already been calibrated, would you like to re-calibrate?</p>`,
-                this._renderPending(state, pending, ""),
-                buttons({ skip: true, start: true }),
+            initial: html`<p>initializing...</p>`,
+            prepared: [
+                html`<p>
+                    Ready to check the secondary nozzle offset. Ensure that the machine is clear and click continue to
+                    move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
+                </p>`,
+                html`<gl-panel title="Secondary nozzle">
+                    <gl-stack>
+                        <gl-field label="Name">
+                            <gl-text-input readonly value="${_name}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Offset">
+                            <label for="x">X</label>
+                            <gl-text-input
+                                name="x"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
+                            <label for="y">Y</label>
+                            <gl-text-input
+                                name="y"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
+                        </gl-field>
+                    </gl-stack>
+                </gl-panel>`,
+                _buttons.skip(),
+                _buttons.continue(),
             ],
-            pending: [
-                html`<p>Check the secondary nozzle and either retry measurement or manually set the position.</p>`,
-                sidebarParts,
-                cameraPart,
-                buttons({ manual: true, measure: true, confirm: false }),
-            ],
-            measuring: [
-                html`<p>Measuring...</p>`,
-                sidebarParts,
-                cameraPart,
-                buttons({ manual: false, measure: false, confirm: false }),
-            ],
+            moving_to_reference: html`<p>Moving the <code>${_name}</code> nozzle over the bottom camera...</p>`,
+            moved_to_reference: html`<p>Moved to bottom camera, starting measurement...</p>`,
+            measuring: [html`<p>Measuring nozzle...</p>`, cameraPart, infoPart],
             measured: [
-                html`<p>Ensure the secondary nozzle is in the center of the camera.</p>`,
-                sidebarParts,
+                html`<p>
+                    Nozzle measured, double check that the <code>${_name}</code> nozzle is centered and adjust or
+                    confirm to continue.
+                </p>`,
+                _buttons.retry(),
+                _buttons.confirmMeasured(),
                 cameraPart,
-                buttons({ manual: false, measure: true, confirm: true }),
+                infoPart,
+                optionsPart,
+                joggerPart,
             ],
-            confirmed: nothing,
-            skipped: nothing,
-        }[state];
+            failed: [
+                html`<p>
+                    Failed to measure the nozzle, adjust position and options and retry or manually align the
+                    <code>${_name}</code> nozzle to the center of the camera to continue.
+                </p>`,
+                _buttons.confirmManual(),
+                _buttons.retry(),
+                cameraPart,
+                infoPart,
+                optionsPart,
+                joggerPart,
+            ],
+            modified: [
+                html`<p>
+                    Adjust position and options and either retry measurement or manually align the
+                    <code>${_name}</code> nozzle to the center of the camera to continue.
+                </p>`,
+                _buttons.confirmManual(),
+                _buttons.retry(),
+                cameraPart,
+                infoPart,
+                optionsPart,
+                joggerPart,
+            ],
+            done: html`<p>Done!</p>`,
+        }[_state];
 
-        return html` <df-step-layout title="Secondary nozzle">${parts}</df-step-layout> `;
+        return html`<df-step-layout title="Secondary nozzle">
+            ${_buttons.cancel()} ${_buttons.busyIndicator()} ${parts}
+        </df-step-layout> `;
     }
 
-    private _renderCamera(lastActionWasMeasure: boolean, error?: MeasureError | null) {
-        return html`<df-camera-preview
-            slot="camera"
-            show-bottom
-            show-vision
-            selected=${lastActionWasMeasure ? "vision" : "bottom"}>
+    private _renderCamera(showVision: boolean, error?: MeasureError | null) {
+        return html`<df-camera-preview slot="camera" show-top show-vision selected=${showVision ? "vision" : "bottom"}>
             ${error
                 ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
                 : nothing}
         </df-camera-preview>`;
     }
 
-    private _renderPending(
-        state: CheckSecondaryNozzleState,
-        { initial: { name }, position: [x, y] }: PendingNozzleXY,
-        slot: "sidebar" | "",
-    ) {
-        const isDetected = state == "measured";
-
-        return html`<gl-panel slot=${slot} part="pending" title="Nozzle" icon="${isDetected ? "mystery" : "edit"}">
+    private _renderInfo(name: string, isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
+        return html`<gl-panel slot="sidebar" title="Secondary nozzle" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Name">
                     <gl-text-input readonly value="${name}"></gl-text-input>
                 </gl-field>
-                <gl-field label="X">
-                    <gl-text-input readonly value="${x.toFixed(3)}" suffix="mm"></gl-text-input>
+                <gl-field label="Initial offset">
+                    <label for="x">X</label>
+                    <gl-text-input name="x" readonly value="${Formatters.mm(ix)}"></gl-text-input>
+                    <label for="y">Y</label>
+                    <gl-text-input name="y" readonly value="${Formatters.mm(iy)}" suffix="mm"></gl-text-input>
                 </gl-field>
-                <gl-field label="Y">
-                    <gl-text-input readonly value="${y.toFixed(3)}" suffix="mm"></gl-text-input>
+                <gl-field label="${isDetected ? "Measured" : "Current"} offset">
+                    <label for="x">X</label>
+                    <gl-text-input name="x" readonly value="${Formatters.mm(x)}"></gl-text-input>
+                    <label for="y">Y</label>
+                    <gl-text-input name="y" readonly value="${Formatters.mm(y)}" suffix="mm"></gl-text-input>
                 </gl-field>
             </gl-stack>
         </gl-panel>`;
     }
 
-    private _renderDetectionOptions({ light_sensitivity, diameter }: MeasureNozzleXYOptions) {
-        return html` <gl-panel slot="sidebar" title="Options" icon="settings">
+    private _renderDetectionOptions({ light_sensitivity, diameter }: MeasureNozzleOptions) {
+        const canUpdateValues = this._busyKeeper.isIdle;
+
+        return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>
                     <gl-field label="Light sensitivity">
@@ -150,8 +227,9 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
                             name="light_sensitivity"
                             min="0"
                             max="2"
-                            value="${live(light_sensitivity.toFixed(2))}"
+                            value="${hold(light_sensitivity.toFixed(2), canUpdateValues)}"
                             step="0.01"></gl-slider>
+                        <gl-icon slot="label-addons" spin ?hidden=${canUpdateValues}></gl-icon>
                     </gl-field>
                     <gl-field label="Diameter">
                         <gl-text-input
@@ -159,6 +237,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
                             type="number"
                             min="0"
                             max="100"
+                            step="0.01"
                             suffix="mm"
                             value="${live(diameter.toFixed(2))}"></gl-text-input>
                     </gl-field>
@@ -167,15 +246,15 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private async _handleDetectionOptionsChange(e: Event) {
-        const form = (e.target as HTMLElement).closest("form");
+    private async _handleDetectionOptionsChange({ target }: Event) {
+        const form = (target as HTMLElement).closest("form");
         if (!form || !form.reportValidity) {
             return;
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const options = { diameter: 1, light_sensitivity: 0.5, ...formData };
+        const options = { ...this._options, ...formData };
 
-        await store.get().adjustOptions(options);
+        return await this._busyKeeper.track(actions.adjustOptions(options));
     }
 }

@@ -44,7 +44,6 @@ export const store = create<Store>(({ set }) => {
             was_manual: false,
         },
         jogger: emptyJoggerXY(),
-
         busy: false,
     };
 });

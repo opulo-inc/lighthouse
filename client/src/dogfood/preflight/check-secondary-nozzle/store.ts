@@ -8,67 +8,80 @@ import { create } from "@glimmer/common/yrsa";
 
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXY, type JoggerXY } from "../common/jogger";
-import type { MeasureError, MeasureResult } from "../common/measurement";
-import {
-    emptyPendingNozzleXY,
-    type MeasureNozzleXYOptions,
-    type NozzleXY,
-    type PendingNozzleXY,
-} from "../common/nozzles";
+import { emptyJoggerXY } from "../common/jogger";
+import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
+import type { State } from "./schema";
 
-export { emptyPendingNozzleXY };
-export type { MeasureError, MeasureNozzleXYOptions, MeasureResult, NozzleXY, PendingNozzleXY };
-
-export type CheckSecondaryNozzleState = "initial" | "pending" | "measuring" | "measured" | "confirmed" | "skipped";
-export type CheckSecondaryNozzle = {
-    name: string;
-    state: CheckSecondaryNozzleState;
-    pending: PendingNozzleXY;
-    result: MeasureResult | null;
-    jogger: JoggerXY;
-};
-
-export type Store = CheckSecondaryNozzle & {
+export type Store = State & {
     busy: boolean;
-    lastActionWasMeasure: boolean;
-    start: () => Promise<void>;
-    measure: () => Promise<void>;
-    adjustOptions: (options: MeasureNozzleXYOptions) => Promise<void>;
-    adjustPosition: (xy: Vec2) => Promise<void>;
-    confirm: () => Promise<void>;
-    skip: () => Promise<void>;
-    cancel: () => Promise<void>;
 };
+
+const activityStore = createActivityStore<State>("check_secondary_nozzle");
 
 export const store = create<Store>(({ set }) => {
-    const activity = createActivityStore<CheckSecondaryNozzle>("check_secondary_nozzle");
-    const { run } = activity.get();
-
-    activity.subscribe(({ state, meta: { running_action, completed_action } }) => {
+    activityStore.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,
-            lastActionWasMeasure: completed_action?.name == "measure",
         });
     });
 
     return {
-        state: "initial",
-        name: "",
-        pending: emptyPendingNozzleXY(),
-        result: null,
+        check: {
+            state: "initial",
+            name: "",
+            reference_position: [0, 0, 0],
+            initial_position: [0, 0, 0],
+            initial_offset: [0, 0],
+            position: [0, 0],
+            offset: [0, 0],
+            options: {
+                light_sensitivity: 0,
+                diameter: 0,
+            },
+            result: null,
+            was_skipped: false,
+            was_manual: false,
+        },
         jogger: emptyJoggerXY(),
-
         busy: false,
-        lastActionWasMeasure: false,
-
-        start: async () => await run("start"),
-        measure: async () => await run("measure"),
-        adjustOptions: async (options) => await run("adjust_options", { options }),
-        adjustPosition: async (xy) => await run("adjust_position", { xy }),
-        confirm: async () => await run("confirm"),
-        skip: async () => await run("skip"),
-        cancel: async () => await run("cancel"),
     };
 });
+
+export const actions = {
+    async prepare(): Promise<void> {
+        return await activityStore.get().run("prepare");
+    },
+
+    async moveToStart(): Promise<void> {
+        return await activityStore.get().run("move_to_start");
+    },
+
+    async measure(): Promise<void> {
+        return await activityStore.get().run("measure");
+    },
+
+    async adjustOptions(options: MeasureNozzleOptions): Promise<void> {
+        return await activityStore.get().run("adjust_options", { options });
+    },
+
+    async adjustPosition(position: Vec2): Promise<void> {
+        return await activityStore.get().run("adjust_position", { position });
+    },
+
+    async confirmMeasured(): Promise<void> {
+        return await activityStore.get().run("confirm_measured");
+    },
+
+    async confirmManual(): Promise<void> {
+        return await activityStore.get().run("confirm_manual");
+    },
+
+    async skip(): Promise<void> {
+        return await activityStore.get().run("skip");
+    },
+
+    async cancel(): Promise<void> {
+        return await activityStore.get().run("cancel");
+    },
+};
