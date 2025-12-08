@@ -6,73 +6,81 @@
 
 import { create } from "@glimmer/common/yrsa";
 
-import type { ExceptionInfo } from "@glimmer/dogfood/common/exception-info";
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-import type { Result } from "@glimmer/dogfood/common/result";
-
+import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
-import type { MeasureNozzleXYOptions } from "../common/nozzles";
+import { emptyJoggerXYZ } from "../common/jogger";
+import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
+import type { State } from "./schema";
 
-export type { MeasureNozzleXYOptions };
-
-export type CheckBottomCameraState = "initial" | "calibrating" | "calibrated" | "errored" | "confirmed" | "skipped";
-export type CheckBottomCamera = {
-    state: CheckBottomCameraState;
-    options: MeasureNozzleXYOptions;
-    result: CameraCalibrationResult | null;
-};
-
-export type CameraCalibration = {
-    image: string | null;
-    image_size: [number, number];
-    pixels_per_mm: number;
-    position: Vec2;
-    is_y_flipped: boolean;
-};
-
-export type CameraCalibrationError = {
-    message: string;
-    image?: string | null;
-    error: ExceptionInfo | null;
-};
-
-export type CameraCalibrationResult = Result<CameraCalibration, CameraCalibrationError>;
-
-export type Store = CheckBottomCamera & {
+export type Store = State & {
     busy: boolean;
-    lastActionWasCalibrate: boolean;
-    start: () => Promise<void>;
-    calibrate: () => Promise<void>;
-    adjustOptions: (options: MeasureNozzleXYOptions) => Promise<void>;
-    confirm: () => Promise<void>;
-    skip: () => Promise<void>;
-    cancel: () => Promise<void>;
 };
+
+const activityStore = createActivityStore<State>("check_bottom_camera");
 
 export const store = create<Store>(({ set }) => {
-    const activity = createActivityStore<CheckBottomCamera>("check_bottom_camera");
-    const { run } = activity.get();
-
-    activity.subscribe(({ state, meta: { running_action, completed_action } }) => {
+    activityStore.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,
-            lastActionWasCalibrate: completed_action?.name == "calibrate",
         });
     });
 
     return {
-        state: "initial",
-        options: { light_sensitivity: 0, diameter: 0 },
-        result: null,
+        check: {
+            state: "initial",
+            initial_position: [0, 0, 0],
+            initial_pixels_per_mm: 0,
+            position: [0, 0, 0],
+            pixels_per_mm: 0,
+            options: {
+                light_sensitivity: 0,
+                diameter: 0,
+            },
+            position_result: null,
+            pixels_per_mm_result: null,
+            was_skipped: false,
+        },
+        jogger: emptyJoggerXYZ(),
         busy: false,
-        lastActionWasCalibrate: false,
-
-        start: async () => await run("start"),
-        calibrate: async () => await run("calibrate"),
-        adjustOptions: async (options) => await run("adjust_options", { options }),
-        confirm: async () => await run("confirm"),
-        skip: async () => await run("skip"),
-        cancel: async () => await run("cancel"),
     };
 });
+
+export const actions = {
+    async prepare(): Promise<void> {
+        return await activityStore.get().run("prepare");
+    },
+    async moveToStart(): Promise<void> {
+        return await activityStore.get().run("move_to_start");
+    },
+    async measurePosition(): Promise<void> {
+        return await activityStore.get().run("measure_position");
+    },
+    async adjustPosition(position: Vec3): Promise<void> {
+        return await activityStore.get().run("adjust_position", { position });
+    },
+    async adjustOptions(options: MeasureNozzleOptions): Promise<void> {
+        return await activityStore.get().run("adjust_options", { options });
+    },
+    async confirmMeasuredPosition(): Promise<void> {
+        return await activityStore.get().run("confirm_measured_position");
+    },
+    async confirmManualPosition(): Promise<void> {
+        return await activityStore.get().run("confirm_manual_position");
+    },
+    async measurePixelsPerMM(): Promise<void> {
+        return await activityStore.get().run("measure_pixels_per_mm");
+    },
+    async confirmMeasuredPixelsPerMM(): Promise<void> {
+        return await activityStore.get().run("confirm_measured_pixels_per_mm");
+    },
+    async confirmManualPixelsPerMM(): Promise<void> {
+        return await activityStore.get().run("confirm_manual_pixels_per_mm");
+    },
+    async skip(): Promise<void> {
+        return await activityStore.get().run("skip");
+    },
+    async cancel(): Promise<void> {
+        return await activityStore.get().run("cancel");
+    },
+};

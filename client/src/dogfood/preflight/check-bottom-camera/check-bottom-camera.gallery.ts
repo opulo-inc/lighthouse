@@ -4,64 +4,53 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { mapValues } from "@glimmer/common/object";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import type { ExceptionInfo } from "@glimmer/dogfood/common/exception-info";
-import { identityMatrix } from "@glimmer/dogfood/common/geometry";
 import "./check-bottom-camera";
-import { store, type CameraCalibration } from "./store";
+import type { State } from "./schema";
+import { store } from "./store";
 
-const exampleCameraCalibration: CameraCalibration = {
-    matrix: [...identityMatrix],
-    image_size: [1280, 720],
-    position: [101, 102],
-    pixels_per_mm: 42,
-    is_y_flipped: true,
-};
+import exampleDone from "./example-data/done.json";
+import exampleInitial from "./example-data/initial.json";
+import exampleMeasuringPixelsPerMM from "./example-data/measuring_pixels_per_mm.json";
+import exampleMeasuringPosition from "./example-data/measuring_position.json";
+import exampleMovedToStart from "./example-data/moved_to_start.json";
+import exampleMovingToStart from "./example-data/moving_to_start.json";
+import examplePixelsPerMMErrored from "./example-data/pixels_per_mm_errored.json";
+import examplePixelsPerMMMeasured from "./example-data/pixels_per_mm_measured.json";
+import examplePositionConfirmed from "./example-data/position_confirmed.json";
+import examplePositionErrored from "./example-data/position_errored.json";
+import examplePositionMeasured from "./example-data/position_measured.json";
+import examplePositionModified from "./example-data/position_modified.json";
+import examplePrepared from "./example-data/prepared.json";
 
-const exampleException: ExceptionInfo = {
-    type: "ExampleError",
-    str: "ExampleError: example message",
-    repr: "<repr>",
-    module: "example",
-};
+const entries = mapValues(
+    {
+        initial: exampleInitial,
+        prepared: examplePrepared,
+        "moving to start": { ...exampleMovingToStart, busy: true },
+        "moved to start": exampleMovedToStart,
+        "measuring position": exampleMeasuringPosition,
+        "position measured": examplePositionMeasured,
+        "position errored": examplePositionErrored,
+        "position modified": examplePositionModified,
+        "position confirmed": examplePositionConfirmed,
+        "measuring pixels/mm": exampleMeasuringPixelsPerMM,
+        "pixels/mm measured": examplePixelsPerMMMeasured,
+        "pixels/mm errored": examplePixelsPerMMErrored,
+        done: exampleDone,
+    },
+    (data) => ({
+        setup() {
+            store.set(store.getInitial());
+            store.set(data as State);
+        },
+        render() {
+            return html`<df-check-bottom-camera></df-check-bottom-camera>`;
+        },
+    }),
+) satisfies GalleryEntries;
 
-export default {
-    initial: {
-        setup() {
-            store.set({ ...store.getInitial(), state: "initial" });
-        },
-        render() {
-            return html`<df-check-bottom-camera></df-check-bottom-camera>`;
-        },
-    },
-    calibrating: {
-        setup() {
-            store.set({ ...store.getInitial(), state: "calibrating" });
-        },
-        render() {
-            return html`<df-check-bottom-camera></df-check-bottom-camera>`;
-        },
-    },
-    calibrated: {
-        setup() {
-            store.set({ ...store.getInitial(), state: "calibrated", result: { value: exampleCameraCalibration } });
-        },
-        render() {
-            return html`<df-check-bottom-camera></df-check-bottom-camera>`;
-        },
-    },
-    errored: {
-        setup() {
-            store.set({
-                ...store.getInitial(),
-                state: "errored",
-                result: { error: { message: "Example error", image: null, error: exampleException } },
-            });
-        },
-        render() {
-            return html`<df-check-bottom-camera></df-check-bottom-camera>`;
-        },
-    },
-} satisfies GalleryEntries;
+export default entries;
