@@ -9,17 +9,18 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
+import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import type { Vec2 } from "@glimmer/dogfood/common/geometry";
+
 import "../../components/host-error";
+import type { JoggerXY } from "../common/jogger";
+import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
-import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-import { emptyMeasureFiducialOptions } from "../common/fiducials";
-import type { JoggerXY } from "../common/jogger";
-import { cancelButtonDefinition, makeButtons } from "../components/buttons";
+import { emptyMeasureFiducialOptions } from "../common/measure-fiducial-options";
 import type { CheckVisualHome, MeasureError, MeasureFiducialOptions, XYMeasurementResult } from "./schema";
 import { actions, store } from "./store";
 

@@ -11,3 +11,11 @@ export type MeasureFiducialOptions = {
     diameter: number;
     margin: number;
 };
+
+export function emptyMeasureFiducialOptions(): MeasureFiducialOptions {
+    return {
+        light_sensitivity: 0.5,
+        diameter: 1,
+        margin: 0.25,
+    };
+}
