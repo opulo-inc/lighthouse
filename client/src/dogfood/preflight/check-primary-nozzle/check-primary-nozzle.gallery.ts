@@ -4,33 +4,37 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { mapValues } from "@glimmer/common/object";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import { emptyNozzleXYZ, store, type PendingNozzleXYZ } from "./store";
-
 import "./check-primary-nozzle";
+import type { State } from "./schema";
+import { store } from "./store";
 
-const examplePendingNozzle: PendingNozzleXYZ = {
-    initial: { ...emptyNozzleXYZ(), name: "left" },
-    position: [1, 2, 3],
-};
+import exampleDone from "./example-data/done.json";
+import exampleInitial from "./example-data/initial.json";
+import exampleMovingToReference from "./example-data/moving_to_reference.json";
+import examplePending from "./example-data/pending.json";
+import examplePrepared from "./example-data/prepared.json";
 
-export default {
-    initial: {
+const entries = mapValues(
+    {
+        initial: exampleInitial,
+        prepared: examplePrepared,
+        "moving to reference": { ...exampleMovingToReference, busy: true },
+        pending: examplePending,
+        done: exampleDone,
+    },
+    (data) => ({
         setup() {
-            store.set({ ...store.getInitial(), state: "initial", pending: examplePendingNozzle });
+            store.set(store.getInitial());
+            store.set(data as State);
         },
         render() {
             return html`<df-check-primary-nozzle></df-check-primary-nozzle>`;
         },
-    },
-    pending: {
-        setup() {
-            store.set({ ...store.getInitial(), state: "pending", pending: examplePendingNozzle });
-        },
-        render() {
-            return html`<df-check-primary-nozzle></df-check-primary-nozzle>`;
-        },
-    },
-} satisfies GalleryEntries;
+    }),
+) satisfies GalleryEntries;
+
+export default entries;

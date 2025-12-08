@@ -4,92 +4,166 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
-import { Buttons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import { store, type PendingNozzleXYZ } from "./store";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import type { Vec3 } from "@glimmer/dogfood/common/geometry";
+import type { JoggerXYZ } from "../common/jogger";
+import { cancelButtonDefinition, makeButtons } from "../components/buttons";
+
+import type { CheckPrimaryNozzle } from "./schema";
+import { actions, store } from "./store";
 
 @element
 export class DfCheckPrimaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    private _state = useSelector(
-        this,
-        store.select(({ state, pending, name, jogger }) => ({ state, pending, name, jogger })),
+    @watch(store.select(({ check: { state } }) => state))
+    accessor _state!: CheckPrimaryNozzle["state"];
+
+    @watch(store.select(({ check: { name } }) => name))
+    accessor _name!: string;
+
+    @watch(store.select(({ check: { reference_position } }) => reference_position))
+    accessor _referencePosition!: Vec3;
+
+    @watch(store.select(({ check: { initial_offset } }) => initial_offset))
+    accessor _initialOffset!: Vec3;
+
+    @watch(store.select(({ check: { initial_position } }) => initial_position))
+    accessor _initialPosition!: Vec3;
+
+    @watch(store.select(({ check: { offset } }) => offset))
+    accessor _offset!: Vec3;
+
+    @watch(store.select(({ check: { position } }) => position))
+    accessor _position!: Vec3;
+
+    @watch(store.leaves.jogger)
+    accessor _jogger!: JoggerXYZ;
+
+    @watch(store.leaves.busy)
+    accessor _isBusy!: boolean;
+
+    private _buttons = makeButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            continue: {
+                action: actions.moveToReference,
+            },
+            confirm: {
+                action: actions.confirm,
+                title: "Confirm",
+                variant: "success",
+            },
+            cancel: cancelButtonDefinition(actions.cancel),
+        },
+        () => this._isBusy,
     );
 
-    private _buttons = new Buttons(this, store, {
-        skip: {
-            action: "skip",
-            variant: "secondary",
-        },
-        start: {
-            name: "continue",
-            action: "start",
-        },
-        confirm: {
-            action: "confirm",
-            variant: "success",
-        },
-    });
-
     override render() {
-        const { state, pending, name, jogger } = this._state.get();
-        const buttons = this._buttons.render;
+        const { _state, _buttons, _name, _jogger, _initialOffset, _offset } = this;
 
-        const pendingPart = this._renderPending(pending);
         const joggerPart = html`<df-jogger-xyz
-            .jogger=${jogger}
-            .adjustPosition=${store.get().adjustPosition}
-            name="${name} nozzle"></df-jogger-xyz>`;
+            .jogger=${_jogger}
+            .adjustPosition=${actions.adjustPosition}
+            name=${_name}></df-jogger-xyz>`;
 
         const parts = {
-            initial: [
-                html`<p>The primary nozzle offset has already been calibrated, would you like to re-calibrate?</p>`,
-                buttons({ skip: true, start: true }),
-                pendingPart,
+            initial: html`<p>initializing...</p>`,
+            prepared: [
+                html`<p>
+                    Ready to check the primary nozzle offset. Ensure that the machine is clear and click continue to
+                    move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
+                    TODO: Show current offset?
+                </p>`,
+                html`<gl-panel title="Primary nozzle">
+                    <gl-stack>
+                        <gl-field label="Name">
+                            <gl-text-input readonly value="${_name}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Offset">
+                            <label for="x">X</label>
+                            <gl-text-input
+                                name="x"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
+                            <label for="y">Y</label>
+                            <gl-text-input
+                                name="y"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
+                            <label for="z">Z</label>
+                            <gl-text-input
+                                name="z"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[2])}"
+                                suffix="mm"></gl-text-input>
+                        </gl-field>
+                    </gl-stack>
+                </gl-panel>`,
+                _buttons.skip(),
+                _buttons.continue(),
             ],
-            preparing: [
-                html`<p>Moving primary nozzle to homing fiducial...</p>`,
-                buttons({ skip: false, start: false }),
-                pendingPart,
-            ],
+            moving_to_reference: html`<p>Moving the <code>${_name}</code> nozzle to the homing fiducial...</p>`,
             pending: [
                 html`<p>
-                    Jog the primary nozzle over the homing fiducial and click <strong>confirm</strong> to capture the
-                    nozzle offset.
+                    Adjust the <code>${_name}</code> nozzle position until it is exactly over the homing fiducial and
+                    click confirm to save the offset and continue.
                 </p>`,
-                buttons({ confirm: true }),
                 joggerPart,
+                html`<gl-panel title="Primary nozzle">
+                    <gl-stack>
+                        <gl-field label="Name">
+                            <gl-text-input readonly value="${_name}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Offset">
+                            <label for="x">X</label>
+                            <gl-text-input name="x" readonly value="${Formatters.mm(_offset[0])}"></gl-text-input>
+                            <label for="y">Y</label>
+                            <gl-text-input name="y" readonly value="${Formatters.mm(_offset[1])}"></gl-text-input>
+                            <label for="z">Z</label>
+                            <gl-text-input
+                                name="z"
+                                readonly
+                                value="${Formatters.mm(_offset[2])}"
+                                suffix="mm"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Previous offset">
+                            <label for="x">X</label>
+                            <gl-text-input
+                                name="x"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
+                            <label for="y">Y</label>
+                            <gl-text-input
+                                name="y"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
+                            <label for="z">Z</label>
+                            <gl-text-input
+                                name="z"
+                                readonly
+                                value="${Formatters.mm(_initialOffset[2])}"
+                                suffix="mm"></gl-text-input>
+                        </gl-field>
+                    </gl-stack>
+                </gl-panel>`,
+                _buttons.confirm(),
             ],
-            confirmed: {},
-            skipped: {},
-        }[state];
+            done: html`<p>Done!</p>`,
+        }[_state];
 
-        return html`<df-step-layout title="Primary nozzle"> ${parts} </df-step-layout>`;
-    }
-
-    private _renderPending({ initial: { name }, position: [x, y, z] }: PendingNozzleXYZ) {
-        return html`<gl-panel part="pending" title="Nozzle offset" icon="mystery">
-            <gl-stack>
-                <gl-field label="Name">
-                    <gl-text-input readonly value="${name}"></gl-text-input>
-                </gl-field>
-                <gl-field label="X">
-                    <gl-text-input readonly value="${x.toFixed(3)}" suffix="mm"></gl-text-input>
-                </gl-field>
-                <gl-field label="Y">
-                    <gl-text-input readonly value="${y.toFixed(3)}" suffix="mm"></gl-text-input>
-                </gl-field>
-                <gl-field label="Z">
-                    <gl-text-input readonly value="${z.toFixed(3)}" suffix="mm"></gl-text-input>
-                </gl-field>
-            </gl-stack>
-        </gl-panel>`;
+        return html`<df-step-layout title="Primary nozzle">
+            ${_buttons.cancel()} ${_buttons.busyIndicator()} ${parts}
+        </df-step-layout>`;
     }
 }

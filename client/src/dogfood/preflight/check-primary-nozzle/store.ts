@@ -6,37 +6,20 @@
 
 import { create } from "@glimmer/common/yrsa";
 
-import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXYZ, type JoggerXYZ } from "../common/jogger";
-import { emptyNozzleXYZ, emptyPendingNozzleXYZ, type NozzleXYZ, type PendingNozzleXYZ } from "../common/nozzles";
+import { emptyJoggerXYZ } from "../common/jogger";
 
-export { emptyJoggerXYZ, emptyNozzleXYZ, emptyPendingNozzleXYZ };
-export type { JoggerXYZ, NozzleXYZ, PendingNozzleXYZ };
+import type { Vec3 } from "@glimmer/dogfood/common/geometry";
+import type { State } from "./schema";
 
-export type CheckPrimaryNozzleState = "initial" | "preparing" | "pending" | "confirmed" | "skipped";
-
-export type CheckPrimaryNozzle = {
-    name: string;
-    state: CheckPrimaryNozzleState;
-    pending: PendingNozzleXYZ;
-    jogger: JoggerXYZ;
-};
-
-export type Store = CheckPrimaryNozzle & {
+export type Store = State & {
     busy: boolean;
-    start: () => Promise<void>;
-    adjustPosition: (xyz: Vec3) => Promise<void>;
-    confirm: () => Promise<void>;
-    skip: () => Promise<void>;
-    cancel: () => Promise<void>;
 };
+
+const activityStore = createActivityStore<State>("check_primary_nozzle");
 
 export const store = create<Store>(({ set }) => {
-    const activity = createActivityStore<CheckPrimaryNozzle>("check_primary_nozzle");
-    const { run } = activity.get();
-
-    activity.subscribe(({ state, meta: { running_action } }) => {
+    activityStore.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,
@@ -44,17 +27,40 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        state: "initial",
-        name: "",
-        pending: emptyPendingNozzleXYZ(),
+        check: {
+            state: "initial",
+            name: "",
+            reference_position: [0, 0, 0],
+            initial_offset: [0, 0, 0],
+            initial_position: [0, 0, 0],
+            position: [0, 0, 0],
+            offset: [0, 0, 0],
+            was_skipped: false,
+        },
+
         jogger: emptyJoggerXYZ(),
 
         busy: false,
-
-        start: async () => await run("start"),
-        adjustPosition: async (xyz: Vec3) => await run("adjust_position", { xyz }),
-        confirm: async () => await run("confirm"),
-        skip: async () => await run("skip"),
-        cancel: async () => await run("cancel"),
     };
 });
+
+export const actions = {
+    async prepare(): Promise<void> {
+        return await activityStore.get().run("prepare");
+    },
+    async moveToReference(): Promise<void> {
+        return await activityStore.get().run("move_to_reference");
+    },
+    async adjustPosition(position: Vec3): Promise<void> {
+        return await activityStore.get().run("adjust_position", { position });
+    },
+    async confirm(): Promise<void> {
+        return await activityStore.get().run("confirm");
+    },
+    async skip(): Promise<void> {
+        return await activityStore.get().run("skip");
+    },
+    async cancel(): Promise<void> {
+        return await activityStore.get().run("cancel");
+    },
+};
