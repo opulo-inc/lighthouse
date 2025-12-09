@@ -6,14 +6,14 @@
       15.75,
       31.0
     ],
-    "state": "modified",
+    "state": "done",
     "initial_position": [
       315.75,
       231.0
     ],
     "position": [
-      315.75,
-      231.0
+      20.0,
+      40.0
     ],
     "options": {
       "light_sensitivity": 0.25,
@@ -29,22 +29,22 @@
     },
     "is_optional": false,
     "was_skipped": false,
-    "was_manual": false
+    "was_manual": true
   },
   "jogger": {
     "name": "head:xy",
-    "was_moved": false,
+    "was_moved": true,
     "saved": [
       315.75,
       231.0
     ],
     "target": [
-      315.75,
-      231.0
+      20.0,
+      40.0
     ],
     "position": [
-      315.75,
-      231.0
+      20.0,
+      40.0
     ],
     "is_moving": false
   }

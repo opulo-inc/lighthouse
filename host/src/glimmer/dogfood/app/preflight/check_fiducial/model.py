@@ -39,11 +39,17 @@ class State(StateEnum):
     MEASURED = enum.auto()
     """Measured and pending operator confirmation"""
 
+    FAILED = enum.auto()
+    """Measurement failed"""
+
     MODIFIED = enum.auto()
     """Measurement failed, operator has changed the options, or jogged, awaiting operator action"""
 
     DONE = enum.auto()
     """Confirmed or skipped, if optional"""
+
+
+_ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True, slots=True)
@@ -101,7 +107,7 @@ class CheckFiducial:
     def start_measuring(self) -> Vec2:
         self.is_optional = False
         self.state = self.state.transition(
-            (State.MOVED_TO_START, State.MEASURED, State.MODIFIED),
+            (State.MOVED_TO_START, *_ADJUSTABLE_STATES),
             State.MEASURING,
         )
         self.is_optional = False
@@ -118,12 +124,12 @@ class CheckFiducial:
                 self.position = measurement.value
                 return True
             case Err():
-                self.state = State.MODIFIED
+                self.state = State.FAILED
                 return False
 
     def adjust_position(self, position: Vec2) -> Vec2:
         self.state = self.state.transition(
-            (State.MEASURED, State.MODIFIED),
+            _ADJUSTABLE_STATES,
             State.MODIFIED,
         )
         self.position = position
@@ -131,10 +137,7 @@ class CheckFiducial:
 
     def adjust_options(self, options: MeasureFiducialOptions):
         self.state = self.state.transition(
-            (
-                State.MEASURED,
-                State.MODIFIED,
-            ),
+            _ADJUSTABLE_STATES,
             State.MODIFIED,
         )
 
@@ -161,7 +164,7 @@ class CheckFiducial:
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
-            (State.MODIFIED, State.MEASURED),
+            _ADJUSTABLE_STATES,
             State.DONE,
         )
 
