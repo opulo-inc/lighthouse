@@ -7,39 +7,17 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
-import {
-    emptyBoard,
-    emptyPendingBoard,
-    emptyPosedBoard,
-    type Board,
-    type PendingBoard,
-    type PosedBoard,
-} from "../common/boards";
 
-export { emptyBoard, emptyPendingBoard, emptyPosedBoard };
-export type { Board, PendingBoard, PosedBoard };
-
-export type CheckBoardState = "initial" | "pending" | "posed" | "skipped" | "confirmed";
-export type CheckBoard = {
-    state: CheckBoardState;
-    initial: Board;
-    pending: PendingBoard;
-    posed: PosedBoard | null;
-};
+import type { CheckBoard } from "./schema";
 
 export type Store = CheckBoard & {
     busy: boolean;
-    start: () => Promise<void>;
-    confirm: () => Promise<void>;
-    skip: () => Promise<void>;
-    cancel: () => Promise<void>;
 };
 
-export const store = create<Store>(({ set }) => {
-    const activity = createActivityStore<CheckBoard>("check_board");
-    const { run } = activity.get();
+const activityStore = createActivityStore<CheckBoard>("check_board");
 
-    activity.subscribe(({ state, meta: { running_action } }) => {
+export const store = create<Store>(({ set }) => {
+    activityStore.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,
@@ -47,16 +25,35 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
+        name: "",
+        position: [0, 0],
+        rotation: 0,
         state: "initial",
-        initial: emptyBoard(),
-        pending: emptyPendingBoard(),
-        posed: null,
-
+        current_fiducial: null,
+        fiducials: [],
+        was_skipped: false,
+        is_optional: false,
+        is_all_checks_done: false,
+        is_ready_for_flight: false,
+        has_calculated_pose: false,
         busy: false,
-
-        start: async () => await run("start"),
-        confirm: async () => await run("confirm"),
-        skip: async () => await run("skip"),
-        cancel: async () => await run("cancel"),
     };
 });
+
+export const actions = {
+    async startCheckingFiducials(): Promise<void> {
+        return await activityStore.get().run("start_checking_fiducials");
+    },
+
+    async confirm(): Promise<void> {
+        return await activityStore.get().run("confirm");
+    },
+
+    async skip(): Promise<void> {
+        return await activityStore.get().run("skip");
+    },
+
+    async cancel(): Promise<void> {
+        return await activityStore.get().run("cancel");
+    },
+};

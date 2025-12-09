@@ -81,3 +81,28 @@ def test_check_all_workflow(
     # Save example data
     for state in activity.recorder().unique_timeline_of("state"):
         scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
+
+
+def test_optional_skip(
+    board: Board,
+    machine: MachineServiceStub,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
+    for fiducial in board.fiducials.values():
+        fiducial.confirmed_position = fiducial.pose.world_position
+        fiducial.is_position_confirmed = True
+    board.is_pose_confirmed = True
+
+    check = CheckBoard(board=board)
+    service = CheckBoardService(check=check, machine=machine)
+
+    activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
+
+    state = activity.state()
+    assert state.state == "ready", "should be ready since all fiducials are already confirmed"
+    assert state.is_all_checks_done is False, (
+        "should be false even when optional, since it's possible to start the checks"
+    )
+    assert state.is_optional is True, "should be optional"
+    scenario.encode_and_save(state, example_data_path / "already_ready.json")
