@@ -1,6 +1,6 @@
 {
   "check": {
-    "state": "presence_unknown",
+    "state": "initial",
     "name": "photon:1",
     "part": "R-0805-330R",
     "nozzle": "left",

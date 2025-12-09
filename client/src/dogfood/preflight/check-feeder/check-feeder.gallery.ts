@@ -4,35 +4,45 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { mapValues } from "@glimmer/common/object";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./check-feeder";
-import { store, type CheckFeederActivity } from "./store";
+import type { State } from "./schema";
+import { store } from "./store";
 
-import checkingPickXYZData from "./example-data/checking-pick-xyz.json";
-import doneData from "./example-data/done.json";
-import movingToPickXYZData from "./example-data/moving-to-pick-xyz.json";
-import notPresentData from "./example-data/not-present.json";
-import presentData from "./example-data/present.json";
-import readyData from "./example-data/ready.json";
+import exampleAlreadyPresent from "./example-data/already_present.json";
+import exampleAlreadyReady from "./example-data/already_ready.json";
+import exampleCheckingPickPosition from "./example-data/checking_pick_position.json";
+import exampleCheckingPresence from "./example-data/checking_presence.json";
+import exampleDone from "./example-data/done.json";
+import exampleInitial from "./example-data/initial.json";
+import exampleMovingToPickPosition from "./example-data/moving_to_pick_position.json";
+import exampleNotPresent from "./example-data/not_present.json";
+import examplePresent from "./example-data/present.json";
 
-function makeEntry(example: CheckFeederActivity) {
-    return {
+const entries = mapValues(
+    {
+        initial: exampleInitial,
+        "checking presence": { ...exampleCheckingPresence, busy: true },
+        "not present": exampleNotPresent,
+        present: examplePresent,
+        "already present": exampleAlreadyPresent,
+        "moving to pick position": { ...exampleMovingToPickPosition, busy: true },
+        "checking pick position": exampleCheckingPickPosition,
+        "already ready": exampleAlreadyReady,
+        done: exampleDone,
+    },
+    (data) => ({
         setup() {
-            store.set({ ...store.getInitial(), ...example });
+            store.set(store.getInitial());
+            store.set(data as State);
         },
         render() {
             return html`<df-check-feeder></df-check-feeder>`;
         },
-    };
-}
+    }),
+) satisfies GalleryEntries;
 
-export default {
-    "not present": makeEntry(notPresentData.state as CheckFeederActivity),
-    present: makeEntry(presentData.state as CheckFeederActivity),
-    "moving to pick xyz": makeEntry(movingToPickXYZData.state as CheckFeederActivity),
-    "checking pick xyz": makeEntry(checkingPickXYZData.state as CheckFeederActivity),
-    ready: makeEntry(readyData.state as CheckFeederActivity),
-    done: makeEntry(doneData.state as CheckFeederActivity),
-} satisfies GalleryEntries;
+export default entries;

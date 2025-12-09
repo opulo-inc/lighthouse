@@ -5,12 +5,18 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
+import type { JoggerXYZ } from "../common/jogger";
 
 /* See host/src/glimmer/dogfood/app/preflight/check_feeder/schema.py */
 
+export type State = {
+    check: CheckFeeder;
+    jogger: JoggerXYZ;
+};
+
 export type CheckFeeder = {
     state:
-        | "presence_unknown"
+        | "initial"
         | "checking_presence"
         | "not_present"
         | "present"
@@ -29,17 +35,3 @@ export type CheckFeeder = {
     is_confirmed: boolean;
     is_optional: boolean;
 };
-
-export const emptyCheckFeeder = (): CheckFeeder => ({
-    state: "presence_unknown",
-    name: "",
-    part: "",
-    nozzle: "",
-    pick_position: null,
-    feed_distance_mm: 0,
-    rotation_in_tape: 0,
-    photon_address: null,
-    is_present: false,
-    is_confirmed: false,
-    is_optional: false,
-});

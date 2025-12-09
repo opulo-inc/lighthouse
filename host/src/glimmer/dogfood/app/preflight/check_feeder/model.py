@@ -15,8 +15,8 @@ from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
 
 class State(StateEnum):
-    PRESENCE_UNKNOWN = enum.auto()
-    """Presence not yet checked"""
+    INITIAL = enum.auto()
+    """Initial state, not started, so presence not yet checked"""
 
     CHECKING_PRESENCE = enum.auto()
     """Checking that the feeder is present"""
@@ -46,7 +46,7 @@ class CheckFeeder:
 
     step_observer: IStepObserver | None = None
 
-    state: State = field(init=False, default=State.PRESENCE_UNKNOWN)
+    state: State = field(init=False, default=State.INITIAL)
     was_skipped: bool = field(init=False, default=False)
 
     def __post_init__(self):
