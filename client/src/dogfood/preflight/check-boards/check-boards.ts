@@ -11,7 +11,6 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { css, element, html, nothing } from "@glimmer/lit";
 import { renderTable } from "@glimmer/workbenches/base";
 
-import { Buttons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
 import { store, type Board } from "./store";

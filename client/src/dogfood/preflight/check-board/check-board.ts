@@ -8,7 +8,6 @@ import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
 
-import { Buttons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 import { store, type PosedBoard } from "./store";
 

@@ -46,7 +46,7 @@ export default {
                         image: null,
                         error: {
                             type: "ExampleError",
-                            str: "ExampleError: example message",
+                            string: "ExampleError: example message",
                             repr: "<repr>",
                             module: "example",
                         },

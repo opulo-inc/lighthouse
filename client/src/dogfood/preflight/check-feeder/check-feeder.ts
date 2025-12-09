@@ -9,7 +9,6 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
 import "../../components/host-error";
-import { Buttons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 

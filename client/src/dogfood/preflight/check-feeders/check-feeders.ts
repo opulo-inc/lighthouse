@@ -12,7 +12,6 @@ import { renderTable } from "@glimmer/workbenches/base";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { CheckFeeder } from "../check-feeder/schema";
-import { Buttons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 import { store } from "./store";
 

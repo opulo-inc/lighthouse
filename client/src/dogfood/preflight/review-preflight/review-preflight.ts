@@ -9,7 +9,6 @@ import { ButtonClickEvent, GlDialog, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { css, element, html } from "@glimmer/lit";
 
-import { Buttons } from "../components/buttons";
 import "../components/camera-preview";
 import { baseStepStyles } from "../components/step-layout";
 
