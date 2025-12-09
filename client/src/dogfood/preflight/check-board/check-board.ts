@@ -18,7 +18,7 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 
-import "../check-board-fiducial/check-board-fiducial";
+import "../check-fiducial";
 
 @element
 export class DfCheckBoard extends GlimmerElement {
@@ -67,7 +67,7 @@ export class DfCheckBoard extends GlimmerElement {
         const { _state, _isOptional, _buttons } = this;
 
         if (_state == "checking_fiducials") {
-            return html`<df-check-board-fiducial></df-check-board-fiducial>`;
+            return html`<df-check-fiducial></df-check-fiducial>`;
         }
 
         const infoPart = this._renderInfo();
@@ -130,14 +130,7 @@ export class DfCheckBoard extends GlimmerElement {
                 </thead>
                 <tbody>
                     ${_fiducials.map(
-                        ({
-                            name,
-                            board_position: [bx, by],
-                            initial_position,
-                            position,
-                            was_manual,
-                            was_skipped,
-                        }) => html`
+                        ({ name, board_position: [bx, by], initial_position, position }) => html`
                             <tr>
                                 <td>${name}</td>
                                 <td align="right">

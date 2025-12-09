@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export * from "./check-board-fiducial";
+export * from "./check-fiducial";

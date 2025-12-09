@@ -11,11 +11,8 @@ import { element, html, nothing } from "@glimmer/lit";
 import { store, type StepRecord } from "./store";
 import styles from "./styles";
 
-import "../check-board";
-import "../check-board-fiducial";
 import "../check-boards";
 import "../check-bottom-camera";
-import "../check-feeder";
 import "../check-feeders";
 import "../check-mechanical-home";
 import "../check-primary-nozzle";

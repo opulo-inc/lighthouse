@@ -5,10 +5,18 @@
  */
 
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
+import type { JoggerXY } from "../common/jogger";
 import type { MeasureFiducialOptions } from "../common/measure-fiducial-options";
-import type { XYMeasurementResult } from "../common/measurement";
+import type { MeasureError, XYMeasurementResult } from "../common/measurement";
 
 /* See host/src/glimmer/dogfood/app/preflight/check_fiducial/schema.py */
+
+export type { JoggerXY, MeasureError, MeasureFiducialOptions, XYMeasurementResult };
+
+export type State = {
+    check: CheckFiducial;
+    jogger: JoggerXY;
+};
 
 export type CheckFiducial = {
     name: string;
@@ -27,7 +35,7 @@ export type CheckFiducial = {
     initial_position: Vec2 | null;
     position: Vec2 | null;
     options: MeasureFiducialOptions;
-    result: XYMeasurementResult;
+    result: XYMeasurementResult | null;
     is_optional: boolean;
     was_skipped: boolean;
     was_manual: boolean;
