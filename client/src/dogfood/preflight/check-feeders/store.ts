@@ -9,22 +9,14 @@ import { create } from "@glimmer/common/yrsa";
 import { createActivityStore } from "../../stores/framework";
 import type { CheckFeeders } from "./schema";
 
-export type CheckFeedersActivity = CheckFeeders;
-
-export type Store = CheckFeedersActivity & {
+export type Store = CheckFeeders & {
     busy: boolean;
-    prepare: () => Promise<void>;
-    startChecking: () => Promise<void>;
-    confirm: () => Promise<void>;
-    skip: () => Promise<void>;
-    cancel: () => Promise<void>;
 };
 
-export const store = create<Store>(({ set }) => {
-    const activity = createActivityStore<CheckFeeders>("check_feeders");
-    const { run } = activity.get();
+const activityStore = createActivityStore<CheckFeeders>("check_feeders");
 
-    activity.subscribe(({ state, meta: { running_action } }) => {
+export const store = create<Store>(({ set }) => {
+    activityStore.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,
@@ -40,10 +32,27 @@ export const store = create<Store>(({ set }) => {
         is_all_checks_done: false,
         is_ready_for_flight: false,
         busy: false,
-        prepare: async () => await run("prepare"),
-        startChecking: async () => await run("start_checking"),
-        confirm: async () => await run("confirm"),
-        skip: async () => await run("skip"),
-        cancel: async () => await run("cancel"),
     };
 });
+
+export const actions = {
+    async prepare(): Promise<void> {
+        return await activityStore.get().run("prepare");
+    },
+
+    async startChecking(): Promise<void> {
+        return await activityStore.get().run("start_checking");
+    },
+
+    async confirm(): Promise<void> {
+        return await activityStore.get().run("confirm");
+    },
+
+    async skip(): Promise<void> {
+        return await activityStore.get().run("skip");
+    },
+
+    async cancel(): Promise<void> {
+        return await activityStore.get().run("cancel");
+    },
+};

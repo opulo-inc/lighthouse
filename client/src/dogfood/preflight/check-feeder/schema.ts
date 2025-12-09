@@ -6,20 +6,22 @@
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 
+/* See host/src/glimmer/dogfood/app/preflight/check_feeder/schema.py */
+
 export type CheckFeeder = {
     state:
         | "presence_unknown"
         | "checking_presence"
         | "not_present"
         | "present"
-        | "moving_to_pick_xyz"
-        | "checking_pick_xyz"
+        | "moving_to_pick_position"
+        | "checking_pick_position"
         | "ready"
         | "done";
     name: string;
     part: string;
     nozzle: string;
-    pick_xyz: Vec3 | null;
+    pick_position: Vec3 | null;
     feed_distance_mm: number;
     rotation_in_tape: number;
     photon_address: number | null;
@@ -33,7 +35,7 @@ export const emptyCheckFeeder = (): CheckFeeder => ({
     name: "",
     part: "",
     nozzle: "",
-    pick_xyz: null,
+    pick_position: null,
     feed_distance_mm: 0,
     rotation_in_tape: 0,
     photon_address: null,

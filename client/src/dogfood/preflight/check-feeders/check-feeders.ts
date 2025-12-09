@@ -4,80 +4,92 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
+import Formatters from "@glimmer/dogfood/common/formatters";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { css, element, html } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 import { renderTable } from "@glimmer/workbenches/base";
 
-import Formatters from "@glimmer/dogfood/common/formatters";
 import type { CheckFeeder } from "../check-feeder/schema";
 import { baseStepStyles } from "../components/step-layout";
-import { store } from "./store";
+
+import { cancelButtonDefinition, makeButtons } from "../components/buttons";
+import type { CheckFeeders } from "./schema";
+import { actions, store } from "./store";
+
+import "../check-feeder";
 
 @element
 export class DfCheckFeeders extends GlimmerElement {
-    static override styles = [
-        ...GlimmerElement.styles,
-        baseStepStyles,
-        tableStyles,
-        css`
-            table {
-                max-width: var(--size-container-6);
-            }
-        `,
-    ];
+    static override styles = [...GlimmerElement.styles, baseStepStyles, tableStyles];
 
-    private _state = useSelector(
-        this,
-        store.select(({ state, checks, is_optional }) => ({ state, checks, is_optional })),
+    @watch(store.leaves.state)
+    accessor _state!: CheckFeeders["state"];
+
+    @watch(store.leaves.is_optional)
+    accessor _isOptional!: boolean;
+
+    // @watch(store.leaves.current_check)
+    // accessor _currentCheck!: string | null;
+
+    @watch(store.leaves.checks)
+    accessor _checks!: CheckFeeder[];
+
+    @watch(store.leaves.busy)
+    accessor _isBusy!: boolean;
+
+    private _buttons = makeButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            recheck: {
+                action: actions.startChecking,
+                variant: "accent",
+            },
+            confirm: {
+                action: actions.confirm,
+            },
+            cancel: cancelButtonDefinition(actions.cancel),
+        },
+        () => this._isBusy,
     );
 
-    private _buttons = new Buttons(this, store, {
-        skip: {
-            action: "skip",
-            variant: "secondary",
-        },
-        recheck: {
-            name: "check",
-            action: "startChecking",
-        },
-        confirm: {
-            name: "confirm",
-            action: "confirm",
-        },
-    });
-
     protected override render() {
-        const { state, checks, is_optional } = this._state.get();
-        const buttons = this._buttons.render;
+        const { _state, _isOptional, _checks, _buttons } = this;
 
-        if (state == "checking") {
+        if (_state == "checking") {
             return html`<df-check-feeder></df-check-feeder>`;
         }
 
-        const feedersTable = this._renderFeedersTable(checks);
+        const feedersTable = this._renderFeedersTable(_checks);
 
         const parts = {
             initial: html`<p>Initializating...</p>`,
-            preparing: [html`<p>Checking which feeders are present...</p>`, buttons()],
+            preparing: html`<p>Checking which feeders are present...</p>`,
             prepared: html`<p>Feeders initialized, checking first feeder...</p>`,
-            ready: is_optional
+            ready: _isOptional
                 ? [
                       html`<p>All feeders are present and ready to go, would you like to re-check them or skip?</p>`,
                       feedersTable,
-                      buttons({ skip: true, recheck: true }),
+                      _buttons.recheck(),
+                      _buttons.skip(),
                   ]
                 : [
                       html`<p>Finished checking all feeders, make sure everything looks good before continuing!</p>`,
                       feedersTable,
-                      buttons({ confirm: true }),
+                      _buttons.confirm(),
                   ],
-            checking: html`<p>Checking feeders...</p>`,
-            done: html`<p>Done, moving on to the next step...</p>`,
-        }[state];
+            done: html`<p>Done!</p>`,
+        }[_state];
 
-        return html` <df-step-layout title="Check feeders"> ${parts} </df-step-layout> `;
+        return html`
+            <df-step-layout title="Check feeders">
+                ${_buttons.cancel()} ${_buttons.busyIndicator()} ${parts}
+            </df-step-layout>
+        `;
     }
 
     private _renderFeedersTable(feeders: CheckFeeder[]) {
@@ -89,10 +101,18 @@ export class DfCheckFeeders extends GlimmerElement {
                 "Part",
                 { text: "Pitch", align: "right" },
                 { text: "Rotation", align: "right" },
-                { text: "Pick XYZ", align: "right" },
+                { text: "Pick position", align: "right" },
             ],
             body: Object.values(feeders).map(
-                ({ name, part, photon_address, nozzle, pick_xyz, rotation_in_tape, feed_distance_mm }) => {
+                ({
+                    name,
+                    part,
+                    photon_address,
+                    nozzle,
+                    pick_position: pick_xyz,
+                    rotation_in_tape,
+                    feed_distance_mm,
+                }) => {
                     const [x, y, z] = pick_xyz ?? [0, 0, 0];
                     return html`<tr>
                         <td>${name}</td>
@@ -102,7 +122,7 @@ export class DfCheckFeeders extends GlimmerElement {
                         <td align="right">${Formatters.mm(feed_distance_mm)}mm</td>
                         <td align="right">${Formatters.degrees(rotation_in_tape)}°</td>
                         <td align="right">
-                            <code>${Formatters.mm(x)}, ${Formatters.mm(y)}, ${Formatters.mm(z)}</code>
+                            <code>${Formatters.mm(x)}, ${Formatters.mm(y)}, ${Formatters.mm(z)} mm</code>
                         </td>
                     </tr>`;
                 },

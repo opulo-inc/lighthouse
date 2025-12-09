@@ -124,7 +124,7 @@ export class DfCheckFeeder extends GlimmerElement {
         return html` <df-step-layout title="Check feeder"> ${parts} </df-step-layout> `;
     }
 
-    private _renderFeeder({ name, nozzle, part, photon_address, pick_xyz }: CheckFeeder) {
+    private _renderFeeder({ name, nozzle, part, photon_address, pick_position: pick_xyz }: CheckFeeder) {
         const [x, y, z] = pick_xyz ?? [0, 0, 0];
 
         return html`<gl-panel part="pending" title="Feeder" icon="mystery">
