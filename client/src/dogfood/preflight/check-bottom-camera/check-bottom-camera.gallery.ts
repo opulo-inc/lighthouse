@@ -18,10 +18,10 @@ import exampleMeasuringPixelsPerMM from "./example-data/measuring_pixels_per_mm.
 import exampleMeasuringPosition from "./example-data/measuring_position.json";
 import exampleMovedToStart from "./example-data/moved_to_start.json";
 import exampleMovingToStart from "./example-data/moving_to_start.json";
-import examplePixelsPerMMErrored from "./example-data/pixels_per_mm_errored.json";
+import examplePixelsPerMMErrored from "./example-data/pixels_per_mm_failed.json";
 import examplePixelsPerMMMeasured from "./example-data/pixels_per_mm_measured.json";
 import examplePositionConfirmed from "./example-data/position_confirmed.json";
-import examplePositionErrored from "./example-data/position_errored.json";
+import examplePositionErrored from "./example-data/position_failed.json";
 import examplePositionMeasured from "./example-data/position_measured.json";
 import examplePositionModified from "./example-data/position_modified.json";
 import examplePrepared from "./example-data/prepared.json";
