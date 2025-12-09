@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
+from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
@@ -39,11 +40,17 @@ class State(StateEnum):
     MEASURED = enum.auto()
     """Measured and pending operator confirmation"""
 
+    FAILED = enum.auto()
+    """Measurement failed, pending operator action."""
+
     MODIFIED = enum.auto()
     """Measurement failed, operator has changed the options, or jogged, awaiting operator action"""
 
     DONE = enum.auto()
     """Confirmed or skipped, if optional"""
+
+
+_ADJUSTABLE_STATES: Final = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True, slots=True)
@@ -95,7 +102,13 @@ class CheckSecondaryNozzle:
         self.position = self.initial_position.xy
 
     def start_measuring(self):
-        self.state = self.state.transition((State.MOVED_TO_REFERENCE, State.MEASURED, State.MODIFIED), State.MEASURING)
+        self.state = self.state.transition(
+            (
+                State.MOVED_TO_REFERENCE,
+                *_ADJUSTABLE_STATES,
+            ),
+            State.MEASURING,
+        )
         self.result = None
 
     def finish_measuring(self, result: XYMeasureResult):
@@ -108,15 +121,15 @@ class CheckSecondaryNozzle:
                 self.position = measurement.value
                 return True
             case Err():
-                self.state = State.MODIFIED
+                self.state = State.FAILED
                 return False
 
     def adjust_position(self, position: Vec2):
-        self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
+        self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)
         self.position = position
 
     def adjust_options(self, options: MeasureNozzleOptions):
-        self.state = self.state.transition((State.MEASURED, State.MODIFIED), State.MODIFIED)
+        self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)
         self.options = options
 
     def confirm_measured(self) -> Vec2:

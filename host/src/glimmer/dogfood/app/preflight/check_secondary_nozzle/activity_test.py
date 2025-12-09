@@ -81,10 +81,10 @@ def test_measure_fail_and_manual(
     activity.actions.measure()
 
     state = activity.state()
-    assert state.check.state == "modified", "should be set to modified, since measure failed"
+    assert state.check.state == "failed", "should be set to failed"
     assert is_err(state.check.result), "should be an error"
     assert state.check.position == (9, 21), "should still be over the the measure position"
-    activity.save_encoded_state(example_data_path / "modified_errored.json")
+    scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
 
     activity.actions.adjust_position(position=(10, 20))
     activity.actions.confirm_manual()

@@ -1,6 +1,6 @@
 {
   "check": {
-    "state": "modified",
+    "state": "failed",
     "name": "secondary",
     "reference_position": [
       10.0,
