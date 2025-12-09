@@ -100,7 +100,7 @@ export class DfCheckVisualHome extends GlimmerElement {
         const cameraPart = this._renderCamera(_state == "measured" || _state == "errored", _result?.error);
 
         const parts = {
-            initial: html`<p>initializing...</p>`,
+            initial: html`<p>Initializing...</p>`,
             prepared: _isOptional
                 ? [
                       html`<p>
