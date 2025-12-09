@@ -4,44 +4,37 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { mapValues } from "@glimmer/common/object";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import { emptyBoard, store, type PendingBoards } from "./store";
-
 import "./check-boards";
+import type { CheckBoards } from "./schema";
+import { store } from "./store";
 
-const examplePendingBoards: PendingBoards = {
-    initial: {
-        boards: {
-            first: {
-                ...emptyBoard(),
-                name: "Example 1",
-            },
-            second: {
-                ...emptyBoard(),
-                name: "Example 2",
-            },
-            third: {
-                ...emptyBoard(),
-                name: "Example 3",
-            },
-        },
+import exampleOptional from "./example-data/already_ready.json";
+import exampleCheckingBoards from "./example-data/checking_boards.json";
+import exampleDone from "./example-data/done.json";
+import exampleInitial from "./example-data/initial.json";
+import exampleReady from "./example-data/ready.json";
+
+const entries = mapValues(
+    {
+        initial: exampleInitial,
+        checking: exampleCheckingBoards,
+        ready: exampleReady,
+        optional: exampleOptional,
+        done: exampleDone,
     },
-    boards: {},
-};
-
-export default {
-    initial: {
+    (data) => ({
         setup() {
-            store.set({
-                ...store.getInitial(),
-                state: "initial",
-                pending: examplePendingBoards,
-            });
+            store.set(store.getInitial());
+            store.set(data as CheckBoards);
         },
         render() {
             return html`<df-check-boards></df-check-boards>`;
         },
-    },
-} satisfies GalleryEntries;
+    }),
+) satisfies GalleryEntries;
+
+export default entries;

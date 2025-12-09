@@ -23,7 +23,7 @@ class State(StateEnum):
     """An individual board is being checked"""
 
     READY = enum.auto()
-    """All board have been checked and are ready for operator confirmation, or the boards were previously checked"""
+    """All boards have been checked and are ready for operator confirmation, or the boards were previously checked"""
 
     DONE = enum.auto()
 

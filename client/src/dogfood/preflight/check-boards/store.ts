@@ -7,30 +7,17 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
-import type { Board, PendingBoards } from "../common/boards";
-import { emptyBoard, emptyPendingBoards } from "../common/boards";
 
-export { emptyBoard, emptyPendingBoards };
-export type { Board, PendingBoards };
-
-export type CheckBoardsState = "initial" | "checking" | "skipped" | "completed";
-export type CheckBoards = {
-    state: CheckBoardsState;
-    pending: PendingBoards;
-};
+import type { CheckBoards } from "./schema";
 
 export type Store = CheckBoards & {
     busy: boolean;
-    start: () => Promise<void>;
-    skip: () => Promise<void>;
-    cancel: () => Promise<void>;
 };
 
-export const store = create<Store>(({ set }) => {
-    const activity = createActivityStore<CheckBoards>("check_boards");
-    const { run } = activity.get();
+const activityStore = createActivityStore<CheckBoards>("check_boards");
 
-    activity.subscribe(({ state, meta: { running_action } }) => {
+export const store = create<Store>(({ set }) => {
+    activityStore.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,
@@ -39,10 +26,29 @@ export const store = create<Store>(({ set }) => {
 
     return {
         state: "initial",
-        pending: emptyPendingBoards(),
+        current_board: null,
+        boards: [],
+        was_skipped: false,
+        is_optional: false,
+        is_all_checks_done: false,
         busy: false,
-        start: async () => await run("start"),
-        skip: async () => await run("skip"),
-        cancel: async () => await run("cancel"),
     };
 });
+
+export const actions = {
+    async startCheckingBoards(): Promise<void> {
+        return await activityStore.get().run("start_checking_boards");
+    },
+
+    async confirm(): Promise<void> {
+        return await activityStore.get().run("confirm");
+    },
+
+    async skip(): Promise<void> {
+        return await activityStore.get().run("skip");
+    },
+
+    async cancel(): Promise<void> {
+        return await activityStore.get().run("cancel");
+    },
+};
