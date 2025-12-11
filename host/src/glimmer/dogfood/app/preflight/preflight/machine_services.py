@@ -15,6 +15,7 @@ from glimmer.dogfood.app.preflight import (
     check_primary_nozzle,
     check_secondary_nozzle,
     check_visual_home,
+    review,
 )
 
 
@@ -26,6 +27,7 @@ class IMachineServices(Protocol):
     def for_check_secondary_nozzle(self) -> check_secondary_nozzle.IMachineService: ...
     def for_check_feeders(self) -> check_feeders.IMachineService: ...
     def for_check_boards(self) -> check_fiducial.IMachineService: ...
+    def for_review(self) -> review.IMachineService: ...
 
 
 @dataclass(kw_only=True)
@@ -50,6 +52,9 @@ class MachineServicesStub(IMachineServices):
     )
     for_check_boards_: check_fiducial.MachineServiceStub = field(
         default_factory=check_fiducial.MachineServiceStub,
+    )
+    for_review_: review.MachineServiceStub = field(
+        default_factory=review.MachineServiceStub,
     )
 
     @override
@@ -79,3 +84,7 @@ class MachineServicesStub(IMachineServices):
     @override
     def for_check_boards(self):
         return self.for_check_boards_
+
+    @override
+    def for_review(self):
+        return self.for_review_

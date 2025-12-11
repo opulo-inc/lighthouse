@@ -15,6 +15,7 @@ from glimmer.dogfood.app.preflight import (
     check_primary_nozzle,
     check_secondary_nozzle,
     check_visual_home,
+    review,
 )
 from glimmer.dogfood.framework import BaseActivity, action
 
@@ -37,6 +38,8 @@ def create_step_activity(service: object):
             return check_feeders.CheckFeedersActivity(service=service)
         case check_boards.CheckBoardsService():
             return check_boards.CheckBoardsActivity(service=service)
+        case review.ReviewService():
+            return review.ReviewActivity(service=service)
         case StepServiceStub():
             return StepActivityStub(service=service)
         case _:

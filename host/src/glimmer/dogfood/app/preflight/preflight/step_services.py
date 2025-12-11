@@ -17,6 +17,7 @@ from glimmer.dogfood.app.preflight import (
     check_primary_nozzle,
     check_secondary_nozzle,
     check_visual_home,
+    review,
 )
 
 from .machine_services import IMachineServices
@@ -133,7 +134,14 @@ class StepServiceFactory(IStepServiceFactory):
                 return service
 
             case "review":
-                service = StepServiceStub(step)
+                review_ = review.Review(job=self.job)
+                review_.step_observer = step.create_observer()
+
+                service = review.ReviewService(
+                    review=review_,
+                    machine=self.machine.for_review(),
+                )
+
                 return service
 
             case _:

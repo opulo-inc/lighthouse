@@ -18,12 +18,12 @@ from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalH
 from glimmer.dogfood.app.preflight.check_primary_nozzle import CheckPrimaryNozzleActivity
 from glimmer.dogfood.app.preflight.check_secondary_nozzle import CheckSecondaryNozzleActivity
 from glimmer.dogfood.app.preflight.check_visual_home import CheckVisualHomeActivity
+from glimmer.dogfood.app.preflight.review.activity import ReviewActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import PreflightActivity
 from .factories import create_preflight_service
 from .machine_services import MachineServicesStub
-from .step_activities import StepActivityStub
 
 
 def test_full_workflow(
@@ -150,11 +150,11 @@ def test_full_workflow(
     state = activity.state()
     assert state.current_step == "review"
 
-    # TODO: Currently stubbed out
-    step_activity = scenario.activity(StepActivityStub)
-    assert step_activity.state() == "review"
+    step_activity = scenario.activity(ReviewActivity)
+    assert step_activity.state().state == "ready"
+    step_activity.actions.confirm()
 
-    step_activity.actions.skip()
+    # TODO: Check for launch flight!
 
     # Save example data
     for n, state in enumerate(activity.recorder().unique_timeline_of(lambda s: s.current_step)):
