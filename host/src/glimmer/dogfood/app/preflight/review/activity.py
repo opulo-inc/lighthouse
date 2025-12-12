@@ -34,36 +34,8 @@ class ReviewActivity(BaseActivity):
         self.service.move_to_park()
 
     @action
-    def move_head_to_reference(self):
-        self.service.move_head_to_reference()
-
-    @action
-    def move_nozzle_to_reference(self, nozzle: str):
-        self.service.move_nozzle_to_reference(nozzle)
-
-    @action
-    def move_head_to_feeder(self, feeder: str):
-        self.service.move_head_to_feeder(feeder)
-
-    @action
-    def move_nozzle_to_feeder(self, feeder: str):
-        self.service.move_nozzle_to_feeder(feeder)
-
-    @action
-    def move_head_to_fiducial(self, board_name: str, fiducial_name: str):
-        self.service.move_head_to_fiducial(board_name, fiducial_name)
-
-    @action
-    def move_nozzle_to_fiducial(self, nozzle: str, board_name: str, fiducial_name: str):
-        self.service.move_nozzle_to_fiducial(nozzle, board_name, fiducial_name)
-
-    @action
-    def move_head_to_placement(self, board_name: str, placement_name: str):
-        self.service.move_head_to_placement(board_name, placement_name)
-
-    @action
-    def move_nozzle_to_placement(self, nozzle: str, board_name: str, placement_name: str):
-        self.service.move_nozzle_to_placement(nozzle, board_name, placement_name)
+    def view_item(self, item: s.ViewableItemKey, view: s.ItemView):
+        self.service.view_item(item, view)
 
     @action
     def confirm(self):

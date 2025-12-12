@@ -43,8 +43,8 @@
         "name": "photon:1",
         "part": "R-0805-330R",
         "pick_position": [
-          50.0,
-          100.0,
+          42.0,
+          24.0,
           5.0
         ],
         "feed_distance_mm": 4,
@@ -63,8 +63,8 @@
         "name": "photon:3",
         "part": "WS2812B",
         "pick_position": [
-          80.0,
-          100.0,
+          42.0,
+          24.0,
           5.0
         ],
         "feed_distance_mm": 4,
@@ -83,8 +83,8 @@
         "name": "photon:4",
         "part": "74AHCT1G32",
         "pick_position": [
-          95.0,
-          100.0,
+          42.0,
+          24.0,
           5.0
         ],
         "feed_distance_mm": 4,
@@ -112,6 +112,7 @@
         "is_pose_confirmed": true,
         "fiducials": [
           {
+            "board_name": "ring-light",
             "name": "FID1",
             "is_enabled": true,
             "position": [
@@ -126,6 +127,7 @@
             ]
           },
           {
+            "board_name": "ring-light",
             "name": "FID2",
             "is_enabled": true,
             "position": [
@@ -140,6 +142,7 @@
             ]
           },
           {
+            "board_name": "ring-light",
             "name": "FID3",
             "is_enabled": true,
             "position": [
@@ -156,9 +159,11 @@
         ],
         "placements": [
           {
+            "board_name": "ring-light",
             "name": "D1",
             "is_enabled": true,
             "part": "WS2812B",
+            "nozzle": "right",
             "position": [
               20.0,
               35.0
@@ -174,9 +179,11 @@
             "world_rotation": 0.0
           },
           {
+            "board_name": "ring-light",
             "name": "R1",
             "is_enabled": true,
             "part": "R-0805-330R",
+            "nozzle": "left",
             "position": [
               25.3,
               36.3
@@ -192,9 +199,11 @@
             "world_rotation": 180.0
           },
           {
+            "board_name": "ring-light",
             "name": "U1",
             "is_enabled": true,
             "part": "74AHCT1G32",
+            "nozzle": "left",
             "position": [
               25.1,
               33.7
@@ -215,5 +224,29 @@
   },
   "state": "ready",
   "current_view": null,
-  "current_item": null
+  "current_item_key": null,
+  "current_item": null,
+  "calibration_info": {
+    "visual_home_position": [
+      100.0,
+      100.0
+    ],
+    "bottom_camera_position": [
+      100.0,
+      200.0,
+      30.0
+    ],
+    "bottom_camera_pixels_per_mm": 42.0,
+    "primary_nozzle_offset": [
+      -10.0,
+      10.0,
+      0.0
+    ],
+    "secondary_nozzle_offset": [
+      10.0,
+      10.0,
+      0.0
+    ],
+    "workplane_z": 24.0
+  }
 }

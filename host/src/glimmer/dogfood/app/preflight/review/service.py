@@ -8,10 +8,12 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app.job.models import Feeder, Fiducial, Placement
 
 from .machine_service import IMachineService
-from .model import Review, ViewableItem
+from .model import ItemView, Review, ViewableItem, ViewableItemKey
+from .values import CalibrationInfo
 
 
 @dataclass(kw_only=True, slots=True)
@@ -19,8 +21,19 @@ class ReviewService(ChangeNotifier):
     review: Final[Review]
     machine: Final[IMachineService]
 
+    @property
+    def calibration_info(self) -> CalibrationInfo:
+        return CalibrationInfo(
+            visual_home_position=self.machine.get_visual_home_position(),
+            bottom_camera_position=self.machine.get_bottom_camera_position(),
+            bottom_camera_pixels_per_mm=self.machine.get_bottom_camera_pixels_per_mm(),
+            primary_nozzle_offset=self.machine.get_primary_nozzle_offset(),
+            secondary_nozzle_offset=self.machine.get_secondary_nozzle_offset(),
+            workplane_z=self.machine.get_workplane_z(),
+        )
+
     def start(self):
-        self.review.start()
+        self.review.start(calibration_info=self.calibration_info)
 
     @notify_listeners
     def move_to_park(self):
@@ -29,70 +42,46 @@ class ReviewService(ChangeNotifier):
         self.machine.move_to_park()
 
     @notify_listeners
-    def _move_head_to_item(self, item: ViewableItem, position: Vec2):
-        self.review.start_viewing_item(item, "head")
+    def view_item(self, item: ViewableItem | ViewableItemKey, view: ItemView):
+        item, view = self.review.start_viewing_item(item, view)
         self.notify_listeners()
-        self.machine.move_head(position)
 
-    @notify_listeners
-    def _move_nozzle_to_item(self, nozzle: str, item: ViewableItem, position: Vec3):
-        self.review.start_viewing_item(item, ("nozzle", nozzle))
-        self.notify_listeners()
-        self.machine.move_nozzle(nozzle, position)
+        position = self.get_item_position(item)
 
-    def move_head_to_reference(self):
-        self._move_head_to_item("reference", self.machine.reference_position().xy)
-
-    def move_nozzle_to_reference(self, nozzle: str):
-        self._move_nozzle_to_item(nozzle, "reference", self.machine.reference_position())
-
-    def move_head_to_feeder(self, feeder_name: str):
-        feeder = self.review.job.feeders[feeder_name]
-
-        # This shouldn't happen, but if it does, do the sane thing and park.
-        if not feeder.pick_position:
+        if position is None:
             self.move_to_park()
             return
 
-        self._move_head_to_item(feeder, feeder.pick_position.xy)
+        self.move_to_view(view, position)
 
-    def move_nozzle_to_feeder(self, feeder_name: str):
-        feeder = self.review.job.feeders[feeder_name]
-        nozzle = feeder.nozzle
+    def get_item_position(self, item: ViewableItem) -> Vec3 | None:
+        cal_info = self.calibration_info
 
-        # This shouldn't happen, but if it does, do the sane thing and park.
-        if not feeder.pick_position:
-            self.move_to_park()
-            return
+        match item:
+            case "visual_home":
+                return Vec3(cal_info.visual_home_position, cal_info.workplane_z)
+            case "bottom_camera":
+                return cal_info.bottom_camera_position
+            case Feeder() as feeder:
+                return feeder.pick_position
+            case Fiducial() as fiducial:
+                xy = fiducial.confirmed_position or fiducial.pose.world_position
+                z = cal_info.workplane_z
+                return Vec3(xy, z)
+            case Placement() as placement:
+                xy = placement.pose.world_position
+                z = cal_info.workplane_z + 0.2
+                return Vec3(xy, z)
 
-        self._move_nozzle_to_item(nozzle, feeder, feeder.pick_position)
-
-    def move_head_to_fiducial(self, board_name: str, fiducial_name: str):
-        fiducial = self.review.job.boards[board_name].fiducials[fiducial_name]
-        position = fiducial.confirmed_position or fiducial.pose.world_position
-
-        self._move_head_to_item(fiducial, position)
-
-    def move_nozzle_to_fiducial(self, nozzle: str, board_name: str, fiducial_name: str):
-        fiducial = self.review.job.boards[board_name].fiducials[fiducial_name]
-        position = fiducial.confirmed_position or fiducial.pose.world_position
-        position = Vec3(position, self.machine.workplane_z())
-
-        self._move_nozzle_to_item(nozzle, fiducial, position)
-
-    def move_head_to_placement(self, board_name: str, placement_name: str):
-        placement = self.review.job.boards[board_name].placements[placement_name]
-        position = placement.pose.world_position
-
-        self._move_head_to_item(placement, position)
-
-    def move_nozzle_to_placement(self, nozzle: str, board_name: str, placement_name: str):
-        placement = self.review.job.boards[board_name].placements[placement_name]
-        position = placement.pose.world_position
-        position = Vec3(position, self.machine.workplane_z() + 0.2)
-
-        self._move_nozzle_to_item(nozzle, placement, position)
+    def move_to_view(self, view: ItemView, position: Vec3):
+        match view:
+            case "head":
+                self.machine.move_head(position.xy)
+            case ["nozzle", nozzle]:
+                self.machine.move_nozzle(nozzle, position)
 
     @notify_listeners
     def confirm(self):
+        if self.review.is_viewing_item:
+            self.move_to_park()
         self.review.confirm()

@@ -7,42 +7,43 @@ from __future__ import annotations
 from typing import Literal
 
 from glimmer.common.schema import Schema
+from glimmer.dogfood.app.job import models as job_m
+from glimmer.dogfood.app.job import schema as job_s
 
-# TODO: Move this into Job
-from ...setup_job import schema as job_schema
 from . import model as m
-
-type ItemKey = (
-    Literal["reference"]
-    | tuple[Literal["feeder"], str]
-    | tuple[Literal["fiducial"], str, str]
-    | tuple[Literal["placement"], str, str]
-)
+from .model import ItemView, State, ViewableItemKey
+from .values import CalibrationInfo
 
 
 class Review(Schema, frozen=True):
-    job: job_schema.Job
-    state: m.State
-    current_view: m.ItemView | None
-    current_item: ItemKey | None
+    job: job_s.Job
+    state: State
+    current_view: ItemView | None
+    current_item_key: ViewableItemKey | None
+    current_item: (
+        Literal["visual_home"] | Literal["bottom_camera"] | job_s.Feeder | job_s.Fiducial | job_s.Placement | None
+    )
+    calibration_info: CalibrationInfo
 
     @classmethod
     def from_model(cls, review: m.Review):
+        # It's somewhat wasteful to duplicate the information that's in `job` and copy it over to `current_item`, but
+        # it makes the client's life easier.
         match review.current_item:
-            case None:
-                current_item = None
-            case "reference":
-                current_item = "reference"
-            case m.Feeder() as feeder:
-                current_item = ("feeder", feeder.name)
-            case m.Fiducial() as fiducial:
-                current_item = ("fiducial", fiducial.board.name, fiducial.name)
-            case m.Placement() as placement:
-                current_item = ("placement", placement.board.name, placement.name)
+            case job_m.Feeder() as feeder:
+                current_item = job_s.Feeder.from_model(feeder)
+            case job_m.Fiducial() as fiducial:
+                current_item = job_s.Fiducial.from_model(fiducial)
+            case job_m.Placement() as placement:
+                current_item = job_s.Placement.from_model(placement)
+            case str() | None as current_item:
+                pass
 
         return cls(
-            job=job_schema.Job.from_model(review.job),
+            job=job_s.Job.from_model(review.job),
             state=review.state,
             current_view=review.current_view,
             current_item=current_item,
+            current_item_key=review.current_item_key,
+            calibration_info=review.calibration_info,
         )
