@@ -20,7 +20,7 @@ import { baseStepStyles } from "../components/step-layout";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { JoggerXY } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { MeasureError, XYMeasurementResult } from "../common/measurement";
+import type { MeasureError, XYMeasurementResult } from "../common/measurement-schema";
 import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 import type { CheckSecondaryNozzle } from "./schema";
 import { actions, store } from "./store";

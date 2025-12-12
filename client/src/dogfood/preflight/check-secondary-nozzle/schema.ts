@@ -7,7 +7,7 @@
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { JoggerXY } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { XYMeasurementResult } from "../common/measurement";
+import type { XYMeasurementResult } from "../common/measurement-schema";
 
 /* See host/src/glimmer/dogfood/app/preflight/check_secondary_nozzle/schema.py */
 

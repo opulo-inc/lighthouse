@@ -15,7 +15,7 @@ import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import "../../components/host-error";
 import type { JoggerXYZ } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { MeasureError, ScalarMeasurementResult, XYMeasurementResult } from "../common/measurement";
+import type { MeasureError, ScalarMeasurementResult, XYMeasurementResult } from "../common/measurement-schema";
 import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 import "../components/camera-preview";
 import { baseStepStyles } from "../components/step-layout";

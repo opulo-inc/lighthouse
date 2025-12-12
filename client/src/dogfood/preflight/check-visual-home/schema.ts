@@ -7,7 +7,7 @@
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import type { JoggerXY } from "../common/jogger";
 import type { MeasureFiducialOptions } from "../common/measure-fiducial-options";
-import type { MeasureError, XYMeasurementResult } from "../common/measurement";
+import type { MeasureError, XYMeasurementResult } from "../common/measurement-schema";
 
 export type { JoggerXY, MeasureError, MeasureFiducialOptions, XYMeasurementResult };
 
