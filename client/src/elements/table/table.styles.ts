@@ -7,6 +7,12 @@
 import { css } from "@glimmer/lit";
 
 export default css`
+    .table-scroll-x {
+        overflow-x: auto;
+        display: grid;
+        width: 100%;
+    }
+
     table {
         --fg: var(--color-white);
         --bg: var(--color-transparent);
@@ -16,7 +22,6 @@ export default css`
         --border-width: 1px;
         --cell-padding: var(--spacing-2) var(--spacing-3);
 
-        overflow: auto;
         border-spacing: 0;
         border-collapse: collapse;
 
@@ -27,6 +32,14 @@ export default css`
 
         font-size: var(--font-size-m);
         color: var(--fg);
+
+        caption {
+            border-bottom: var(--border-width) solid var(--header-fg);
+            font-size: var(--font-size-m);
+            font-weight: var(--font-weight-bold);
+            color: var(--header-fg);
+            text-align: left;
+        }
 
         thead,
         tbody {
@@ -41,25 +54,38 @@ export default css`
             border-width: 0;
         }
 
+        > tr,
+        > td,
+        > th {
+            color: red !important;
+        }
+
         th,
         td {
-            min-width: 2rem;
+            min-width: 2ch;
             padding: var(--cell-padding);
             border-color: inherit;
             border-style: inherit;
             border-width: 0 0 var(--border-width) 0;
 
             font-weight: inherit;
-            color: var(--fg);
             text-align: left;
 
             background: var(--bg);
 
+            &[align="left"] {
+                text-align: left;
+            }
             &[align="right"] {
                 text-align: right;
             }
             &[align="center"] {
                 text-align: center;
+            }
+
+            &.is-nowrap {
+                width: 0;
+                white-space: nowrap;
             }
 
             &.is-clipped {
@@ -81,31 +107,18 @@ export default css`
             }
         }
 
-        thead {
-            th,
-            td {
-                font-weight: inherit;
-                color: var(--header-fg);
-            }
+        td {
+            color: var(--fg);
         }
 
-        tbody {
-            tr {
-                &:hover,
-                &[aria-selected] {
-                    --bg: var(--hover-bg);
-                }
-
-                &:has(th[scope="rowgroup"]) {
-                    --fg: var(--header-fg);
-                    font-weight: inherit;
-                }
-            }
+        th {
+            color: var(--header-fg);
         }
 
-        &.is-striped {
-            tr:nth-child(2n) {
-                --bg: var(--color-not-black);
+        tbody tr:not(:has(th[scope="rowgroup"])) {
+            &:hover,
+            &[aria-selected] {
+                --bg: var(--hover-bg);
             }
         }
 
@@ -113,6 +126,12 @@ export default css`
             width: 100%;
             margin: 0;
             padding: 0;
+        }
+
+        &.is-striped {
+            tr:nth-child(2n) {
+                --bg: var(--color-not-black);
+            }
         }
 
         &.is-high-density {
@@ -124,6 +143,30 @@ export default css`
             th,
             td {
                 width: fit-content;
+            }
+        }
+
+        &.has-fitted-columns {
+            td,
+            th {
+                width: 0;
+
+                padding-inline: var(--size-16);
+                white-space: nowrap;
+
+                &:first-child {
+                    padding-inline-start: var(--size-4);
+                }
+                &:last-child {
+                    padding-inline-end: var(--size-4);
+                }
+
+                &.grow {
+                    overflow: hidden;
+                    width: auto;
+                    max-width: 0;
+                    text-overflow: ellipsis;
+                }
             }
         }
     }

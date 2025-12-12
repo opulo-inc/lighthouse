@@ -103,52 +103,62 @@ export class DfCheckBoard extends GlimmerElement {
             _rotation,
             _fiducials,
         } = this;
-        return html`<table class="is-full-width">
+        return html`
+            <table class="is-full-width has-fitted-columns">
+                <caption>
+                    Board
+                </caption>
                 <thead>
                     <tr>
-                        <th>Board</th>
+                        <th class="grow">Name</th>
                         <th align="right">Position</th>
-                        <th align="right">Rotation</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td>${_name}</td>
-                        <td align="right"><code>${Formatters.mm(x)}, ${Formatters.mm(y)} mm</code></td>
-                        <td align="right"><code>${Formatters.degrees(_rotation)}°</code></td>
+                        <td class="grow">${_name}</td>
+                        <td align="right">
+                            <code>${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(_rotation)}°</code>
+                        </td>
                     </tr>
                 </tbody>
             </table>
-            <table class="is-full-width">
-                <thead>
-                    <tr>
-                        <th>Fiducial</th>
-                        <th align="right">Board position</th>
-                        <th align="right">Initial position</th>
-                        <th align="right">Confirmed position</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${_fiducials.map(
-                        ({ name, board_position: [bx, by], initial_position, position }) => html`
-                            <tr>
-                                <td>${name}</td>
-                                <td align="right">
-                                    <code>${Formatters.mm(bx)}, ${Formatters.mm(by)} mm</code>
-                                </td>
-                                <td align="right">
-                                    <code>
-                                        ${Formatters.mm(initial_position?.[0])}, ${Formatters.mm(initial_position?.[1])}
-                                        mm
-                                    </code>
-                                </td>
-                                <td align="right">
-                                    <code>${Formatters.mm(position?.[0])}, ${Formatters.mm(position?.[1])} mm</code>
-                                </td>
-                            </tr>
-                        `,
-                    )}
-                </tbody>
-            </table> `;
+            <div class="table-scroll-x">
+                <table class="is-full-width has-fitted-columns">
+                    <caption>
+                        Fiducials
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th class="grow">Name</th>
+                            <th align="right">Board position</th>
+                            <th align="right">Initial position</th>
+                            <th align="right">Confirmed position</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${_fiducials.map(
+                            ({ name, board_position: [bx, by], initial_position, position }) => html`
+                                <tr>
+                                    <td class="grow">${name}</td>
+                                    <td align="right">
+                                        <code>${Formatters.mm(bx)}, ${Formatters.mm(by)} mm</code>
+                                    </td>
+                                    <td align="right">
+                                        <code>
+                                            ${Formatters.mm(initial_position?.[0])},
+                                            ${Formatters.mm(initial_position?.[1])} mm
+                                        </code>
+                                    </td>
+                                    <td align="right">
+                                        <code>${Formatters.mm(position?.[0])}, ${Formatters.mm(position?.[1])} mm</code>
+                                    </td>
+                                </tr>
+                            `,
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        `;
     }
 }

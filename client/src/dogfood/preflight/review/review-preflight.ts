@@ -27,11 +27,10 @@ import type {
     ViewableItemKey,
 } from "./schema";
 import { actions, store } from "./store";
-import styles from "./styles";
 
 @element
 export class DfReviewPreflight extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, baseStepStyles, tableStyles, styles];
+    static override styles = [...GlimmerElement.styles, baseStepStyles, tableStyles];
 
     @watch(store.leaves.job)
     accessor _job!: Job;
@@ -138,19 +137,19 @@ export class DfReviewPreflight extends GlimmerElement {
         bottom_camera_position: [bx, by, bz],
         bottom_camera_pixels_per_mm: pxmm,
     }: CalibrationInfo) {
-        return html`<div class="table-scroll">
-            <table class="feeders is-full-width" @--button-click=${this._handleButtonViewAction}>
+        return html`<div class="table-scroll-x">
+            <table class="feeders is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
                     Calibration
                 </caption>
                 <tbody>
                     <tr>
-                        <td class="flex" colspan="2">Workplane Z</td>
+                        <td class="grow" colspan="2">Workplane Z</td>
                         <td align="right">${Formatters.mm(workplane_z)}mm</td>
                         <td align="right"></td>
                     </tr>
                     <tr>
-                        <td class="flex" colspan="2">Visual home</td>
+                        <td class="grow" colspan="2">Visual home</td>
                         <td align="right">${Formatters.mm(vx)}, ${Formatters.mm(vy)} mm</td>
                         <td align="right">
                             <gl-button
@@ -181,7 +180,7 @@ export class DfReviewPreflight extends GlimmerElement {
                         </td>
                     </tr>
                     <tr>
-                        <td class="flex" colspan="2">Left nozzle</td>
+                        <td class="grow" colspan="2">Left nozzle</td>
                         <td align="right">${Formatters.mm(px)}, ${Formatters.mm(py)}, ${Formatters.mm(pz)} mm</td>
                         <td align="right">
                             <gl-button
@@ -196,7 +195,7 @@ export class DfReviewPreflight extends GlimmerElement {
                         </td>
                     </tr>
                     <tr>
-                        <td class="flex" colspan="2">Right nozzle</td>
+                        <td class="grow" colspan="2">Right nozzle</td>
                         <td align="right">${Formatters.mm(sx)}, ${Formatters.mm(sy)}, ${Formatters.mm(sz)}</td>
                         <td align="right">
                             <gl-button
@@ -211,7 +210,7 @@ export class DfReviewPreflight extends GlimmerElement {
                         </td>
                     </tr>
                     <tr>
-                        <td class="flex">Bottom camera</td>
+                        <td class="grow">Bottom camera</td>
                         <td align="right">${Formatters.mm(pxmm, 2)} px/mm</td>
                         <td align="right">${Formatters.mm(bx)}, ${Formatters.mm(by)}, ${Formatters.mm(bz)} mm</td>
                         <td align="right">
@@ -241,15 +240,15 @@ export class DfReviewPreflight extends GlimmerElement {
     }
 
     private _renderFeedersTable(feeders: Feeder[]) {
-        return html`<div class="table-scroll">
-            <table class="feeders is-full-width" @--button-click=${this._handleButtonViewAction}>
+        return html`<div class="table-scroll-x">
+            <table class="feeders is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
                     Feeders
                 </caption>
                 <thead>
                     <tr>
                         <th class="index">#</th>
-                        <th class="flex name">Name</th>
+                        <th class="grow name">Name</th>
                         <th class="address" align="right">Address</th>
                         <th class="part" align="right">Part</th>
                         <th class="nozzle" align="right">Nozzle</th>
@@ -269,7 +268,7 @@ export class DfReviewPreflight extends GlimmerElement {
 
                             return html`<tr class="feeder">
                                 <td>${index + 1}</td>
-                                <td class="flex">${name}</td>
+                                <td class="grow">${name}</td>
                                 <td align="right">${photon_address}</td>
                                 <td align="right">${part ?? "-"}</td>
                                 <td align="right">${nozzle ?? "-"}</td>
@@ -305,15 +304,15 @@ export class DfReviewPreflight extends GlimmerElement {
     }
 
     private _renderBoardTable({ name, rotation, position: [x, y], fiducials, placements }: Board, index: number) {
-        return html`<div class="table-scroll">
-            <table class="board is-full-width" @--button-click=${this._handleButtonViewAction}>
+        return html`<div class="table-scroll-x">
+            <table class="board is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
                     Board
                 </caption>
                 <tbody>
                     <tr>
                         <th scope="rowgroup" class="index">#</th>
-                        <th scope="rowgroup" class="flex name">Board</th>
+                        <th scope="rowgroup" class="grow name">Board</th>
                         <th scope="rowgroup"></th>
                         <th scope="rowgroup"></th>
                         <th scope="rowgroup"></th>
@@ -323,7 +322,7 @@ export class DfReviewPreflight extends GlimmerElement {
                     </tr>
                     <tr>
                         <td>${index + 1}</td>
-                        <td class="flex name">${name}</td>
+                        <td class="grow name">${name}</td>
                         <td></td>
                         <td></td>
                         <td></td>
@@ -337,7 +336,7 @@ export class DfReviewPreflight extends GlimmerElement {
                 <tbody>
                     <tr>
                         <th scope="rowgroup" class="index">#</th>
-                        <th scope="rowgroup" class="flex name">Fiducial</th>
+                        <th scope="rowgroup" class="grow name">Fiducial</th>
                         <th scope="rowgroup"></th>
                         <th scope="rowgroup"></th>
                         <th scope="rowgroup"></th>
@@ -349,7 +348,7 @@ export class DfReviewPreflight extends GlimmerElement {
                         ({ board_name, name, position: [lx, ly], world_position: [wx, wy] }, index) =>
                             html`<tr>
                                 <td>${index + 1}</td>
-                                <td class="flex name">${name}</td>
+                                <td class="grow name">${name}</td>
                                 <td></td>
                                 <td></td>
                                 <td></td>
@@ -394,7 +393,7 @@ export class DfReviewPreflight extends GlimmerElement {
                 <tbody>
                     <tr>
                         <th scope="rowgroup" class="index">#</th>
-                        <th scope="rowgroup" class="name flex">Placement</th>
+                        <th scope="rowgroup" class="name grow">Placement</th>
                         <th scope="rowgroup" class="value">Value</th>
                         <th scope="rowgroup" class="part">Part</th>
                         <th scope="rowgroup" class="nozzle">Nozzle</th>
@@ -419,7 +418,7 @@ export class DfReviewPreflight extends GlimmerElement {
                         ) =>
                             html`<tr>
                                 <td>${index + 1}</td>
-                                <td class="flex">${name}</td>
+                                <td class="grow">${name}</td>
                                 <td>${value}</td>
                                 <td>${part}</td>
                                 <td>${nozzle}</td>

@@ -9,7 +9,6 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
-import { renderTable } from "@glimmer/workbenches/base";
 
 import type { CheckFeeder } from "../check-feeder/schema";
 import { baseStepStyles } from "../components/step-layout";
@@ -29,9 +28,6 @@ export class DfCheckFeeders extends GlimmerElement {
 
     @watch(store.leaves.is_optional)
     accessor _isOptional!: boolean;
-
-    // @watch(store.leaves.current_check)
-    // accessor _currentCheck!: string | null;
 
     @watch(store.leaves.checks)
     accessor _checks!: CheckFeeder[];
@@ -93,40 +89,49 @@ export class DfCheckFeeders extends GlimmerElement {
     }
 
     private _renderFeedersTable(feeders: CheckFeeder[]) {
-        return renderTable({
-            headers: [
-                "Name",
-                "Slot",
-                "Nozzle",
-                "Part",
-                { text: "Pitch", align: "right" },
-                { text: "Rotation", align: "right" },
-                { text: "Pick position", align: "right" },
-            ],
-            body: Object.values(feeders).map(
-                ({
-                    name,
-                    part,
-                    photon_address,
-                    nozzle,
-                    pick_position: pick_xyz,
-                    rotation_in_tape,
-                    feed_distance_mm,
-                }) => {
-                    const [x, y, z] = pick_xyz ?? [0, 0, 0];
-                    return html`<tr>
-                        <td>${name}</td>
-                        <td>${photon_address}</td>
-                        <td>${nozzle}</td>
-                        <td>${part}</td>
-                        <td align="right">${Formatters.mm(feed_distance_mm)}mm</td>
-                        <td align="right">${Formatters.degrees(rotation_in_tape)}°</td>
-                        <td align="right">
-                            <code>${Formatters.mm(x)}, ${Formatters.mm(y)}, ${Formatters.mm(z)} mm</code>
-                        </td>
-                    </tr>`;
-                },
-            ),
-        });
+        return html`<div class="table-scroll-x">
+            <table class="is-full-width has-fitted-columns">
+                <caption>
+                    Feeders
+                </caption>
+                <thead>
+                    <tr>
+                        <th class="slot">Slot</th>
+                        <th class="name grow">Name</th>
+                        <th class="part grow" align="right">Part</th>
+                        <th class="nozzle" align="right">Nozzle</th>
+                        <th class="pitch" align="right">Pitch</th>
+                        <th class="part-rotation" align="right">Part rotation</th>
+                        <th class="pick-position" align="right">Pick position</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${feeders.map(
+                        ({
+                            name,
+                            part,
+                            photon_address,
+                            nozzle,
+                            pick_position: pick_xyz,
+                            rotation_in_tape,
+                            feed_distance_mm,
+                        }) => {
+                            const [x, y, z] = pick_xyz ?? [0, 0, 0];
+                            return html`<tr>
+                                <td class="slot">${photon_address}</td>
+                                <td class="name grow">${name}</td>
+                                <td class="part grow" align="right">${part}</td>
+                                <td class="nozzle" align="right">${nozzle}</td>
+                                <td class="pitch" align="right">${Formatters.mm(feed_distance_mm)} mm</td>
+                                <td class="part-rotation" align="right">${Formatters.degrees(rotation_in_tape)} °</td>
+                                <td class="pick-position" align="right">
+                                    <code>${Formatters.mm(x)}, ${Formatters.mm(y)}, ${Formatters.mm(z)} mm</code>
+                                </td>
+                            </tr>`;
+                        },
+                    )}
+                </tbody>
+            </table>
+        </div>`;
     }
 }

@@ -89,30 +89,45 @@ export class DfCheckBoards extends GlimmerElement {
     }
 
     private _renderBoardsTable(boards: CheckBoard[]) {
-        return html`<table class="is-full-width">
-            <thead>
-                <tr>
-                    <th>Board</th>
-                    <th align="right">Position</th>
-                    <th align="right">Rotation</th>
-                    <th align="right">Fiducials</th>
-                    <th align="right">Measured</th>
-                    <th align="right">Ready</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${boards.map(
-                    ({ name, position: [x, y], rotation, num_fiducials, is_ready_for_flight, has_calculated_pose }) =>
-                        html`<tr>
-                            <td>${name}</td>
-                            <td align="right"><code>${Formatters.mm(x)}, ${Formatters.mm(y)} mm</code></td>
-                            <td align="right"><code>${Formatters.degrees(rotation)}°</code></td>
-                            <td align="right">${num_fiducials}</td>
-                            <td align="right"><gl-icon>${has_calculated_pose ? "check" : "close"}</gl-icon></td>
-                            <td align="right"><gl-icon>${is_ready_for_flight ? "check" : "close"}</gl-icon></td>
-                        </tr>`,
-                )}
-            </tbody>
-        </table> `;
+        return html`<div class="table-scroll-x">
+            <table class="is-full-width has-fitted-columns">
+                <caption>
+                    Boards
+                </caption>
+                <thead>
+                    <tr>
+                        <th class="grow">Name</th>
+                        <th align="right">Measured</th>
+                        <th align="right">Ready</th>
+                        <th align="right">Fiducials</th>
+                        <th align="right">Position</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${boards.map(
+                        ({
+                            name,
+                            position: [x, y],
+                            rotation,
+                            num_fiducials,
+                            is_ready_for_flight,
+                            has_calculated_pose,
+                        }) =>
+                            html`<tr>
+                                <td class="grow">${name}</td>
+                                <td align="right"><gl-icon>${has_calculated_pose ? "check" : "close"}</gl-icon></td>
+                                <td align="right"><gl-icon>${is_ready_for_flight ? "check" : "close"}</gl-icon></td>
+                                <td align="right">${num_fiducials}</td>
+                                <td align="right">
+                                    <code
+                                        >${Formatters.mm(x)}, ${Formatters.mm(y)} mm
+                                        ${Formatters.degrees(rotation)}°</code
+                                    >
+                                </td>
+                            </tr>`,
+                    )}
+                </tbody>
+            </table>
+        </div>`;
     }
 }
