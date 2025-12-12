@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-/* See host/src/glimmer/dogfood/app/setup_job/schema.py */
+/* See host/src/glimmer/dogfood/app/job/schema.py */
 
 import type { Vec2, Vec3 } from "../common/geometry";
 
@@ -27,7 +27,7 @@ export type Part = {
 export type Feeder = {
     name: string;
     part: string | null;
-    pick_location: Vec3 | null;
+    pick_position: Vec3 | null;
     feed_distance_mm: number;
     type: string;
     nozzle: string;
@@ -52,6 +52,7 @@ export type Board = {
 };
 
 export type Fiducial = {
+    board_name: string;
     name: string;
     is_enabled: boolean;
     position: Vec2;
@@ -61,9 +62,11 @@ export type Fiducial = {
 };
 
 export type Placement = {
+    board_name: string;
     name: string;
     is_enabled: boolean;
     part: string | null;
+    nozzle: string | null;
     position: Vec2;
     rotation: number;
     value: string | null;

@@ -7,11 +7,12 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "@glimmer/dogfood/stores/framework";
-import type { Job } from "./schema";
+import type { Job } from "../job/schema";
 
 export type SetupJob = Job;
 
 const activityStore = createActivityStore<SetupJob>("setup_job");
+
 export const store = create<SetupJob>(({ get, set }) => {
     activityStore.subscribe(({ state }) => {
         set({ ...state });

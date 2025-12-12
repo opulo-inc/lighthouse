@@ -10,7 +10,7 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { classMap, element, html } from "@glimmer/lit";
 
 import Formatters from "../common/formatters";
-import type { Board, Feeder, Part } from "./schema";
+import type { Board, Feeder, Part } from "../job/schema";
 import {
     setBoardEnabled,
     setFeederEnabled,
@@ -260,7 +260,7 @@ export class DfSetupJob extends GlimmerElement {
                 nozzle,
                 rotation_in_tape,
                 feed_distance_mm,
-                pick_location: pick_xyz,
+                pick_position: pick_xyz,
             }) => {
                 const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
 
