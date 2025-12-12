@@ -41,6 +41,8 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
     }
 
     call<T>(method: string, params?: RequestParams): Promise<T> {
+        console.log("invoked RPC", { method, params });
+
         const promise = new DeferredPromise<T>();
 
         if (!this.connected) {
