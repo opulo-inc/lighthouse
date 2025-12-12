@@ -8,10 +8,8 @@ from dataclasses import dataclass
 from typing import Final, override
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.job import IRepository
+from glimmer.dogfood.app.job import IRepository, schema
 from glimmer.dogfood.framework import BaseActivity, action
-
-from . import schema
 
 
 @dataclass(kw_only=True)

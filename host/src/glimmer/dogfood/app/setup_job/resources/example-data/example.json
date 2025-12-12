@@ -111,6 +111,7 @@
       "is_pose_confirmed": false,
       "fiducials": [
         {
+          "board_name": "ring-light",
           "name": "FID1",
           "is_enabled": true,
           "position": [
@@ -125,6 +126,7 @@
           ]
         },
         {
+          "board_name": "ring-light",
           "name": "FID2",
           "is_enabled": true,
           "position": [
@@ -139,6 +141,7 @@
           ]
         },
         {
+          "board_name": "ring-light",
           "name": "FID3",
           "is_enabled": true,
           "position": [
@@ -155,9 +158,11 @@
       ],
       "placements": [
         {
+          "board_name": "ring-light",
           "name": "D1",
           "is_enabled": true,
           "part": "WS2812B",
+          "nozzle": "right",
           "position": [
             20.0,
             35.0
@@ -173,9 +178,11 @@
           "world_rotation": 0.0
         },
         {
+          "board_name": "ring-light",
           "name": "R1",
           "is_enabled": true,
           "part": "R-0805-330R",
+          "nozzle": "left",
           "position": [
             25.3,
             36.3
@@ -191,9 +198,11 @@
           "world_rotation": 180.0
         },
         {
+          "board_name": "ring-light",
           "name": "U1",
           "is_enabled": true,
           "part": "74AHCT1G32",
+          "nozzle": "left",
           "position": [
             25.1,
             33.7

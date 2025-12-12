@@ -9,7 +9,8 @@ from collections.abc import Sequence
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.pydantic_ext import pluck_matching_attributes
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.job import models as m
+
+from . import models as m
 
 # NOTE: Sequence is used over Mapping to preserve order, the client can reconstruct a mapping if needed.
 # NOTE: model_construct is used over model_validate to avoid overhead with validating known-good data.
@@ -96,6 +97,7 @@ class Board(Schema, frozen=True):
 
 
 class Fiducial(Schema, frozen=True):
+    board_name: str
     name: str
     is_enabled: bool
     position: Vec2
@@ -107,14 +109,17 @@ class Fiducial(Schema, frozen=True):
     def from_model(cls, fiducial: m.Fiducial):
         return cls.model_construct(
             **pluck_matching_attributes(cls, fiducial),
+            board_name=fiducial.board.name,
             world_position=fiducial.pose.world_position,
         )
 
 
 class Placement(Schema, frozen=True):
+    board_name: str
     name: str
     is_enabled: bool
     part: str | None
+    nozzle: str | None
     position: Vec2
     rotation: Angle
     value: str | None
@@ -127,6 +132,7 @@ class Placement(Schema, frozen=True):
     def from_model(cls, placement: m.Placement):
         return cls.model_construct(
             **pluck_matching_attributes(cls, placement),
+            board_name=placement.board.name,
             world_position=placement.pose.world_position,
             world_rotation=placement.pose.world_rotation,
         )

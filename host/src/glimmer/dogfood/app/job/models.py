@@ -260,3 +260,9 @@ class Placement:
         if self.part is None:
             return None
         return self.board.job.parts.get(self.part)
+
+    @property
+    def nozzle(self) -> str | None:
+        if (part := self.resolved_part) is None:
+            return None
+        return part.nozzle
