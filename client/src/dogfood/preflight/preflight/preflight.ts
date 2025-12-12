@@ -18,7 +18,7 @@ import "../check-mechanical-home";
 import "../check-primary-nozzle";
 import "../check-secondary-nozzle";
 import "../check-visual-home";
-import "../review-preflight";
+import "../review";
 
 @element
 export class DfPreflight extends GlimmerElement {
