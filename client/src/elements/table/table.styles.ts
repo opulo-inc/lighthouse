@@ -10,7 +10,7 @@ export default css`
     table {
         --fg: var(--color-white);
         --bg: var(--color-transparent);
-        --hover-bg: var(--color-zinc-50);
+        --hover-bg: var(--color-zinc-100);
         --header-fg: var(--color-primary-700);
         --border-color: var(--color-zinc-200);
         --border-width: 1px;
