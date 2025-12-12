@@ -3,7 +3,7 @@
   "current_check": null,
   "checks": [
     {
-      "state": "presence_unknown",
+      "state": "initial",
       "name": "photon:1",
       "part": "R-0805-330R",
       "nozzle": "left",
@@ -20,7 +20,7 @@
       "is_optional": false
     },
     {
-      "state": "presence_unknown",
+      "state": "initial",
       "name": "photon:3",
       "part": "WS2812B",
       "nozzle": "right",
@@ -37,7 +37,7 @@
       "is_optional": false
     },
     {
-      "state": "presence_unknown",
+      "state": "initial",
       "name": "photon:4",
       "part": "74AHCT1G32",
       "nozzle": "left",
