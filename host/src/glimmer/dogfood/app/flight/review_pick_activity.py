@@ -64,7 +64,7 @@ class ReviewPickActivity(BaseActivity):
         self.review.discard()
 
     @action
-    def move_to_pick_location(self):
+    def move_to_pick_position(self):
         self.review.move_to_pick_position()
 
     @action

@@ -26,7 +26,7 @@ export type Store = ReviewPick & {
     retryFeedAndPick: () => Promise<void>;
     retryPick: () => Promise<void>;
     discard: () => Promise<void>;
-    moveToPickLocation: () => Promise<void>;
+    moveToPickPosition: () => Promise<void>;
     setVacuumEnabled: (enabled: boolean) => Promise<void>;
     adjustPosition: (xyz: Vec3) => Promise<void>;
     confirmPick: () => Promise<void>;
@@ -53,7 +53,7 @@ export const store = create<Store>(({ get, set }) => {
         retryFeedAndPick: () => run("retry_feed_and_pick"),
         retryPick: () => run("retry_pick"),
         discard: () => run("discard"),
-        moveToPickLocation: () => run("move_to_pick_location"),
+        moveToPickPosition: () => run("move_to_pick_position"),
         setVacuumEnabled: (enabled) => run("set_vacuum_enabled", { enabled }),
         adjustPosition: (xyz: Vec3) => run("adjust_position", { xyz }),
         confirmPick: () => run("confirm_pick"),

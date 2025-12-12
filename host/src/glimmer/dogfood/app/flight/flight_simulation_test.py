@@ -433,7 +433,7 @@ def test_operator_in_the_loop_manual_pick(helper: Helper):
     # NOTE: We use disable/enable vacuum here because the simulator only retries vacuum grabbing when the vacuum state
     # changes, the operator wouldn't necessarily *have* to do that.
     review_activity.actions.set_vacuum_enabled(enabled=False)
-    review_activity.actions.move_to_pick_location()
+    review_activity.actions.move_to_pick_position()
 
     position = review_activity.state().jogger.position
     new_position = position + Vec3(0, 2, 0)

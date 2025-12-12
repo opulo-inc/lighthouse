@@ -128,7 +128,7 @@ export class DfReviewPick extends GlimmerElement {
             case "discard":
                 return await store.get().discard();
             case "move_to_pick":
-                return await store.get().moveToPickLocation();
+                return await store.get().moveToPickPosition();
             case "retry_feed":
                 return await store.get().retryFeedAndPick();
             case "retry_pick":
