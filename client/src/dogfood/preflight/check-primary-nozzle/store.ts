@@ -7,16 +7,15 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXYZ } from "../common/jogger";
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import type { State } from "./schema";
+import type { CheckPrimaryNozzle } from "./schema";
 
-export type Store = State & {
+export type Store = CheckPrimaryNozzle & {
     busy: boolean;
 };
 
-const activityStore = createActivityStore<State>("check_primary_nozzle");
+const activityStore = createActivityStore<CheckPrimaryNozzle>("check_primary_nozzle");
 
 export const store = create<Store>(({ set }) => {
     activityStore.subscribe(({ state, meta: { running_action } }) => {
@@ -27,19 +26,14 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        check: {
-            state: "initial",
-            name: "",
-            reference_position: [0, 0, 0],
-            initial_offset: [0, 0, 0],
-            initial_position: [0, 0, 0],
-            position: [0, 0, 0],
-            offset: [0, 0, 0],
-            was_skipped: false,
-        },
-
-        jogger: emptyJoggerXYZ(),
-
+        state: "initial",
+        name: "",
+        reference_position: [0, 0, 0],
+        initial_offset: [0, 0, 0],
+        initial_position: [0, 0, 0],
+        position: [0, 0, 0],
+        offset: [0, 0, 0],
+        was_skipped: false,
         busy: false,
     };
 });

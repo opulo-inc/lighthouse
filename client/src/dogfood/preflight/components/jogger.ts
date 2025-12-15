@@ -4,27 +4,24 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { attribute, customElement, dotProperty, html, ifDefined, live, nothing, property } from "@glimmer/lit";
+import { attribute, customElement, dotProperty, hold, html, ifDefined, nothing, property } from "@glimmer/lit";
 
+import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
 import Formatters from "@glimmer/dogfood/common/formatters";
+import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { ButtonClickEvent, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
-import type { Jogger, JoggerXY, JoggerXYR, JoggerXYZ } from "../common/jogger";
+
 import styles from "./jogger.styles";
 
+export type XYR = [Vec2, number];
 const Axes = ["x", "y", "z", "r"] as const;
 type Axis = (typeof Axes)[number];
 type AxisValues = Record<Axis, number>;
 const JogSteps = ["0.01", "0.1", "1", "5", "10", "20", "50"] as const;
 type JogStep = (typeof JogSteps)[number];
 
-abstract class DfJoggerBase<JoggerT extends Jogger> extends GlimmerElement {
+abstract class DfJoggerBase<PositionT extends Vec2 | Vec3 | XYR> extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
-
-    @dotProperty()
-    jogger?: JoggerT;
-
-    @dotProperty()
-    adjustPosition!: (position: JoggerT["position"]) => Promise<void>;
 
     @attribute()
     public name: string | null = null;
@@ -32,18 +29,21 @@ abstract class DfJoggerBase<JoggerT extends Jogger> extends GlimmerElement {
     @property({ type: String })
     public jogStep: JogStep = "1";
 
-    protected joggerController: JoggerController<JoggerT> = new JoggerController(this);
+    protected joggerController: JoggerController<PositionT> = new JoggerController(this);
 
     abstract handlePositionChanged(values: AxisValues): Promise<void>;
 }
 
 @customElement("df-jogger-xy")
-export class DfJoggerXY extends DfJoggerBase<JoggerXY> {
+export class DfJoggerXY extends DfJoggerBase<Vec2> {
     @dotProperty()
-    override jogger?: JoggerXY;
+    position?: Vec2;
+
+    @dotProperty()
+    adjustPosition!: (position: Vec2) => Promise<void>;
 
     protected override render() {
-        const [x, y] = this.jogger?.position || [0, 0];
+        const [x, y] = this.position ?? [0, 0];
         return this.joggerController.render({ x, y });
     }
 
@@ -54,12 +54,15 @@ export class DfJoggerXY extends DfJoggerBase<JoggerXY> {
 }
 
 @customElement("df-jogger-xyz")
-export class DfJoggerXYZ extends DfJoggerBase<JoggerXYZ> {
+export class DfJoggerXYZ extends DfJoggerBase<Vec3> {
     @dotProperty()
-    override jogger?: JoggerXYZ;
+    position?: Vec3;
+
+    @dotProperty()
+    adjustPosition!: (position: Vec3) => Promise<void>;
 
     protected override render() {
-        const [x, y, z] = this.jogger?.position || [0, 0, 0];
+        const [x, y, z] = this.position ?? [0, 0, 0];
         return this.joggerController.render({ x, y, z });
     }
 
@@ -70,12 +73,15 @@ export class DfJoggerXYZ extends DfJoggerBase<JoggerXYZ> {
 }
 
 @customElement("df-jogger-xyr")
-export class DfJoggerXYR extends DfJoggerBase<JoggerXYR> {
+export class DfJoggerXYR extends DfJoggerBase<XYR> {
     @dotProperty()
-    override jogger?: JoggerXYR;
+    position?: XYR;
+
+    @dotProperty()
+    adjustPosition!: (position: XYR) => Promise<void>;
 
     protected override render() {
-        const [[x, y], r] = this.jogger?.position || [[0, 0], 0];
+        const [[x, y], r] = this.position ?? [[0, 0], 0];
         return this.joggerController.render({ x, y, r });
     }
 
@@ -87,12 +93,14 @@ export class DfJoggerXYR extends DfJoggerBase<JoggerXYR> {
 
 type Direction = -1 | 0 | 1;
 
-class JoggerController<Kind extends Jogger> {
+class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     pendingValues: AxisValues | null = null;
     private _form: HTMLFormElement | null = null;
-    private _pendingPromise: Promise<any> | null = null;
+    private _busyKeeper: BusyKeeper;
 
-    constructor(public readonly host: DfJoggerBase<Kind>) {}
+    constructor(public readonly host: DfJoggerBase<PositionT>) {
+        this._busyKeeper = new BusyKeeper(host, { onBusy: true, onIdle: true });
+    }
 
     render(axes: Partial<Record<Axis, number | null>>) {
         const axisInputs = this.renderAxisInputs(axes);
@@ -135,43 +143,32 @@ class JoggerController<Kind extends Jogger> {
 
     *renderAxisInputs(axes: Partial<Record<Axis, number | null>>) {
         for (const [axis, actual] of Object.entries(axes)) {
-            const completeOptions = {
-                ...AxisInputOptions[axis as Axis],
-                axis: axis as Axis,
-                actual: actual ?? 0,
-            };
-            yield this.renderAxisInput(completeOptions);
+            yield this.renderAxisInput(axis as Axis, actual ?? 0);
         }
     }
 
-    renderAxisInput(opts: {
-        axis: Axis;
-        label: string;
-        actual: number;
-        min: number;
-        max: number;
-        step: number;
-        unit: string;
-        formatter: (value: number) => string;
-    }) {
-        const actual = opts.actual;
-        const target = this.isMovePending ? (this.pendingValues?.[opts.axis] ?? actual) : actual;
+    renderAxisInput(axis: Axis, actual: number) {
+        const { label, min, max, step, unit, formatter } = AxisInputOptions[axis];
+        const { isMoving, pendingValues } = this;
+        const pendingValue = pendingValues?.[axis];
 
-        const actual_ = opts.formatter(actual);
-        const target_ = opts.formatter(target);
+        const target = this.isMoving ? (pendingValue ?? actual) : actual;
+
+        const actual_ = formatter(actual);
+        const target_ = formatter(target);
 
         const caption = actual_ != target_ ? actual : nothing;
 
-        return html`<gl-field horizontal label=${opts.label}>
+        return html`<gl-field horizontal label=${label}>
             <gl-text-input
-                name=${opts.axis}
+                name=${axis}
                 type="number"
-                .value=${live(target_)}
-                min=${opts.min}
-                max=${opts.max}
-                step=${opts.step}>
+                .value=${hold(target_, !isMoving)}
+                min=${min}
+                max=${max}
+                step=${step}>
                 <span slot="prefix">${caption}</span>
-                <span slot="suffix">${opts.unit}</span>
+                <span slot="suffix">${unit}</span>
             </gl-text-input>
         </gl-field>`;
     }
@@ -230,20 +227,12 @@ class JoggerController<Kind extends Jogger> {
         </gl-stack>`;
     }
 
-    get jogger(): Kind | null {
-        return this.host.jogger ?? null;
-    }
-
     get displayName(): string {
-        return this.host.name ?? this.jogger?.name ?? "";
+        return this.host.name ?? "";
     }
 
     get isMoving(): boolean {
-        return this.jogger?.is_moving || this.isMovePending;
-    }
-
-    get isMovePending(): boolean {
-        return !!this._pendingPromise;
+        return this._busyKeeper.isBusy;
     }
 
     get form(): HTMLFormElement {
@@ -344,21 +333,8 @@ class JoggerController<Kind extends Jogger> {
             return;
         }
         this.pendingValues = values;
-        this.host.requestUpdate();
 
-        const promise = this.host.handlePositionChanged(values);
-        await this.trackPromise(promise);
-        this.host.requestUpdate();
-    }
-
-    async trackPromise(pending: Promise<unknown>) {
-        this._pendingPromise = pending;
-        await pending.finally(() => {
-            if (this._pendingPromise == pending) {
-                this._pendingPromise = null;
-                this.host.requestUpdate();
-            }
-        });
+        await this._busyKeeper.track(this.host.handlePositionChanged(values));
     }
 }
 

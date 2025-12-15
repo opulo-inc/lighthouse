@@ -9,16 +9,15 @@ import { create } from "@glimmer/common/yrsa";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXY } from "../common/jogger";
 
-import type { State } from "./schema";
+import type { CheckVisualHome } from "./schema";
 import { type MeasureFiducialOptions } from "./schema";
 
-export type Store = State & {
+export type Store = CheckVisualHome & {
     busy: boolean;
 };
 
-const activityStore = createActivityStore<State>("check_visual_home");
+const activityStore = createActivityStore<CheckVisualHome>("check_visual_home");
 
 export const store = create<Store>(({ set }) => {
     activityStore.subscribe(({ state, meta: { running_action } }) => {
@@ -29,21 +28,18 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        check: {
-            state: "initial",
-            initial_position: null,
-            position: null,
-            options: {
-                light_sensitivity: 0,
-                diameter: 0,
-                margin: 0,
-            },
-            result: null,
-            is_optional: false,
-            was_skipped: false,
-            was_manual: false,
+        state: "initial",
+        initial_position: null,
+        position: null,
+        options: {
+            light_sensitivity: 0,
+            diameter: 0,
+            margin: 0,
         },
-        jogger: emptyJoggerXY(),
+        result: null,
+        is_optional: false,
+        was_skipped: false,
+        was_manual: false,
         busy: false,
     };
 });

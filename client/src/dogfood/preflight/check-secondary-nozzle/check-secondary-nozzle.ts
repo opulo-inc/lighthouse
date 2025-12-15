@@ -18,7 +18,6 @@ import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { JoggerXY } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
 import type { MeasureError, XYMeasurementResult } from "../common/measurement-schema";
 import { cancelButtonDefinition, makeButtons } from "../components/buttons";
@@ -29,35 +28,32 @@ import { actions, store } from "./store";
 export class DfCheckSecondaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.select(({ check: { state } }) => state))
+    @watch(store.leaves.state)
     accessor _state!: CheckSecondaryNozzle["state"];
 
-    @watch(store.select(({ check: { name } }) => name))
+    @watch(store.leaves.name)
     accessor _name!: string;
 
-    @watch(store.select(({ check: { reference_position } }) => reference_position))
+    @watch(store.leaves.reference_position)
     accessor _referencePosition!: Vec3;
 
-    @watch(store.select(({ check: { initial_position: rough_position } }) => rough_position))
+    @watch(store.leaves.initial_position)
     accessor _initialPosition!: Vec2;
 
-    @watch(store.select(({ check: { initial_offset } }) => initial_offset))
+    @watch(store.leaves.initial_offset)
     accessor _initialOffset!: Vec3;
 
-    @watch(store.select(({ check: { position } }) => position))
+    @watch(store.leaves.position)
     accessor _position!: Vec2;
 
-    @watch(store.select(({ check: { offset } }) => offset))
+    @watch(store.leaves.offset)
     accessor _offset!: Vec3;
 
-    @watch(store.select(({ check: { options } }) => options))
+    @watch(store.leaves.options)
     accessor _options!: MeasureNozzleOptions;
 
-    @watch(store.select(({ check: { result } }) => result))
+    @watch(store.leaves.result)
     accessor _result!: XYMeasurementResult | null;
-
-    @watch(store.leaves.jogger)
-    accessor _jogger!: JoggerXY;
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -96,7 +92,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const { _state, _name, _result, _jogger, _initialOffset, _offset, _options, _buttons } = this;
+        const { _state, _name, _result, _position, _initialOffset, _offset, _options, _buttons } = this;
 
         const cameraPart = this._renderCamera(_state == "measured", _result?.error);
 
@@ -106,7 +102,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
 
         const joggerPart = html`<df-jogger-xy
             slot="sidebar"
-            .jogger=${_jogger}
+            .position=${_position}
             .adjustPosition=${actions.adjustPosition}
             name="head"></df-jogger-xy>`;
 

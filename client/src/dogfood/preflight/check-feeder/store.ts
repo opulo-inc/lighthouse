@@ -8,15 +8,9 @@ import { create } from "@glimmer/common/yrsa";
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXYZ, type JoggerXYZ } from "../common/jogger";
-import { type CheckFeeder, type State } from "./schema";
+import { type CheckFeeder } from "./schema";
 
-export type CheckFeederActivity = {
-    feeder: CheckFeeder;
-    jogger: JoggerXYZ;
-};
-
-export type Store = State & {
+export type Store = CheckFeeder & {
     busy: boolean;
 };
 
@@ -31,20 +25,17 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        check: {
-            state: "initial",
-            name: "",
-            part: "",
-            nozzle: "",
-            pick_position: [0, 0, 0],
-            feed_distance_mm: 0,
-            rotation_in_tape: 0,
-            photon_address: null,
-            is_present: false,
-            is_confirmed: false,
-            is_optional: false,
-        },
-        jogger: emptyJoggerXYZ(),
+        state: "initial",
+        name: "",
+        part: "",
+        nozzle: "",
+        pick_position: [0, 0, 0],
+        feed_distance_mm: 0,
+        rotation_in_tape: 0,
+        photon_address: null,
+        is_present: false,
+        is_confirmed: false,
+        is_optional: false,
         busy: false,
     };
 });

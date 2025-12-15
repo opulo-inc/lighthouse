@@ -11,9 +11,8 @@ import { getFormData } from "@glimmer/lit/forms";
 
 import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec3 } from "@glimmer/dogfood/common/geometry";
+import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import "../../components/host-error";
-import type { JoggerXYZ } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
 import type { MeasureError, ScalarMeasurementResult, XYMeasurementResult } from "../common/measurement-schema";
 import { cancelButtonDefinition, makeButtons } from "../components/buttons";
@@ -26,32 +25,29 @@ import { actions, store } from "./store";
 export class DfCheckBottomCamera extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.select(({ check: { state } }) => state))
+    @watch(store.leaves.state)
     accessor _state!: CheckBottomCamera["state"];
 
-    @watch(store.select(({ check: { initial_position } }) => initial_position))
+    @watch(store.leaves.initial_position)
     accessor _initialPosition!: Vec3;
 
-    @watch(store.select(({ check: { initial_pixels_per_mm } }) => initial_pixels_per_mm))
+    @watch(store.leaves.initial_pixels_per_mm)
     accessor _initialPixelsPerMM!: number;
 
-    @watch(store.select(({ check: { position } }) => position))
+    @watch(store.leaves.position)
     accessor _position!: Vec3;
 
-    @watch(store.select(({ check: { pixels_per_mm } }) => pixels_per_mm))
+    @watch(store.leaves.pixels_per_mm)
     accessor _pixelsPerMM!: number;
 
-    @watch(store.select(({ check: { options } }) => options))
+    @watch(store.leaves.options)
     accessor _options!: MeasureNozzleOptions;
 
-    @watch(store.select(({ check: { position_result } }) => position_result))
+    @watch(store.leaves.position_result)
     accessor _positionResult!: XYMeasurementResult | null;
 
-    @watch(store.select(({ check: { pixels_per_mm_result } }) => pixels_per_mm_result))
+    @watch(store.leaves.pixels_per_mm_result)
     accessor _pixelsPerMMResult!: ScalarMeasurementResult | null;
-
-    @watch(store.leaves.jogger)
-    accessor _jogger!: JoggerXYZ;
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -105,7 +101,6 @@ export class DfCheckBottomCamera extends GlimmerElement {
         const {
             _state,
             _buttons,
-            _jogger,
             _initialPosition,
             _position,
             _pixelsPerMM,
@@ -124,7 +119,7 @@ export class DfCheckBottomCamera extends GlimmerElement {
 
         const joggerPart = html`<df-jogger-xy
             slot="sidebar"
-            .jogger=${_jogger}
+            .position=${_position.slice(0, 2) as Vec2}
             .adjustPosition=${actions.adjustPosition}
             name="head"></df-jogger-xy>`;
 

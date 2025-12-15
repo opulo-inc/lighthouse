@@ -6,17 +6,16 @@
 
 import { create } from "@glimmer/common/yrsa";
 
-import type { Vec3 } from "@glimmer/dogfood/common/geometry";
+import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXYZ } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { State } from "./schema";
+import type { CheckBottomCamera } from "./schema";
 
-export type Store = State & {
+export type Store = CheckBottomCamera & {
     busy: boolean;
 };
 
-const activityStore = createActivityStore<State>("check_bottom_camera");
+const activityStore = createActivityStore<CheckBottomCamera>("check_bottom_camera");
 
 export const store = create<Store>(({ set }) => {
     activityStore.subscribe(({ state, meta: { running_action } }) => {
@@ -27,21 +26,18 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        check: {
-            state: "initial",
-            initial_position: [0, 0, 0],
-            initial_pixels_per_mm: 0,
-            position: [0, 0, 0],
-            pixels_per_mm: 0,
-            options: {
-                light_sensitivity: 0,
-                diameter: 0,
-            },
-            position_result: null,
-            pixels_per_mm_result: null,
-            was_skipped: false,
+        state: "initial",
+        initial_position: [0, 0, 0],
+        initial_pixels_per_mm: 0,
+        position: [0, 0, 0],
+        pixels_per_mm: 0,
+        options: {
+            light_sensitivity: 0,
+            diameter: 0,
         },
-        jogger: emptyJoggerXYZ(),
+        position_result: null,
+        pixels_per_mm_result: null,
+        was_skipped: false,
         busy: false,
     };
 });
@@ -56,7 +52,10 @@ export const actions = {
     async measurePosition(): Promise<void> {
         return await activityStore.get().run("measure_position");
     },
-    async adjustPosition(position: Vec3): Promise<void> {
+    async adjustPosition(position: Vec2 | Vec3): Promise<void> {
+        if (position.length == 2) {
+            position = [...position, store.get().position[2]];
+        }
         return await activityStore.get().run("adjust_position", { position });
     },
     async adjustOptions(options: MeasureNozzleOptions): Promise<void> {

@@ -14,7 +14,7 @@ import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { JoggerXYZ } from "../common/jogger";
+import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { CheckFeeder } from "./schema";
 import { actions, store } from "./store";
 
@@ -22,32 +22,29 @@ import { actions, store } from "./store";
 export class DfCheckFeeder extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.select(({ check: { state } }) => state))
+    @watch(store.leaves.state)
     accessor _state!: CheckFeeder["state"];
 
-    @watch(store.select(({ check: { name } }) => name))
+    @watch(store.leaves.name)
     accessor _name!: string;
 
-    @watch(store.select(({ check: { part } }) => part))
+    @watch(store.leaves.part)
     accessor _part!: string;
 
-    @watch(store.select(({ check: { nozzle } }) => nozzle))
+    @watch(store.leaves.nozzle)
     accessor _nozzle!: string;
 
-    @watch(store.select(({ check: { pick_position } }) => pick_position))
-    accessor _pickPosition!: string;
+    @watch(store.leaves.pick_position)
+    accessor _pickPosition!: Vec3;
 
-    @watch(store.select(({ check: { feed_distance_mm } }) => feed_distance_mm))
-    accessor _feedDistanceMM!: string;
+    @watch(store.leaves.feed_distance_mm)
+    accessor _feedDistanceMM!: number;
 
-    @watch(store.select(({ check: { rotation_in_tape } }) => rotation_in_tape))
-    accessor _rotationInTape!: string;
+    @watch(store.leaves.rotation_in_tape)
+    accessor _rotationInTape!: number;
 
-    @watch(store.select(({ check: { photon_address } }) => photon_address))
+    @watch(store.leaves.photon_address)
     accessor _photonAddress!: string | null;
-
-    @watch(store.leaves.jogger)
-    accessor _jogger!: JoggerXYZ;
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -86,10 +83,10 @@ export class DfCheckFeeder extends GlimmerElement {
     );
 
     protected override render() {
-        const { _state, _buttons, _name, _jogger, _nozzle } = this;
+        const { _state, _buttons, _name, _pickPosition, _nozzle } = this;
 
         const joggerPart = html`<df-jogger-xyz
-            .jogger=${_jogger}
+            .position=${_pickPosition}
             .adjustPosition=${actions.adjustPickPosition}
             name="${_nozzle} nozzle"></df-jogger-xyz>`;
 

@@ -13,7 +13,6 @@ import { baseStepStyles } from "../components/step-layout";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import type { JoggerXYZ } from "../common/jogger";
 import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 
 import type { CheckPrimaryNozzle } from "./schema";
@@ -23,29 +22,26 @@ import { actions, store } from "./store";
 export class DfCheckPrimaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.select(({ check: { state } }) => state))
+    @watch(store.leaves.state)
     accessor _state!: CheckPrimaryNozzle["state"];
 
-    @watch(store.select(({ check: { name } }) => name))
+    @watch(store.leaves.name)
     accessor _name!: string;
 
-    @watch(store.select(({ check: { reference_position } }) => reference_position))
+    @watch(store.leaves.reference_position)
     accessor _referencePosition!: Vec3;
 
-    @watch(store.select(({ check: { initial_offset } }) => initial_offset))
+    @watch(store.leaves.initial_offset)
     accessor _initialOffset!: Vec3;
 
-    @watch(store.select(({ check: { initial_position } }) => initial_position))
+    @watch(store.leaves.initial_position)
     accessor _initialPosition!: Vec3;
 
-    @watch(store.select(({ check: { offset } }) => offset))
+    @watch(store.leaves.offset)
     accessor _offset!: Vec3;
 
-    @watch(store.select(({ check: { position } }) => position))
+    @watch(store.leaves.position)
     accessor _position!: Vec3;
-
-    @watch(store.leaves.jogger)
-    accessor _jogger!: JoggerXYZ;
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -70,10 +66,10 @@ export class DfCheckPrimaryNozzle extends GlimmerElement {
     );
 
     override render() {
-        const { _state, _buttons, _name, _jogger, _initialOffset, _offset } = this;
+        const { _state, _buttons, _name, _position, _initialOffset, _offset } = this;
 
         const joggerPart = html`<df-jogger-xyz
-            .jogger=${_jogger}
+            .position=${_position}
             .adjustPosition=${actions.adjustPosition}
             name=${_name}></df-jogger-xyz>`;
 

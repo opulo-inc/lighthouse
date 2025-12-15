@@ -5,14 +5,8 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import type { JoggerXYZ } from "../common/jogger";
 
 /* See host/src/glimmer/dogfood/app/preflight/check_primary_nozzle/schema.py */
-
-export type State = {
-    check: CheckPrimaryNozzle;
-    jogger: JoggerXYZ;
-};
 
 export type CheckPrimaryNozzle = {
     state: "initial" | "prepared" | "moving_to_reference" | "pending" | "done";

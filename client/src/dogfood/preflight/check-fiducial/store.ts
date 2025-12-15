@@ -9,16 +9,15 @@ import { create } from "@glimmer/common/yrsa";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXY } from "../common/jogger";
 
-import type { State } from "./schema";
+import type { CheckFiducial } from "./schema";
 import { type MeasureFiducialOptions } from "./schema";
 
-export type Store = State & {
+export type Store = CheckFiducial & {
     busy: boolean;
 };
 
-const activityStore = createActivityStore<State>("check_fiducial");
+const activityStore = createActivityStore<CheckFiducial>("check_fiducial");
 
 export const store = create<Store>(({ set }) => {
     activityStore.subscribe(({ state, meta: { running_action } }) => {
@@ -29,24 +28,21 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        check: {
-            state: "initial",
-            name: "",
-            board_name: "",
-            board_position: [0, 0],
-            initial_position: null,
-            position: null,
-            options: {
-                light_sensitivity: 0,
-                diameter: 0,
-                margin: 0,
-            },
-            result: null,
-            is_optional: false,
-            was_skipped: false,
-            was_manual: false,
+        state: "initial",
+        name: "",
+        board_name: "",
+        board_position: [0, 0],
+        initial_position: null,
+        position: null,
+        options: {
+            light_sensitivity: 0,
+            diameter: 0,
+            margin: 0,
         },
-        jogger: emptyJoggerXY(),
+        result: null,
+        is_optional: false,
+        was_skipped: false,
+        was_manual: false,
         busy: false,
     };
 });

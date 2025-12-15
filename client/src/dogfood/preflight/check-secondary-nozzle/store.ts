@@ -8,15 +8,14 @@ import { create } from "@glimmer/common/yrsa";
 
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
-import { emptyJoggerXY } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { State } from "./schema";
+import type { CheckSecondaryNozzle } from "./schema";
 
-export type Store = State & {
+export type Store = CheckSecondaryNozzle & {
     busy: boolean;
 };
 
-const activityStore = createActivityStore<State>("check_secondary_nozzle");
+const activityStore = createActivityStore<CheckSecondaryNozzle>("check_secondary_nozzle");
 
 export const store = create<Store>(({ set }) => {
     activityStore.subscribe(({ state, meta: { running_action } }) => {
@@ -27,23 +26,20 @@ export const store = create<Store>(({ set }) => {
     });
 
     return {
-        check: {
-            state: "initial",
-            name: "",
-            reference_position: [0, 0, 0],
-            initial_position: [0, 0, 0],
-            initial_offset: [0, 0],
-            position: [0, 0],
-            offset: [0, 0],
-            options: {
-                light_sensitivity: 0,
-                diameter: 0,
-            },
-            result: null,
-            was_skipped: false,
-            was_manual: false,
+        state: "initial",
+        name: "",
+        reference_position: [0, 0, 0],
+        initial_position: [0, 0, 0],
+        initial_offset: [0, 0],
+        position: [0, 0],
+        offset: [0, 0],
+        options: {
+            light_sensitivity: 0,
+            diameter: 0,
         },
-        jogger: emptyJoggerXY(),
+        result: null,
+        was_skipped: false,
+        was_manual: false,
         busy: false,
     };
 });

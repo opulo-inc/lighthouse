@@ -14,7 +14,6 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 
 import "../../components/host-error";
-import type { JoggerXY } from "../common/jogger";
 import { cancelButtonDefinition, makeButtons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
@@ -27,26 +26,23 @@ import { actions, store } from "./store";
 export class DfCheckVisualHome extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.select(({ check: { state } }) => state))
+    @watch(store.leaves.state)
     accessor _state!: CheckVisualHome["state"];
 
-    @watch(store.select(({ check: { is_optional } }) => is_optional))
+    @watch(store.leaves.is_optional)
     accessor _isOptional!: boolean;
 
-    @watch(store.select(({ check: { result } }) => result))
+    @watch(store.leaves.result)
     accessor _result!: XYMeasurementResult;
 
-    @watch(store.select(({ check: { initial_position: rough_position } }) => rough_position))
+    @watch(store.leaves.initial_position)
     accessor _initialPosition!: Vec2;
 
-    @watch(store.select(({ check: { position } }) => position))
+    @watch(store.leaves.position)
     accessor _position!: Vec2;
 
-    @watch(store.select(({ check: { options } }) => options))
+    @watch(store.leaves.options)
     accessor _options!: MeasureFiducialOptions;
-
-    @watch(store.leaves.jogger)
-    accessor _jogger!: JoggerXY;
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -85,14 +81,14 @@ export class DfCheckVisualHome extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const { _state, _isOptional, _result, _jogger, _initialPosition, _position, _options, _buttons } = this;
+        const { _state, _isOptional, _result, _initialPosition, _position, _options, _buttons } = this;
 
         const sidebarParts = [
             this._renderInfo(_state == "measured", _initialPosition, _position),
             this._renderDetectionOptions(_options),
             html`<df-jogger-xy
                 slot="sidebar"
-                .jogger=${_jogger}
+                .position=${_position}
                 .adjustPosition=${actions.adjustPosition}
                 name="head"></df-jogger-xy>`,
         ];

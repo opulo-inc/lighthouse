@@ -5,16 +5,10 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import type { JoggerXYZ } from "../common/jogger";
 import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
 import type { ScalarMeasurementResult, XYMeasurementResult } from "../common/measurement-schema";
 
 /* See host/src/glimmer/dogfood/app/preflight/check_bottom_camera/schema.py */
-
-export type State = {
-    check: CheckBottomCamera;
-    jogger: JoggerXYZ;
-};
 
 export type CheckBottomCamera = {
     state:
