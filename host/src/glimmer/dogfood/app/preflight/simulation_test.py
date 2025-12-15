@@ -293,14 +293,92 @@ def test_full_workflow(
     assert all(step.state == "completed" for step in state.steps), "all steps should be marked as completed"
 
 
-def test_optional_homing():
-    # TODO: Implement me :)
-    pass
+def test_optional_homing(
+    machine_services: PreflightMachineServices,
+    job_repository: JobRepositoryStub,
+    scenario: ApplicationScenario,
+):
+    # Set pnp as both mechanically and visually homed.
+    machine_services.pnp.set_homed()
+    machine_services.pnp.set_xy_calibrated()
+
+    preflight_service = create_preflight_service(
+        job_repository=job_repository,
+        machine_services=machine_services,
+    )
+
+    preflight_activity = scenario.launch(
+        PreflightActivity(
+            service=preflight_service,
+        )
+    )
+
+    # MECHANICAL HOME
+
+    step_activity = scenario.activity(CheckMechanicalHomeActivity)
+
+    state = step_activity.state()
+    assert state.is_optional is True, "should be optional since the pnp is already homed"
+    assert state.state == "homed", "should be at homed since the pnp is already homed"
+
+    step_activity.actions.skip()
+
+    state = step_activity.state()
+    assert state.state == "done", "should be done after calling skip()"
+    assert state.was_skipped is True, "should have marked it as skipped"
+
+    state = preflight_activity.state()
+    assert state.steps[0].name == "check_mechanical_home"
+    assert state.steps[0].state == "skipped", "should have marked the mechanical home step as skipped"
+
+    # VISUAL HOME
+
+    step_activity = scenario.activity(CheckVisualHomeActivity)
+
+    state = step_activity.state()
+    assert state.check.state == "prepared", "should start at prepared when pnp is already visually homed"
+    assert state.check.is_optional is True, "should be optional since pnp is already visually homed"
+
+    step_activity.actions.skip()
+
+    state = step_activity.state()
+    assert state.check.state == "done", "should be done after calling skip()"
+    assert state.check.was_skipped is True, "should have marked it as skipped"
 
 
-def test_dependent_homing():
-    # TODO: Implement me :)
-    pass
+def test_dependent_homing(
+    machine_services: PreflightMachineServices,
+    job_repository: JobRepositoryStub,
+    scenario: ApplicationScenario,
+):
+    # Similar setup to `test_optional_homing` - set pnp as both mechanically and visually homed.
+    machine_services.pnp.set_homed()
+    machine_services.pnp.set_xy_calibrated()
+
+    preflight_service = create_preflight_service(
+        job_repository=job_repository,
+        machine_services=machine_services,
+    )
+
+    scenario.launch(
+        PreflightActivity(
+            service=preflight_service,
+        )
+    )
+
+    # Mechanical home will be optional but we'll do it anyway. This should force visual home to be required.
+    step_activity = scenario.activity(CheckMechanicalHomeActivity)
+
+    step_activity.actions.prepare()
+    step_activity.actions.home()
+    step_activity.actions.confirm()
+
+    # Visual home should now be required since mechanical home was performed.
+    step_activity = scenario.activity(CheckVisualHomeActivity)
+
+    state = step_activity.state()
+    assert state.check.state == "prepared", "should start at prepared"
+    assert state.check.is_optional is False, "should be required after mechanical home"
 
 
 def test_cancel():
