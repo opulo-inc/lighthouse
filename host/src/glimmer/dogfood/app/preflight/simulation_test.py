@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from glimmer.common.geometry import Vec3
 from glimmer.common.result import is_ok
 from glimmer.dogfood.app.feeders.job_adapter import JobPhotonFeedersAdapter
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
@@ -117,14 +118,14 @@ def test_full_workflow(
     step_activity = scenario.activity(CheckVisualHomeActivity)
 
     state = step_activity.state()
-    assert state.check.is_optional is False, "should be required since the machine hasn't been visually homed"
-    assert state.check.state == "prepared", "should have advanced to prepared"
+    assert state.is_optional is False, "should be required since the machine hasn't been visually homed"
+    assert state.state == "prepared", "should have advanced to prepared"
 
     step_activity.actions.measure()
     step_activity.actions.confirm_measured()
 
     state = step_activity.state()
-    assert state.check.state == "done", "should be done"
+    assert state.state == "done", "should be done"
 
     datum_xy = simulator.lumen.datum_xy()
 
@@ -139,14 +140,14 @@ def test_full_workflow(
     step_activity = scenario.activity(CheckPrimaryNozzleActivity)
 
     state = step_activity.state()
-    assert state.check.name == "left", "should be the left nozzle"
-    assert state.check.state == "prepared", "should have advanced to prepare"
+    assert state.name == "left", "should be the left nozzle"
+    assert state.state == "prepared", "should have advanced to prepare"
 
     step_activity.actions.move_to_reference()
     step_activity.actions.confirm()
 
     state = step_activity.state()
-    assert state.check.state == "done", "should be done"
+    assert state.state == "done", "should be done"
 
     true_offset = simulator.lumen.left_nozzle.offset
     saved_offset = machine_services.pnp.settings.nozzles["left"].offset
@@ -159,27 +160,27 @@ def test_full_workflow(
     step_activity = scenario.activity(CheckBottomCameraActivity)
 
     state = step_activity.state()
-    assert state.check.state == "prepared", "should have advanced to prepare"
+    assert state.state == "prepared", "should have advanced to prepare"
 
     step_activity.actions.move_to_start()
     step_activity.actions.measure_position()
 
     state = step_activity.state()
-    assert is_ok(state.check.position_result), "should have measured the nozzle"
+    assert is_ok(state.position_result), "should have measured the nozzle"
     true_position = simulator.lumen.bottom_camera_xyz().xy
-    assert state.check.position.xy == true_position, "should match the true bottom camera position"
+    assert state.position.xy == true_position, "should match the true bottom camera position"
 
     step_activity.actions.confirm_measured_position()
 
     state = step_activity.state()
-    assert is_ok(state.check.pixels_per_mm_result), "should have measured pixels/mm"
+    assert is_ok(state.pixels_per_mm_result), "should have measured pixels/mm"
     true_pixels_per_mm = simulator.lumen.bottom_camera.pixels_per_mm
-    assert state.check.pixels_per_mm == true_pixels_per_mm, "should match the true pixels/mm"
+    assert state.pixels_per_mm == true_pixels_per_mm, "should match the true pixels/mm"
 
     step_activity.actions.confirm_measured_pixels_per_mm()
 
     state = step_activity.state()
-    assert state.check.state == "done", "should be done"
+    assert state.state == "done", "should be done"
 
     #
     # SECONDARY NOZZLE
@@ -188,16 +189,16 @@ def test_full_workflow(
     step_activity = scenario.activity(CheckSecondaryNozzleActivity)
 
     state = step_activity.state()
-    assert state.check.name == "right", "should be the right nozzle"
-    assert state.check.state == "prepared", "should have advanced to prepare"
+    assert state.name == "right", "should be the right nozzle"
+    assert state.state == "prepared", "should have advanced to prepare"
 
     step_activity.actions.measure()
     step_activity.actions.confirm_measured()
 
     state = step_activity.state()
-    assert state.check.state == "done"
-    true_offset = simulator.lumen.right_nozzle.offset
-    assert state.check.offset == true_offset, "should match the true offset"
+    assert state.state == "done"
+    true_offset = Vec3(simulator.lumen.right_nozzle.offset, 0)
+    assert state.offset == true_offset, "should match the true offset"
 
     #
     # FEEDERS
@@ -213,9 +214,7 @@ def test_full_workflow(
         feeder_activity = scenario.activity(CheckFeederActivity)
 
         state = feeder_activity.state()
-        assert state.check.state == "present", (
-            "should be present, as all feeders are present in the simulator by default"
-        )
+        assert state.state == "present", "should be present, as all feeders are present in the simulator by default"
 
         feeder_activity.actions.check_pick_position()
         feeder_activity.actions.confirm_pick_position()
@@ -250,7 +249,7 @@ def test_full_workflow(
         fid_activity = scenario.activity(CheckFiducialActivity)
 
         state = fid_activity.state()
-        assert state.check.state == "prepared", "should be prepared"
+        assert state.state == "prepared", "should be prepared"
 
         fid_activity.actions.measure()
         fid_activity.actions.confirm_measured()
@@ -336,14 +335,14 @@ def test_optional_homing(
     step_activity = scenario.activity(CheckVisualHomeActivity)
 
     state = step_activity.state()
-    assert state.check.state == "prepared", "should start at prepared when pnp is already visually homed"
-    assert state.check.is_optional is True, "should be optional since pnp is already visually homed"
+    assert state.state == "prepared", "should start at prepared when pnp is already visually homed"
+    assert state.is_optional is True, "should be optional since pnp is already visually homed"
 
     step_activity.actions.skip()
 
     state = step_activity.state()
-    assert state.check.state == "done", "should be done after calling skip()"
-    assert state.check.was_skipped is True, "should have marked it as skipped"
+    assert state.state == "done", "should be done after calling skip()"
+    assert state.was_skipped is True, "should have marked it as skipped"
 
 
 def test_dependent_homing(
@@ -377,8 +376,8 @@ def test_dependent_homing(
     step_activity = scenario.activity(CheckVisualHomeActivity)
 
     state = step_activity.state()
-    assert state.check.state == "prepared", "should start at prepared"
-    assert state.check.is_optional is False, "should be required after mechanical home"
+    assert state.state == "prepared", "should start at prepared"
+    assert state.is_optional is False, "should be required after mechanical home"
 
 
 def test_cancel():

@@ -55,7 +55,7 @@ def test_basics(
 
     state = activity.state()
 
-    assert state.check.name == feeder.name
+    assert state.name == feeder.name
 
 
 def test_common_workflow(
@@ -73,7 +73,7 @@ def test_common_workflow(
     activity = scenario.launch(CheckFeederActivity(service=service), enable_recorder=True)
 
     state = activity.state()
-    assert state.check.state == "not_present", "should have immediately tried to check presence and come back empty"
+    assert state.state == "not_present", "should have immediately tried to check presence and come back empty"
     assert feeder.is_initialized is False
 
     # The operator attached the feeder and clicks "check presence" again...
@@ -81,29 +81,28 @@ def test_common_workflow(
     activity.actions.check_presence()
 
     state = activity.state()
-    assert state.check.state == "present", "should now see the feeder as present"
+    assert state.state == "present", "should now see the feeder as present"
     assert feeder.is_initialized is True
 
     # The operator is ready to check the pick location...
     activity.actions.check_pick_position()
 
     state = activity.state()
-    assert state.check.state == "checking_pick_position", "should now be waiting for the operator to confirm pick xyz"
-    assert len(machine.robot_.history_) == 1, "should have made one move towards to the pick location"
+    assert state.state == "checking_pick_position", "should now be waiting for the operator to confirm pick xyz"
+    assert machine.nozzle_position_ == feeder.pick_position, "should have made one move towards to the pick location"
 
     # The operator adjusts the pick location...
-    activity.actions.adjust_pick_position((1, 2, 3))
+    activity.actions.adjust_pick_position(position=(1, 2, 3))
 
     state = activity.state()
-    assert state.check.state == "checking_pick_position", "should still be at checking pick xyz"
-    assert len(machine.robot_.history_) == 2, "should have made another move"
-    assert machine.robot_.position_ == (1, 2, 3), "should have moved to the provided position"
+    assert state.state == "checking_pick_position", "should still be at checking pick xyz"
+    assert machine.nozzle_position_ == (1, 2, 3), "should have moved to the provided position"
 
     # The operator confirms the pick location...
     activity.actions.confirm_pick_position()
 
     state = activity.state()
-    assert state.check.state == "done", "should be done"
+    assert state.state == "done", "should be done"
     assert feeder.is_initialized is True
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True
@@ -112,8 +111,8 @@ def test_common_workflow(
     assert on_service_complete.call_count == 1, "should have saved the feeder on done"
 
     # Save example data
-    for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
-        scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
+    for state in activity.recorder().unique_timeline_of(lambda s: s.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
 def test_already_present(
@@ -138,7 +137,7 @@ def test_already_present(
 
     state = activity.state()
 
-    assert state.check.state == "present", "should be present since the feeder is already initialized"
+    assert state.state == "present", "should be present since the feeder is already initialized"
 
     activity.save_encoded_state(example_data_path / "already_present.json")
 
@@ -164,8 +163,8 @@ def test_already_ready_and_skip(
 
     state = activity.state()
 
-    assert state.check.state == "ready", "should be ready since the feeder is already confirmed"
-    assert state.check.is_optional is True
+    assert state.state == "ready", "should be ready since the feeder is already confirmed"
+    assert state.is_optional is True
 
     activity.save_encoded_state(example_data_path / "already_ready.json")
 
@@ -173,7 +172,7 @@ def test_already_ready_and_skip(
 
     state = activity.state()
 
-    assert state.check.state == "done"
+    assert state.state == "done"
     assert feeder.is_initialized is True
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True

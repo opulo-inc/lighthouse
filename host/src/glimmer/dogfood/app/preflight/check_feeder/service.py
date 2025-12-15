@@ -10,10 +10,9 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from .machine_service import IMachineService
-from .model import CheckFeeder, State
+from .model import CheckFeeder
 
 
 @dataclass(kw_only=True, slots=True)
@@ -22,13 +21,6 @@ class CheckFeederService(ChangeNotifier):
     machine: IMachineService
 
     on_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
-
-    def __post_init__(self):
-        feeder = self.check.feeder
-        self.jogger = JoggerXYZ(
-            name=f"feeder:{feeder.name}:xyz",
-            robot=self.machine.create_feeder_pick_position_robot(feeder.nozzle),
-        )
 
     @notify_listeners
     def check_presence(self):
@@ -45,25 +37,23 @@ class CheckFeederService(ChangeNotifier):
     def check_pick_position(self):
         m = self.check
 
-        position = m.set_default_pick_position(self.machine.fallback_feeder_pick_position())
+        m.set_default_pick_position(self.machine.fallback_feeder_pick_position())
 
-        m.start_moving_to_pick_position()
+        nozzle, position = m.start_moving_to_pick_position()
         self.notify_listeners()
 
-        self.jogger.move(position, save=True)
+        self.machine.move_nozzle(nozzle, position)
 
         m.finish_moving_to_pick_position()
 
     @notify_listeners
     def adjust_pick_position(self, position: Vec3):
-        self.check.state.assert_in(State.CHECKING_PICK_POSITION)
-        self.jogger.move(position)
+        nozzle, position = self.check.adjust_pick_position(position)
+        self.machine.move_nozzle(nozzle, position)
 
     @notify_listeners
     def confirm_pick_position(self):
-        m = self.check
-        m.set_pick_position(self.jogger.position)
-        m.confirm()
+        self.check.confirm()
         self.on_complete.fire(self.check)
         self.on_complete.clear()
 

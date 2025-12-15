@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Protocol, override
 
 from glimmer.common.geometry import Vec2, Vec2Like, Vec3
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
 
 from .values import MeasureError, MeasureNozzleOptions, XYMeasurement, XYMeasureResult
 
@@ -17,26 +16,25 @@ from .values import MeasureError, MeasureNozzleOptions, XYMeasurement, XYMeasure
 class IMachineService(Protocol):
     def get_secondary_nozzle_name(self) -> str: ...
     def get_secondary_nozzle_reference_position(self) -> Vec3: ...
-    def get_secondary_nozzle_offset(self) -> Vec2: ...
-    def set_secondary_nozzle_offset(self, offset: Vec2): ...
+    def get_secondary_nozzle_offset(self) -> Vec3: ...
+    def set_secondary_nozzle_offset(self, offset: Vec3): ...
     def clear_secondary_nozzle_rotation(self): ...
-    def measure_secondary_nozzle(self, starting_position: Vec2, options: MeasureNozzleOptions) -> XYMeasureResult: ...
-    def create_secondary_nozzle_robot(self) -> IRobotXYZ:
-        """NOTE: This robot must work on head coordinates, not nozzle coordinates"""
-        ...
+    def measure_secondary_nozzle(self, starting_position: Vec3, options: MeasureNozzleOptions) -> XYMeasureResult: ...
+    def move_secondary_nozzle_uncalibrated(self, position: Vec3):
+        """NOTE: XY should be head coordinates, not nozzle coordinates. Z should be the nozzle's Z."""
 
 
 @dataclass(kw_only=True, slots=True)
 class MachineServiceStub(IMachineService):
     name_: str = "secondary"
-    reference_position_: Vec3 = field(default_factory=Vec3)
-    offset_: Vec2 = field(default_factory=Vec2)
-    set_offset_: Vec2 | None = None
+    reference_position_: Vec3 = Vec3()
+    offset_: Vec3 = Vec3()
+    set_offset_: Vec3 | None = None
     did_clear_rotation_: bool = False
-    robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
     measure_result_: XYMeasureResult | None = None
-    measure_position_: Vec2 | None = None
+    measure_position_: Vec3 | None = None
     measure_options_: MeasureNozzleOptions | None = None
+    nozzle_position_: Vec3 = Vec3()
 
     def set_measure_result_ok_(self, position: Vec2Like):
         self.measure_result_ = Ok(XYMeasurement(Vec2(position)))
@@ -53,7 +51,7 @@ class MachineServiceStub(IMachineService):
         return self.reference_position_
 
     @override
-    def get_secondary_nozzle_offset(self) -> Vec2:
+    def get_secondary_nozzle_offset(self):
         return self.offset_
 
     @override
@@ -73,5 +71,5 @@ class MachineServiceStub(IMachineService):
         return self.measure_result_
 
     @override
-    def create_secondary_nozzle_robot(self):
-        return self.robot_
+    def move_secondary_nozzle_uncalibrated(self, position: Vec3):
+        self.nozzle_position_ = position

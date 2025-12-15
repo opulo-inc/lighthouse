@@ -83,6 +83,12 @@ class CheckFiducial:
         return self.state == State.DONE
 
     @property
+    def measured_position(self) -> Vec2 | None:
+        if not is_ok(self.result):
+            return None
+        return self.result.value.value
+
+    @property
     def options(self):
         return MeasureFiducialOptions(
             light_sensitivity=self.fiducial.light_sensitivity,
@@ -114,7 +120,7 @@ class CheckFiducial:
         self.result = None
         return self.position
 
-    def finish_measuring(self, result: XYMeasureResult) -> bool:
+    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec2]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -122,10 +128,10 @@ class CheckFiducial:
             case Ok(measurement):
                 self.state = State.MEASURED
                 self.position = measurement.value
-                return True
+                return True, self.position
             case Err():
                 self.state = State.FAILED
-                return False
+                return False, self.position
 
     def adjust_position(self, position: Vec2) -> Vec2:
         self.state = self.state.transition(
@@ -149,18 +155,15 @@ class CheckFiducial:
         self.state = self.state.transition(
             State.MEASURED,
             State.DONE,
-            ((is_ok(self.result), "must have a valid measurement"),),
+            (
+                (is_ok(self.result), "must have a valid measurement"),
+                (self.measured_position is not None, "must have valid measured position"),
+            ),
         )
 
         self.was_manual = False
 
-        self.fiducial.confirmed_position = self.position
-        self.fiducial.is_position_confirmed = True
-
-        if self.step_observer:
-            self.step_observer.on_complete()
-
-        return self.position
+        return self._confirm()
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
@@ -170,6 +173,9 @@ class CheckFiducial:
 
         self.was_manual = True
 
+        return self._confirm()
+
+    def _confirm(self):
         self.fiducial.confirmed_position = self.position
         self.fiducial.is_position_confirmed = True
 

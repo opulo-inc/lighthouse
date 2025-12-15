@@ -6,28 +6,11 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.jogger import JoggerXY
 from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
-from .service import CheckFiducialService
 from .values import MeasureFiducialOptions
-
-
-class State(Schema, frozen=True):
-    check: CheckFiducial
-    jogger: JoggerXY.Summary
-
-    @classmethod
-    def from_service(cls, service: CheckFiducialService, *, image_service: IImageService | None = None):
-        return cls.model_construct(
-            check=CheckFiducial.from_model(
-                service.check,
-                image_service=image_service,
-            ),
-            jogger=service.jogger.summary,
-        )
 
 
 class CheckFiducial(Schema, frozen=True):
@@ -64,5 +47,4 @@ class CheckFiducial(Schema, frozen=True):
         )
 
 
-State.model_rebuild()
 CheckFiducial.model_rebuild()

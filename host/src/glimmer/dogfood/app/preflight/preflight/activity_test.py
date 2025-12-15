@@ -82,7 +82,7 @@ def test_full_workflow(
     assert state.current_step == "check_bottom_camera"
 
     step_activity = scenario.activity(CheckBottomCameraActivity)
-    assert step_activity.state().check.state == "prepared"
+    assert step_activity.state().state == "prepared"
 
     step_activity.actions.measure_position()
     step_activity.actions.confirm_measured_position()

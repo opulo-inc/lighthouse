@@ -74,23 +74,23 @@ def test_check_all_workflow(
         # It should have launched a CheckFeederActivity for the the feeder
         check_activity = scenario.activity(CheckFeederActivity)
 
-        assert check_activity.state().check.state == "not_present", "should not be present to start"
+        assert check_activity.state().state == "not_present", "should not be present to start"
 
         machine.present_feeders_.append(service.checks.checks[n].name)
 
         check_activity.actions.check_presence()
-        assert check_activity.state().check.state == "present", "should be present now that it's been added"
+        assert check_activity.state().state == "present", "should be present now that it's been added"
 
         check_activity.actions.check_pick_position()
-        assert check_activity.state().check.state == "checking_pick_position"
+        assert check_activity.state().state == "checking_pick_position"
 
         check_activity.actions.adjust_pick_position((n, n * 2, n * 3))
         check_activity.actions.confirm_pick_position()
 
         state = check_activity.state()
-        assert state.check.state == "done"
-        assert state.check.is_confirmed is True
-        assert state.check.pick_position == (n, n * 2, n * 3)
+        assert state.state == "done"
+        assert state.is_confirmed is True
+        assert state.pick_position == (n, n * 2, n * 3)
 
         assert check_activity.is_current is False, "should have popped the check feeder activity"
 

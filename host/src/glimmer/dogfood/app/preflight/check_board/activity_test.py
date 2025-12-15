@@ -52,18 +52,18 @@ def test_check_all_workflow(
         fid_activity = scenario.activity(CheckFiducialActivity)
 
         state = fid_activity.state()
-        assert state.check.state == "prepared"
+        assert state.state == "prepared"
 
         machine.set_measure_result_ok_(Vec2(service.check.fiducials[n].initial_position))
         fid_activity.actions.measure()
 
         state = fid_activity.state()
-        assert state.check.state == "measured"
+        assert state.state == "measured"
 
         fid_activity.actions.confirm_measured()
 
         state = fid_activity.state()
-        assert state.check.state == "done"
+        assert state.state == "done"
 
     # At this point all fiducials should be measured and a pose should have been calculated
 

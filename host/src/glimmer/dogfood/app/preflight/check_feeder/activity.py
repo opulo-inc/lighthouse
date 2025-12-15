@@ -23,8 +23,8 @@ class CheckFeederActivity(BaseActivity):
 
     @property
     @override
-    def state(self) -> s.State:
-        return s.State.from_service(self.service)
+    def state(self) -> s.CheckFeeder:
+        return s.CheckFeeder.from_model(self.service.check)
 
     @override
     def on_start(self):

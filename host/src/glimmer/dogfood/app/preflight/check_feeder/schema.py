@@ -6,24 +6,8 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.jogger.jogger import JoggerXYZ
 
 from . import model as m
-from .service import CheckFeederService
-
-
-class State(Schema, frozen=True):
-    check: CheckFeeder
-    jogger: JoggerXYZ.Summary
-
-    @classmethod
-    def from_service(cls, service: CheckFeederService):
-        return cls.model_construct(
-            check=CheckFeeder.from_model(
-                service.check,
-            ),
-            jogger=service.jogger.summary,
-        )
 
 
 class CheckFeeder(Schema, frozen=True):
@@ -58,5 +42,4 @@ class CheckFeeder(Schema, frozen=True):
         )
 
 
-State.model_rebuild()
 CheckFeeder.model_rebuild()

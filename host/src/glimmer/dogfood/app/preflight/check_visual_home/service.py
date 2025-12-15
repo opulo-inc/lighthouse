@@ -10,7 +10,6 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
-from glimmer.dogfood.app.common.jogger import JoggerXY
 
 from .machine_service import IMachineService
 from .model import CheckVisualHome, State
@@ -24,12 +23,6 @@ class CheckVisualHomeService(ChangeNotifier):
 
     on_complete: Final[Emitter[CheckVisualHome]] = field(init=False, repr=False, default_factory=Emitter)
 
-    def __post_init__(self):
-        self.jogger = JoggerXY(
-            name="head:xy",
-            robot=self.machine.create_visual_home_robot(),
-        )
-
     @notify_listeners
     def prepare(self):
         rough_position = self.machine.rough_visual_home_position()
@@ -41,12 +34,10 @@ class CheckVisualHomeService(ChangeNotifier):
 
     @notify_listeners
     def move_to_start(self):
-        assert self.check.initial_position is not None, "must call prepare() first"
-
-        self.check.start_moving_to_start()
+        initial_position = self.check.start_moving_to_start()
         self.notify_listeners()
 
-        self.jogger.move(self.check.initial_position, save=True)
+        self.machine.move_head_uncalibrated(initial_position)
 
         self.check.finish_moving_to_start()
 
@@ -54,27 +45,27 @@ class CheckVisualHomeService(ChangeNotifier):
     def measure(self):
         check = self.check
         machine = self.machine
-        jogger = self.jogger
 
         if check.state == State.PREPARED:
             self.move_to_start()
 
-        check.start_measuring()
+        position = check.start_measuring()
         self.notify_listeners()
 
-        with jogger.checkpoint() as commit:
-            result = machine.measure_visual_home(
-                starting_position=jogger.position,
-                options=check.options,
-            )
+        result = machine.measure_visual_home(
+            starting_position=position,
+            options=check.options,
+        )
 
-            if check.finish_measuring(result):
-                commit()
+        _, position = check.finish_measuring(result)
+
+        # move back to the starting position if needed
+        self.machine.move_head_uncalibrated(position)
 
     @notify_listeners
     def adjust_position(self, position: Vec2):
-        self.jogger.move(position)
         self.check.adjust_position(position)
+        self.machine.move_head_uncalibrated(position)
 
     @notify_listeners
     def adjust_options(self, options: MeasureFiducialOptions):

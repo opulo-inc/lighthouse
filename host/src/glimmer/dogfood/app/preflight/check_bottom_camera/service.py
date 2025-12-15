@@ -10,7 +10,6 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from .machine_service import IMachineService
 from .model import CheckBottomCamera, State
@@ -25,12 +24,6 @@ class CheckBottomCameraService(ChangeNotifier):
     on_position_confirmed: Final[Emitter[Vec3]] = field(init=False, repr=False, default_factory=Emitter)
     on_pixels_per_mm_confirmed: Final[Emitter[float]] = field(init=False, repr=False, default_factory=Emitter)
     on_complete: Final[Emitter[CheckBottomCamera]] = field(init=False, repr=False, default_factory=Emitter)
-
-    def __post_init__(self):
-        self.jogger = JoggerXYZ(
-            name="bottom-camera:xy",
-            robot=self.machine.create_bottom_camera_robot(),
-        )
 
     @notify_listeners
     def prepare(self):
@@ -49,7 +42,7 @@ class CheckBottomCameraService(ChangeNotifier):
         start_position = self.check.start_moving_to_start()
         self.notify_listeners()
 
-        self.jogger.move(start_position)
+        self.machine.move_bottom_camera_nozzle(start_position)
 
         self.check.finish_moving_to_start()
 
@@ -57,33 +50,26 @@ class CheckBottomCameraService(ChangeNotifier):
     def measure_position(self):
         check = self.check
         machine = self.machine
-        jogger = self.jogger
 
         if check.state == State.PREPARED:
             self.move_to_start()
 
-        check.start_measuring_position()
+        start_position = check.start_measuring_position()
         self.notify_listeners()
 
-        with jogger.checkpoint() as commit:
-            result = machine.measure_bottom_camera_position(
-                starting_position=jogger.position.xy,
-                options=check.options,
-            )
+        result = machine.measure_bottom_camera_position(
+            starting_position=start_position.xy,
+            options=check.options,
+        )
 
-            if check.finish_measuring_position(result):
-                commit()
+        _, position = check.finish_measuring_position(result)
+
+        self.machine.move_bottom_camera_nozzle(position)
 
     @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):
-        assert self.check.can_adjust_position
-
-        if isinstance(position, Vec2):
-            position = Vec3(position, self.jogger.position.z)
-
-        self.jogger.move(position)
-
-        self.check.adjust_position(position)
+        position = self.check.adjust_position(position)
+        self.machine.move_bottom_camera_nozzle(position)
 
     @notify_listeners
     def adjust_options(self, options: MeasureNozzleOptions):
@@ -105,19 +91,19 @@ class CheckBottomCameraService(ChangeNotifier):
     def measure_pixels_per_mm(self):
         check = self.check
         machine = self.machine
-        jogger = self.jogger
 
         check.start_measuring_pixels_per_mm()
         self.notify_listeners()
 
-        with jogger.checkpoint() as commit:
-            result = machine.measure_bottom_camera_pixels_per_mm(
-                starting_position=jogger.position.xy,
-                options=check.options,
-            )
+        result = machine.measure_bottom_camera_pixels_per_mm(
+            starting_position=check.position.xy,
+            options=check.options,
+        )
 
-            if check.finish_measuring_pixels_per_mm(result):
-                commit()
+        check.finish_measuring_pixels_per_mm(result)
+
+        # Move back to the central position after measuring.
+        self.machine.move_bottom_camera_nozzle(check.position)
 
     @notify_listeners
     def confirm_measured_pixels_per_mm(self):

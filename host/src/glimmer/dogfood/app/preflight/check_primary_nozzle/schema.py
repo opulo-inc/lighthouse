@@ -6,24 +6,8 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from . import model as m
-from .service import CheckPrimaryNozzleService
-
-
-class State(Schema, frozen=True):
-    check: CheckPrimaryNozzle
-    jogger: JoggerXYZ.Summary
-
-    @classmethod
-    def from_service(cls, service: CheckPrimaryNozzleService):
-        return cls.model_construct(
-            check=CheckPrimaryNozzle.from_model(
-                service.check,
-            ),
-            jogger=service.jogger.summary,
-        )
 
 
 class CheckPrimaryNozzle(Schema, frozen=True):
@@ -50,5 +34,4 @@ class CheckPrimaryNozzle(Schema, frozen=True):
         )
 
 
-State.model_rebuild()
 CheckPrimaryNozzle.model_rebuild()

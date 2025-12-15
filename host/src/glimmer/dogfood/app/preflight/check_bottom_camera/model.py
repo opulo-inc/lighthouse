@@ -7,7 +7,7 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass, field
 
-from glimmer.common.geometry import Vec3
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasureResult, XYMeasureResult
@@ -92,6 +92,12 @@ class CheckBottomCamera:
     def is_done(self):
         return self.state == State.DONE
 
+    @property
+    def measured_position(self) -> None | Vec3:
+        if not is_ok(self.position_result):
+            return None
+        return Vec3(self.position_result.value.value, self.position.z)
+
     def prepare(self, *, position: Vec3, pixels_per_mm: float):
         self.initial_position = self.position = position
         self.initial_pixels_per_mm = self.pixels_per_mm = pixels_per_mm
@@ -108,7 +114,7 @@ class CheckBottomCamera:
         )
         self.position = self.position
 
-    def start_measuring_position(self):
+    def start_measuring_position(self) -> Vec3:
         self.state = self.state.transition(
             (
                 State.MOVED_TO_START,
@@ -117,8 +123,9 @@ class CheckBottomCamera:
             State.MEASURING_POSITION,
         )
         self.position_result = None
+        return self.position
 
-    def finish_measuring_position(self, result: XYMeasureResult):
+    def finish_measuring_position(self, result: XYMeasureResult) -> tuple[bool, Vec3]:
         self.state.assert_in(State.MEASURING_POSITION)
         self.position_result = result
 
@@ -126,21 +133,28 @@ class CheckBottomCamera:
             case Ok(measurement):
                 self.state = State.POSITION_MEASURED
                 self.position = Vec3(measurement.value, self.position.z)
-                return True
+                return True, self.position
             case Err():
                 self.state = State.POSITION_FAILED
-                return False
+                return False, self.position
 
     @property
     def can_adjust_position(self) -> bool:
         return self.state in _POSITION_ADJUSTABLE_STATES
 
-    def adjust_position(self, position: Vec3):
+    def adjust_position(self, position: Vec2 | Vec3) -> Vec3:
         self.state = self.state.transition(
             _POSITION_ADJUSTABLE_STATES,
             State.POSITION_MODIFIED,
         )
-        self.position = position
+
+        match position:
+            case Vec2() as xy:
+                self.position = Vec3(xy, self.position.z)
+            case Vec3() as xyz:
+                self.position = xyz
+
+        return self.position
 
     def adjust_options(self, options: MeasureNozzleOptions):
         # TODO: Allow adjusting options during measuring pixels/mm

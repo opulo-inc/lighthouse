@@ -9,7 +9,6 @@ from typing import override
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.common.jogger.pnp_robots import PnPHeadXYRobot, PnPNozzleXYZCalibrationRobot, PnPNozzleXYZRobot
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.preflight import (
     check_bottom_camera,
@@ -134,8 +133,8 @@ class CheckVisualHomeMachineService(check_visual_home.IMachineService):
         self.pnp.save_visual_home_position(position)
 
     @override
-    def create_visual_home_robot(self):
-        return PnPHeadXYRobot(self.pnp, uncalibrated=True)
+    def move_head_uncalibrated(self, position):
+        self.pnp.move_xy_uncalibrated(*position)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -167,12 +166,12 @@ class CheckPrimaryNozzleMachineService(check_primary_nozzle.IMachineService):
 
     @override
     def clear_primary_nozzle_rotation(self):
-        # TODO: Maybe this should be available via Robot?
         self.pnp.clear_nozzle_rotation(self.nozzle)
 
     @override
-    def create_primary_nozzle_robot(self):
-        return PnPNozzleXYZCalibrationRobot(self.pnp, self.nozzle)
+    def move_primary_nozzle_uncalibrated(self, position: Vec3):
+        self.pnp.move_xy(*position.xy, safe_z=False)
+        self.pnp.move_nozzle_z(self.nozzle, position.z)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -257,8 +256,9 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
             )
 
     @override
-    def create_bottom_camera_robot(self):
-        return PnPNozzleXYZRobot(self.pnp, self.nozzle)
+    def move_bottom_camera_nozzle(self, position):
+        self.pnp.move_nozzle_xy(self.nozzle, x=position.x, y=position.y, safe_z=True)
+        self.pnp.move_nozzle_z(self.nozzle, z=position.z)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -279,26 +279,26 @@ class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService)
     @override
     def get_secondary_nozzle_offset(self):
         xy = self.pnp.settings.nozzles[self.nozzle].offset
-        return xy
+        return Vec3(xy, 0)
 
     @override
     def set_secondary_nozzle_offset(self, offset):
-        self.pnp.save_nozzle_xy_offset(self.nozzle, offset)
+        self.pnp.save_nozzle_xy_offset(self.nozzle, offset.xy)
 
     @override
     def clear_secondary_nozzle_rotation(self):
-        # TODO: Maybe this should be available via Robot?
         self.pnp.clear_nozzle_rotation(self.nozzle)
 
     @override
-    def create_secondary_nozzle_robot(self):
-        return PnPNozzleXYZCalibrationRobot(self.pnp, self.nozzle)
+    def move_secondary_nozzle_uncalibrated(self, position: Vec3):
+        self.pnp.move_xy(*position.xy, safe_z=False)
+        self.pnp.move_nozzle_z(self.nozzle, position.z)
 
     @override
     def measure_secondary_nozzle(self, starting_position, options):
         try:
             result = self.pnp.measure_nozzle(
-                starting_position=starting_position,
+                starting_position=starting_position.xy,
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
@@ -330,8 +330,9 @@ class CheckFeedersMachineService(check_feeders.IMachineService):
         return Vec3(self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z + 5)
 
     @override
-    def create_feeder_pick_position_robot(self, nozzle):
-        return PnPNozzleXYZRobot(self.pnp, nozzle=nozzle)
+    def move_nozzle(self, nozzle, position):
+        self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
+        self.pnp.move_nozzle_z(nozzle, z=position.z)
 
     @override
     def check_feeder_presence(self, feeder):
@@ -374,8 +375,8 @@ class CheckFiducialMachineService(check_fiducial.IMachineService):
             )
 
     @override
-    def create_fiducial_robot(self):
-        return PnPHeadXYRobot(self.pnp)
+    def move_head(self, position):
+        self.pnp.move_xy(*position)
 
 
 @dataclass

@@ -61,10 +61,10 @@ class CheckSecondaryNozzle:
     reference_position: Vec3 = Vec3()
     """The position of the reference marker - typically, the bottom camera position at focal z"""
 
-    initial_offset: Vec2 = Vec2()
+    initial_offset: Vec3 = Vec3()
     """The initial nozzle offset"""
 
-    position: Vec2 = Vec2()
+    position: Vec3 = Vec3()
     """The current position of the head of the machine - not the nozzle"""
 
     step_observer: IStepObserver | None = None
@@ -79,18 +79,18 @@ class CheckSecondaryNozzle:
         return self.state == State.DONE
 
     @property
-    def offset(self) -> Vec2:
-        return self.reference_position.xy - self.position
+    def offset(self) -> Vec3:
+        return self.reference_position - self.position
 
     @property
     def initial_position(self) -> Vec3:
         return self.reference_position - self.initial_offset
 
-    def prepare(self, *, name: str, reference_position: Vec3, initial_offset: Vec2):
+    def prepare(self, *, name: str, reference_position: Vec3, initial_offset: Vec3):
         self.name = name
-        self.reference_position = reference_position
-        self.position = reference_position.xy - initial_offset
         self.initial_offset = initial_offset
+        self.reference_position = reference_position
+        self.position = reference_position - initial_offset
         self.state = State.PREPARED
 
     def start_moving_to_reference(self) -> Vec3:
@@ -99,9 +99,9 @@ class CheckSecondaryNozzle:
 
     def finish_moving_to_reference(self):
         self.state = self.state.transition(State.MOVING_TO_REFERENCE, State.MOVED_TO_REFERENCE)
-        self.position = self.initial_position.xy
+        self.position = self.initial_position
 
-    def start_measuring(self):
+    def start_measuring(self) -> Vec3:
         self.state = self.state.transition(
             (
                 State.MOVED_TO_REFERENCE,
@@ -110,29 +110,35 @@ class CheckSecondaryNozzle:
             State.MEASURING,
         )
         self.result = None
+        return self.position
 
-    def finish_measuring(self, result: XYMeasureResult):
+    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec3]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
         match result:
             case Ok(measurement):
                 self.state = State.MEASURED
-                self.position = measurement.value
-                return True
+                self.position = Vec3(measurement.value, self.position.z)
+                return True, self.position
             case Err():
                 self.state = State.FAILED
-                return False
+                return False, self.position
 
-    def adjust_position(self, position: Vec2):
+    def adjust_position(self, position: Vec2 | Vec3) -> Vec3:
         self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)
-        self.position = position
+        match position:
+            case Vec2() as xy:
+                self.position = Vec3(xy, self.position.z)
+            case Vec3() as xyz:
+                self.position = xyz
+        return self.position
 
     def adjust_options(self, options: MeasureNozzleOptions):
         self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)
         self.options = options
 
-    def confirm_measured(self) -> Vec2:
+    def confirm_measured(self) -> Vec3:
         self.state = self.state.transition(
             State.MEASURED,
             State.DONE,
@@ -146,7 +152,7 @@ class CheckSecondaryNozzle:
 
         return self.offset
 
-    def confirm_manual(self) -> Vec2:
+    def confirm_manual(self) -> Vec3:
         self.state = self.state.transition(
             (State.MODIFIED, State.MEASURED),
             State.DONE,

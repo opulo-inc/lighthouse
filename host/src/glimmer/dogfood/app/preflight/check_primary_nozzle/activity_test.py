@@ -34,35 +34,35 @@ def test_basic_workflow(
     activity = scenario.launch(CheckPrimaryNozzleActivity(service=service), enable_recorder=True)
 
     state = activity.state()
-    assert state.check.state == "prepared", "should be prepared"
-    assert state.check.name == "primary"
-    assert state.check.reference_position == (10, 20, 5)
-    assert state.check.initial_offset == (1, -1, 0)
-    assert state.check.offset == (1, -1, 0)
+    assert state.state == "prepared", "should be prepared"
+    assert state.name == "primary"
+    assert state.reference_position == (10, 20, 5)
+    assert state.initial_offset == (1, -1, 0)
+    assert state.offset == (1, -1, 0)
 
     activity.actions.move_to_reference()
 
     state = activity.state()
-    assert state.check.state == "pending", "should be pending"
-    assert state.check.offset == (1, -1, 0), "offset should still be the same"
-    assert state.check.position == state.check.initial_position, "should be at the initial position"
+    assert state.state == "pending", "should be pending"
+    assert state.offset == (1, -1, 0), "offset should still be the same"
+    assert state.position == state.initial_position, "should be at the initial position"
 
-    new_position = state.check.position + Vec3(3, 2, 1)
+    new_position = state.position + Vec3(3, 2, 1)
     activity.actions.adjust_position(new_position)
 
     state = activity.state()
-    assert state.check.state == "pending", "should still be pending"
-    assert state.check.offset == (-2, -3, -1), "should have changed the calculated offset"
+    assert state.state == "pending", "should still be pending"
+    assert state.offset == (-2, -3, -1), "should have changed the calculated offset"
 
     activity.actions.confirm()
 
     state = activity.state()
-    assert state.check.state == "done", "should be done"
+    assert state.state == "done", "should be done"
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
     assert machine.offset_ == (-2, -3, -1), "should have set the new offset on the machine"
 
     # Save example data
-    for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
-        scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
+    for state in activity.recorder().unique_timeline_of(lambda s: s.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.state}.json")

@@ -4,42 +4,25 @@
 
 from __future__ import annotations
 
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
 from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
-from .service import CheckSecondaryNozzleService
 from .values import MeasureNozzleOptions
-
-
-class State(Schema, frozen=True):
-    check: CheckSecondaryNozzle
-    jogger: JoggerXYZ.Summary
-
-    @classmethod
-    def from_service(cls, service: CheckSecondaryNozzleService, *, image_service: IImageService | None = None):
-        return cls.model_construct(
-            check=CheckSecondaryNozzle.from_model(
-                service.check,
-                image_service=image_service,
-            ),
-            jogger=service.jogger.summary,
-        )
 
 
 class CheckSecondaryNozzle(Schema, frozen=True):
     state: m.State
     name: str
     reference_position: Vec3
-    initial_offset: Vec2
-    position: Vec2
+    initial_offset: Vec3
+    position: Vec3
     initial_position: Vec3
     options: MeasureNozzleOptions
     result: measurement_schema.XYMeasureResult | None
-    offset: Vec2
+    offset: Vec3
     was_skipped: bool
     was_manual: bool
 
@@ -63,5 +46,4 @@ class CheckSecondaryNozzle(Schema, frozen=True):
         )
 
 
-State.model_rebuild()
 CheckSecondaryNozzle.model_rebuild()

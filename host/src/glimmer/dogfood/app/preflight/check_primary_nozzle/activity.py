@@ -23,8 +23,8 @@ class CheckPrimaryNozzleActivity(BaseActivity):
 
     @property
     @override
-    def state(self) -> s.State:
-        return s.State.from_service(self.service)
+    def state(self) -> s.CheckPrimaryNozzle:
+        return s.CheckPrimaryNozzle.from_model(self.service.check)
 
     @override
     def on_start(self):

@@ -6,33 +6,17 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.jogger import JoggerXY
 from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
-from .service import CheckVisualHomeService
 from .values import MeasureFiducialOptions
-
-
-class State(Schema, frozen=True):
-    check: CheckVisualHome
-    jogger: JoggerXY.Summary
-
-    @classmethod
-    def from_service(cls, service: CheckVisualHomeService, *, image_service: IImageService | None = None):
-        return cls.model_construct(
-            check=CheckVisualHome.from_model(
-                service.check,
-                image_service=image_service,
-            ),
-            jogger=service.jogger.summary,
-        )
 
 
 class CheckVisualHome(Schema, frozen=True):
     state: m.State
     initial_position: Vec2 | None
+    measured_position: Vec2 | None
     position: Vec2 | None
     options: MeasureFiducialOptions
     result: measurement_schema.XYMeasureResult | None
@@ -45,6 +29,7 @@ class CheckVisualHome(Schema, frozen=True):
         return cls.model_construct(
             state=check.state,
             initial_position=check.initial_position,
+            measured_position=check.measured_position,
             position=check.position,
             options=check.options,
             result=measurement_schema.to_schema(
@@ -57,5 +42,4 @@ class CheckVisualHome(Schema, frozen=True):
         )
 
 
-State.model_rebuild()
 CheckVisualHome.model_rebuild()

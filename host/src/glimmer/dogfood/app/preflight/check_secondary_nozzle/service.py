@@ -10,7 +10,6 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from .machine_service import IMachineService
 from .model import CheckSecondaryNozzle, State
@@ -23,13 +22,6 @@ class CheckSecondaryNozzleService(ChangeNotifier):
     check: CheckSecondaryNozzle = field(default_factory=CheckSecondaryNozzle)
 
     on_complete: Final[Emitter[CheckSecondaryNozzle]] = field(init=False, repr=False, default_factory=Emitter)
-
-    def __post_init__(self):
-        name = self.machine.get_secondary_nozzle_name()
-        self.jogger = JoggerXYZ(
-            name=f"{name}:xy",
-            robot=self.machine.create_secondary_nozzle_robot(),
-        )
 
     @notify_listeners
     def prepare(self):
@@ -51,7 +43,7 @@ class CheckSecondaryNozzleService(ChangeNotifier):
         self.notify_listeners()
 
         self.machine.clear_secondary_nozzle_rotation()
-        self.jogger.move(reference_position)
+        self.machine.move_secondary_nozzle_uncalibrated(reference_position)
 
         self.check.finish_moving_to_reference()
 
@@ -59,27 +51,27 @@ class CheckSecondaryNozzleService(ChangeNotifier):
     def measure(self):
         check = self.check
         machine = self.machine
-        jogger = self.jogger
 
         if check.state == State.PREPARED:
             self.move_to_reference()
 
-        check.start_measuring()
+        position = check.start_measuring()
         self.notify_listeners()
 
-        with jogger.checkpoint() as commit:
-            result = machine.measure_secondary_nozzle(
-                starting_position=jogger.position.xy,
-                options=check.options,
-            )
+        result = machine.measure_secondary_nozzle(
+            starting_position=position,
+            options=check.options,
+        )
 
-            if check.finish_measuring(result):
-                commit()
+        _, position = check.finish_measuring(result)
+
+        # move back to the starting position if needed
+        self.machine.move_secondary_nozzle_uncalibrated(position)
 
     @notify_listeners
-    def adjust_position(self, position: Vec2):
-        self.jogger.move(Vec3(position, self.jogger.position.z))
-        self.check.adjust_position(position)
+    def adjust_position(self, position: Vec2 | Vec3):
+        position = self.check.adjust_position(position)
+        self.machine.move_secondary_nozzle_uncalibrated(position)
 
     @notify_listeners
     def adjust_options(self, options: MeasureNozzleOptions):
@@ -87,16 +79,16 @@ class CheckSecondaryNozzleService(ChangeNotifier):
 
     @notify_listeners
     def confirm_measured(self):
-        confirmed_position = self.check.confirm_measured()
-        self._confirm(confirmed_position)
+        confirmed_offset = self.check.confirm_measured()
+        self._confirm(confirmed_offset)
 
     @notify_listeners
     def confirm_manual(self):
-        confirmed_position = self.check.confirm_manual()
-        self._confirm(confirmed_position)
+        confirmed_offset = self.check.confirm_manual()
+        self._confirm(confirmed_offset)
 
-    def _confirm(self, position: Vec2):
-        self.machine.set_secondary_nozzle_offset(position)
+    def _confirm(self, offset: Vec3):
+        self.machine.set_secondary_nozzle_offset(offset)
         self.on_complete.fire(self.check)
 
     @notify_listeners

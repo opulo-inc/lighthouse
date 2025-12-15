@@ -52,8 +52,8 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.ERRORED)
 
 @dataclass(kw_only=True, slots=True)
 class CheckVisualHome:
-    initial_position: Vec2 | None = field(default=None)
-    position: Vec2 | None = field(default=None)
+    initial_position: Vec2 = Vec2()
+    position: Vec2 = Vec2()
 
     options: MeasureFiducialOptions = field(default_factory=MeasureFiducialOptions)
     step_observer: IStepObserver | None = None
@@ -68,14 +68,26 @@ class CheckVisualHome:
     def is_done(self):
         return self.state == State.DONE
 
+    @property
+    def measured_position(self) -> Vec2 | None:
+        if not is_ok(self.result):
+            return None
+        return self.result.value.value
+
     def prepare(self, *, rough_position: Vec2, was_previously_homed: bool = False):
         self.is_optional = was_previously_homed
         self.initial_position = rough_position
         self.position = rough_position
         self.state = State.PREPARED
 
-    def start_moving_to_start(self):
-        self.state = State.MOVING_TO_START
+    def start_moving_to_start(self) -> Vec2:
+        self.state = self.state.transition(
+            ...,
+            State.MOVING_TO_START,
+        )
+        self.position = self.initial_position
+        assert self.position is not None
+        return self.position
 
     def finish_moving_to_start(self):
         self.state = self.state.transition(
@@ -83,7 +95,7 @@ class CheckVisualHome:
             State.MOVED_TO_START,
         )
 
-    def start_measuring(self):
+    def start_measuring(self) -> Vec2:
         self.is_optional = False
         self.state = self.state.transition(
             (State.MOVED_TO_START, *_ADJUSTABLE_STATES),
@@ -91,26 +103,31 @@ class CheckVisualHome:
         )
         self.result = None
 
-    def finish_measuring(self, result: XYMeasureResult):
+        assert self.position is not None
+        return self.position
+
+    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec2]:
         self.state.assert_in(State.MEASURING)
+
         self.result = result
 
         match result:
             case Ok(measurement):
                 self.state = State.MEASURED
                 self.position = measurement.value
-                return True
+                return True, self.position
 
             case Err():
                 self.state = State.ERRORED
-                return False
+                return False, self.position
 
-    def adjust_position(self, position: Vec2):
+    def adjust_position(self, position: Vec2) -> Vec2:
         self.state = self.state.transition(
             _ADJUSTABLE_STATES,
             State.MODIFIED,
         )
         self.position = position
+        return self.position
 
     def adjust_options(self, options: MeasureFiducialOptions):
         self.state = self.state.transition(
@@ -125,7 +142,7 @@ class CheckVisualHome:
             State.DONE,
             (
                 (is_ok(self.result), "must have a valid measurement"),
-                (self.position is not None, "must have valid position"),
+                (self.measured_position is not None, "must have valid measured position"),
             ),
         )
 
@@ -134,15 +151,12 @@ class CheckVisualHome:
         if self.step_observer:
             self.step_observer.on_complete()
 
-        # This is always true because of the state.transition above
-        assert self.position is not None
         return self.position
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
             _ADJUSTABLE_STATES,
             State.DONE,
-            (self.position is not None, "must have valid position"),
         )
 
         self.was_manual = True
@@ -150,8 +164,6 @@ class CheckVisualHome:
         if self.step_observer:
             self.step_observer.on_complete()
 
-        # This is always true because of the state.transition above
-        assert self.position is not None
         return self.position
 
     def skip(self):

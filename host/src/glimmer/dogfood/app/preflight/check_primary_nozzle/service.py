@@ -10,7 +10,6 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
 
 from .machine_service import IMachineService
 from .model import CheckPrimaryNozzle
@@ -22,13 +21,6 @@ class CheckPrimaryNozzleService(ChangeNotifier):
     check: CheckPrimaryNozzle = field(default_factory=CheckPrimaryNozzle)
 
     on_complete: Final[Emitter[CheckPrimaryNozzle]] = field(init=False, repr=False, default_factory=Emitter)
-
-    def __post_init__(self):
-        name = self.machine.get_primary_nozzle_name()
-        self.jogger = JoggerXYZ(
-            name=f"{name}:xyz",
-            robot=self.machine.create_primary_nozzle_robot(),
-        )
 
     @notify_listeners
     def prepare(self):
@@ -46,18 +38,18 @@ class CheckPrimaryNozzleService(ChangeNotifier):
 
     @notify_listeners
     def move_to_reference(self):
-        xyz = self.check.start_moving_to_reference()
+        position = self.check.start_moving_to_reference()
         self.notify_listeners()
 
         self.machine.clear_primary_nozzle_rotation()
-        self.jogger.move(xyz)
+        self.machine.move_primary_nozzle_uncalibrated(position)
 
         self.check.finish_moving_to_reference()
 
     @notify_listeners
     def adjust_position(self, position: Vec3):
-        self.jogger.move(position)
         self.check.adjust_position(position)
+        self.machine.move_primary_nozzle_uncalibrated(position)
 
     @notify_listeners
     def confirm(self):

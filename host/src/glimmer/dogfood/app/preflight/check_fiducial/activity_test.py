@@ -44,24 +44,24 @@ def test_basic_workflow(
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     state = activity.state()
-    assert state.check.state == "prepared", "should start with prepared"
-    assert state.check.is_optional is False, "should be required"
+    assert state.state == "prepared", "should start with prepared"
+    assert state.is_optional is False, "should be required"
 
     machine.set_measure_result_ok_((42, 24))
 
     activity.actions.measure()
 
     state = activity.state()
-    assert state.check.state == "measured", "should have successfully measured"
-    assert state.check.position == (42, 24), "should be set to the result's position"
-    assert state.check.initial_position == rough_position, "should be the initial position"
-    assert is_ok(state.check.result), "should be ok"
+    assert state.state == "measured", "should have successfully measured"
+    assert state.position == (42, 24), "should be set to the result's position"
+    assert state.initial_position == rough_position, "should be the initial position"
+    assert is_ok(state.result), "should be ok"
 
     activity.actions.confirm_measured()
 
     state = activity.state()
-    assert state.check.state == "done", "should be done"
-    assert state.check.was_manual is False, "should not be manual"
+    assert state.state == "done", "should be done"
+    assert state.was_manual is False, "should not be manual"
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
@@ -69,8 +69,8 @@ def test_basic_workflow(
     assert fiducial.confirmed_position == (42, 24), "should have set the confirmed position"
 
     # Save example data
-    for state in activity.recorder().unique_timeline_of(lambda s: s.check.state):
-        scenario.encode_and_save(state, example_data_path / f"{state.check.state}.json")
+    for state in activity.recorder().unique_timeline_of(lambda s: s.state):
+        scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
 def test_measure_fail_and_manual(
@@ -88,18 +88,18 @@ def test_measure_fail_and_manual(
     activity.actions.measure()
 
     state = activity.state()
-    assert state.check.state == "failed"
-    assert is_err(state.check.result), "should be an error"
-    activity.save_encoded_state(example_data_path / f"{state.check.state}.json")
+    assert state.state == "failed"
+    assert is_err(state.result), "should be an error"
+    activity.save_encoded_state(example_data_path / f"{state.state}.json")
 
     activity.actions.adjust_position(position=(20, 40))
     activity.actions.confirm_manual()
 
     state = activity.state()
-    assert state.check.state == "done", "should be done"
-    assert state.check.position == (20, 40), "should be set to the manual position"
-    assert state.check.was_manual is True, "should be marked manual"
-    activity.save_encoded_state(example_data_path / f"{state.check.state}_manual.json")
+    assert state.state == "done", "should be done"
+    assert state.position == (20, 40), "should be set to the manual position"
+    assert state.was_manual is True, "should be marked manual"
+    activity.save_encoded_state(example_data_path / f"{state.state}_manual.json")
 
     assert fiducial.is_position_confirmed is True, "should have confirmed the fiducial"
     assert fiducial.confirmed_position == (20, 40), "should have set the confirmed position"
@@ -119,12 +119,12 @@ def test_optional_skip(
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     state = activity.state()
-    assert state.check.state == "prepared", "should start at prepared when optional"
-    assert state.check.is_optional is True, "should be optional"
-    activity.save_encoded_state(example_data_path / f"{state.check.state}_optional.json")
+    assert state.state == "prepared", "should start at prepared when optional"
+    assert state.is_optional is True, "should be optional"
+    activity.save_encoded_state(example_data_path / f"{state.state}_optional.json")
 
     activity.actions.skip()
 
     state = activity.state()
-    assert state.check.state == "done", "should be done after skip()"
-    assert state.check.was_skipped is True
+    assert state.state == "done", "should be done after skip()"
+    assert state.was_skipped is True

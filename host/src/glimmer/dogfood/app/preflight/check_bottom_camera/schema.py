@@ -6,28 +6,11 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
 from glimmer.dogfood.app.preflight.common import measurement_schema
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
 
 from . import model as m
-from .service import CheckBottomCameraService
 from .values import MeasureNozzleOptions
-
-
-class State(Schema, frozen=True):
-    check: CheckBottomCamera
-    jogger: JoggerXYZ.Summary
-
-    @classmethod
-    def from_service(cls, service: CheckBottomCameraService, *, image_service: IImageService | None = None):
-        return cls.model_construct(
-            check=CheckBottomCamera.from_model(
-                service.check,
-                image_service=image_service,
-            ),
-            jogger=service.jogger.summary,
-        )
 
 
 class CheckBottomCamera(Schema, frozen=True):
@@ -70,5 +53,4 @@ class CheckBottomCamera(Schema, frozen=True):
         )
 
 
-State.model_rebuild()
 CheckBottomCamera.model_rebuild()

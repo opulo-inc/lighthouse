@@ -4,19 +4,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Protocol, override
 
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.common.jogger import IRobotXY, XYRobotStub
 
 from .values import MeasureError, MeasureFiducialOptions, XYMeasurement, XYMeasureResult
 
 
 class IMachineService(Protocol):
     def measure_fiducial(self, starting_position: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
-    def create_fiducial_robot(self) -> IRobotXY: ...
+    def move_head(self, position: Vec2): ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -24,7 +23,7 @@ class MachineServiceStub(IMachineService):
     measure_position_: Vec2 | None = None
     measure_result_: XYMeasureResult | None = None
     measure_options_: MeasureFiducialOptions | None = None
-    robot_: XYRobotStub = field(init=False, default_factory=XYRobotStub)
+    head_position_: Vec2 = Vec2()
 
     def set_measure_result_ok_(self, position: Vec2Like):
         self.measure_result_ = Ok(XYMeasurement(Vec2(position)))
@@ -40,5 +39,5 @@ class MachineServiceStub(IMachineService):
         return self.measure_result_
 
     @override
-    def create_fiducial_robot(self):
-        return self.robot_
+    def move_head(self, position: Vec2):
+        self.head_position_ = position

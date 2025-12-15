@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Protocol, override
 
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.common.jogger import IRobotXY, XYRobotStub
 
 from .values import MeasureError, MeasureFiducialOptions, XYMeasurement, XYMeasureResult
 
@@ -19,7 +19,7 @@ class IMachineService(Protocol):
     def rough_visual_home_position(self) -> Vec2: ...
     def measure_visual_home(self, starting_position: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
     def confirm_visual_home(self, position: Vec2): ...
-    def create_visual_home_robot(self) -> IRobotXY: ...
+    def move_head_uncalibrated(self, position: Vec2): ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -29,8 +29,9 @@ class MachineServiceStub(IMachineService):
     measure_position_: Vec2 | None = None
     measure_options_: MeasureFiducialOptions | None = None
     measure_result_: XYMeasureResult | None = None
+    measure_side_effect_: Callable[[MachineServiceStub], None] | None = None
     confirmed_: Vec2 | None = None
-    robot_: XYRobotStub = field(init=False, default_factory=XYRobotStub)
+    head_position_: Vec2 = Vec2()
 
     def set_measure_result_ok_(self, position: Vec2Like):
         self.measure_result_ = Ok(XYMeasurement(Vec2(position)))
@@ -50,6 +51,8 @@ class MachineServiceStub(IMachineService):
     def measure_visual_home(self, starting_position, options):
         self.measure_position_ = starting_position
         self.measure_options_ = options
+        if self.measure_side_effect_:
+            self.measure_side_effect_(self)
         assert self.measure_result_ is not None
         return self.measure_result_
 
@@ -58,5 +61,5 @@ class MachineServiceStub(IMachineService):
         self.confirmed_ = position
 
     @override
-    def create_visual_home_robot(self):
-        return self.robot_
+    def move_head_uncalibrated(self, position: Vec2):
+        self.head_position_ = position

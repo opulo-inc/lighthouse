@@ -93,9 +93,11 @@ class CheckFeeder:
             self.feeder.is_confirmed = False
             self.state = State.NOT_PRESENT
 
-    def start_moving_to_pick_position(self):
+    def start_moving_to_pick_position(self) -> tuple[str, Vec3]:
+        assert self.feeder.pick_position is not None
         self.state = State.MOVING_TO_PICK_POSITION
         self.feeder.is_confirmed = False
+        return self.feeder.nozzle, self.feeder.pick_position
 
     def finish_moving_to_pick_position(self):
         self.state = State.CHECKING_PICK_POSITION
@@ -107,9 +109,10 @@ class CheckFeeder:
             self.feeder.is_confirmed = False
         return self.feeder.pick_position
 
-    def set_pick_position(self, position: Vec3):
+    def adjust_pick_position(self, position: Vec3) -> tuple[str, Vec3]:
+        self.state.assert_in(State.CHECKING_PICK_POSITION)
         self.feeder.pick_position = position
-        self.feeder.is_confirmed = False
+        return self.feeder.nozzle, self.feeder.pick_position
 
     def confirm(self):
         self.state = self.state.transition(

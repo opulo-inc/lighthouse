@@ -4,13 +4,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Protocol, override
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.geometry.vec2 import Vec2Like
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.common.jogger import IRobotXYZ, XYZRobotStub
 
 from .values import (
     MeasureError,
@@ -35,17 +34,16 @@ class IMachineService(Protocol):
         self, starting_position: Vec2, options: MeasureNozzleOptions
     ) -> ScalarMeasureResult: ...
 
-    def create_bottom_camera_robot(self) -> IRobotXYZ:
-        """This robot should work in nozzle coordinates"""
-        ...
+    def move_bottom_camera_nozzle(self, position: Vec3):
+        """Coordinates are in nozzle space"""
 
 
 @dataclass(kw_only=True, slots=True)
 class MachineServiceStub(IMachineService):
-    position_: Vec3 = Vec3()
-    pixels_per_mm_: float = 1
+    bottom_camera_position_: Vec3 = Vec3()
+    bottom_camera_pixels_per_mm_: float = 1
 
-    robot_: XYZRobotStub = field(init=False, default_factory=XYZRobotStub)
+    nozzle_position_: Vec3 = Vec3()
     measure_position_result_: XYMeasureResult | None = None
     measure_position_: Vec2 | None = None
     measure_options_: MeasureNozzleOptions | None = None
@@ -66,19 +64,19 @@ class MachineServiceStub(IMachineService):
 
     @override
     def get_bottom_camera_position(self):
-        return self.position_
+        return self.bottom_camera_position_
 
     @override
     def set_bottom_camera_position(self, position):
-        self.position_ = position
+        self.bottom_camera_position_ = position
 
     @override
     def get_bottom_camera_pixels_per_mm(self):
-        return self.pixels_per_mm_
+        return self.bottom_camera_pixels_per_mm_
 
     @override
     def set_bottom_camera_pixels_per_mm(self, pixels_per_mm):
-        self.pixels_per_mm_ = pixels_per_mm
+        self.bottom_camera_pixels_per_mm_ = pixels_per_mm
 
     @override
     def measure_bottom_camera_position(self, starting_position, options):
@@ -88,7 +86,7 @@ class MachineServiceStub(IMachineService):
 
         match self.measure_position_result_:
             case Ok(result):
-                self.robot_.position_ = Vec3(result.value, self.robot_.position_.z)
+                self.nozzle_position_ = Vec3(result.value, self.nozzle_position_.z)
             case _:
                 pass
 
@@ -102,5 +100,5 @@ class MachineServiceStub(IMachineService):
         return self.measure_pixels_per_mm_result_
 
     @override
-    def create_bottom_camera_robot(self):
-        return self.robot_
+    def move_bottom_camera_nozzle(self, position: Vec3):
+        self.nozzle_position_ = position
