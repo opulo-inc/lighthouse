@@ -1,39 +1,21 @@
 {
-  "check": {
-    "state": "done",
-    "initial_position": [
-      42.0,
-      62.0
-    ],
-    "position": [
-      42.0,
-      62.0
-    ],
-    "options": {
-      "light_sensitivity": 0.5,
-      "diameter": 1.0,
-      "margin": 0.25
-    },
-    "result": null,
-    "is_optional": true,
-    "was_skipped": true,
-    "was_manual": false
+  "state": "done",
+  "initial_position": [
+    42.0,
+    62.0
+  ],
+  "measured_position": null,
+  "position": [
+    42.0,
+    62.0
+  ],
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0,
+    "margin": 0.25
   },
-  "jogger": {
-    "name": "head:xy",
-    "was_moved": false,
-    "saved": [
-      0.0,
-      0.0
-    ],
-    "target": [
-      0.0,
-      0.0
-    ],
-    "position": [
-      0.0,
-      0.0
-    ],
-    "is_moving": false
-  }
+  "result": null,
+  "is_optional": true,
+  "was_skipped": true,
+  "was_manual": false
 }

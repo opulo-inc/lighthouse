@@ -1,39 +1,17 @@
 {
-  "check": {
-    "state": "not_present",
-    "name": "photon:1",
-    "part": "R-0805-330R",
-    "nozzle": "left",
-    "pick_position": [
-      50.0,
-      100.0,
-      5.0
-    ],
-    "feed_distance_mm": 4.0,
-    "rotation_in_tape": 0.0,
-    "photon_address": 1,
-    "is_present": false,
-    "is_confirmed": false,
-    "is_optional": false
-  },
-  "jogger": {
-    "name": "feeder:photon:1:xyz",
-    "was_moved": false,
-    "saved": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "target": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "position": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "is_moving": false
-  }
+  "state": "not_present",
+  "name": "photon:1",
+  "part": "R-0805-330R",
+  "nozzle": "left",
+  "pick_position": [
+    50.0,
+    100.0,
+    5.0
+  ],
+  "feed_distance_mm": 4.0,
+  "rotation_in_tape": 0.0,
+  "photon_address": 1,
+  "is_present": false,
+  "is_confirmed": false,
+  "is_optional": false
 }

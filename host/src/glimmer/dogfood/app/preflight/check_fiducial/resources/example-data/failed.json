@@ -1,51 +1,32 @@
 {
-  "check": {
-    "name": "FID1",
-    "board_name": "ring-light",
-    "board_position": [
-      15.75,
-      31.0
-    ],
-    "state": "failed",
-    "initial_position": [
-      315.75,
-      231.0
-    ],
-    "position": [
-      315.75,
-      231.0
-    ],
-    "options": {
-      "light_sensitivity": 0.25,
-      "diameter": 1.0,
-      "margin": 0.25
-    },
-    "result": {
-      "error": {
-        "message": "oh no",
-        "image": null,
-        "error": null
-      }
-    },
-    "is_optional": false,
-    "was_skipped": false,
-    "was_manual": false
+  "name": "FID1",
+  "board_name": "ring-light",
+  "board_position": [
+    15.75,
+    31.0
+  ],
+  "state": "failed",
+  "initial_position": [
+    315.75,
+    231.0
+  ],
+  "position": [
+    315.75,
+    231.0
+  ],
+  "options": {
+    "light_sensitivity": 0.25,
+    "diameter": 1.0,
+    "margin": 0.25
   },
-  "jogger": {
-    "name": "head:xy",
-    "was_moved": false,
-    "saved": [
-      315.75,
-      231.0
-    ],
-    "target": [
-      315.75,
-      231.0
-    ],
-    "position": [
-      315.75,
-      231.0
-    ],
-    "is_moving": false
-  }
+  "result": {
+    "error": {
+      "message": "oh no",
+      "image": null,
+      "error": null
+    }
+  },
+  "is_optional": false,
+  "was_skipped": false,
+  "was_manual": false
 }

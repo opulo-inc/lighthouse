@@ -1,55 +1,36 @@
 {
-  "check": {
-    "state": "prepared",
-    "name": "secondary",
-    "reference_position": [
-      10.0,
-      20.0,
-      5.0
-    ],
-    "initial_offset": [
-      1.0,
-      -1.0
-    ],
-    "position": [
-      9.0,
-      21.0
-    ],
-    "initial_position": [
-      9.0,
-      21.0,
-      5.0
-    ],
-    "options": {
-      "light_sensitivity": 0.5,
-      "diameter": 1.0
-    },
-    "result": null,
-    "offset": [
-      1.0,
-      -1.0
-    ],
-    "was_skipped": false,
-    "was_manual": false
+  "state": "prepared",
+  "name": "secondary",
+  "reference_position": [
+    10.0,
+    20.0,
+    5.0
+  ],
+  "initial_offset": [
+    1.0,
+    -1.0,
+    0.0
+  ],
+  "position": [
+    9.0,
+    21.0,
+    5.0
+  ],
+  "initial_position": [
+    9.0,
+    21.0,
+    5.0
+  ],
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0
   },
-  "jogger": {
-    "name": "secondary:xy",
-    "was_moved": false,
-    "saved": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "target": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "position": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "is_moving": false
-  }
+  "result": null,
+  "offset": [
+    1.0,
+    -1.0,
+    0.0
+  ],
+  "was_skipped": false,
+  "was_manual": false
 }
