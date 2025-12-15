@@ -20,6 +20,7 @@ from glimmer.dogfood.app.preflight import (
     check_secondary_nozzle,
     check_visual_home,
     preflight,
+    review,
 )
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, ScalarMeasurement, XYMeasurement
 from glimmer.pnp import PickAndPlace
@@ -61,6 +62,10 @@ class PreflightMachineServices(preflight.IMachineServices):
     @override
     def for_check_boards(self):
         return CheckFiducialMachineService(pnp=self.pnp)
+
+    @override
+    def for_review(self):
+        return ReviewMachineService(pnp=self.pnp, feeders=self.feeders)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -371,3 +376,47 @@ class CheckFiducialMachineService(check_fiducial.IMachineService):
     @override
     def create_fiducial_robot(self):
         return PnPHeadXYRobot(self.pnp)
+
+
+@dataclass
+class ReviewMachineService(review.IMachineService):
+    pnp: PickAndPlace
+    feeders: PhotonFeeders
+
+    @override
+    def get_visual_home_position(self):
+        return self.pnp.settings.homing_fiducial_position
+
+    @override
+    def get_bottom_camera_position(self):
+        return Vec3(self.pnp.settings.bottom_camera.position, self.pnp.settings.bottom_camera.focal_plane_z)
+
+    @override
+    def get_bottom_camera_pixels_per_mm(self):
+        return self.pnp.settings.bottom_camera.pixels_per_mm
+
+    @override
+    def get_workplane_z(self):
+        return self.pnp.settings.workplane_z
+
+    @override
+    def get_primary_nozzle_offset(self):
+        return Vec3(self.pnp.settings.nozzles["left"].offset, 0)
+
+    @override
+    def get_secondary_nozzle_offset(self):
+        return Vec3(self.pnp.settings.nozzles["right"].offset, 0)
+
+    @override
+    def move_to_park(self):
+        self.pnp.move_safe_z()
+        self.pnp.move_xy(*self.pnp.settings.park_position)
+
+    @override
+    def move_head(self, position):
+        self.pnp.move_xy(*position)
+
+    @override
+    def move_nozzle(self, nozzle, position) -> None:
+        self.pnp.move_nozzle_xy(nozzle, *position.xy)
+        self.pnp.move_nozzle_z(nozzle, position.z)

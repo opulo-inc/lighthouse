@@ -10,6 +10,7 @@ from glimmer.common.result import is_ok
 from glimmer.dogfood.app.feeders.job_adapter import JobPhotonFeedersAdapter
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
+from glimmer.dogfood.app.preflight.review.activity import ReviewActivity
 from glimmer.dogfood.framework import ApplicationScenario
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
@@ -84,7 +85,7 @@ def test_full_workflow(
         machine_services=machine_services,
     )
 
-    preflight_activity = scenario.launch(  # noqa: F841 # pyright: ignore[reportUnusedVariable]
+    preflight_activity = scenario.launch(
         PreflightActivity(
             service=preflight_service,
         )
@@ -274,7 +275,22 @@ def test_full_workflow(
     # Review
     #
 
-    # TODO: Implement me :)
+    step_activity = scenario.activity(ReviewActivity)
+
+    state = step_activity.state()
+    assert state.state == "ready", "should be ready after starting"
+
+    step_activity.actions.confirm()
+
+    state = step_activity.state()
+    assert state.state == "done", "should be done after confirming"
+
+    #
+    # Final state
+    #
+    state = preflight_activity.state()
+    assert state.current_step is None, "all steps are completed, so the current step should be none"
+    assert all(step.state == "completed" for step in state.steps), "all steps should be marked as completed"
 
 
 def test_optional_homing():
