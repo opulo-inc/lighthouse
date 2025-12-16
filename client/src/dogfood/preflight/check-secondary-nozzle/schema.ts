@@ -29,6 +29,10 @@ export type CheckSecondaryNozzle = {
     offset: Vec2;
     options: MeasureNozzleOptions;
     result: XYMeasurementResult | null;
-    was_skipped: boolean;
     was_manual: boolean;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

@@ -42,6 +42,11 @@ export const store = create<Store>(({ set }) => {
             secondary_nozzle_offset: [0, 0, 0],
             workplane_z: 0,
         },
+        was_started: false,
+        was_completed: false,
+        was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

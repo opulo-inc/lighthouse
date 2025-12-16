@@ -27,10 +27,14 @@ export const store = create<Store>(({ set }) => {
         state: "initial",
         current_check_feeder: null,
         check_feeders: [],
-        was_skipped: false,
         is_optional: false,
         is_all_checks_done: false,
         is_ready_for_flight: false,
+        was_started: false,
+        was_completed: false,
+        was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

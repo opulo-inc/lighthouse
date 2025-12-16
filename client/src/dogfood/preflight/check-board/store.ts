@@ -31,11 +31,15 @@ export const store = create<Store>(({ set }) => {
         state: "initial",
         current_check_fiducial: null,
         check_fiducials: [],
-        was_skipped: false,
         is_optional: false,
         is_all_checks_done: false,
         is_ready_for_flight: false,
         has_calculated_pose: false,
+        was_started: false,
+        was_completed: false,
+        was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

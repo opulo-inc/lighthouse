@@ -23,9 +23,13 @@ export type CheckBoard = {
     rotation: number;
     state: "initial" | "checking_fiducials" | "ready" | "done";
     num_fiducials: number;
-    was_skipped: boolean;
     is_optional: boolean;
     is_all_checks_done: boolean;
     is_ready_for_flight: boolean;
     has_calculated_pose: boolean;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

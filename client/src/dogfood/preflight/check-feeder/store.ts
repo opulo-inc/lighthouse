@@ -36,6 +36,11 @@ export const store = create<Store>(({ set }) => {
         is_present: false,
         is_confirmed: false,
         is_optional: false,
+        was_started: false,
+        was_completed: false,
+        was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

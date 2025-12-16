@@ -16,5 +16,9 @@ export type CheckPrimaryNozzle = {
     position: Vec3;
     initial_position: Vec3;
     offset: Vec3;
+    was_started: boolean;
+    was_completed: boolean;
     was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

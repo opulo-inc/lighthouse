@@ -28,9 +28,13 @@ export const store = create<Store>(({ set }) => {
         state: "initial",
         current_check_board: null,
         check_boards: [],
-        was_skipped: false,
         is_optional: false,
         is_all_checks_done: false,
+        was_started: false,
+        was_completed: false,
+        was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

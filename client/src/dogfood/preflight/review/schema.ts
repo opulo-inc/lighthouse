@@ -39,4 +39,9 @@ export type Review = {
     current_item_key: ViewableItemKey | null;
     current_item: ViewableItem | null;
     calibration_info: CalibrationInfo;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

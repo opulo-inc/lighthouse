@@ -27,4 +27,9 @@ export type CheckFeeder = {
     is_present: boolean;
     is_confirmed: boolean;
     is_optional: boolean;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

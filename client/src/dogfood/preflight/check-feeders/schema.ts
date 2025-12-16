@@ -12,8 +12,12 @@ export type CheckFeeders = {
     state: "initial" | "preparing" | "prepared" | "checking" | "ready" | "done";
     current_check_feeder: string | null;
     check_feeders: CheckFeeder[];
-    was_skipped: boolean;
     is_optional: boolean;
     is_all_checks_done: boolean;
     is_ready_for_flight: boolean;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

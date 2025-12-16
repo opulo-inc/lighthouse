@@ -18,9 +18,13 @@ export type CheckBoard = {
     state: "initial" | "checking_fiducials" | "ready" | "done";
     current_check_fiducial: string | null;
     check_fiducials: CheckFiducial[];
-    was_skipped: boolean;
     is_optional: boolean;
     is_all_checks_done: boolean;
     is_ready_for_flight: boolean;
     has_calculated_pose: boolean;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

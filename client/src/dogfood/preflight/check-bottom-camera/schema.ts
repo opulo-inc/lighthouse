@@ -32,5 +32,9 @@ export type CheckBottomCamera = {
     options: MeasureNozzleOptions;
     position_result: XYMeasurementResult | null;
     pixels_per_mm_result: ScalarMeasurementResult | null;
+    was_started: boolean;
+    was_completed: boolean;
     was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

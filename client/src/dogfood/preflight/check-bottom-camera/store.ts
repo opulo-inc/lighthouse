@@ -37,7 +37,11 @@ export const store = create<Store>(({ set }) => {
         },
         position_result: null,
         pixels_per_mm_result: null,
+        was_started: false,
+        was_completed: false,
         was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

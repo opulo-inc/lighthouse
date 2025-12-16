@@ -38,8 +38,12 @@ export const store = create<Store>(({ set }) => {
             diameter: 0,
         },
         result: null,
-        was_skipped: false,
         was_manual: false,
+        was_started: false,
+        was_completed: false,
+        was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

@@ -33,7 +33,11 @@ export const store = create<Store>(({ set }) => {
         initial_position: [0, 0, 0],
         position: [0, 0, 0],
         offset: [0, 0, 0],
+        was_started: false,
+        was_completed: false,
         was_skipped: false,
+        was_cancelled: false,
+        is_done: false,
         busy: false,
     };
 });

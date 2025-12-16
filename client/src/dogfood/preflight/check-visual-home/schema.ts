@@ -28,6 +28,10 @@ export type CheckVisualHome = {
     options: MeasureFiducialOptions;
     result: XYMeasurementResult | null;
     is_optional: boolean;
-    was_skipped: boolean;
     was_manual: boolean;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };

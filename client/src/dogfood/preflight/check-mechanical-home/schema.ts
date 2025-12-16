@@ -10,7 +10,11 @@ import type { Result } from "@glimmer/dogfood/common/result";
 
 export type CheckMechanicalHome = {
     is_optional: boolean;
-    was_skipped: boolean;
     state: "initial" | "preparing" | "prepared" | "homing" | "errored" | "homed" | "done";
     result: Result<null> | null;
+    was_started: boolean;
+    was_completed: boolean;
+    was_skipped: boolean;
+    was_cancelled: boolean;
+    is_done: boolean;
 };
