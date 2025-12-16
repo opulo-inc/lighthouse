@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
 
 from .machine_service import IMachineService
@@ -18,10 +17,8 @@ from .values import MeasureFiducialOptions
 
 @dataclass(kw_only=True, slots=True)
 class CheckVisualHomeService(ChangeNotifier):
-    machine: IMachineService
-    check: CheckVisualHome = field(default_factory=CheckVisualHome)
-
-    on_complete: Final[Emitter[CheckVisualHome]] = field(init=False, repr=False, default_factory=Emitter)
+    machine: Final[IMachineService]
+    check: Final[CheckVisualHome] = field(default_factory=CheckVisualHome)
 
     @notify_listeners
     def prepare(self):
@@ -74,18 +71,15 @@ class CheckVisualHomeService(ChangeNotifier):
     @notify_listeners
     def confirm_measured(self):
         confirmed_position = self.check.confirm_measured()
-        self._confirm(confirmed_position)
+        self.machine.confirm_visual_home(confirmed_position)
 
     @notify_listeners
     def confirm_manual(self):
         confirmed_position = self.check.confirm_manual()
-        self._confirm(confirmed_position)
+        self.machine.confirm_visual_home(confirmed_position)
 
-    def _confirm(self, position: Vec2):
-        self.machine.confirm_visual_home(position)
-        self.on_complete.fire(self.check)
-
-    @notify_listeners
     def skip(self):
         self.check.skip()
-        self.on_complete.fire(self.check)
+
+    def cancel(self):
+        self.check.cancel()

@@ -19,9 +19,14 @@ class CheckBoards(Schema, frozen=True):
     current_check_board: str | None
     check_boards: Sequence[CheckBoard]
 
-    was_skipped: bool
     is_optional: bool
     is_all_checks_done: bool
+
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, check: m.CheckBoards):
@@ -29,9 +34,13 @@ class CheckBoards(Schema, frozen=True):
             state=check.state,
             current_check_board=check.current_check_board.name if check.current_check_board else None,
             check_boards=[CheckBoard.from_model(check) for check in check.check_boards],
-            was_skipped=check.was_skipped,
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 
@@ -41,11 +50,16 @@ class CheckBoard(Schema, frozen=True):
     rotation: Angle
     state: check_board_model.State
     num_fiducials: int
-    was_skipped: bool
     is_optional: bool
     is_all_checks_done: bool
     is_ready_for_flight: bool
     has_calculated_pose: bool
+
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, check: m.CheckBoard):
@@ -55,11 +69,15 @@ class CheckBoard(Schema, frozen=True):
             rotation=check.rotation,
             state=check.state,
             num_fiducials=len(check.check_fiducials),
-            was_skipped=check.was_skipped,
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 

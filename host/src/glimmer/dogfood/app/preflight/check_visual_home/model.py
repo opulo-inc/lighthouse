@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 from .values import MeasureFiducialOptions, XYMeasureResult
 
@@ -51,22 +51,16 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.ERRORED)
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckVisualHome:
+class CheckVisualHome(BaseCheckModel):
     initial_position: Vec2 = Vec2()
     position: Vec2 = Vec2()
 
     options: MeasureFiducialOptions = field(default_factory=MeasureFiducialOptions)
-    step_observer: IStepObserver | None = None
 
     is_optional: bool = field(default=False, init=False)
-    was_skipped: bool = field(default=False, init=False)
     was_manual: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
     result: XYMeasureResult | None = field(init=False, default=None)
-
-    @property
-    def is_done(self):
-        return self.state == State.DONE
 
     @property
     def measured_position(self) -> Vec2 | None:
@@ -79,6 +73,7 @@ class CheckVisualHome:
         self.initial_position = rough_position
         self.position = rough_position
         self.state = State.PREPARED
+        self.notify_started()
 
     def start_moving_to_start(self) -> Vec2:
         self.state = self.state.transition(
@@ -148,8 +143,7 @@ class CheckVisualHome:
 
         self.was_manual = False
 
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
         return self.position
 
@@ -161,8 +155,7 @@ class CheckVisualHome:
 
         self.was_manual = True
 
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
         return self.position
 
@@ -172,6 +165,5 @@ class CheckVisualHome:
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.was_skipped = True
-        if self.step_observer:
-            self.step_observer.on_skip()
+
+        self.notify_skipped()

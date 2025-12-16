@@ -16,19 +16,28 @@ class CheckFeeders(Schema, frozen=True):
     state: m.State
     current_check_feeder: str | None
     check_feeders: Sequence[CheckFeeder]
-    was_skipped: bool
     is_optional: bool
     is_all_checks_done: bool
     is_ready_for_flight: bool
 
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
+
     @classmethod
-    def from_model(cls, checks: m.CheckFeeders):
+    def from_model(cls, check: m.CheckFeeders):
         return cls.model_construct(
-            state=checks.state,
-            current_check_feeder=checks.current_check_feeder.name if checks.current_check_feeder else None,
-            check_feeders=[CheckFeeder.from_model(check) for check in checks.check_feeders],
-            was_skipped=checks.was_skipped,
-            is_optional=checks.is_optional,
-            is_all_checks_done=checks.is_all_checks_done,
-            is_ready_for_flight=checks.is_ready_for_flight,
+            state=check.state,
+            current_check_feeder=check.current_check_feeder.name if check.current_check_feeder else None,
+            check_feeders=[CheckFeeder.from_model(check_feeder) for check_feeder in check.check_feeders],
+            is_optional=check.is_optional,
+            is_all_checks_done=check.is_all_checks_done,
+            is_ready_for_flight=check.is_ready_for_flight,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )

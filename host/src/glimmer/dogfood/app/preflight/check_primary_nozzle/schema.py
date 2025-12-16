@@ -19,7 +19,11 @@ class CheckPrimaryNozzle(Schema, frozen=True):
     initial_position: Vec3
     offset: Vec3
 
+    was_started: bool
+    was_completed: bool
     was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, check: m.CheckPrimaryNozzle):
@@ -31,6 +35,11 @@ class CheckPrimaryNozzle(Schema, frozen=True):
             initial_position=check.initial_position,
             position=check.position,
             offset=check.offset,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 

@@ -23,8 +23,13 @@ class CheckSecondaryNozzle(Schema, frozen=True):
     options: MeasureNozzleOptions
     result: measurement_schema.XYMeasureResult | None
     offset: Vec3
-    was_skipped: bool
     was_manual: bool
+
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, check: m.CheckSecondaryNozzle, *, image_service: IImageService | None = None):
@@ -37,12 +42,16 @@ class CheckSecondaryNozzle(Schema, frozen=True):
             position=check.position,
             offset=check.offset,
             options=check.options,
-            was_skipped=check.was_skipped,
             was_manual=check.was_manual,
             result=measurement_schema.to_schema(
                 check.result,
                 image_service=image_service,
             ),
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import override
+from typing import Final, override
 
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.dogfood.app.preflight.common.image_service import IImageService
@@ -17,7 +17,7 @@ from .service import CheckFiducialService
 
 @dataclass(kw_only=True)
 class CheckFiducialActivity(BaseActivity):
-    service: CheckFiducialService
+    service: Final[CheckFiducialService]
     image_service: IImageService | None = None
 
     def __post_init__(self):
@@ -56,14 +56,19 @@ class CheckFiducialActivity(BaseActivity):
     @action
     def confirm_measured(self):
         self.service.confirm_measured()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def confirm_manual(self):
         self.service.confirm_manual()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def skip(self):
         self.service.skip()
-        self.context.pop_activity()
+        self.context.pop_activity(value="skipped")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

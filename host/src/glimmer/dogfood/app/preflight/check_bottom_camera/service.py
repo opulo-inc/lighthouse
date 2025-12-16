@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2, Vec3
 
 from .machine_service import IMachineService
@@ -18,12 +17,11 @@ from .values import MeasureNozzleOptions
 
 @dataclass(kw_only=True, slots=True)
 class CheckBottomCameraService(ChangeNotifier):
-    machine: IMachineService
-    check: CheckBottomCamera = field(default_factory=CheckBottomCamera)
+    machine: Final[IMachineService]
+    check: Final[CheckBottomCamera] = field(default_factory=CheckBottomCamera)
 
-    on_position_confirmed: Final[Emitter[Vec3]] = field(init=False, repr=False, default_factory=Emitter)
-    on_pixels_per_mm_confirmed: Final[Emitter[float]] = field(init=False, repr=False, default_factory=Emitter)
-    on_complete: Final[Emitter[CheckBottomCamera]] = field(init=False, repr=False, default_factory=Emitter)
+    def __post_init__(self):
+        self.check.add_listener(self.notify_listeners)
 
     @notify_listeners
     def prepare(self):
@@ -79,13 +77,11 @@ class CheckBottomCameraService(ChangeNotifier):
     def confirm_measured_position(self):
         confirmed_position = self.check.confirm_measured_position()
         self.machine.set_bottom_camera_position(confirmed_position)
-        self.on_position_confirmed.fire(confirmed_position)
 
     @notify_listeners
     def confirm_manual_position(self):
         confirmed_position = self.check.confirm_manual_position()
         self.machine.set_bottom_camera_position(confirmed_position)
-        self.on_position_confirmed.fire(confirmed_position)
 
     @notify_listeners
     def measure_pixels_per_mm(self):
@@ -108,27 +104,15 @@ class CheckBottomCameraService(ChangeNotifier):
     @notify_listeners
     def confirm_measured_pixels_per_mm(self):
         pixels_per_mm = self.check.confirm_measured_pixels_per_mm()
-
         self.machine.set_bottom_camera_pixels_per_mm(pixels_per_mm)
-
-        self.on_pixels_per_mm_confirmed.fire(pixels_per_mm)
-
-        self._complete()
 
     @notify_listeners
     def confirm_manual_pixels_per_mm(self):
         pixels_per_mm = self.check.confirm_manual_pixels_per_mm()
-
         self.machine.set_bottom_camera_pixels_per_mm(pixels_per_mm)
 
-        self.on_pixels_per_mm_confirmed.fire(pixels_per_mm)
-
-        self._complete()
-
-    def _complete(self):
-        self.on_complete.fire(self.check)
-
-    @notify_listeners
     def skip(self):
         self.check.skip()
-        self.on_complete.fire(self.check)
+
+    def cancel(self):
+        self.check.cancel()

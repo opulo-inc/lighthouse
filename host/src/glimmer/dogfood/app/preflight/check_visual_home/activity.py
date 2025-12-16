@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import override
+from typing import Final, override
 
 from glimmer.common.geometry import Vec2Like
 from glimmer.common.geometry.vec2 import Vec2
@@ -18,7 +18,7 @@ from .service import CheckVisualHomeService
 
 @dataclass(kw_only=True)
 class CheckVisualHomeActivity(BaseActivity):
-    service: CheckVisualHomeService
+    service: Final[CheckVisualHomeService]
     image_service: IImageService | None = None
 
     def __post_init__(self):
@@ -60,14 +60,19 @@ class CheckVisualHomeActivity(BaseActivity):
     @action
     def confirm_measured(self):
         self.service.confirm_measured()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def confirm_manual(self):
         self.service.confirm_manual()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def skip(self):
         self.service.skip()
-        self.context.pop_activity()
+        self.context.pop_activity(value="skipped")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

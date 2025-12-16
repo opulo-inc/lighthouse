@@ -5,13 +5,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.events import Emitter
 from glimmer.dogfood.app.job.models import Feeder
-from glimmer.dogfood.app.preflight.check_feeder import CheckFeeder, CheckFeederService
+from glimmer.dogfood.app.preflight.check_feeder import CheckFeederService
 
 from .machine_service import IMachineService
 from .model import CheckFeeders
@@ -19,16 +18,11 @@ from .model import CheckFeeders
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeedersService(ChangeNotifier):
-    check: CheckFeeders
-    machine: IMachineService
+    check: Final[CheckFeeders]
+    machine: Final[IMachineService]
 
-    was_skipped: bool = field(init=False, default=False)
-
-    on_check_feeder_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
-    """Fired every time a single feeder is done"""
-
-    on_complete: Final[Emitter[CheckFeeders]] = field(init=False, repr=False, default_factory=Emitter)
-    """Fired once all feeders are done"""
+    def __post_init__(self):
+        self.check.add_listener(self.notify_listeners)
 
     @classmethod
     def create(cls, feeders: Iterable[Feeder], *, machine: IMachineService):
@@ -52,35 +46,26 @@ class CheckFeedersService(ChangeNotifier):
 
     @property
     def current_check_feeder_service(self) -> CheckFeederService | None:
-        checks = self.check
-
-        if not checks.is_checking:
+        if not self.check.is_checking:
             return None
 
-        check = checks.current_check_feeder
+        check_feeder = self.check.current_check_feeder
 
-        if check is None:
+        if check_feeder is None:
             return None
 
         service = CheckFeederService(
             machine=self.machine,
-            check=check,
+            check=check_feeder,
         )
-
-        service.on_complete.add_listener(self._handle_check_feeder_complete)
 
         return service
 
-    def _handle_check_feeder_complete(self, check_feeder: CheckFeeder):
-        self.on_check_feeder_complete.fire(check_feeder)
-        self.notify_listeners()
-
-    @notify_listeners
-    def skip(self):
-        self.check.skip()
-        self.on_complete.fire(self.check)
-
-    @notify_listeners
     def confirm(self):
         self.check.confirm()
-        self.on_complete.fire(self.check)
+
+    def skip(self):
+        self.check.skip()
+
+    def cancel(self):
+        self.check.cancel()

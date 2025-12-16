@@ -25,6 +25,12 @@ class Review(Schema, frozen=True):
     )
     calibration_info: CalibrationInfo
 
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
+
     @classmethod
     def from_model(cls, review: m.Review):
         # It's somewhat wasteful to duplicate the information that's in `job` and copy it over to `current_item`, but
@@ -46,4 +52,9 @@ class Review(Schema, frozen=True):
             current_item=current_item,
             current_item_key=review.current_item_key,
             calibration_info=review.calibration_info,
+            was_started=review.was_started,
+            was_completed=review.was_completed,
+            was_skipped=review.was_skipped,
+            was_cancelled=review.was_cancelled,
+            is_done=review.is_done,
         )

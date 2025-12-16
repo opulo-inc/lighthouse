@@ -25,6 +25,12 @@ class CheckFeeder(Schema, frozen=True):
     is_confirmed: bool
     is_optional: bool
 
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
+
     @classmethod
     def from_model(cls, check: m.CheckFeeder):
         return cls.model_construct(
@@ -39,6 +45,11 @@ class CheckFeeder(Schema, frozen=True):
             is_present=check.is_present,
             is_confirmed=check.is_confirmed,
             is_optional=check.is_optional,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 

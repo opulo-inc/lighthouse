@@ -38,8 +38,13 @@ class PreflightActivity(BaseActivity):
 
     @override
     def on_resume(self) -> None:
+        if self.service.preflight.was_cancelled:
+            self.context.pop_activity(value="cancelled")
+            return
+
         self._maybe_launch_step_activity()
 
     @action
     def cancel(self):
-        pass
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

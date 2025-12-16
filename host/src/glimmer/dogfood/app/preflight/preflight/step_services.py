@@ -48,41 +48,40 @@ def create_step_service(
     machine: IMachineServices,
     job: Job,
 ) -> StepService:
-    observer = step.create_observer()
     match step.name:
         case "check_mechanical_home":
             service = CheckMechanicalHomeService(
                 machine=machine.for_check_mechanical_home(),
             )
-            service.check.step_observer = observer
+            step.observe(service.check)
             return service
 
         case "check_visual_home":
             service = CheckVisualHomeService(
                 machine=machine.for_check_visual_home(),
             )
-            service.check.step_observer = observer
+            step.observe(service.check)
             return service
 
         case "check_primary_nozzle":
             service = CheckPrimaryNozzleService(
                 machine=machine.for_check_primary_nozzle(),
             )
-            service.check.step_observer = observer
+            step.observe(service.check)
             return service
 
         case "check_bottom_camera":
             service = CheckBottomCameraService(
                 machine=machine.for_check_bottom_camera(),
             )
-            service.check.step_observer = observer
+            step.observe(service.check)
             return service
 
         case "check_secondary_nozzle":
             service = CheckSecondaryNozzleService(
                 machine=machine.for_check_secondary_nozzle(),
             )
-            service.check.step_observer = observer
+            step.observe(service.check)
             return service
 
         case "check_feeders":
@@ -90,7 +89,7 @@ def create_step_service(
                 feeders=job.feeders_for_preflight,
                 machine=machine.for_check_feeders(),
             )
-            service.check.step_observer = observer
+            step.observe(service.check)
             return service
 
         case "check_boards":
@@ -98,7 +97,7 @@ def create_step_service(
                 boards=job.enabled_boards,
                 machine=machine.for_check_boards(),
             )
-            service.check.step_observer = observer
+            step.observe(service.check)
             return service
 
         case "review":
@@ -106,7 +105,7 @@ def create_step_service(
                 job=job,
                 machine=machine.for_review(),
             )
-            service.review.step_observer = observer
+            step.observe(service.review)
             return service
 
         case _:

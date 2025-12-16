@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import override
+from typing import Final, override
 
 from glimmer.dogfood.app.preflight.check_board import CheckBoardActivity
 from glimmer.dogfood.framework import BaseActivity, action
@@ -16,7 +16,7 @@ from .service import CheckBoardsService
 
 @dataclass(kw_only=True)
 class CheckBoardsActivity(BaseActivity):
-    service: CheckBoardsService
+    service: Final[CheckBoardsService]
 
     @property
     @override
@@ -50,12 +50,11 @@ class CheckBoardsActivity(BaseActivity):
 
     @override
     def on_resume(self) -> None:
-        self._maybe_launch_check_activity()
+        if self.service.check.was_cancelled:
+            self.context.pop_activity(value="cancelled")
+            return
 
-    @action
-    def skip(self):
-        self.service.skip()
-        self.context.pop_activity()
+        self._maybe_launch_check_activity()
 
     @action
     def start_checking_boards(self):
@@ -64,4 +63,14 @@ class CheckBoardsActivity(BaseActivity):
     @action
     def confirm(self):
         self.service.confirm()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
+
+    @action
+    def skip(self):
+        self.service.skip()
+        self.context.pop_activity(value="skipped")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

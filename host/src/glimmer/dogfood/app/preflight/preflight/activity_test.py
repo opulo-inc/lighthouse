@@ -180,3 +180,68 @@ def test_full_workflow(
     # Save example data
     for n, state in enumerate(activity.recorder().unique_timeline_of(lambda s: s.current_step)):
         scenario.encode_and_save(state, example_data_path / f"{n:02}_at_{state.current_step}.json")
+
+
+def test_cancel(
+    job_repository: JobRepositoryStub,
+    scenario: ApplicationScenario,
+    machine: IMachineServices,
+):
+    service = PreflightService.create_with_persistence(
+        job_repository=job_repository,
+        machine=machine,
+    )
+    activity = scenario.launch(
+        PreflightActivity(
+            service=service,
+        ),
+        enable_recorder=True,
+    )
+
+    state = activity.state()
+    assert state.current_step == "check_mechanical_home"
+
+    step_activity = scenario.activity(CheckMechanicalHomeActivity)
+
+    step_activity.actions.cancel()
+
+    state = activity.state()
+    assert state.was_cancelled is True, "cancelling a step should have also cancelled preflight"
+    assert state.current_step is None, "current step should be none when cancelled"
+    assert scenario.state.current_activity is None, "should be no activity"
+
+
+def test_cancel_within_check_feeders(
+    job_repository: JobRepositoryStub, scenario: ApplicationScenario, machine: IMachineServices
+):
+    pstub.method(machine.for_check_mechanical_home().is_mechanically_homed).return_value = True
+    pstub.method(machine.for_check_visual_home().is_visually_homed).return_value = True
+
+    service = PreflightService.create_with_persistence(
+        job_repository=job_repository,
+        machine=machine,
+    )
+    activity = scenario.launch(
+        PreflightActivity(
+            service=service,
+        ),
+        enable_recorder=True,
+    )
+
+    # Skip until the check feeders step
+    scenario.activity(CheckMechanicalHomeActivity).actions.skip()
+    scenario.activity(CheckVisualHomeActivity).actions.skip()
+    scenario.activity(CheckPrimaryNozzleActivity).actions.skip()
+    scenario.activity(CheckBottomCameraActivity).actions.skip()
+    scenario.activity(CheckSecondaryNozzleActivity).actions.skip()
+
+    check_feeders_activity = scenario.activity(CheckFeedersActivity)
+    check_feeders_activity.actions.start_checking()
+
+    check_feeder_activity = scenario.activity(CheckFeederActivity)
+    check_feeder_activity.actions.cancel()
+
+    state = activity.state()
+    assert state.was_cancelled is True, "cancelling within a feeder should have also cancelled preflight"
+    assert state.current_step is None, "current step should be none when cancelled"
+    assert scenario.state.current_activity is None, "should be no activity"

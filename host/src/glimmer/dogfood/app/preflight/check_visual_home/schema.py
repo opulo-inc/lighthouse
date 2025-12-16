@@ -21,8 +21,13 @@ class CheckVisualHome(Schema, frozen=True):
     options: MeasureFiducialOptions
     result: measurement_schema.XYMeasureResult | None
     is_optional: bool
-    was_skipped: bool
     was_manual: bool
+
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, check: m.CheckVisualHome, *, image_service: IImageService | None = None):
@@ -37,8 +42,12 @@ class CheckVisualHome(Schema, frozen=True):
                 image_service=image_service,
             ),
             is_optional=check.is_optional,
-            was_skipped=check.was_skipped,
             was_manual=check.was_manual,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 

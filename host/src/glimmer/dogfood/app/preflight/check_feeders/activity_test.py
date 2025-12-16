@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import functools
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app.job import Job
+from glimmer.dogfood.app.job.models import Feeder
 from glimmer.dogfood.app.preflight.check_feeder.activity import CheckFeederActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
@@ -119,15 +120,8 @@ def test_check_all_workflow(
         scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
-def test_skip_entire_workflow(
-    service_factory: ServiceFactory,
-    job: Job,
-    machine: IMachineService,
-    scenario: ApplicationScenario,
-    example_data_path: Path,
-):
-    # Tests the workflow where all feeders have been previously confirmed, so the whole step can be skipped. This
-    # should work even if feeder presence hasn't been checked.
+@pytest.fixture
+def confirmed_feeders(job: Job, machine: IMachineService) -> Sequence[Feeder]:
     feeder_names = []
     for feeder in job.feeders.values():
         feeder.is_enabled = True
@@ -136,8 +130,18 @@ def test_skip_entire_workflow(
 
     pstub.method(machine.initialize_feeders).return_value = feeder_names
 
-    service = service_factory()
+    return list(job.feeders.values())
 
+
+def test_skip_entire_workflow(
+    confirmed_feeders,
+    service_factory: ServiceFactory,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
+    # Tests the workflow where all feeders have been previously confirmed, so the whole step can be skipped. This
+    # should work even if feeder presence hasn't been checked.
+    service = service_factory()
     activity = scenario.launch(CheckFeedersActivity(service=service))
 
     state = activity.state()
@@ -157,3 +161,37 @@ def test_skip_entire_workflow(
     assert state.was_skipped is True
 
     assert not activity.is_current, "should have popped itself off the stack"
+
+
+def test_cancel_before_checking_feeders(
+    confirmed_feeders,
+    service_factory: ServiceFactory,
+    scenario: ApplicationScenario,
+):
+    service = service_factory()
+    activity = scenario.launch(CheckFeedersActivity(service=service))
+
+    assert activity.state().state == "ready"
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None
+
+
+def test_cancel_during_checking_feeders(
+    service_factory: ServiceFactory,
+    scenario: ApplicationScenario,
+):
+    service = service_factory()
+    activity = scenario.launch(CheckFeedersActivity(service=service))
+
+    assert activity.state().state == "checking"
+
+    feeder_activity = scenario.activity(CheckFeederActivity)
+
+    feeder_activity.actions.cancel()
+
+    assert feeder_activity.state().was_cancelled is True
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

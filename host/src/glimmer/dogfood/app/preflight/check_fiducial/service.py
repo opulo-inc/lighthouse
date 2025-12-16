@@ -4,11 +4,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.job.models import Fiducial
 
@@ -18,10 +17,11 @@ from .model import CheckFiducial, MeasureFiducialOptions, State
 
 @dataclass(kw_only=True, slots=True)
 class CheckFiducialService(ChangeNotifier):
-    check: CheckFiducial
-    machine: IMachineService
+    check: Final[CheckFiducial]
+    machine: Final[IMachineService]
 
-    on_complete: Final[Emitter[CheckFiducial]] = field(init=False, repr=False, default_factory=Emitter)
+    def __post_init__(self):
+        self.check.add_listener(self.notify_listeners)
 
     @classmethod
     def create(cls, fiducial: Fiducial, *, machine: IMachineService):
@@ -73,17 +73,14 @@ class CheckFiducialService(ChangeNotifier):
     def adjust_options(self, options: MeasureFiducialOptions):
         self.check.adjust_options(options=options)
 
-    @notify_listeners
     def confirm_measured(self):
         self.check.confirm_measured()
-        self.on_complete.fire(self.check)
 
-    @notify_listeners
     def confirm_manual(self):
         self.check.confirm_manual()
-        self.on_complete.fire(self.check)
 
-    @notify_listeners
     def skip(self):
         self.check.skip()
-        self.on_complete.fire(self.check)
+
+    def cancel(self):
+        self.check.cancel()

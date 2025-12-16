@@ -7,10 +7,10 @@ from __future__ import annotations
 import enum
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Final, override
+from typing import Final
 
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 
 def create_default_steps():
@@ -47,13 +47,20 @@ class Preflight:
         return None
 
     def cancel(self):
+        if self.was_cancelled:
+            return
+
         self.was_cancelled = True
+
+        for step in self.steps:
+            step.cancel()
 
 
 @dataclass(kw_only=True, slots=True)
 class StepRecord:
     class State(StateEnum):
         NOT_STARTED = enum.auto()
+        STARTED = enum.auto()
         COMPLETED = enum.auto()
         SKIPPED = enum.auto()
         CANCELLED = enum.auto()
@@ -65,11 +72,11 @@ class StepRecord:
     parent: Preflight = field(init=False)
 
     @property
-    def is_done(self):
-        return self.state != self.State.NOT_STARTED
+    def is_done(self) -> bool:
+        return self.state in (self.State.COMPLETED, self.State.SKIPPED, self.State.CANCELLED)
 
-    def create_observer(self) -> StepObserver:
-        return StepObserver(step=self)
+    def start(self):
+        self.state = self.State.STARTED
 
     def complete(self):
         self.state = self.State.COMPLETED
@@ -81,19 +88,17 @@ class StepRecord:
         self.state = self.State.CANCELLED
         self.parent.cancel()
 
+    def handle_start(self, model: BaseCheckModel):
+        self.start()
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class StepObserver(IStepObserver):
-    step: StepRecord
+    def handle_done(self, model: BaseCheckModel):
+        if model.was_cancelled:
+            self.cancel()
+        if model.was_completed:
+            self.complete()
+        if model.was_skipped:
+            self.skip()
 
-    @override
-    def on_skip(self):
-        self.step.skip()
-
-    @override
-    def on_complete(self):
-        self.step.complete()
-
-    @override
-    def on_cancel(self):
-        self.step.cancel()
+    def observe(self, model: BaseCheckModel):
+        model.on_start.add_listener(self.handle_start)
+        model.on_done.add_listener(self.handle_done)

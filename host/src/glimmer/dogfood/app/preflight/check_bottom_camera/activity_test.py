@@ -142,3 +142,13 @@ def test_manual_workflow(machine: IMachineService, scenario: ApplicationScenario
 
     state = activity.state()
     assert state.state == "done", "should be done"
+
+
+def test_cancel(machine: IMachineService, scenario: ApplicationScenario):
+    service = CheckBottomCameraService(machine=machine)
+    activity = scenario.launch(CheckBottomCameraActivity(service=service), enable_recorder=True)
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

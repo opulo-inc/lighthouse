@@ -7,12 +7,12 @@ from __future__ import annotations
 import enum
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Final, override
+from typing import Final
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job.models import Board
 from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducial
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 from glimmer.pnp.board_pose import BoardPose
 
 
@@ -29,17 +29,13 @@ class State(StateEnum):
     DONE = enum.auto()
 
 
-@dataclass(kw_only=True, slots=True)
-class CheckBoard:
+@dataclass(kw_only=True)
+class CheckBoard(BaseCheckModel):
     board: Final[Board]
-
-    step_observer: IStepObserver | None = None
 
     state: State = field(init=False, default=State.INITIAL)
     check_fiducials: Sequence[CheckFiducial] = field(init=False)
     calculated_pose: BoardPose | None = field(init=False, default=None)
-
-    was_skipped: bool = field(init=False, default=False)
     is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
@@ -47,14 +43,10 @@ class CheckBoard:
             self.state = State.READY
             self.is_optional = True
 
-        self.check_fiducials = []
-        for fiducial in self.board.fiducials_for_preflight:
-            check = CheckFiducial(fiducial=fiducial)
-            check.step_observer = _CheckFiducialStepObserver(
-                parent=self,
-                check=check,
-            )
-            self.check_fiducials.append(check)
+        self.check_fiducials = [CheckFiducial(fiducial=fiducial) for fiducial in self.board.fiducials_for_preflight]
+
+        for check in self.check_fiducials:
+            check.on_done.add_listener(self.handle_check_fiducial_done)
 
     @property
     def name(self) -> str:
@@ -69,10 +61,6 @@ class CheckBoard:
     def rotation(self):
         pose = self.calculated_pose or self.board.pose
         return pose.world_rotation
-
-    @property
-    def is_done(self) -> bool:
-        return self.state == State.DONE
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -101,17 +89,14 @@ class CheckBoard:
         self.state = State.CHECKING_FIDUCIALS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
+        self.notify_started()
 
-    def handle_check_fiducial_cancelled(self, check: CheckFiducial):
-        # TODO: Cancel self
-        pass
+    def handle_check_fiducial_done(self, check: CheckFiducial):
+        if check.was_cancelled:
+            self.cancel()
 
-    def handle_check_fiducial_complete(self, check: CheckFiducial):
         if self.state == State.CHECKING_FIDUCIALS and self.is_all_checks_done:
             self.finish_checking_fiducials()
-
-    def handle_check_fiducial_skipped(self, check: CheckFiducial):
-        self.handle_check_fiducial_complete(check)
 
     def finish_checking_fiducials(self):
         self.state = self.state.transition(
@@ -137,8 +122,7 @@ class CheckBoard:
         self.board.pose = self.calculated_pose
         self.board.is_pose_confirmed = True
 
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
     def skip(self):
         self.state = self.state.transition(
@@ -147,26 +131,6 @@ class CheckBoard:
             (self.is_optional, "must be optional"),
         )
 
-        self.was_skipped = True
         self.board.is_pose_confirmed = True
 
-        if self.step_observer:
-            self.step_observer.on_skip()
-
-
-@dataclass(kw_only=True, slots=True, frozen=True)
-class _CheckFiducialStepObserver(IStepObserver):
-    parent: CheckBoard
-    check: CheckFiducial
-
-    @override
-    def on_cancel(self):
-        self.parent.handle_check_fiducial_cancelled(self.check)
-
-    @override
-    def on_skip(self):
-        self.parent.handle_check_fiducial_skipped(self.check)
-
-    @override
-    def on_complete(self):
-        self.parent.handle_check_fiducial_complete(self.check)
+        self.notify_skipped()

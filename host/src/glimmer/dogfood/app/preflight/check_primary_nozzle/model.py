@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 
 class State(StateEnum):
@@ -33,7 +33,7 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckPrimaryNozzle:
+class CheckPrimaryNozzle(BaseCheckModel):
     name: str = "primary"
 
     reference_position: Vec3 = Vec3()
@@ -45,14 +45,7 @@ class CheckPrimaryNozzle:
     position: Vec3 = Vec3()
     """The current position of the head of the machine - not the nozzle"""
 
-    step_observer: IStepObserver | None = None
-
     state: State = field(init=False, default=State.INITIAL)
-    was_skipped: bool = field(init=False, default=False)
-
-    @property
-    def is_done(self):
-        return self.state == State.DONE
 
     @property
     def offset(self) -> Vec3:
@@ -68,6 +61,7 @@ class CheckPrimaryNozzle:
         self.position = reference_position - initial_offset
         self.initial_offset = initial_offset
         self.state = State.PREPARED
+        self.notify_started()
 
     def start_moving_to_reference(self) -> Vec3:
         self.state = State.MOVING_TO_REFERENCE
@@ -83,12 +77,8 @@ class CheckPrimaryNozzle:
 
     def confirm(self):
         self.state = self.state.transition(State.PENDING, State.DONE)
-
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
-        self.was_skipped = True
-        if self.step_observer:
-            self.step_observer.on_skip()
+        self.notify_skipped()

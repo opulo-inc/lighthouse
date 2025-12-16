@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasureResult, XYMeasureResult
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
 from .values import MeasureNozzleOptions
 
@@ -69,8 +69,8 @@ _POSITION_ADJUSTABLE_STATES = (
 )
 
 
-@dataclass(kw_only=True, slots=True)
-class CheckBottomCamera:
+@dataclass(kw_only=True)
+class CheckBottomCamera(BaseCheckModel):
     options: MeasureNozzleOptions = field(default_factory=MeasureNozzleOptions)
 
     initial_position: Vec3 = field(default_factory=Vec3)
@@ -80,17 +80,9 @@ class CheckBottomCamera:
     initial_pixels_per_mm: float = field(default=1)
     pixels_per_mm: float = field(default=1)
 
-    step_observer: IStepObserver | None = None
-
     state: State = field(init=False, default=State.INITIAL)
-    was_skipped: bool = field(init=False, default=False)
-
     position_result: XYMeasureResult | None = field(init=False, default=None)
     pixels_per_mm_result: ScalarMeasureResult | None = field(init=False, default=None)
-
-    @property
-    def is_done(self):
-        return self.state == State.DONE
 
     @property
     def measured_position(self) -> None | Vec3:
@@ -102,6 +94,7 @@ class CheckBottomCamera:
         self.initial_position = self.position = position
         self.initial_pixels_per_mm = self.pixels_per_mm = pixels_per_mm
         self.state = State.PREPARED
+        self.notify_started()
 
     def start_moving_to_start(self) -> Vec3:
         self.state = State.MOVING_TO_START
@@ -208,7 +201,7 @@ class CheckBottomCamera:
             ),
         )
 
-        self._complete()
+        self.notify_completed()
 
         return self.pixels_per_mm
 
@@ -218,18 +211,13 @@ class CheckBottomCamera:
             State.DONE,
         )
 
-        self._complete()
+        self.notify_completed()
 
         return self.pixels_per_mm
-
-    def _complete(self):
-        if self.step_observer:
-            self.step_observer.on_complete()
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
 
         self.was_skipped = True
 
-        if self.step_observer:
-            self.step_observer.on_skip()
+        self.notify_skipped()

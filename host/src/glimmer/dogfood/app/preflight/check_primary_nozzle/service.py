@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 
 from .machine_service import IMachineService
@@ -17,10 +16,11 @@ from .model import CheckPrimaryNozzle
 
 @dataclass(kw_only=True, slots=True)
 class CheckPrimaryNozzleService(ChangeNotifier):
-    machine: IMachineService
-    check: CheckPrimaryNozzle = field(default_factory=CheckPrimaryNozzle)
+    machine: Final[IMachineService]
+    check: Final[CheckPrimaryNozzle] = field(default_factory=CheckPrimaryNozzle)
 
-    on_complete: Final[Emitter[CheckPrimaryNozzle]] = field(init=False, repr=False, default_factory=Emitter)
+    def __post_init__(self):
+        self.check.add_listener(self.notify_listeners)
 
     @notify_listeners
     def prepare(self):
@@ -55,9 +55,9 @@ class CheckPrimaryNozzleService(ChangeNotifier):
     def confirm(self):
         self.check.confirm()
         self.machine.set_primary_nozzle_offset(self.check.offset)
-        self.on_complete.fire(self.check)
 
-    @notify_listeners
     def skip(self):
         self.check.skip()
-        self.on_complete.fire(self.check)
+
+    def cancel(self):
+        self.check.cancel()

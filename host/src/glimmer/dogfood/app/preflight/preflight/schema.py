@@ -15,6 +15,7 @@ from . import model as m
 class Preflight(Schema, frozen=True):
     current_step: str | None
     steps: Sequence[StepRecord]
+    was_cancelled: bool
 
     @classmethod
     def from_model(cls, model: m.Preflight):
@@ -29,6 +30,7 @@ class Preflight(Schema, frozen=True):
                 )
                 for step in model.steps
             ],
+            was_cancelled=model.was_cancelled,
         )
 
 

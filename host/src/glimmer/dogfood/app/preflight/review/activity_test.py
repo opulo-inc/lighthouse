@@ -16,7 +16,6 @@ from glimmer.dogfood.framework import ApplicationScenario
 from . import schema
 from .activity import ReviewActivity
 from .machine_service import IMachineService, create_machine_service_stub
-from .model import Review
 from .service import ReviewService
 
 
@@ -57,9 +56,7 @@ def test_basic_workflow(
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    review = Review(job=ready_job)
-    service = ReviewService(review=review, machine=machine)
-
+    service = ReviewService.create(job=ready_job, machine=machine)
     activity = scenario.launch(
         ReviewActivity(service=service),
         enable_recorder=True,
@@ -152,3 +149,20 @@ def test_basic_workflow(
 
     for state in activity.recorder().unique_timeline_of(state_key):
         scenario.encode_and_save(state, example_data_path / f"{state_key(state)}.json")
+
+
+def test_cancel(
+    ready_job: Job,
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = ReviewService.create(job=ready_job, machine=machine)
+    activity = scenario.launch(
+        ReviewActivity(service=service),
+        enable_recorder=True,
+    )
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

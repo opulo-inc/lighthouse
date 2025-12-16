@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import override
+from typing import Final, override
 
 from glimmer.dogfood.framework import BaseActivity, action
 
@@ -15,7 +15,7 @@ from .service import CheckMechanicalHomeService
 
 @dataclass(kw_only=True)
 class CheckMechanicalHomeActivity(BaseActivity):
-    service: CheckMechanicalHomeService
+    service: Final[CheckMechanicalHomeService]
 
     def __post_init__(self):
         self.service.add_listener(self.notify_listeners)
@@ -42,9 +42,14 @@ class CheckMechanicalHomeActivity(BaseActivity):
     @action
     def confirm(self):
         self.service.confirm()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def skip(self):
         self.service.skip()
-        self.context.pop_activity()
+        self.context.pop_activity(value="skipped")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import override
+from typing import Final, override
 
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.dogfood.framework import BaseActivity, action
@@ -16,7 +16,7 @@ from .service import CheckSecondaryNozzleService
 
 @dataclass(kw_only=True)
 class CheckSecondaryNozzleActivity(BaseActivity):
-    service: CheckSecondaryNozzleService
+    service: Final[CheckSecondaryNozzleService]
 
     def __post_init__(self):
         self.service.add_listener(self.notify_listeners)
@@ -59,9 +59,14 @@ class CheckSecondaryNozzleActivity(BaseActivity):
     @action
     def confirm_manual(self):
         self.service.confirm_manual()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def skip(self):
         self.service.skip()
-        self.context.pop_activity()
+        self.context.pop_activity(value="skipped")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

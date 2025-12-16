@@ -12,8 +12,8 @@ from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 from glimmer.dogfood.app.preflight.common.measurement import XYMeasureResult
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
 
 from .values import MeasureNozzleOptions
 
@@ -54,7 +54,7 @@ _ADJUSTABLE_STATES: Final = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckSecondaryNozzle:
+class CheckSecondaryNozzle(BaseCheckModel):
     name: str = "secondary"
     options: MeasureNozzleOptions = field(default_factory=MeasureNozzleOptions)
 
@@ -67,16 +67,9 @@ class CheckSecondaryNozzle:
     position: Vec3 = Vec3()
     """The current position of the head of the machine - not the nozzle"""
 
-    step_observer: IStepObserver | None = None
-
     state: State = field(init=False, default=State.INITIAL)
-    was_skipped: bool = field(init=False, default=False)
     was_manual: bool = field(init=False, default=False)
     result: XYMeasureResult | None = field(init=False, default=None)
-
-    @property
-    def is_done(self):
-        return self.state == State.DONE
 
     @property
     def offset(self) -> Vec3:
@@ -92,6 +85,7 @@ class CheckSecondaryNozzle:
         self.reference_position = reference_position
         self.position = reference_position - initial_offset
         self.state = State.PREPARED
+        self.notify_started()
 
     def start_moving_to_reference(self) -> Vec3:
         self.state = State.MOVING_TO_REFERENCE
@@ -146,9 +140,7 @@ class CheckSecondaryNozzle:
         )
 
         self.was_manual = False
-
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
         return self.offset
 
@@ -159,14 +151,10 @@ class CheckSecondaryNozzle:
         )
 
         self.was_manual = True
-
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
         return self.offset
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
-        self.was_skipped = True
-        if self.step_observer:
-            self.step_observer.on_skip()
+        self.notify_skipped()

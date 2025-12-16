@@ -7,12 +7,13 @@ from __future__ import annotations
 import enum
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Final, override
+from typing import Final
 
+from glimmer.common.events import Emitter
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job.models import Board
 from glimmer.dogfood.app.preflight.check_board import CheckBoard
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 
 class State(StateEnum):
@@ -28,32 +29,24 @@ class State(StateEnum):
     DONE = enum.auto()
 
 
-@dataclass(kw_only=True, slots=True)
-class CheckBoards:
+@dataclass(kw_only=True)
+class CheckBoards(BaseCheckModel):
     boards: Final[Sequence[Board]]
-    step_observer: IStepObserver | None = None
 
     state: State = field(init=False, default=State.INITIAL)
     check_boards: Sequence[CheckBoard] = field(init=False)
-
-    was_skipped: bool = field(init=False, default=False)
     is_optional: bool = field(init=False, default=False)
+
+    on_check_board_complete: Final[Emitter[CheckBoard]] = field(init=False, default_factory=Emitter)
 
     def __post_init__(self):
         self.check_boards = [CheckBoard(board=board) for board in self.boards]
         for check in self.check_boards:
-            check.step_observer = _CheckBoardStepObserver(
-                parent=self,
-                check=check,
-            )
+            check.on_done.add_listener(self.handle_check_board_done)
 
         if self.is_ready_for_flight:
             self.state = State.READY
             self.is_optional = True
-
-    @property
-    def is_done(self) -> bool:
-        return self.state == State.DONE
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -82,17 +75,18 @@ class CheckBoards:
         self.state = State.CHECKING_BOARDS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
+        self.notify_started()
 
-    def handle_check_board_cancelled(self, check: CheckBoard):
-        # TODO: Cancel self
-        pass
+    def handle_check_board_done(self, check: CheckBoard):
+        if check.was_cancelled:
+            self.cancel()
+            return
 
-    def handle_check_board_complete(self, check: CheckBoard):
+        if check.was_completed:
+            self.on_check_board_complete.fire(check)
+
         if self.state == State.CHECKING_BOARDS and self.is_all_checks_done:
             self.finish_checking_board()
-
-    def handle_check_board_skipped(self, check: CheckBoard):
-        self.handle_check_board_complete(check)
 
     def finish_checking_board(self):
         self.state = self.state.transition(
@@ -106,11 +100,7 @@ class CheckBoards:
             State.READY,
             State.DONE,
         )
-
-        self.was_skipped = False
-
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
     def skip(self):
         self.state = self.state.transition(
@@ -118,26 +108,6 @@ class CheckBoards:
             State.DONE,
             (self.is_optional, "must be optional"),
         )
+        self.notify_skipped()
 
         self.was_skipped = True
-
-        if self.step_observer:
-            self.step_observer.on_skip()
-
-
-@dataclass(kw_only=True, slots=True, frozen=True)
-class _CheckBoardStepObserver(IStepObserver):
-    parent: CheckBoards
-    check: CheckBoard
-
-    @override
-    def on_cancel(self):
-        self.parent.handle_check_board_cancelled(self.check)
-
-    @override
-    def on_skip(self):
-        self.parent.handle_check_board_skipped(self.check)
-
-    @override
-    def on_complete(self):
-        self.parent.handle_check_board_complete(self.check)

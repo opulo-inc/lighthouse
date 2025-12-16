@@ -113,16 +113,20 @@ def test_measure_fail_and_manual(
     assert fiducial.confirmed_position == (20, 40), "should have set the confirmed position"
 
 
+@pytest.fixture
+def confirmed_fiducial(fiducial: Fiducial) -> Fiducial:
+    fiducial.confirmed_position = fiducial.pose.world_position
+    fiducial.is_position_confirmed = True
+    return fiducial
+
+
 def test_optional_skip(
-    fiducial: Fiducial,
+    confirmed_fiducial: Fiducial,
     machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    fiducial.confirmed_position = fiducial.pose.world_position
-    fiducial.is_position_confirmed = True
-
-    service = CheckFiducialService.create(fiducial, machine=machine)
+    service = CheckFiducialService.create(confirmed_fiducial, machine=machine)
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     state = activity.state()
@@ -135,3 +139,17 @@ def test_optional_skip(
     state = activity.state()
     assert state.state == "done", "should be done after skip()"
     assert state.was_skipped is True
+
+
+def test_cancel(
+    confirmed_fiducial: Fiducial,
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckFiducialService.create(confirmed_fiducial, machine=machine)
+    activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

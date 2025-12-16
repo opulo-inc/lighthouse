@@ -26,7 +26,11 @@ class CheckBottomCamera(Schema, frozen=True):
     position_result: measurement_schema.XYMeasureResult | None
     pixels_per_mm_result: measurement_schema.ScalarMeasureResult | None
 
+    was_started: bool
+    was_completed: bool
     was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, check: m.CheckBottomCamera, *, image_service: IImageService | None = None):
@@ -49,7 +53,11 @@ class CheckBottomCamera(Schema, frozen=True):
             )
             if check.pixels_per_mm_result is not None
             else None,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
             was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 

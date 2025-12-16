@@ -22,11 +22,16 @@ class CheckBoard(Schema, frozen=True):
     current_check_fiducial: str | None
     check_fiducials: Sequence[CheckFiducial]
 
-    was_skipped: bool
     is_optional: bool
     is_all_checks_done: bool
     is_ready_for_flight: bool
     has_calculated_pose: bool
+
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, check: m.CheckBoard):
@@ -37,11 +42,15 @@ class CheckBoard(Schema, frozen=True):
             state=check.state,
             current_check_fiducial=check.current_check_fiducial.name if check.current_check_fiducial else None,
             check_fiducials=[CheckFiducial.from_model(check) for check in check.check_fiducials],
-            was_skipped=check.was_skipped,
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )
 
 

@@ -25,15 +25,25 @@ class CheckMechanicalHome(Schema, frozen=True):
     state: m.State
     result: Result[None, CapturedException] | None
 
+    was_started: bool
+    was_completed: bool
+    was_skipped: bool
+    was_cancelled: bool
+    is_done: bool
+
     @classmethod
-    def from_model(cls, model: m.CheckMechanicalHome):
+    def from_model(cls, check: m.CheckMechanicalHome):
         return cls.model_construct(
-            is_optional=model.is_optional,
-            was_skipped=model.was_skipped,
-            state=model.state,
+            is_optional=check.is_optional,
+            state=check.state,
             result=map_either(
-                model.result, lambda value: value, lambda error: CapturedException.create(error, stack_limit=5)
+                check.result, lambda value: value, lambda error: CapturedException.create(error, stack_limit=5)
             )
-            if model.result is not None
+            if check.result is not None
             else None,
+            was_started=check.was_started,
+            was_completed=check.was_completed,
+            was_skipped=check.was_skipped,
+            was_cancelled=check.was_cancelled,
+            is_done=check.is_done,
         )

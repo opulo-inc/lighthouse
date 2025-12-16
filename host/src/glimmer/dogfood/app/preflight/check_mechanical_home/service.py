@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 
@@ -14,8 +15,11 @@ from .model import CheckMechanicalHome, State
 
 @dataclass(kw_only=True, slots=True)
 class CheckMechanicalHomeService(ChangeNotifier):
-    machine: IMachineService
-    check: CheckMechanicalHome = field(default_factory=CheckMechanicalHome)
+    machine: Final[IMachineService]
+    check: Final[CheckMechanicalHome] = field(default_factory=CheckMechanicalHome)
+
+    def __post_init__(self):
+        self.check.add_listener(self.notify_listeners)
 
     @notify_listeners
     def start(self):
@@ -47,10 +51,11 @@ class CheckMechanicalHomeService(ChangeNotifier):
 
         self.check.finish_homing(result=result)
 
-    @notify_listeners
     def confirm(self):
         self.check.confirm()
 
-    @notify_listeners
     def skip(self):
         self.check.skip()
+
+    def cancel(self):
+        self.check.cancel()

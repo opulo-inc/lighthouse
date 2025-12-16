@@ -72,14 +72,20 @@ def test_basics(
         scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
-def test_optional_skip(
-    boards: Sequence[Board], machine: IMachineService, scenario: ApplicationScenario, example_data_path: Path
-):
+@pytest.fixture
+def confirmed_boards(boards: Sequence[Board]) -> Sequence[Board]:
     for board in boards:
         board.is_pose_confirmed = True
+    return boards
 
-    service = CheckBoardsService.create(boards=boards, machine=machine)
 
+def test_optional_skip(
+    confirmed_boards: Sequence[Board],
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
+    service = CheckBoardsService.create(boards=confirmed_boards, machine=machine)
     activity = scenario.launch(CheckBoardsActivity(service=service), enable_recorder=True)
 
     state = activity.state()
@@ -94,3 +100,41 @@ def test_optional_skip(
     state = activity.state()
     assert state.state == "done", "should be done after skip"
     assert state.was_skipped is True
+
+
+def test_cancel_before_checking_boards(
+    confirmed_boards: Sequence[Board],
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckBoardsService.create(boards=confirmed_boards, machine=machine)
+    activity = scenario.launch(CheckBoardsActivity(service=service), enable_recorder=True)
+
+    assert activity.state().state == "ready"
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None
+
+
+def test_cancel_during_checking_boards(
+    boards: Sequence[Board],
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckBoardsService.create(boards=boards, machine=machine)
+    activity = scenario.launch(CheckBoardsActivity(service=service), enable_recorder=True)
+
+    assert activity.state().state == "checking_boards"
+
+    board_activity = scenario.activity(CheckBoardActivity)
+    assert board_activity.state().state == "checking_fiducials"
+
+    fiducial_activity = scenario.activity(CheckFiducialActivity)
+    fiducial_activity.actions.cancel()
+
+    assert fiducial_activity.state().was_cancelled is True
+    assert board_activity.state().was_cancelled is True
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

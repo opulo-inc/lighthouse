@@ -4,11 +4,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 
 from .machine_service import IMachineService
@@ -17,10 +16,11 @@ from .model import CheckFeeder
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeederService(ChangeNotifier):
-    check: CheckFeeder
-    machine: IMachineService
+    check: Final[CheckFeeder]
+    machine: Final[IMachineService]
 
-    on_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
+    def __post_init__(self):
+        self.check.add_listener(self.notify_listeners)
 
     @notify_listeners
     def check_presence(self):
@@ -51,17 +51,11 @@ class CheckFeederService(ChangeNotifier):
         nozzle, position = self.check.adjust_pick_position(position)
         self.machine.move_nozzle(nozzle, position)
 
-    @notify_listeners
     def confirm_pick_position(self):
         self.check.confirm()
-        self.on_complete.fire(self.check)
-        self.on_complete.clear()
 
-    @notify_listeners
     def skip(self):
-        m = self.check
+        self.check.skip()
 
-        m.skip()
-
-        self.on_complete.fire(m)
-        self.on_complete.clear()
+    def cancel(self):
+        self.check.cancel()

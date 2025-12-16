@@ -48,9 +48,14 @@ class CheckFeederActivity(BaseActivity):
     @action
     def confirm_pick_position(self):
         self.service.confirm_pick_position()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def skip(self):
         self.service.skip()
-        self.context.pop_activity()
+        self.context.pop_activity(value="skipped")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

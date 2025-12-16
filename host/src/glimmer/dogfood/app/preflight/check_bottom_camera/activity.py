@@ -68,14 +68,19 @@ class CheckBottomCameraActivity(BaseActivity):
     @action
     def confirm_measured_pixels_per_mm(self):
         self.service.confirm_measured_pixels_per_mm()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def confirm_manual_pixels_per_mm(self):
         self.service.confirm_manual_pixels_per_mm()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
 
     @action
     def skip(self):
         self.service.skip()
-        self.context.pop_activity()
+        self.context.pop_activity(value="skipped")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

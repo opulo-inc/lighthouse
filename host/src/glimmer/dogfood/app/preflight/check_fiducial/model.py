@@ -12,7 +12,7 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Fiducial
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 from .values import MeasureFiducialOptions, XYMeasureResult
 
@@ -52,22 +52,15 @@ class State(StateEnum):
 _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
-@dataclass(kw_only=True, slots=True)
-class CheckFiducial:
+@dataclass(kw_only=True)
+class CheckFiducial(BaseCheckModel):
     fiducial: Final[Fiducial]
-
-    step_observer: IStepObserver | None = None
 
     initial_position: Vec2 = field(init=False)
     position: Vec2 = field(init=False)
-
     is_optional: bool = field(default=False, init=False)
-
-    was_skipped: bool = field(default=False, init=False)
     was_manual: bool = field(default=False, init=False)
-
     state: State = field(init=False, default=State.INITIAL)
-
     result: XYMeasureResult | None = field(init=False, default=None)
 
     def __post_init__(self):
@@ -77,10 +70,6 @@ class CheckFiducial:
     @property
     def name(self):
         return self.fiducial.name
-
-    @property
-    def is_done(self):
-        return self.state == State.DONE
 
     @property
     def measured_position(self) -> Vec2 | None:
@@ -99,6 +88,7 @@ class CheckFiducial:
     # TODO: Prepare/PREPARED might not actually be useful here?
     def prepare(self):
         self.state = State.PREPARED
+        self.notify_started()
 
     def start_moving_to_start(self) -> Vec2:
         self.state = State.MOVING_TO_START
@@ -178,10 +168,7 @@ class CheckFiducial:
     def _confirm(self):
         self.fiducial.confirmed_position = self.position
         self.fiducial.is_position_confirmed = True
-
-        if self.step_observer:
-            self.step_observer.on_complete()
-
+        self.notify_completed()
         return self.position
 
     def skip(self):
@@ -190,8 +177,4 @@ class CheckFiducial:
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-
-        self.was_skipped = True
-
-        if self.step_observer:
-            self.step_observer.on_skip()
+        self.notify_skipped()

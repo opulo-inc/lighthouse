@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app.job import IRepository as JobRepository
 from glimmer.dogfood.app.job import Job
@@ -20,7 +20,7 @@ from .step_models import CheckBoard, CheckFeeder
 from .step_services import CheckBoardsService, CheckFeedersService, StepService, create_step_service
 
 
-@dataclass(kw_only=True, slots=True)
+@dataclass(kw_only=True)
 class PreflightService(ChangeNotifier, IPreflightServiceEvents):
     job: Final[Job]
     machine: Final[IMachineServices]
@@ -74,10 +74,14 @@ class PreflightService(ChangeNotifier, IPreflightServiceEvents):
 
         match service:
             case CheckBoardsService():
-                service.on_check_board_complete.add_listener(self.on_check_board_complete.fire)
+                service.check.on_check_board_complete.add_listener(self.on_check_board_complete.fire)
             case CheckFeedersService():
-                service.on_check_feeder_complete.add_listener(self.on_check_feeder_complete.fire)
+                service.check.on_check_feeder_complete.add_listener(self.on_check_feeder_complete.fire)
             case _:
                 pass
 
         return service
+
+    @notify_listeners
+    def cancel(self):
+        self.preflight.cancel()

@@ -40,4 +40,9 @@ class ReviewActivity(BaseActivity):
     @action
     def confirm(self):
         self.service.confirm()
-        self.context.pop_activity()
+        self.context.pop_activity(value="confirmed")
+
+    @action
+    def cancel(self):
+        self.service.cancel()
+        self.context.pop_activity(value="cancelled")

@@ -69,3 +69,16 @@ def test_basic_workflow(
     # Save example data
     for state in activity.recorder().unique_timeline_of(lambda s: s.state):
         scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
+
+
+def test_cancel(
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckPrimaryNozzleService(machine=machine)
+    activity = scenario.launch(CheckPrimaryNozzleActivity(service=service), enable_recorder=True)
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

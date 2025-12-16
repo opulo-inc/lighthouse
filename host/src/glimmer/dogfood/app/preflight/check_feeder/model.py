@@ -11,7 +11,7 @@ from typing import Final
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Feeder
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 
 class State(StateEnum):
@@ -40,14 +40,10 @@ class State(StateEnum):
     """Confirmed or skipped, if optional"""
 
 
-@dataclass(kw_only=True, slots=True)
-class CheckFeeder:
+@dataclass(kw_only=True)
+class CheckFeeder(BaseCheckModel):
     feeder: Final[Feeder]
-
-    step_observer: IStepObserver | None = None
-
     state: State = field(init=False, default=State.INITIAL)
-    was_skipped: bool = field(init=False, default=False)
 
     def __post_init__(self):
         if self.is_optional:
@@ -75,14 +71,11 @@ class CheckFeeder:
     def is_confirmed(self) -> bool:
         return self.feeder.is_confirmed
 
-    @property
-    def is_done(self) -> bool:
-        return self.state == State.DONE
-
     def start_checking_presence(self):
         self.feeder.is_initialized = False
         self.feeder.is_confirmed = False
         self.state = State.CHECKING_PRESENCE
+        self.notify_started()
 
     def finish_checking_presence(self, *, is_present: bool):
         if is_present:
@@ -124,9 +117,7 @@ class CheckFeeder:
             ),
         )
         self.feeder.is_confirmed = True
-
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()
 
     def skip(self):
         self.state = self.state.transition(
@@ -144,6 +135,4 @@ class CheckFeeder:
             ),
         )
         self.feeder.is_confirmed = True
-
-        if self.step_observer:
-            self.step_observer.on_skip()
+        self.notify_skipped()

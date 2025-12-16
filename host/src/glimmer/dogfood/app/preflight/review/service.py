@@ -21,6 +21,9 @@ class ReviewService(ChangeNotifier):
     review: Final[Review]
     machine: Final[IMachineService]
 
+    def __post_init__(self):
+        self.review.add_listener(self.notify_listeners)
+
     @classmethod
     def create(cls, job: Job, *, machine: IMachineService):
         return cls(
@@ -92,3 +95,6 @@ class ReviewService(ChangeNotifier):
         if self.review.is_viewing_item:
             self.move_to_park()
         self.review.confirm()
+
+    def cancel(self):
+        self.review.cancel()

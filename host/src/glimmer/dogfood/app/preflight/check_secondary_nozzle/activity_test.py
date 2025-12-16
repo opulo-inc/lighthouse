@@ -101,3 +101,16 @@ def test_measure_fail_and_manual(
     assert pstub.method(machine.set_secondary_nozzle_offset).last_call == pstub.call((0, 0, 0)), (
         "should have set the offset back to the machine"
     )
+
+
+def test_cancel(
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckSecondaryNozzleService(machine=machine)
+    activity = scenario.launch(CheckSecondaryNozzleActivity(service=service))
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

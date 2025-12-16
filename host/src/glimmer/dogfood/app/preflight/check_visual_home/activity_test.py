@@ -222,3 +222,16 @@ def test_position_behavior(
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(22, 44)), (
         "should have moved to the measured position"
     )
+
+
+def test_cancel(
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckVisualHomeService(machine=machine)
+    activity = scenario.launch(CheckVisualHomeActivity(service=service))
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

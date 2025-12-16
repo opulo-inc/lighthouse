@@ -69,8 +69,8 @@ def test_common_workflow(
 ):
     # Tests the common workflow of checking presence, assigning pick location, and confirming.
     service = service_factory()
-    on_service_complete = mock.Mock()
-    service.on_complete.add_listener(on_service_complete)
+    handle_complete = mock.Mock()
+    service.check.on_complete.add_listener(handle_complete)
 
     activity = scenario.launch(CheckFeederActivity(service=service), enable_recorder=True)
 
@@ -117,7 +117,7 @@ def test_common_workflow(
     assert feeder.is_ready_for_flight is True
     assert feeder.pick_position == (1, 2, 3)
 
-    assert on_service_complete.call_count == 1, "should have saved the feeder on done"
+    assert handle_complete.call_count == 1, "should have saved the feeder on done"
 
     # Save example data
     for state in activity.recorder().unique_timeline_of(lambda s: s.state):
@@ -163,8 +163,12 @@ def test_already_ready_and_skip(
     assert feeder.is_ready_for_flight is True
 
     service = service_factory()
-    on_service_complete = mock.Mock()
-    service.on_complete.add_listener(on_service_complete)
+    handle_skip = mock.Mock()
+    service.check.on_skip.add_listener(handle_skip)
+    handle_complete = mock.Mock()
+    service.check.on_complete.add_listener(handle_complete)
+    handle_done = mock.Mock()
+    service.check.on_done.add_listener(handle_done)
 
     assert service.check.state == "ready"
 
@@ -186,4 +190,15 @@ def test_already_ready_and_skip(
     assert feeder.is_confirmed is True
     assert feeder.is_ready_for_flight is True
 
-    assert on_service_complete.call_count == 1, "should have still saved the feeder on skip"
+    assert handle_skip.call_count == 1, "should have emitted a skipped event"
+    assert handle_done.call_count == 1, "should have still emitted a done event"
+    assert handle_complete.call_count == 0, "should not have fired a completed event"
+
+
+def test_cancel(service_factory: ServiceFactory, scenario: ApplicationScenario):
+    activity = scenario.launch(CheckFeederActivity(service=service_factory()))
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

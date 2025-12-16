@@ -139,3 +139,12 @@ def test_home_error_workflow(
 
     state = activity.state()
     assert state.state == "done"
+
+
+def test_cancel(service: CheckMechanicalHomeService, scenario: ApplicationScenario):
+    activity = scenario.launch(CheckMechanicalHomeActivity(service=service))
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

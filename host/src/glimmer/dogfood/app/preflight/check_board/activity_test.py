@@ -91,18 +91,22 @@ def test_check_all_workflow(
         scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
-def test_optional_skip(
-    board: Board,
-    machine: IMachineService,
-    scenario: ApplicationScenario,
-    example_data_path: Path,
-):
+@pytest.fixture
+def confirmed_board(board: Board) -> Board:
     for fiducial in board.fiducials.values():
         fiducial.confirmed_position = fiducial.pose.world_position
         fiducial.is_position_confirmed = True
     board.is_pose_confirmed = True
+    return board
 
-    service = CheckBoardService.create(board, machine=machine)
+
+def test_optional_skip(
+    confirmed_board: Board,
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+    example_data_path: Path,
+):
+    service = CheckBoardService.create(confirmed_board, machine=machine)
 
     activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
 
@@ -113,3 +117,38 @@ def test_optional_skip(
     )
     assert state.is_optional is True, "should be optional"
     scenario.encode_and_save(state, example_data_path / "already_ready.json")
+
+
+def test_cancel_before_checking_fiducials(
+    confirmed_board: Board,
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckBoardService.create(confirmed_board, machine=machine)
+    activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
+
+    assert activity.state().state == "ready"
+
+    activity.actions.cancel()
+
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None
+
+
+def test_cancel_during_checking_fiducials(
+    board: Board,
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+):
+    service = CheckBoardService.create(board, machine=machine)
+    activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
+
+    assert activity.state().state == "checking_fiducials"
+
+    fiducial_activity = scenario.activity(CheckFiducialActivity)
+
+    fiducial_activity.actions.cancel()
+
+    assert fiducial_activity.state().was_cancelled is True
+    assert activity.state().was_cancelled is True
+    assert scenario.state.current_activity is None

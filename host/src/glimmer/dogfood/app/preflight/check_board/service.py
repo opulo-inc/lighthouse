@@ -4,29 +4,23 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.events import Emitter
 from glimmer.dogfood.app.job.models import Board
-from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducial, CheckFiducialService, IMachineService
+from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducialService, IMachineService
 
 from .model import CheckBoard
 
 
 @dataclass(kw_only=True, slots=True)
 class CheckBoardService(ChangeNotifier):
-    check: CheckBoard
-    machine: IMachineService
+    check: Final[CheckBoard]
+    machine: Final[IMachineService]
 
-    was_skipped: bool = field(init=False, default=False)
-
-    on_check_fiducial_complete: Final[Emitter[CheckFiducial]] = field(init=False, repr=False, default_factory=Emitter)
-    """Fired every time a single fiducial check is done"""
-
-    on_complete: Final[Emitter[CheckBoard]] = field(init=False, repr=False, default_factory=Emitter)
-    """Fired once the board is done"""
+    def __post_init__(self):
+        self.check.add_listener(self.notify_listeners)
 
     @classmethod
     def create(cls, board: Board, *, machine: IMachineService):
@@ -56,20 +50,13 @@ class CheckBoardService(ChangeNotifier):
             machine=self.machine,
         )
 
-        service.on_complete.add_listener(self._handle_check_fiducial_complete)
-
         return service
 
-    def _handle_check_fiducial_complete(self, check_fiducial: CheckFiducial):
-        self.on_check_fiducial_complete.fire(check_fiducial)
-        self.notify_listeners()
-
-    @notify_listeners
     def skip(self):
         self.check.skip()
-        self.on_complete.fire(self.check)
 
-    @notify_listeners
     def confirm(self):
         self.check.confirm()
-        self.on_complete.fire(self.check)
+
+    def cancel(self):
+        self.check.cancel()

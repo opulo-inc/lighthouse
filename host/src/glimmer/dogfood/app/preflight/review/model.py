@@ -10,7 +10,7 @@ from typing import Final, Literal
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Feeder, Fiducial, Job, Placement
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 from .values import CalibrationInfo
 
@@ -40,15 +40,13 @@ type ViewableItemKey = (
 type ItemView = Literal["head"] | tuple[Literal["nozzle"], str]
 
 
-@dataclass(kw_only=True, slots=True)
-class Review:
+@dataclass(kw_only=True)
+class Review(BaseCheckModel):
     job: Final[Job]
 
-    step_observer: IStepObserver | None = None
     calibration_info: CalibrationInfo = field(default_factory=CalibrationInfo)
 
     state: State = field(init=False, default=State.INITIAL)
-
     current_item: ViewableItem | None = field(init=False, default=None)
     current_view: ItemView | None = field(init=False, default=None)
 
@@ -61,6 +59,7 @@ class Review:
             self.calibration_info = calibration_info
 
         self.state = State.READY
+        self.notify_started()
 
     def start_viewing_item(self, item: ViewableItem | ViewableItemKey, view: ItemView) -> tuple[ViewableItem, ItemView]:
         self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.VIEWING_ITEM)
@@ -98,6 +97,4 @@ class Review:
 
     def confirm(self):
         self.state = self.state.transition(State.READY, State.DONE)
-
-        if self.step_observer:
-            self.step_observer.on_complete()
+        self.notify_completed()

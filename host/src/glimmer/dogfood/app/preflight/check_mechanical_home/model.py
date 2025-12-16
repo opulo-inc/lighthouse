@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight.common.step_observer import IStepObserver
+from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
 
 class State(StateEnum):
@@ -38,18 +38,11 @@ class State(StateEnum):
 type MechanicalHomeResult = Result[None]
 
 
-@dataclass(kw_only=True, slots=True)
-class CheckMechanicalHome:
-    step_observer: IStepObserver | None = None
-
+@dataclass(kw_only=True)
+class CheckMechanicalHome(BaseCheckModel):
     is_optional: bool = field(default=False, init=False)
-    was_skipped: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
     result: MechanicalHomeResult | None = field(default=None, init=False, repr=False)
-
-    @property
-    def is_done(self):
-        return self.state == State.DONE
 
     def start(self, *, was_previously_homed: bool = False):
         self.is_optional = was_previously_homed
@@ -59,6 +52,8 @@ class CheckMechanicalHome:
             self.result = Ok(None)
         else:
             self.start_preparing()
+
+        self.notify_started()
 
     def start_preparing(self):
         self.state = State.PREPARING
@@ -90,8 +85,8 @@ class CheckMechanicalHome:
             State.HOMED,
             State.DONE,
         )
-        if self.step_observer:
-            self.step_observer.on_complete()
+
+        self.notify_completed()
 
     def skip(self):
         self.state = self.state.transition(
@@ -100,5 +95,5 @@ class CheckMechanicalHome:
             (self.is_optional, "must be optional"),
         )
         self.was_skipped = True
-        if self.step_observer:
-            self.step_observer.on_skip()
+
+        self.notify_skipped()
