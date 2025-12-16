@@ -10,6 +10,7 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
+from glimmer.dogfood.app.job.models import Fiducial
 
 from .machine_service import IMachineService
 from .model import CheckFiducial, MeasureFiducialOptions, State
@@ -21,6 +22,13 @@ class CheckFiducialService(ChangeNotifier):
     machine: IMachineService
 
     on_complete: Final[Emitter[CheckFiducial]] = field(init=False, repr=False, default_factory=Emitter)
+
+    @classmethod
+    def create(cls, fiducial: Fiducial, *, machine: IMachineService):
+        return cls(
+            check=CheckFiducial(fiducial=fiducial),
+            machine=machine,
+        )
 
     @notify_listeners
     def prepare(self):

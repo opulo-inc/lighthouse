@@ -9,6 +9,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
+from glimmer.dogfood.app.job.models import Board
 from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducial, CheckFiducialService, IMachineService
 
 from .model import CheckBoard
@@ -26,6 +27,13 @@ class CheckBoardService(ChangeNotifier):
 
     on_complete: Final[Emitter[CheckBoard]] = field(init=False, repr=False, default_factory=Emitter)
     """Fired once the board is done"""
+
+    @classmethod
+    def create(cls, board: Board, *, machine: IMachineService):
+        return cls(
+            check=CheckBoard(board=board),
+            machine=machine,
+        )
 
     @notify_listeners
     def start_checking_fiducials(self):

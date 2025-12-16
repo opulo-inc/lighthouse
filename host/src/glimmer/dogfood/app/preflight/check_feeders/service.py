@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
+from glimmer.dogfood.app.job.models import Feeder
 from glimmer.dogfood.app.preflight.check_feeder import CheckFeeder, CheckFeederService
 
 from .machine_service import IMachineService
@@ -27,6 +29,13 @@ class CheckFeedersService(ChangeNotifier):
 
     on_complete: Final[Emitter[CheckFeeders]] = field(init=False, repr=False, default_factory=Emitter)
     """Fired once all feeders are done"""
+
+    @classmethod
+    def create(cls, feeders: Iterable[Feeder], *, machine: IMachineService):
+        return cls(
+            check=CheckFeeders(feeders=list(feeders)),
+            machine=machine,
+        )
 
     @notify_listeners
     def prepare(self):

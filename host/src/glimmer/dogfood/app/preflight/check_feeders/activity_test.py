@@ -17,7 +17,6 @@ from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckFeedersActivity
 from .machine_service import IMachineService, create_machine_service_stub
-from .model import CheckFeeders
 from .service import CheckFeedersService
 
 
@@ -29,10 +28,9 @@ def machine() -> IMachineService:
 @pytest.fixture
 def service_factory(job: Job, machine: IMachineService) -> ServiceFactory:
     def service_factory():
-        check_feeders = CheckFeeders.create(job.feeders.values())
-        service = CheckFeedersService(
+        service = CheckFeedersService.create(
+            feeders=job.feeders.values(),
             machine=machine,
-            check=check_feeders,
         )
         return service
 

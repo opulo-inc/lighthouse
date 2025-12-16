@@ -22,7 +22,6 @@ from glimmer.dogfood.app.preflight.common.measurement import XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckBoardActivity
-from .model import CheckBoard
 from .service import CheckBoardService
 
 
@@ -43,8 +42,7 @@ def test_check_all_workflow(
     example_data_path: Path,
 ):
     # Tests the workflow where every fiducial needs to be checked.
-    check = CheckBoard(board=board)
-    service = CheckBoardService(check=check, machine=machine)
+    service = CheckBoardService.create(board, machine=machine)
 
     activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
 
@@ -104,8 +102,7 @@ def test_optional_skip(
         fiducial.is_position_confirmed = True
     board.is_pose_confirmed = True
 
-    check = CheckBoard(board=board)
-    service = CheckBoardService(check=check, machine=machine)
+    service = CheckBoardService.create(board, machine=machine)
 
     activity = scenario.launch(CheckBoardActivity(service=service), enable_recorder=True)
 

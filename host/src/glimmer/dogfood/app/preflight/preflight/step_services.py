@@ -41,70 +41,51 @@ class StepServiceFactory(IStepServiceFactory):
     def __call__(self, step: StepRecord):
         match step.name:
             case "check_mechanical_home":
-                check = check_mechanical_home.CheckMechanicalHome()
-                check.step_observer = step.create_observer()
-
                 service = check_mechanical_home.CheckMechanicalHomeService(
-                    check=check,
                     machine=self.machine.for_check_mechanical_home(),
                 )
+                service.check.step_observer = step.create_observer()
 
                 return service
 
             case "check_visual_home":
-                check = check_visual_home.CheckVisualHome()
-                check.step_observer = step.create_observer()
-
                 service = check_visual_home.CheckVisualHomeService(
-                    check=check,
                     machine=self.machine.for_check_visual_home(),
                 )
+                service.check.step_observer = step.create_observer()
 
                 return service
 
             case "check_primary_nozzle":
-                check = check_primary_nozzle.CheckPrimaryNozzle()
-                check.step_observer = step.create_observer()
-
                 service = check_primary_nozzle.CheckPrimaryNozzleService(
-                    check=check,
                     machine=self.machine.for_check_primary_nozzle(),
                 )
+                service.check.step_observer = step.create_observer()
 
                 return service
 
             case "check_bottom_camera":
-                check = check_bottom_camera.CheckBottomCamera()
-                check.step_observer = step.create_observer()
-
                 service = check_bottom_camera.CheckBottomCameraService(
-                    check=check,
                     machine=self.machine.for_check_bottom_camera(),
                 )
+                service.check.step_observer = step.create_observer()
 
                 return service
 
             case "check_secondary_nozzle":
-                check = check_secondary_nozzle.CheckSecondaryNozzle()
-                check.step_observer = step.create_observer()
-
                 service = check_secondary_nozzle.CheckSecondaryNozzleService(
-                    check=check,
                     machine=self.machine.for_check_secondary_nozzle(),
                 )
+                service.check.step_observer = step.create_observer()
 
                 return service
 
             case "check_feeders":
-                check = check_feeders.CheckFeeders.create(
-                    self.job.feeders_for_preflight,
-                )
-                check.step_observer = step.create_observer()
-
-                service = check_feeders.CheckFeedersService(
+                service = check_feeders.CheckFeedersService.create(
+                    feeders=self.job.feeders_for_preflight,
                     machine=self.machine.for_check_feeders(),
-                    check=check,
                 )
+                service.check.step_observer = step.create_observer()
 
                 # Save feeder locations
                 def handle_check_feeder_complete(check_feeder):
@@ -115,15 +96,11 @@ class StepServiceFactory(IStepServiceFactory):
                 return service
 
             case "check_boards":
-                check = check_boards.CheckBoards(
-                    boards=list(self.job.enabled_boards),
-                )
-                check.step_observer = step.create_observer()
-
-                service = check_boards.CheckBoardsService(
-                    check=check,
+                service = check_boards.CheckBoardsService.create(
+                    boards=self.job.enabled_boards,
                     machine=self.machine.for_check_boards(),
                 )
+                service.check.step_observer = step.create_observer()
 
                 # Save updated board positions
                 def handle_check_board_complete(check_board):
@@ -134,13 +111,11 @@ class StepServiceFactory(IStepServiceFactory):
                 return service
 
             case "review":
-                review_ = review.Review(job=self.job)
-                review_.step_observer = step.create_observer()
-
-                service = review.ReviewService(
-                    review=review_,
+                service = review.ReviewService.create(
+                    job=self.job,
                     machine=self.machine.for_review(),
                 )
+                service.review.step_observer = step.create_observer()
 
                 return service
 

@@ -17,7 +17,6 @@ from glimmer.dogfood.app.preflight.check_fiducial.model import State as CheckFid
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckBoardsActivity
-from .model import CheckBoards
 from .service import CheckBoardsService
 
 
@@ -38,8 +37,7 @@ def test_basics(
     example_data_path: Path,
 ):
     # Tests the workflow where every fiducial needs to be checked.
-    check = CheckBoards(boards=boards)
-    service = CheckBoardsService(check=check, machine=machine)
+    service = CheckBoardsService.create(boards=boards, machine=machine)
 
     activity = scenario.launch(CheckBoardsActivity(service=service), enable_recorder=True)
 
@@ -57,7 +55,7 @@ def test_basics(
             scenario.activity(CheckFiducialActivity).actions.confirm_manual()
         scenario.activity(CheckBoardActivity).actions.confirm()
 
-    assert check.is_all_checks_done is True
+    assert service.check.is_all_checks_done is True
 
     state = activity.state()
     assert state.state == "ready", "should be ready, since all boards have been checked"
@@ -80,8 +78,7 @@ def test_optional_skip(
     for board in boards:
         board.is_pose_confirmed = True
 
-    check = CheckBoards(boards=boards)
-    service = CheckBoardsService(check=check, machine=machine)
+    service = CheckBoardsService.create(boards=boards, machine=machine)
 
     activity = scenario.launch(CheckBoardsActivity(service=service), enable_recorder=True)
 

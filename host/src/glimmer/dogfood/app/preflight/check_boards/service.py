@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
+from glimmer.dogfood.app.job.models import Board
 from glimmer.dogfood.app.preflight.check_board import CheckBoard, CheckBoardService
 from glimmer.dogfood.app.preflight.check_fiducial import IMachineService
 
@@ -27,6 +29,13 @@ class CheckBoardsService(ChangeNotifier):
 
     on_complete: Final[Emitter[CheckBoards]] = field(init=False, repr=False, default_factory=Emitter)
     """Fired once all boards are done"""
+
+    @classmethod
+    def create(cls, boards: Iterable[Board], *, machine: IMachineService):
+        return cls(
+            check=CheckBoards(boards=list(boards)),
+            machine=machine,
+        )
 
     @notify_listeners
     def start_checking_boards(self):

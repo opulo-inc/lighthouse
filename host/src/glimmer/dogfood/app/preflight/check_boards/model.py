@@ -40,18 +40,16 @@ class CheckBoards:
     is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
-        if self.is_ready_for_flight:
-            self.state = State.READY
-            self.is_optional = True
-
-        self.check_boards = []
-        for board in self.boards:
-            check = CheckBoard(board=board)
+        self.check_boards = [CheckBoard(board=board) for board in self.boards]
+        for check in self.check_boards:
             check.step_observer = _CheckBoardStepObserver(
                 parent=self,
                 check=check,
             )
-            self.check_boards.append(check)
+
+        if self.is_ready_for_flight:
+            self.state = State.READY
+            self.is_optional = True
 
     @property
     def is_done(self) -> bool:

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Final, override
 
@@ -33,25 +33,22 @@ class State(StateEnum):
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeeders:
-    check_feeders: Final[Sequence[CheckFeeder]]
+    feeders: Final[Sequence[Feeder]]
     step_observer: IStepObserver | None = None
 
+    check_feeders: Sequence[CheckFeeder] = field(init=False)
     state: State = field(init=False, default=State.INITIAL)
     was_skipped: bool = field(init=False, default=False)
     is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
-        if self.is_ready_for_flight:
-            self.state = State.READY
+        self.check_feeders = [CheckFeeder(feeder=feeder) for feeder in self.feeders]
 
         for check in self.check_feeders:
             check.step_observer = _CheckFeederStepObserver(parent=self, check=check)
 
-    @classmethod
-    def create(cls, feeders: Iterable[Feeder]):
-        return cls(
-            check_feeders=[CheckFeeder(feeder=feeder) for feeder in feeders],
-        )
+        if self.is_ready_for_flight:
+            self.state = State.READY
 
     @property
     def is_done(self) -> bool:

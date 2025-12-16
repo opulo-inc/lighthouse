@@ -9,7 +9,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.job.models import Feeder, Fiducial, Placement
+from glimmer.dogfood.app.job import Feeder, Fiducial, Job, Placement
 
 from .machine_service import IMachineService
 from .model import ItemView, Review, ViewableItem, ViewableItemKey
@@ -20,6 +20,13 @@ from .values import CalibrationInfo
 class ReviewService(ChangeNotifier):
     review: Final[Review]
     machine: Final[IMachineService]
+
+    @classmethod
+    def create(cls, job: Job, *, machine: IMachineService):
+        return cls(
+            review=Review(job=job),
+            machine=machine,
+        )
 
     @property
     def calibration_info(self) -> CalibrationInfo:

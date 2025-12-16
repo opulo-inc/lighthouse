@@ -14,7 +14,6 @@ from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.job import Fiducial, Job
-from glimmer.dogfood.app.preflight.check_fiducial.model import CheckFiducial
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
 
@@ -50,8 +49,7 @@ def test_basic_workflow(
     # Runs through the typical workflow with a single, successful measurement
     rough_position = fiducial.pose.world_position
 
-    check = CheckFiducial(fiducial=fiducial)
-    service = CheckFiducialService(check=check, machine=machine)
+    service = CheckFiducialService.create(fiducial, machine=machine)
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     state = activity.state()
@@ -90,8 +88,7 @@ def test_measure_fail_and_manual(
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    check = CheckFiducial(fiducial=fiducial)
-    service = CheckFiducialService(check=check, machine=machine)
+    service = CheckFiducialService.create(fiducial, machine=machine)
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     set_measure_result_err(machine, "oh no")
@@ -125,8 +122,7 @@ def test_optional_skip(
     fiducial.confirmed_position = fiducial.pose.world_position
     fiducial.is_position_confirmed = True
 
-    check = CheckFiducial(fiducial=fiducial)
-    service = CheckFiducialService(check=check, machine=machine)
+    service = CheckFiducialService.create(fiducial, machine=machine)
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     state = activity.state()

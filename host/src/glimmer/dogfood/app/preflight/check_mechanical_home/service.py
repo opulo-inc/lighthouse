@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 
@@ -15,7 +15,7 @@ from .model import CheckMechanicalHome, State
 @dataclass(kw_only=True, slots=True)
 class CheckMechanicalHomeService(ChangeNotifier):
     machine: IMachineService
-    check: CheckMechanicalHome
+    check: CheckMechanicalHome = field(default_factory=CheckMechanicalHome)
 
     @notify_listeners
     def start(self):
