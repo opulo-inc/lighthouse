@@ -9,29 +9,31 @@ from pathlib import Path
 
 import pytest
 
-from glimmer.common.geometry import Vec3
-from glimmer.common.result import is_err, is_ok
+from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckSecondaryNozzleActivity
-from .machine_service import MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .service import CheckSecondaryNozzleService
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    machine = create_machine_service_stub()
+    pstub.method(machine.get_secondary_nozzle_reference_position).return_value = Vec3(10, 20, 5)
+    pstub.method(machine.get_secondary_nozzle_offset).return_value = Vec3(1, -1, 0)
+    pstub.method(machine.measure_secondary_nozzle).return_value = Ok(XYMeasurement(Vec2(9, 21)))
+    return machine
 
 
 def test_basic_workflow(
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    machine.reference_position_ = Vec3(10, 20, 5)
-    machine.offset_ = Vec3(1, -1, 0)
-    machine.set_measure_result_ok_((9, 21))
-
     service = CheckSecondaryNozzleService(machine=machine)
     activity = scenario.launch(CheckSecondaryNozzleActivity(service=service), enable_recorder=True)
 
@@ -58,7 +60,9 @@ def test_basic_workflow(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert machine.set_offset_ == (1, -1, 0), "should have set the offset back to the machine"
+    assert pstub.method(machine.set_secondary_nozzle_offset).last_call == pstub.call((1, -1, 0)), (
+        "should have set the offset back to the machine"
+    )
 
     # Save example data
     for state in activity.recorder().unique_timeline_of(lambda s: s.state):
@@ -66,17 +70,14 @@ def test_basic_workflow(
 
 
 def test_measure_fail_and_manual(
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    machine.reference_position_ = Vec3(10, 20, 5)
-    machine.offset_ = Vec3(1, -1, 0)
-
     service = CheckSecondaryNozzleService(machine=machine)
     activity = scenario.launch(CheckSecondaryNozzleActivity(service=service))
 
-    machine.set_measure_result_err_("oh no")
+    pstub.method(machine.measure_secondary_nozzle).return_value = Err(MeasureError("oh no"))
 
     activity.actions.measure()
 
@@ -97,4 +98,6 @@ def test_measure_fail_and_manual(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert machine.set_offset_ == (0, 0, 0), "should have set the offset back to the machine"
+    assert pstub.method(machine.set_secondary_nozzle_offset).last_call == pstub.call((0, 0, 0)), (
+        "should have set the offset back to the machine"
+    )

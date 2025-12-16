@@ -9,14 +9,17 @@ from pathlib import Path
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.itertools_ext import first
-from glimmer.common.result import is_err, is_ok
+from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.job import Fiducial, Job
 from glimmer.dogfood.app.preflight.check_fiducial.model import CheckFiducial
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckFiducialActivity
-from .machine_service import MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .service import CheckFiducialService
 
 
@@ -26,13 +29,21 @@ def fiducial(job: Job) -> Fiducial:
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    return create_machine_service_stub()
+
+
+def set_measure_result_ok(machine: IMachineService, position: Vec2Like):
+    pstub.method(machine.measure_fiducial).return_value = Ok(XYMeasurement(Vec2(position)))
+
+
+def set_measure_result_err(machine: IMachineService, message: str):
+    pstub.method(machine.measure_fiducial).return_value = Err(MeasureError(message=message))
 
 
 def test_basic_workflow(
     fiducial: Fiducial,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
@@ -47,7 +58,7 @@ def test_basic_workflow(
     assert state.state == "prepared", "should start with prepared"
     assert state.is_optional is False, "should be required"
 
-    machine.set_measure_result_ok_((42, 24))
+    set_measure_result_ok(machine, (42, 24))
 
     activity.actions.measure()
 
@@ -75,7 +86,7 @@ def test_basic_workflow(
 
 def test_measure_fail_and_manual(
     fiducial: Fiducial,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
@@ -83,7 +94,7 @@ def test_measure_fail_and_manual(
     service = CheckFiducialService(check=check, machine=machine)
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
-    machine.set_measure_result_err_("oh no")
+    set_measure_result_err(machine, "oh no")
 
     activity.actions.measure()
 
@@ -107,7 +118,7 @@ def test_measure_fail_and_manual(
 
 def test_optional_skip(
     fiducial: Fiducial,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):

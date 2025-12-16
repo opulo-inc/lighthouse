@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Protocol, override
+from typing import Protocol
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app.preflight import (
     check_bottom_camera,
     check_feeders,
@@ -30,61 +30,14 @@ class IMachineServices(Protocol):
     def for_review(self) -> review.IMachineService: ...
 
 
-@dataclass(kw_only=True)
-class MachineServicesStub(IMachineServices):
-    for_check_mechanical_home_: check_mechanical_home.MachineServiceStub = field(
-        default_factory=check_mechanical_home.MachineServiceStub
-    )
-    for_check_visual_home_: check_visual_home.MachineServiceStub = field(
-        default_factory=check_visual_home.MachineServiceStub,
-    )
-    for_check_primary_nozzle_: check_primary_nozzle.MachineServiceStub = field(
-        default_factory=check_primary_nozzle.MachineServiceStub,
-    )
-    for_check_bottom_camera_: check_bottom_camera.MachineServiceStub = field(
-        default_factory=check_bottom_camera.MachineServiceStub
-    )
-    for_check_secondary_nozzle_: check_secondary_nozzle.MachineServiceStub = field(
-        default_factory=check_secondary_nozzle.MachineServiceStub,
-    )
-    for_check_feeders_: check_feeders.MachineServiceStub = field(
-        default_factory=check_feeders.MachineServiceStub,
-    )
-    for_check_boards_: check_fiducial.MachineServiceStub = field(
-        default_factory=check_fiducial.MachineServiceStub,
-    )
-    for_review_: review.MachineServiceStub = field(
-        default_factory=review.MachineServiceStub,
-    )
-
-    @override
-    def for_check_mechanical_home(self):
-        return self.for_check_mechanical_home_
-
-    @override
-    def for_check_visual_home(self):
-        return self.for_check_visual_home_
-
-    @override
-    def for_check_primary_nozzle(self):
-        return self.for_check_primary_nozzle_
-
-    @override
-    def for_check_bottom_camera(self):
-        return self.for_check_bottom_camera_
-
-    @override
-    def for_check_secondary_nozzle(self):
-        return self.for_check_secondary_nozzle_
-
-    @override
-    def for_check_feeders(self):
-        return self.for_check_feeders_
-
-    @override
-    def for_check_boards(self):
-        return self.for_check_boards_
-
-    @override
-    def for_review(self):
-        return self.for_review_
+def create_machine_services_stub() -> IMachineServices:
+    stub = pstub.create(IMachineServices)
+    pstub.method(stub.for_check_mechanical_home).return_value = check_mechanical_home.create_machine_service_stub()
+    pstub.method(stub.for_check_visual_home).return_value = check_visual_home.create_machine_service_stub()
+    pstub.method(stub.for_check_primary_nozzle).return_value = check_primary_nozzle.create_machine_service_stub()
+    pstub.method(stub.for_check_bottom_camera).return_value = check_bottom_camera.create_machine_service_stub()
+    pstub.method(stub.for_check_secondary_nozzle).return_value = check_secondary_nozzle.create_machine_service_stub()
+    pstub.method(stub.for_check_feeders).return_value = check_feeders.create_machine_service_stub()
+    pstub.method(stub.for_check_boards).return_value = check_fiducial.create_machine_service_stub()
+    pstub.method(stub.for_review).return_value = review.create_machine_service_stub()
+    return stub

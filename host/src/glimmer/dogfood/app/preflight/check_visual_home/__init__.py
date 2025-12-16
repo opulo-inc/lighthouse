@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from . import schema
 from .activity import CheckVisualHomeActivity
-from .machine_service import IMachineService, MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .model import CheckVisualHome
 from .service import CheckVisualHomeService
 
@@ -15,6 +15,6 @@ __all__ = [
     "CheckVisualHomeActivity",
     "CheckVisualHomeService",
     "IMachineService",
-    "MachineServiceStub",
+    "create_machine_service_stub",
     "schema",
 ]

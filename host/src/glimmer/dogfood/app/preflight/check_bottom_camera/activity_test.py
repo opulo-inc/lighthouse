@@ -9,23 +9,43 @@ from pathlib import Path
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
+from glimmer.common.geometry.vec2 import Vec2, Vec2Like
+from glimmer.common.result import Err, Ok
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, ScalarMeasurement, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckBottomCameraActivity
-from .machine_service import MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .service import CheckBottomCameraService
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    machine = create_machine_service_stub()
+    pstub.method(machine.get_bottom_camera_position).return_value = Vec3(10, 20, 5)
+    pstub.method(machine.get_bottom_camera_pixels_per_mm).return_value = 42
+    return machine
 
 
-def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenario, example_data_path: Path):
-    machine.bottom_camera_position_ = Vec3(10, 20, 5)
-    machine.bottom_camera_pixels_per_mm_ = 42
+def set_measure_position_result_ok(machine: IMachineService, value: Vec2Like):
+    pstub.method(machine.measure_bottom_camera_position).return_value = Ok(XYMeasurement(Vec2(value)))
 
+
+def set_measure_position_result_err(machine: IMachineService, message: str):
+    pstub.method(machine.measure_bottom_camera_position).return_value = Err(MeasureError(message=message))
+
+
+def set_measure_pixels_per_mm_result_ok(machine: IMachineService, value: float):
+    pstub.method(machine.measure_bottom_camera_pixels_per_mm).return_value = Ok(ScalarMeasurement(value))
+
+
+def set_measure_pixels_per_mm_result_err(machine: IMachineService, message: str):
+    pstub.method(machine.measure_bottom_camera_pixels_per_mm).return_value = Err(MeasureError(message=message))
+
+
+def test_basic_workflow(machine: IMachineService, scenario: ApplicationScenario, example_data_path: Path):
     service = CheckBottomCameraService(machine=machine)
     activity = scenario.launch(CheckBottomCameraActivity(service=service), enable_recorder=True)
 
@@ -34,19 +54,29 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
     assert state.position == (10, 20, 5), "should be set to the initial position"
     assert state.pixels_per_mm == 42, "should be set to the initial pixels/mm"
 
-    machine.set_measure_position_result_ok_((11, 19))
+    set_measure_position_result_ok(machine, (11, 19))
+
     activity.actions.measure_position()
 
     state = activity.state()
     assert state.state == "position_measured", "should have successfully measured the position"
     assert state.position == (11, 19, 5), "should have updated position based on the result"
-    assert machine.nozzle_position_ == (11, 19, 5), "should have moved to the measured position"
 
-    machine.set_measure_pixels_per_mm_result_ok_(41)
+    assert pstub.method(machine.measure_bottom_camera_position).last_call == pstub.call(
+        starting_position=Vec2(10, 20),
+        options=pstub.ANY,
+    ), "should have measured at the initial position"
+    assert pstub.method(machine.move_bottom_camera_nozzle).last_call == pstub.call(Vec3(11, 19, 5)), (
+        "should have moved to the final measurement position"
+    )
+
+    set_measure_pixels_per_mm_result_ok(machine, 41)
 
     activity.actions.confirm_measured_position()
 
-    assert machine.bottom_camera_position_ == (11, 19, 5), "should have saved the position to the machine"
+    assert pstub.method(machine.set_bottom_camera_position).last_call == pstub.call((11, 19, 5)), (
+        "should have saved the position to the machine"
+    )
 
     state = activity.state()
     assert state.state == "pixels_per_mm_measured", "should have successfully measured pixels/mm"
@@ -55,7 +85,9 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
 
     activity.actions.confirm_measured_pixels_per_mm()
 
-    assert machine.bottom_camera_pixels_per_mm_ == 41, "should have saved the pixels/mm to the machine"
+    assert pstub.method(machine.set_bottom_camera_pixels_per_mm).last_call == pstub.call(41), (
+        "should have saved the pixels/mm to the machine"
+    )
 
     state = activity.state()
     assert state.state == "done", "should be done"
@@ -65,11 +97,9 @@ def test_basic_workflow(machine: MachineServiceStub, scenario: ApplicationScenar
         scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
-def test_manual_workflow(machine: MachineServiceStub, scenario: ApplicationScenario, example_data_path: Path):
-    machine.bottom_camera_position_ = Vec3(10, 20, 5)
-    machine.bottom_camera_pixels_per_mm_ = 42
-    machine.set_measure_position_result_err_("naur")
-    machine.set_measure_pixels_per_mm_result_err_("nope")
+def test_manual_workflow(machine: IMachineService, scenario: ApplicationScenario, example_data_path: Path):
+    set_measure_position_result_err(machine, "naur")
+    set_measure_pixels_per_mm_result_err(machine, "nope")
 
     service = CheckBottomCameraService(machine=machine)
     activity = scenario.launch(CheckBottomCameraActivity(service=service), enable_recorder=True)
@@ -81,25 +111,31 @@ def test_manual_workflow(machine: MachineServiceStub, scenario: ApplicationScena
 
     state = activity.state()
     assert state.state == "position_failed", "should be failed"
-    assert state.position == machine.bottom_camera_position_, "should be at the initial position"
+    assert state.position == machine.get_bottom_camera_position(), "should be at the initial position"
     scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
-    manual_position = machine.bottom_camera_position_ + Vec3(1, 2, 0)
+    manual_position = machine.get_bottom_camera_position() + Vec3(1, 2, 0)
     activity.actions.adjust_position(manual_position)
 
     state = activity.state()
     assert state.state == "position_modified", "should be modified since the position was changed"
     assert state.position == manual_position, "should be at the new position"
-    assert machine.bottom_camera_position_ != manual_position, "should not have updated the machine position yet"
+    assert pstub.method(machine.set_bottom_camera_position).call_count == 0, (
+        "should not have updated the machine position yet"
+    )
     scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
     activity.actions.confirm_manual_position()
 
-    assert machine.bottom_camera_position_ == manual_position, "should have updated the machine position"
+    assert pstub.method(machine.set_bottom_camera_position).last_call == pstub.call(manual_position), (
+        "should have updated the machine position"
+    )
 
     state = activity.state()
     assert state.state == "pixels_per_mm_failed", "should have tried to measure pixels/mm and failed"
-    assert state.pixels_per_mm == machine.bottom_camera_pixels_per_mm_, "should still be the initial pixels/mm"
+    assert pstub.method(machine.set_bottom_camera_pixels_per_mm).call_count == 0, (
+        "should still be the initial pixels/mm"
+    )
     scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
     activity.actions.confirm_manual_pixels_per_mm()

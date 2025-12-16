@@ -5,9 +5,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
-from typing import Protocol, override
+from typing import Protocol
 
+from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.preflight import check_feeder
 
 
@@ -15,14 +16,10 @@ class IMachineService(check_feeder.IMachineService, Protocol):
     def initialize_feeders(self) -> Sequence[str]: ...
 
 
-@dataclass(kw_only=True)
-class MachineServiceStub(check_feeder.MachineServiceStub, IMachineService):
-    present_feeders_: list[str] = field(default_factory=list)
-
-    @override
-    def initialize_feeders(self):
-        return self.present_feeders_
-
-    @override
-    def check_feeder_presence(self, feeder):
-        return feeder in self.present_feeders_
+def create_machine_service_stub():
+    stub = pstub.create(IMachineService)
+    pstub.method(stub.check_feeder_presence).return_value = False
+    pstub.method(stub.fallback_feeder_pick_position).return_value = Vec3()
+    pstub.method(stub.move_nozzle).return_value = None
+    pstub.method(stub.initialize_feeders).return_value = []
+    return stub

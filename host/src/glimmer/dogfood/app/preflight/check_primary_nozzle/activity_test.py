@@ -9,27 +9,28 @@ from pathlib import Path
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckPrimaryNozzleActivity
-from .machine_service import MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .service import CheckPrimaryNozzleService
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    machine = create_machine_service_stub()
+    pstub.method(machine.get_primary_nozzle_reference_position).return_value = Vec3(10, 20, 5)
+    pstub.method(machine.get_primary_nozzle_offset).return_value = Vec3(1, -1, 0)
+    return machine
 
 
 def test_basic_workflow(
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    machine.reference_position_ = Vec3(10, 20, 5)
-    machine.offset_ = Vec3(1, -1, 0)
-
     service = CheckPrimaryNozzleService(machine=machine)
     activity = scenario.launch(CheckPrimaryNozzleActivity(service=service), enable_recorder=True)
 
@@ -61,7 +62,9 @@ def test_basic_workflow(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert machine.offset_ == (-2, -3, -1), "should have set the new offset on the machine"
+    assert pstub.method(machine.set_primary_nozzle_offset).last_call == pstub.call((-2, -3, -1)), (
+        "should have set the new offset on the machine"
+    )
 
     # Save example data
     for state in activity.recorder().unique_timeline_of(lambda s: s.state):

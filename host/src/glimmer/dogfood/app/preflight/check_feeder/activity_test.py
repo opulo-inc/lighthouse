@@ -11,13 +11,14 @@ from unittest import mock
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.dogfood.app.job import Feeder, Job
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckFeederActivity
-from .machine_service import MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .model import CheckFeeder
 from .service import CheckFeederService
 
@@ -28,12 +29,13 @@ def feeder(job: Job) -> Feeder:
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    machine = create_machine_service_stub()
+    return machine
 
 
 @pytest.fixture
-def service_factory(machine: MachineServiceStub, feeder: Feeder) -> ServiceFactory:
+def service_factory(machine: IMachineService, feeder: Feeder) -> ServiceFactory:
     def service_factory():
         check = CheckFeeder(feeder=feeder)
         service = CheckFeederService(check=check, machine=machine)
@@ -60,7 +62,7 @@ def test_basics(
 
 def test_common_workflow(
     feeder: Feeder,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     service_factory: ServiceFactory,
     scenario: ApplicationScenario,
     example_data_path: Path,
@@ -77,7 +79,9 @@ def test_common_workflow(
     assert feeder.is_initialized is False
 
     # The operator attached the feeder and clicks "check presence" again...
-    machine.is_feeder_present_ = True
+
+    pstub.method(machine.check_feeder_presence).return_value = True
+
     activity.actions.check_presence()
 
     state = activity.state()
@@ -89,14 +93,19 @@ def test_common_workflow(
 
     state = activity.state()
     assert state.state == "checking_pick_position", "should now be waiting for the operator to confirm pick xyz"
-    assert machine.nozzle_position_ == feeder.pick_position, "should have made one move towards to the pick location"
+
+    assert pstub.method(machine.move_nozzle).last_call == pstub.call(feeder.nozzle, feeder.pick_position), (
+        "should have made one move towards to the pick location"
+    )
 
     # The operator adjusts the pick location...
     activity.actions.adjust_pick_position(position=(1, 2, 3))
 
     state = activity.state()
     assert state.state == "checking_pick_position", "should still be at checking pick xyz"
-    assert machine.nozzle_position_ == (1, 2, 3), "should have moved to the provided position"
+    assert pstub.method(machine.move_nozzle).last_call == pstub.call(feeder.nozzle, (1, 2, 3)), (
+        "should have moved to the provided position"
+    )
 
     # The operator confirms the pick location...
     activity.actions.confirm_pick_position()
@@ -117,7 +126,7 @@ def test_common_workflow(
 
 def test_already_present(
     feeder: Feeder,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     service_factory: ServiceFactory,
     scenario: ApplicationScenario,
     example_data_path: Path,
@@ -129,7 +138,7 @@ def test_already_present(
     assert service.check.state == "present"
 
     # NOTE: Even though it's "present" going in, it'll still recheck it just to be sure.
-    machine.is_feeder_present_ = True
+    pstub.method(machine.check_feeder_presence).return_value = True
 
     service = service_factory()
 

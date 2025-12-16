@@ -9,22 +9,24 @@ from pathlib import Path
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2
-from glimmer.common.result import is_err, is_ok
+from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckVisualHomeActivity
-from .machine_service import MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .service import CheckVisualHomeService
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    return create_machine_service_stub()
 
 
 def test_basic_workflow(
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
@@ -37,7 +39,7 @@ def test_basic_workflow(
     assert state.state == "prepared", "should have prepared"
     assert state.is_optional is False, "should be required"
 
-    machine.set_measure_result_ok_((42, 24))
+    pstub.method(machine.measure_visual_home).return_value = Ok(XYMeasurement(Vec2(42, 24)))
 
     activity.actions.measure()
 
@@ -55,23 +57,28 @@ def test_basic_workflow(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert machine.confirmed_ == (42, 24), "should have saved the offset back to the machine"
+    assert pstub.method(machine.confirm_visual_home).last_call == pstub.call((42, 24)), (
+        "should have saved the offset back to the machine"
+    )
 
     # Save example data
     for state in activity.recorder().unique_timeline_of(lambda s: s.state):
         scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
 
+@pytest.fixture
+def homed_machine(machine: IMachineService) -> IMachineService:
+    pstub.method(machine.is_visually_homed).return_value = True
+    pstub.method(machine.rough_visual_home_position).return_value = Vec2(42, 62)
+    return machine
+
+
 def test_optional_skip(
-    machine: MachineServiceStub,
+    homed_machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    # Setup the machine to report visual home as optional
-    machine.is_visually_homed_ = True
-    machine.rough_ = Vec2(42, 62)
-
-    service = CheckVisualHomeService(machine=machine)
+    service = CheckVisualHomeService(machine=homed_machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
     state = activity.state()
@@ -92,14 +99,10 @@ def test_optional_skip(
 
 
 def test_optional_recheck(
-    machine: MachineServiceStub,
+    homed_machine: IMachineService,
     scenario: ApplicationScenario,
 ):
-    # Setup the machine to report visual home as optional
-    machine.is_visually_homed_ = True
-    machine.rough_ = Vec2(42, 62)
-
-    service = CheckVisualHomeService(machine=machine)
+    service = CheckVisualHomeService(machine=homed_machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
     state = activity.state()
@@ -107,7 +110,7 @@ def test_optional_recheck(
     assert state.is_optional is True, "should be optional"
     assert state.position == (42, 62), "should be set to the rough position"
 
-    machine.set_measure_result_ok_((42, 24))
+    pstub.method(homed_machine.measure_visual_home).return_value = Ok(XYMeasurement(value=Vec2(42, 24)))
 
     activity.actions.measure()
 
@@ -119,14 +122,14 @@ def test_optional_recheck(
 
 
 def test_measure_fail_and_retry(
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    machine.set_measure_result_err_("oh no")
+    pstub.method(machine.measure_visual_home).return_value = Err(MeasureError(message="oh no"))
 
     activity.actions.measure()
 
@@ -136,11 +139,11 @@ def test_measure_fail_and_retry(
     assert state.result.error.message == "oh no"
     activity.save_encoded_state(example_data_path / "errored.json")
 
-    assert machine.measure_position_ == machine.rough_visual_home_position(), (
-        "should have measured at the rough visual home position"
-    )
+    assert pstub.method(machine.measure_visual_home).last_call == pstub.call(
+        starting_position=machine.rough_visual_home_position(), options=pstub.ANY
+    ), "should have measured at the rough visual home position"
 
-    machine.set_measure_result_ok_((42, 24))
+    pstub.method(machine.measure_visual_home).return_value = Ok(XYMeasurement(value=Vec2(42, 24)))
 
     activity.actions.measure()
 
@@ -151,14 +154,14 @@ def test_measure_fail_and_retry(
 
 
 def test_measure_fail_and_manual(
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    machine.set_measure_result_err_("oh no")
+    pstub.method(machine.measure_visual_home).return_value = Err(MeasureError(message="oh no"))
 
     activity.actions.measure()
 
@@ -177,19 +180,15 @@ def test_measure_fail_and_manual(
 
 
 def test_position_behavior(
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
 ):
-    machine.rough_ = Vec2(42, 24)
+    pstub.method(machine.rough_visual_home_position).return_value = Vec2(42, 24)
+
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    def measure_side_effect_(m: MachineServiceStub):
-        m.head_position_ = Vec2(12, 21)
-
-    machine.measure_side_effect_ = measure_side_effect_
-
-    machine.set_measure_result_err_("oh no")
+    pstub.method(machine.measure_visual_home).return_value = Err(MeasureError(message="oh no"))
 
     activity.actions.measure()
 
@@ -197,20 +196,29 @@ def test_position_behavior(
     assert state.state == "errored", "should be errored"
     assert is_err(state.result), "should be an error"
     assert state.position == state.initial_position, "should have moved back to the initial position"
-    assert machine.head_position_ == state.initial_position, "should have moved back to the initial position"
+
+    assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(state.initial_position), (
+        "should have moved back to the initial position"
+    )
 
     activity.actions.adjust_position(position=(20, 40))
 
     assert activity.state().position == (20, 40), "should have moved to the adjusted position"
-    assert machine.head_position_ == (20, 40), "should have moved to the adjusted position"
+    assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(20, 40)), (
+        "should have moved to the adjusted position"
+    )
 
     activity.actions.measure()
     assert activity.state().position == (20, 40), "should have returned to the adjusted position"
-    assert machine.head_position_ == (20, 40), "should have returned to the adjusted position"
+    assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(20, 40)), (
+        "should have returned to the adjusted position"
+    )
 
-    machine.set_measure_result_ok_((22, 44))
+    pstub.method(machine.measure_visual_home).return_value = Ok(XYMeasurement(value=Vec2(22, 44)))
 
     activity.actions.measure()
 
     assert activity.state().position == (22, 44), "should have moved to the measured position"
-    assert machine.head_position_ == (22, 44), "should have moved to the measured position"
+    assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(22, 44)), (
+        "should have moved to the measured position"
+    )

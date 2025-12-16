@@ -11,7 +11,7 @@ import pytest
 
 from glimmer.dogfood.app.job import Board, Job
 from glimmer.dogfood.app.preflight.check_board.activity import CheckBoardActivity
-from glimmer.dogfood.app.preflight.check_fiducial import MachineServiceStub
+from glimmer.dogfood.app.preflight.check_fiducial import IMachineService, create_machine_service_stub
 from glimmer.dogfood.app.preflight.check_fiducial.activity import CheckFiducialActivity
 from glimmer.dogfood.app.preflight.check_fiducial.model import State as CheckFiducialState
 from glimmer.dogfood.framework import ApplicationScenario
@@ -27,13 +27,13 @@ def boards(job: Job) -> Sequence[Board]:
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    return create_machine_service_stub()
 
 
 def test_basics(
     boards: Sequence[Board],
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
@@ -75,7 +75,7 @@ def test_basics(
 
 
 def test_optional_skip(
-    boards: Sequence[Board], machine: MachineServiceStub, scenario: ApplicationScenario, example_data_path: Path
+    boards: Sequence[Board], machine: IMachineService, scenario: ApplicationScenario, example_data_path: Path
 ):
     for board in boards:
         board.is_pose_confirmed = True

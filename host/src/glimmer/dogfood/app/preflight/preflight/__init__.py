@@ -7,7 +7,7 @@ from __future__ import annotations
 from . import schema
 from .activity import PreflightActivity
 from .factories import create_preflight_service
-from .machine_services import IMachineServices, MachineServicesStub
+from .machine_services import IMachineServices, create_machine_services_stub
 from .model import Preflight, StepObserver, StepRecord
 from .service import PreflightService
 from .step_services import IStepServiceFactory, StepServiceFactory, StepServiceFactoryStub
@@ -15,7 +15,6 @@ from .step_services import IStepServiceFactory, StepServiceFactory, StepServiceF
 __all__ = [
     "IMachineServices",
     "IStepServiceFactory",
-    "MachineServicesStub",
     "Preflight",
     "PreflightActivity",
     "PreflightService",
@@ -23,6 +22,7 @@ __all__ = [
     "StepRecord",
     "StepServiceFactory",
     "StepServiceFactoryStub",
+    "create_machine_services_stub",
     "create_preflight_service",
     "schema",
 ]

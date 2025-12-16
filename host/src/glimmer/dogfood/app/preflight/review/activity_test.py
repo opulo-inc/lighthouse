@@ -8,27 +8,28 @@ from pathlib import Path
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.framework import ApplicationScenario
 
 from . import schema
 from .activity import ReviewActivity
-from .machine_service import MachineServiceStub
+from .machine_service import IMachineService, create_machine_service_stub
 from .model import Review
 from .service import ReviewService
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    stub = MachineServiceStub()
-    stub.bottom_camera_position_ = Vec3(100, 200, 30)
-    stub.bottom_camera_pixels_per_mm_ = 42
-    stub.primary_nozzle_offset_ = Vec3(-10, 10, 0)
-    stub.secondary_nozzle_offset_ = Vec3(10, 10, 0)
-    stub.workplane_z_ = 24
-    stub.visual_home_position_ = Vec2(100, 100)
-    return stub
+def machine() -> IMachineService:
+    machine = create_machine_service_stub()
+    pstub.method(machine.get_bottom_camera_position).return_value = Vec3(100, 200, 30)
+    pstub.method(machine.get_bottom_camera_pixels_per_mm).return_value = 42
+    pstub.method(machine.get_primary_nozzle_offset).return_value = Vec3(-10, 10, 0)
+    pstub.method(machine.get_secondary_nozzle_offset).return_value = Vec3(10, 10, 0)
+    pstub.method(machine.get_workplane_z).return_value = 24
+    pstub.method(machine.get_visual_home_position).return_value = Vec2(100, 100)
+    return machine
 
 
 @pytest.fixture
@@ -52,7 +53,7 @@ def ready_job(job: Job) -> Job:
 
 def test_basic_workflow(
     ready_job: Job,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):

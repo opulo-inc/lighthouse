@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Protocol, override
+from typing import Protocol
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 
 
@@ -20,34 +20,12 @@ class IMachineService(Protocol):
         """NOTE: XY should be head coordinates, not nozzle coordinates. Z should be the nozzle's Z."""
 
 
-@dataclass(kw_only=True)
-class MachineServiceStub(IMachineService):
-    name_: str = "primary"
-    reference_position_: Vec3 = field(default_factory=Vec3)
-    offset_: Vec3 = field(default_factory=Vec3)
-    did_clear_rotation_: bool = False
-    nozzle_position_: Vec3 = Vec3()
-
-    @override
-    def get_primary_nozzle_name(self):
-        return self.name_
-
-    @override
-    def get_primary_nozzle_reference_position(self):
-        return self.reference_position_
-
-    @override
-    def get_primary_nozzle_offset(self) -> Vec3:
-        return self.offset_
-
-    @override
-    def set_primary_nozzle_offset(self, offset):
-        self.offset_ = offset
-
-    @override
-    def clear_primary_nozzle_rotation(self):
-        self.did_clear_rotation_ = True
-
-    @override
-    def move_primary_nozzle_uncalibrated(self, position: Vec3):
-        self.nozzle_position_ = position
+def create_machine_service_stub():
+    stub = pstub.create(IMachineService)
+    pstub.method(stub.get_primary_nozzle_name).return_value = "primary"
+    pstub.method(stub.get_primary_nozzle_reference_position).return_value = Vec3()
+    pstub.method(stub.get_primary_nozzle_offset).return_value = Vec3()
+    pstub.method(stub.set_primary_nozzle_offset).return_value = None
+    pstub.method(stub.clear_primary_nozzle_rotation).return_value = None
+    pstub.method(stub.move_primary_nozzle_uncalibrated).return_value = None
+    return stub

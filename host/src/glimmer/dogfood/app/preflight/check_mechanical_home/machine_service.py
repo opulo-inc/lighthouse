@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Protocol, override
+from typing import Protocol
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Ok, Result
 
 
@@ -16,20 +16,9 @@ class IMachineService(Protocol):
     def mechanical_home(self) -> Result[None]: ...
 
 
-@dataclass(kw_only=True)
-class MachineServiceStub(IMachineService):
-    is_mechanically_homed_: bool = False
-    prepare_for_mechanical_home_called_: bool = False
-    mechanical_home_result_: Result[None] = field(default_factory=lambda: Ok(None))
-
-    @override
-    def is_mechanically_homed(self) -> bool:
-        return self.is_mechanically_homed_
-
-    @override
-    def prepare_for_mechanical_home(self) -> None:
-        self.prepare_for_mechanical_home_called_ = True
-
-    @override
-    def mechanical_home(self) -> Result[None]:
-        return self.mechanical_home_result_
+def create_machine_service_stub() -> IMachineService:
+    stub = pstub.create(IMachineService)
+    pstub.method(stub.is_mechanically_homed).return_value = False
+    pstub.method(stub.prepare_for_mechanical_home).return_value = None
+    pstub.method(stub.mechanical_home).return_value = Ok(None)
+    return stub

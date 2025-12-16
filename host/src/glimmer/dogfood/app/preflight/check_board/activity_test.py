@@ -8,10 +8,17 @@ from pathlib import Path
 
 import pytest
 
-from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import first
+from glimmer.common.result import Ok
 from glimmer.dogfood.app.job import Board, Job
-from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducialActivity, MachineServiceStub
+from glimmer.dogfood.app.preflight.check_fiducial import (
+    CheckFiducialActivity,
+    IMachineService,
+    create_machine_service_stub,
+)
+from glimmer.dogfood.app.preflight.common.measurement import XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import CheckBoardActivity
@@ -25,13 +32,13 @@ def board(job: Job) -> Board:
 
 
 @pytest.fixture
-def machine() -> MachineServiceStub:
-    return MachineServiceStub()
+def machine() -> IMachineService:
+    return create_machine_service_stub()
 
 
 def test_check_all_workflow(
     board: Board,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
@@ -54,7 +61,10 @@ def test_check_all_workflow(
         state = fid_activity.state()
         assert state.state == "prepared"
 
-        machine.set_measure_result_ok_(Vec2(service.check.fiducials[n].initial_position))
+        pstub.method(machine.measure_fiducial).return_value = Ok(
+            XYMeasurement(Vec2(service.check.fiducials[n].initial_position))
+        )
+
         fid_activity.actions.measure()
 
         state = fid_activity.state()
@@ -85,7 +95,7 @@ def test_check_all_workflow(
 
 def test_optional_skip(
     board: Board,
-    machine: MachineServiceStub,
+    machine: IMachineService,
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):

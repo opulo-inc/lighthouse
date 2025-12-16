@@ -6,6 +6,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.result import Ok
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.preflight.check_board import CheckBoardActivity
@@ -18,27 +23,40 @@ from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalH
 from glimmer.dogfood.app.preflight.check_primary_nozzle import CheckPrimaryNozzleActivity
 from glimmer.dogfood.app.preflight.check_secondary_nozzle import CheckSecondaryNozzleActivity
 from glimmer.dogfood.app.preflight.check_visual_home import CheckVisualHomeActivity
+from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasurement, XYMeasurement
 from glimmer.dogfood.app.preflight.review.activity import ReviewActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import PreflightActivity
 from .factories import create_preflight_service
-from .machine_services import MachineServicesStub
+from .machine_services import IMachineServices, create_machine_services_stub
+
+
+@pytest.fixture
+def machine(job: Job) -> IMachineServices:
+    machine = create_machine_services_stub()
+    pstub.method(machine.for_check_visual_home().measure_visual_home).return_value = Ok(XYMeasurement(Vec2(100, 100)))
+    pstub.method(machine.for_check_bottom_camera().measure_bottom_camera_position).return_value = Ok(
+        XYMeasurement(Vec2(50, 50))
+    )
+    pstub.method(machine.for_check_bottom_camera().measure_bottom_camera_pixels_per_mm).return_value = Ok(
+        ScalarMeasurement(42)
+    )
+    pstub.method(machine.for_check_secondary_nozzle().measure_secondary_nozzle).return_value = Ok(
+        XYMeasurement(Vec2(0, 0))
+    )
+    pstub.method(machine.for_check_feeders().initialize_feeders).return_value = list(job.feeders)
+    pstub.method(machine.for_check_feeders().check_feeder_presence).return_value = True
+    return machine
 
 
 def test_full_workflow(
     job: Job,
     job_repository: JobRepositoryStub,
     scenario: ApplicationScenario,
+    machine: IMachineServices,
     example_data_path: Path,
 ):
-    machine = MachineServicesStub()
-    machine.for_check_visual_home_.set_measure_result_ok_((100, 100))
-    machine.for_check_bottom_camera_.set_measure_position_result_ok_((50, 50))
-    machine.for_check_bottom_camera_.set_measure_pixels_per_mm_result_ok_(42)
-    machine.for_check_secondary_nozzle_.set_measure_result_ok_((0, 0))
-    machine.for_check_feeders_.present_feeders_ = list(job.feeders)
-
     service = create_preflight_service(
         job_repository=job_repository,
         machine_services=machine,
@@ -136,7 +154,9 @@ def test_full_workflow(
         for m in range(len(fiducials)):
             fid_activity = scenario.activity(CheckFiducialActivity)
 
-            machine.for_check_boards_.set_measure_result_ok_(fiducials[m].pose.world_position)
+            pstub.method(machine.for_check_boards().measure_fiducial).return_value = Ok(
+                XYMeasurement(fiducials[m].pose.world_position)
+            )
 
             fid_activity.actions.measure()
             fid_activity.actions.confirm_measured()

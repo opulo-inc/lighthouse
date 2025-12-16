@@ -4,19 +4,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Protocol, override
+from typing import Protocol
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.common.geometry.vec2 import Vec2Like
-from glimmer.common.result import Err, Ok
 
 from .values import (
-    MeasureError,
     MeasureNozzleOptions,
-    ScalarMeasurement,
     ScalarMeasureResult,
-    XYMeasurement,
     XYMeasureResult,
 )
 
@@ -38,67 +33,11 @@ class IMachineService(Protocol):
         """Coordinates are in nozzle space"""
 
 
-@dataclass(kw_only=True, slots=True)
-class MachineServiceStub(IMachineService):
-    bottom_camera_position_: Vec3 = Vec3()
-    bottom_camera_pixels_per_mm_: float = 1
-
-    nozzle_position_: Vec3 = Vec3()
-    measure_position_result_: XYMeasureResult | None = None
-    measure_position_: Vec2 | None = None
-    measure_options_: MeasureNozzleOptions | None = None
-    measure_pixels_per_mm_result_: ScalarMeasureResult | None = None
-    measure_pixels_per_mm_position_: Vec2 | None = None
-
-    def set_measure_position_result_ok_(self, value: Vec2Like):
-        self.measure_position_result_ = Ok(XYMeasurement(Vec2(value)))
-
-    def set_measure_position_result_err_(self, message: str):
-        self.measure_position_result_ = Err(MeasureError(message=message))
-
-    def set_measure_pixels_per_mm_result_ok_(self, value: float):
-        self.measure_pixels_per_mm_result_ = Ok(ScalarMeasurement(value))
-
-    def set_measure_pixels_per_mm_result_err_(self, message: str):
-        self.measure_pixels_per_mm_result_ = Err(MeasureError(message=message))
-
-    @override
-    def get_bottom_camera_position(self):
-        return self.bottom_camera_position_
-
-    @override
-    def set_bottom_camera_position(self, position):
-        self.bottom_camera_position_ = position
-
-    @override
-    def get_bottom_camera_pixels_per_mm(self):
-        return self.bottom_camera_pixels_per_mm_
-
-    @override
-    def set_bottom_camera_pixels_per_mm(self, pixels_per_mm):
-        self.bottom_camera_pixels_per_mm_ = pixels_per_mm
-
-    @override
-    def measure_bottom_camera_position(self, starting_position, options):
-        assert self.measure_position_result_ is not None
-        self.measure_options_ = options
-        self.measure_position_ = starting_position
-
-        match self.measure_position_result_:
-            case Ok(result):
-                self.nozzle_position_ = Vec3(result.value, self.nozzle_position_.z)
-            case _:
-                pass
-
-        return self.measure_position_result_
-
-    @override
-    def measure_bottom_camera_pixels_per_mm(self, starting_position, options):
-        assert self.measure_pixels_per_mm_result_ is not None
-        self.measure_options_ = options
-        self.measure_pixels_per_mm_position_ = starting_position
-        return self.measure_pixels_per_mm_result_
-
-    @override
-    def move_bottom_camera_nozzle(self, position: Vec3):
-        self.nozzle_position_ = position
+def create_machine_service_stub() -> IMachineService:
+    stub = pstub.create(IMachineService)
+    pstub.method(stub.get_bottom_camera_position).return_value = Vec3()
+    pstub.method(stub.set_bottom_camera_position).return_value = None
+    pstub.method(stub.get_bottom_camera_pixels_per_mm).return_value = 1
+    pstub.method(stub.set_bottom_camera_pixels_per_mm).return_value = None
+    pstub.method(stub.move_bottom_camera_nozzle).return_value = None
+    return stub
