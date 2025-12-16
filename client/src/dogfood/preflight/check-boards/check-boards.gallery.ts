@@ -29,7 +29,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as CheckBoards);
+            store.set(data as unknown as CheckBoards);
         },
         render() {
             return html`<df-check-boards></df-check-boards>`;
