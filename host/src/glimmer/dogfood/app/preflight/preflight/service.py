@@ -4,23 +4,80 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.common.events import Emitter
+from glimmer.dogfood.app.job import IRepository as JobRepository
+from glimmer.dogfood.app.job import Job
 
-from .model import Preflight
-from .step_services import IStepServiceFactory
+from .machine_services import IMachineServices
+from .model import Preflight, StepRecord
+from .persistence_services import PreflightJobPersistenceService
+from .service_events import IPreflightServiceEvents
+from .step_models import CheckBoard, CheckFeeder
+from .step_services import CheckBoardsService, CheckFeedersService, StepService, create_step_service
 
 
 @dataclass(kw_only=True, slots=True)
-class PreflightService(ChangeNotifier):
-    step_service_factory: IStepServiceFactory
-    preflight: Preflight
+class PreflightService(ChangeNotifier, IPreflightServiceEvents):
+    job: Final[Job]
+    machine: Final[IMachineServices]
+    preflight: Final[Preflight] = field(default_factory=Preflight)
 
-    def current_step_service(self) -> object | None:
+    on_check_feeder_complete: Emitter[CheckFeeder] = field(init=False, repr=False, default_factory=Emitter)
+    on_check_board_complete: Emitter[CheckBoard] = field(init=False, repr=False, default_factory=Emitter)
+
+    _last_step_record: StepRecord | None = field(init=False, default=None, repr=False)
+    _last_step_service: StepService | None = field(init=False, default=None, repr=False)
+
+    @classmethod
+    def create(cls, *, job: Job, machine: IMachineServices):
+        preflight = Preflight()
+
+        return cls(
+            job=job,
+            machine=machine,
+            preflight=preflight,
+        )
+
+    @classmethod
+    def create_with_persistence(cls, *, job_repository: JobRepository, machine: IMachineServices):
+        service = cls.create(job=job_repository.get(), machine=machine)
+        PreflightJobPersistenceService(job_repository=job_repository, preflight_service=service)
+        return service
+
+    def current_step_service(self) -> StepService | None:
         step = self.preflight.current_step
 
         if step is None:
             return None
 
-        return self.step_service_factory(step=step)
+        # Don't unnecessarily re-create services.
+        if step is self._last_step_record:
+            return self._last_step_service
+
+        service = self._create_step_service(step)
+
+        self._last_step_record = step
+        self._last_step_service = service
+
+        return service
+
+    def _create_step_service(self, step: StepRecord) -> StepService:
+        service = create_step_service(
+            step=step,
+            machine=self.machine,
+            job=self.job,
+        )
+
+        match service:
+            case CheckBoardsService():
+                service.on_check_board_complete.add_listener(self.on_check_board_complete.fire)
+            case CheckFeedersService():
+                service.on_check_feeder_complete.add_listener(self.on_check_feeder_complete.fire)
+            case _:
+                pass
+
+        return service

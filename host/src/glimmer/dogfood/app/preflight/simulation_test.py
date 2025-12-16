@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 from glimmer.common.geometry import Vec3
@@ -30,7 +32,7 @@ from .check_mechanical_home import CheckMechanicalHomeActivity
 from .check_primary_nozzle import CheckPrimaryNozzleActivity
 from .check_secondary_nozzle import CheckSecondaryNozzleActivity
 from .check_visual_home import CheckVisualHomeActivity
-from .preflight import PreflightActivity, create_preflight_service
+from .preflight import PreflightActivity, PreflightService
 
 
 @pytest.fixture
@@ -73,19 +75,29 @@ def machine_services(
     return machine_services
 
 
+type PreflightServiceFactory = Callable[[], PreflightService]
+
+
+@pytest.fixture
+def preflight_service_factory(machine_services: PreflightMachineServices, job_repository) -> PreflightServiceFactory:
+    def factory():
+        return PreflightService.create_with_persistence(
+            job_repository=job_repository,
+            machine=machine_services,
+        )
+
+    return factory
+
+
 def test_full_workflow(
     simulator: Simulator,
     machine_services: PreflightMachineServices,
     job_repository: JobRepositoryStub,
+    preflight_service_factory: PreflightServiceFactory,
     scenario: ApplicationScenario,
 ):
     job = job_repository.get()
-
-    preflight_service = create_preflight_service(
-        job_repository=job_repository,
-        machine_services=machine_services,
-    )
-
+    preflight_service = preflight_service_factory()
     preflight_activity = scenario.launch(
         PreflightActivity(
             service=preflight_service,
@@ -294,18 +306,14 @@ def test_full_workflow(
 
 def test_optional_homing(
     machine_services: PreflightMachineServices,
-    job_repository: JobRepositoryStub,
+    preflight_service_factory: PreflightServiceFactory,
     scenario: ApplicationScenario,
 ):
     # Set pnp as both mechanically and visually homed.
     machine_services.pnp.set_homed()
     machine_services.pnp.set_xy_calibrated()
 
-    preflight_service = create_preflight_service(
-        job_repository=job_repository,
-        machine_services=machine_services,
-    )
-
+    preflight_service = preflight_service_factory()
     preflight_activity = scenario.launch(
         PreflightActivity(
             service=preflight_service,
@@ -347,18 +355,14 @@ def test_optional_homing(
 
 def test_dependent_homing(
     machine_services: PreflightMachineServices,
-    job_repository: JobRepositoryStub,
+    preflight_service_factory: PreflightServiceFactory,
     scenario: ApplicationScenario,
 ):
     # Similar setup to `test_optional_homing` - set pnp as both mechanically and visually homed.
     machine_services.pnp.set_homed()
     machine_services.pnp.set_xy_calibrated()
 
-    preflight_service = create_preflight_service(
-        job_repository=job_repository,
-        machine_services=machine_services,
-    )
-
+    preflight_service = preflight_service_factory()
     scenario.launch(
         PreflightActivity(
             service=preflight_service,

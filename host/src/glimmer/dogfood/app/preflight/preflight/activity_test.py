@@ -14,22 +14,24 @@ from glimmer.common.result import Ok
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.preflight.check_board import CheckBoardActivity
-from glimmer.dogfood.app.preflight.check_boards import CheckBoardsActivity
-from glimmer.dogfood.app.preflight.check_bottom_camera import CheckBottomCameraActivity
 from glimmer.dogfood.app.preflight.check_feeder import CheckFeederActivity
-from glimmer.dogfood.app.preflight.check_feeders import CheckFeedersActivity
 from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducialActivity
-from glimmer.dogfood.app.preflight.check_mechanical_home import CheckMechanicalHomeActivity
-from glimmer.dogfood.app.preflight.check_primary_nozzle import CheckPrimaryNozzleActivity
-from glimmer.dogfood.app.preflight.check_secondary_nozzle import CheckSecondaryNozzleActivity
-from glimmer.dogfood.app.preflight.check_visual_home import CheckVisualHomeActivity
 from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasurement, XYMeasurement
-from glimmer.dogfood.app.preflight.review.activity import ReviewActivity
 from glimmer.dogfood.framework import ApplicationScenario
 
 from .activity import PreflightActivity
-from .factories import create_preflight_service
 from .machine_services import IMachineServices, create_machine_services_stub
+from .service import PreflightService
+from .step_activities import (
+    CheckBoardsActivity,
+    CheckBottomCameraActivity,
+    CheckFeedersActivity,
+    CheckMechanicalHomeActivity,
+    CheckPrimaryNozzleActivity,
+    CheckSecondaryNozzleActivity,
+    CheckVisualHomeActivity,
+    ReviewActivity,
+)
 
 
 @pytest.fixture
@@ -57,11 +59,10 @@ def test_full_workflow(
     machine: IMachineServices,
     example_data_path: Path,
 ):
-    service = create_preflight_service(
+    service = PreflightService.create_with_persistence(
         job_repository=job_repository,
-        machine_services=machine,
+        machine=machine,
     )
-
     activity = scenario.launch(
         PreflightActivity(
             service=service,
