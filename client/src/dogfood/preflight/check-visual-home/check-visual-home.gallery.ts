@@ -9,7 +9,7 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./check-visual-home";
-import type { State } from "./schema";
+import type { CheckVisualHome } from "./schema";
 import { store } from "./store";
 
 import exampleDone from "./example-data/done.json";
@@ -37,7 +37,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as State);
+            store.set(data as unknown as CheckVisualHome);
         },
         render() {
             return html`<df-check-visual-home></df-check-visual-home>`;

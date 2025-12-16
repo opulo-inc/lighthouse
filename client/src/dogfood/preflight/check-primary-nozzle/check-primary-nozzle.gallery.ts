@@ -9,7 +9,7 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./check-primary-nozzle";
-import type { State } from "./schema";
+import type { CheckPrimaryNozzle } from "./schema";
 import { store } from "./store";
 
 import exampleDone from "./example-data/done.json";
@@ -29,7 +29,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as State);
+            store.set(data as CheckPrimaryNozzle);
         },
         render() {
             return html`<df-check-primary-nozzle></df-check-primary-nozzle>`;

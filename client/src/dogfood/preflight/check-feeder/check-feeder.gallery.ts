@@ -9,7 +9,7 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./check-feeder";
-import type { State } from "./schema";
+import type { CheckFeeder } from "./schema";
 import { store } from "./store";
 
 import exampleAlreadyPresent from "./example-data/already_present.json";
@@ -37,7 +37,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as State);
+            store.set(data as CheckFeeder);
         },
         render() {
             return html`<df-check-feeder></df-check-feeder>`;

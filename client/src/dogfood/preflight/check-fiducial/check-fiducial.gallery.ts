@@ -9,7 +9,7 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./check-fiducial";
-import type { State } from "./schema";
+import type { CheckFiducial } from "./schema";
 import { store } from "./store";
 
 import exampleDone from "./example-data/done.json";
@@ -37,7 +37,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as State);
+            store.set(data as CheckFiducial);
         },
         render() {
             return html`<df-check-fiducial></df-check-fiducial>`;

@@ -9,7 +9,7 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./check-secondary-nozzle";
-import type { State } from "./schema";
+import type { CheckSecondaryNozzle } from "./schema";
 import { store } from "./store";
 
 import exampleDone from "./example-data/done.json";
@@ -35,7 +35,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as State);
+            store.set(data as CheckSecondaryNozzle);
         },
         render() {
             return html`<df-check-secondary-nozzle></df-check-secondary-nozzle>`;
