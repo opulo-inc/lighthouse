@@ -121,9 +121,9 @@ class Feeder:
         """True if the feeder is all set to go and can be confirmed by the operator."""
         if not self.is_ready_for_preflight:
             return False
-        if not self.pick_position:
+        if not self.is_initialized:
             return False
-        if not self.is_initialized:  # noqa: SIM103
+        if self.pick_position is None:  # noqa: SIM103
             return False
         return True
 
