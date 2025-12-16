@@ -31,7 +31,6 @@ class State(StateEnum):
 @dataclass(kw_only=True, slots=True)
 class CheckBoards:
     boards: Final[Sequence[Board]]
-
     step_observer: IStepObserver | None = None
 
     state: State = field(init=False, default=State.INITIAL)

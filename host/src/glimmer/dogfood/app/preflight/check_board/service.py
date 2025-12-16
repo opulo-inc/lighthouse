@@ -32,13 +32,13 @@ class CheckBoardService(ChangeNotifier):
         self.check.start_checking_fiducials()
 
     @property
-    def current_fiducial(self) -> CheckFiducialService | None:
+    def current_check_fiducial_service(self) -> CheckFiducialService | None:
         check = self.check
 
         if not check.is_checking_fiducials:
             return None
 
-        fid_check = check.current_fiducial
+        fid_check = check.current_check_fiducial
 
         if fid_check is None:
             return None
@@ -48,13 +48,13 @@ class CheckBoardService(ChangeNotifier):
             machine=self.machine,
         )
 
-        def handle_complete(check_feeder):
-            self.on_check_fiducial_complete.fire(check_feeder)
-            self.notify_listeners()
-
-        service.on_complete.add_listener(handle_complete)
+        service.on_complete.add_listener(self._handle_check_fiducial_complete)
 
         return service
+
+    def _handle_check_fiducial_complete(self, check_fiducial: CheckFiducial):
+        self.on_check_fiducial_complete.fire(check_fiducial)
+        self.notify_listeners()
 
     @notify_listeners
     def skip(self):

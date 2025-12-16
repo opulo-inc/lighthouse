@@ -26,8 +26,8 @@ export const store = create<Store>(({ set }) => {
 
     return {
         state: "initial",
-        current_board: null,
-        boards: [],
+        current_check_board: null,
+        check_boards: [],
         was_skipped: false,
         is_optional: false,
         is_all_checks_done: false,

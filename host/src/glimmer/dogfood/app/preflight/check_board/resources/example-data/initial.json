@@ -6,8 +6,8 @@
   ],
   "rotation": 0.0,
   "state": "initial",
-  "current_fiducial": null,
-  "fiducials": [
+  "current_check_fiducial": null,
+  "check_fiducials": [
     {
       "name": "FID1",
       "board_name": "ring-light",

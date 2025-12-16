@@ -14,9 +14,8 @@ from . import model as m
 
 class CheckFeeders(Schema, frozen=True):
     state: m.State
-    current_check: str | None
-    checks: Sequence[CheckFeeder]
-
+    current_check_feeder: str | None
+    check_feeders: Sequence[CheckFeeder]
     was_skipped: bool
     is_optional: bool
     is_all_checks_done: bool
@@ -26,8 +25,8 @@ class CheckFeeders(Schema, frozen=True):
     def from_model(cls, checks: m.CheckFeeders):
         return cls.model_construct(
             state=checks.state,
-            current_check=checks.current_check.name if checks.current_check else None,
-            checks=[CheckFeeder.from_model(check) for check in checks.checks],
+            current_check_feeder=checks.current_check_feeder.name if checks.current_check_feeder else None,
+            check_feeders=[CheckFeeder.from_model(check) for check in checks.check_feeders],
             was_skipped=checks.was_skipped,
             is_optional=checks.is_optional,
             is_all_checks_done=checks.is_all_checks_done,

@@ -16,8 +16,8 @@ export type CheckBoard = {
     position: Vec2;
     rotation: number;
     state: "initial" | "checking_fiducials" | "ready" | "done";
-    current_fiducial: string | null;
-    fiducials: CheckFiducial[];
+    current_check_fiducial: string | null;
+    check_fiducials: CheckFiducial[];
     was_skipped: boolean;
     is_optional: boolean;
     is_all_checks_done: boolean;

@@ -1,7 +1,7 @@
 {
   "state": "done",
-  "current_board": null,
-  "boards": [
+  "current_check_board": null,
+  "check_boards": [
     {
       "name": "ring-light",
       "position": [

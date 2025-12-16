@@ -32,7 +32,7 @@ def service_factory(job: Job, machine: IMachineService) -> ServiceFactory:
         check_feeders = CheckFeeders.create(job.feeders.values())
         service = CheckFeedersService(
             machine=machine,
-            checks=check_feeders,
+            check=check_feeders,
         )
         return service
 
@@ -69,10 +69,10 @@ def test_check_all_workflow(
     state = activity.state()
 
     assert state.state == "checking", "should have advanced to checking the first feeder"
-    assert all(check.is_optional is False for check in state.checks), "all checks should be required"
-    assert all(check.is_present is False for check in state.checks), "all feeders should be non-present"
+    assert all(check.is_optional is False for check in state.check_feeders), "all checks should be required"
+    assert all(check.is_present is False for check in state.check_feeders), "all feeders should be non-present"
 
-    for n in range(len(state.checks)):
+    for n in range(len(state.check_feeders)):
         # It should have launched a CheckFeederActivity for the the feeder
         check_activity = scenario.activity(CheckFeederActivity)
 
@@ -106,7 +106,7 @@ def test_check_all_workflow(
     assert state.state == "ready", "should be ready, pending operator confirmation"
     assert state.is_all_checks_done is True, "should have all checks done"
     assert state.is_ready_for_flight is True, "should be ready for flight"
-    assert state.current_check is None, "should not have an active check when done"
+    assert state.current_check_feeder is None, "should not have an active check when done"
 
     activity.actions.confirm()
 
@@ -146,10 +146,10 @@ def test_skip_entire_workflow(
 
     assert state.state == "ready", "should have moved straight to the ready state since all feeders are good to go"
     assert state.is_optional is True, "should be optional"
-    assert all(check.is_optional for check in state.checks), "all checks should be optional"
+    assert all(check.is_optional for check in state.check_feeders), "all checks should be optional"
     assert state.is_all_checks_done is False, "all checks shouldn't be done"
     assert state.is_ready_for_flight is True, "...but they should all be ready for flight"
-    assert state.current_check is None, "should not have an active check"
+    assert state.current_check_feeder is None, "should not have an active check"
     activity.save_encoded_state(example_data_path / "already_ready.json")
 
     activity.actions.skip()

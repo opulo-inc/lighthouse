@@ -25,8 +25,8 @@ export const store = create<Store>(({ set }) => {
 
     return {
         state: "initial",
-        current_check: null,
-        checks: [],
+        current_check_feeder: null,
+        check_feeders: [],
         was_skipped: false,
         is_optional: false,
         is_all_checks_done: false,

@@ -21,7 +21,7 @@ class CheckFeedersActivity(BaseActivity):
     @property
     @override
     def state(self) -> s.CheckFeeders:
-        return s.CheckFeeders.from_model(self.service.checks)
+        return s.CheckFeeders.from_model(self.service.check)
 
     def __post_init__(self):
         self.service.add_listener(self._handle_changed)
@@ -34,7 +34,7 @@ class CheckFeedersActivity(BaseActivity):
         if not self.context.is_current:
             return
 
-        if (check := self.service.current_check) is None:
+        if (check := self.service.current_check_feeder_service) is None:
             return
 
         self.context.push_activity(
@@ -43,7 +43,7 @@ class CheckFeedersActivity(BaseActivity):
 
     @override
     def on_start(self):
-        if self.service.checks.is_optional:
+        if self.service.check.is_optional:
             return
 
         self.run_action(self.prepare)

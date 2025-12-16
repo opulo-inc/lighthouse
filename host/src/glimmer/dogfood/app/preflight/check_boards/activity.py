@@ -34,7 +34,7 @@ class CheckBoardsActivity(BaseActivity):
         if not self.context.is_current:
             return
 
-        if (check := self.service.current_check_board) is None:
+        if (check := self.service.current_check_board_service) is None:
             return
 
         self.context.push_activity(

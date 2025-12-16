@@ -39,8 +39,8 @@ export class DfCheckBoard extends GlimmerElement {
     @watch(store.leaves.rotation)
     accessor _rotation!: number;
 
-    @watch(store.leaves.fiducials)
-    accessor _fiducials!: CheckFiducial[];
+    @watch(store.leaves.check_fiducials)
+    accessor _checkFiducials!: CheckFiducial[];
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -101,7 +101,7 @@ export class DfCheckBoard extends GlimmerElement {
             _name,
             _position: [x, y],
             _rotation,
-            _fiducials,
+            _checkFiducials,
         } = this;
         return html`
             <table class="is-full-width has-fitted-columns">
@@ -137,7 +137,7 @@ export class DfCheckBoard extends GlimmerElement {
                         </tr>
                     </thead>
                     <tbody>
-                        ${_fiducials.map(
+                        ${_checkFiducials.map(
                             ({ name, board_position: [bx, by], initial_position, position }) => html`
                                 <tr>
                                     <td class="grow">${name}</td>

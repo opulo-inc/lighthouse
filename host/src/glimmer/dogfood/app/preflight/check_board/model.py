@@ -36,7 +36,7 @@ class CheckBoard:
     step_observer: IStepObserver | None = None
 
     state: State = field(init=False, default=State.INITIAL)
-    fiducials: Sequence[CheckFiducial] = field(init=False)
+    check_fiducials: Sequence[CheckFiducial] = field(init=False)
     calculated_pose: BoardPose | None = field(init=False, default=None)
 
     was_skipped: bool = field(init=False, default=False)
@@ -47,14 +47,14 @@ class CheckBoard:
             self.state = State.READY
             self.is_optional = True
 
-        self.fiducials = []
+        self.check_fiducials = []
         for fiducial in self.board.fiducials_for_preflight:
             check = CheckFiducial(fiducial=fiducial)
             check.step_observer = _CheckFiducialStepObserver(
                 parent=self,
                 check=check,
             )
-            self.fiducials.append(check)
+            self.check_fiducials.append(check)
 
     @property
     def name(self) -> str:
@@ -80,18 +80,18 @@ class CheckBoard:
 
     @property
     def is_all_checks_done(self) -> bool:
-        return all(check.is_done for check in self.fiducials)
+        return all(check.is_done for check in self.check_fiducials)
 
     @property
     def is_checking_fiducials(self) -> bool:
         return self.state == State.CHECKING_FIDUCIALS
 
     @property
-    def current_fiducial(self) -> CheckFiducial | None:
+    def current_check_fiducial(self) -> CheckFiducial | None:
         if not self.is_checking_fiducials:
             return None
 
-        for check in self.fiducials:
+        for check in self.check_fiducials:
             if not check.is_done:
                 return check
 

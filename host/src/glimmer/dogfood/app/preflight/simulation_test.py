@@ -208,7 +208,7 @@ def test_full_workflow(
 
     state = step_activity.state()
     assert state.state == "checking", "should have checked feeder presence and moved onto checking the first feeder"
-    assert state.current_check == "photon:1", "should be checking the first feeder"
+    assert state.current_check_feeder == "photon:1", "should be checking the first feeder"
 
     for _ in range(len(job.feeders)):
         feeder_activity = scenario.activity(CheckFeederActivity)
@@ -235,7 +235,7 @@ def test_full_workflow(
 
     state = step_activity.state()
     assert state.state == "checking_boards", "should proceed to checking boards"
-    assert state.current_board == "ring-light", "should be checking the first board"
+    assert state.current_check_board == "ring-light", "should be checking the first board"
 
     # NOTE: There's only one board
 
@@ -245,7 +245,7 @@ def test_full_workflow(
     assert state.state == "checking_fiducials", "should proceed to checking fiducials"
     assert state.name == "ring-light", "should be checking the first board"
 
-    for _ in range(len(state.fiducials)):
+    for _ in range(len(state.check_fiducials)):
         fid_activity = scenario.activity(CheckFiducialActivity)
 
         state = fid_activity.state()

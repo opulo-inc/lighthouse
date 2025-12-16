@@ -10,8 +10,8 @@ import type { CheckFeeder } from "../check-feeder/schema";
 
 export type CheckFeeders = {
     state: "initial" | "preparing" | "prepared" | "checking" | "ready" | "done";
-    current_check: string | null;
-    checks: CheckFeeder[];
+    current_check_feeder: string | null;
+    check_feeders: CheckFeeder[];
     was_skipped: boolean;
     is_optional: boolean;
     is_all_checks_done: boolean;

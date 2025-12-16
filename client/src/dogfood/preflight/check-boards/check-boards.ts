@@ -28,8 +28,8 @@ export class DfCheckBoards extends GlimmerElement {
     @watch(store.leaves.is_optional)
     accessor _isOptional!: boolean;
 
-    @watch(store.leaves.boards)
-    accessor _boards!: CheckBoard[];
+    @watch(store.leaves.check_boards)
+    accessor _checkBoards!: CheckBoard[];
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -53,13 +53,13 @@ export class DfCheckBoards extends GlimmerElement {
     );
 
     protected override render() {
-        const { _state, _isOptional, _boards, _buttons } = this;
+        const { _state, _isOptional, _checkBoards, _buttons } = this;
 
         if (_state == "checking_boards") {
             return html`<df-check-board></df-check-board>`;
         }
 
-        const boardsTable = this._renderBoardsTable(_boards);
+        const boardsTable = this._renderBoardsTable(_checkBoards);
 
         const parts = {
             initial: html`<p>Initializating...</p>`,
@@ -88,7 +88,7 @@ export class DfCheckBoards extends GlimmerElement {
         `;
     }
 
-    private _renderBoardsTable(boards: CheckBoard[]) {
+    private _renderBoardsTable(checkBoards: CheckBoard[]) {
         return html`<div class="table-scroll-x">
             <table class="is-full-width has-fitted-columns">
                 <caption>
@@ -104,7 +104,7 @@ export class DfCheckBoards extends GlimmerElement {
                     </tr>
                 </thead>
                 <tbody>
-                    ${boards.map(
+                    ${checkBoards.map(
                         ({
                             name,
                             position: [x, y],

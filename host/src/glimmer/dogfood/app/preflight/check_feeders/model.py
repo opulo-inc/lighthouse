@@ -33,9 +33,9 @@ class State(StateEnum):
 
 @dataclass(kw_only=True, slots=True)
 class CheckFeeders:
+    check_feeders: Final[Sequence[CheckFeeder]]
     step_observer: IStepObserver | None = None
 
-    checks: Final[Sequence[CheckFeeder]]
     state: State = field(init=False, default=State.INITIAL)
     was_skipped: bool = field(init=False, default=False)
     is_optional: bool = field(init=False, default=False)
@@ -44,13 +44,13 @@ class CheckFeeders:
         if self.is_ready_for_flight:
             self.state = State.READY
 
-        for check in self.checks:
-            check.step_observer = _StepFeederStepObserver(parent=self, check=check)
+        for check in self.check_feeders:
+            check.step_observer = _CheckFeederStepObserver(parent=self, check=check)
 
     @classmethod
     def create(cls, feeders: Iterable[Feeder]):
         return cls(
-            checks=[CheckFeeder(feeder=feeder) for feeder in feeders],
+            check_feeders=[CheckFeeder(feeder=feeder) for feeder in feeders],
         )
 
     @property
@@ -59,40 +59,40 @@ class CheckFeeders:
 
     @property
     def is_ready_for_flight(self) -> bool:
-        return all(check.is_ready_for_flight for check in self.checks)
+        return all(check.is_ready_for_flight for check in self.check_feeders)
 
     @property
     def is_all_checks_done(self) -> bool:
-        return all(check.is_done for check in self.checks)
+        return all(check.is_done for check in self.check_feeders)
 
     @property
     def is_checking(self) -> bool:
         return self.state == State.CHECKING
 
     @property
-    def current_check(self) -> CheckFeeder | None:
+    def current_check_feeder(self) -> CheckFeeder | None:
         if not self.is_checking:
             return None
 
-        for check in self.checks:
+        for check in self.check_feeders:
             if not check.is_done:
                 return check
 
         return None
 
     def start_preparing(self):
-        for check in self.checks:
+        for check in self.check_feeders:
             check.feeder.is_initialized = False
 
         self.state = State.PREPARING
 
     def finish_preparing(self, present_feeders: Sequence[str]):
         present_feeders_set = set(present_feeders)
-        for check in self.checks:
+        for check in self.check_feeders:
             if check.name in present_feeders_set:
                 check.finish_checking_presence(is_present=True)
 
-        self.is_optional = all(check.is_optional for check in self.checks)
+        self.is_optional = all(check.is_optional for check in self.check_feeders)
 
         if self.is_optional:
             self.finish_checking()
@@ -142,7 +142,7 @@ class CheckFeeders:
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class _StepFeederStepObserver(IStepObserver):
+class _CheckFeederStepObserver(IStepObserver):
     parent: CheckFeeders
     check: CheckFeeder
 

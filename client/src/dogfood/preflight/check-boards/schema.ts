@@ -10,8 +10,8 @@ import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 
 export type CheckBoards = {
     state: "initial" | "checking_boards" | "ready" | "done";
-    current_board: string | null;
-    boards: CheckBoard[];
+    current_check_board: string | null;
+    check_boards: CheckBoard[];
     was_skipped: boolean;
     is_optional: boolean;
     is_all_checks_done: boolean;

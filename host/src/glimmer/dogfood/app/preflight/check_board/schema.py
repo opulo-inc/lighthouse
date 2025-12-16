@@ -19,8 +19,8 @@ class CheckBoard(Schema, frozen=True):
     rotation: Angle
 
     state: m.State
-    current_fiducial: str | None
-    fiducials: Sequence[CheckFiducial]
+    current_check_fiducial: str | None
+    check_fiducials: Sequence[CheckFiducial]
 
     was_skipped: bool
     is_optional: bool
@@ -35,8 +35,8 @@ class CheckBoard(Schema, frozen=True):
             position=check.position,
             rotation=check.rotation,
             state=check.state,
-            current_fiducial=check.current_fiducial.name if check.current_fiducial else None,
-            fiducials=[CheckFiducial.from_model(check) for check in check.fiducials],
+            current_check_fiducial=check.current_check_fiducial.name if check.current_check_fiducial else None,
+            check_fiducials=[CheckFiducial.from_model(check) for check in check.check_fiducials],
             was_skipped=check.was_skipped,
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,

@@ -16,8 +16,8 @@ from . import model as m
 class CheckBoards(Schema, frozen=True):
     state: m.State
 
-    current_board: str | None
-    boards: Sequence[CheckBoard]
+    current_check_board: str | None
+    check_boards: Sequence[CheckBoard]
 
     was_skipped: bool
     is_optional: bool
@@ -27,8 +27,8 @@ class CheckBoards(Schema, frozen=True):
     def from_model(cls, check: m.CheckBoards):
         return cls.model_construct(
             state=check.state,
-            current_board=check.current_check_board.name if check.current_check_board else None,
-            boards=[CheckBoard.from_model(check) for check in check.check_boards],
+            current_check_board=check.current_check_board.name if check.current_check_board else None,
+            check_boards=[CheckBoard.from_model(check) for check in check.check_boards],
             was_skipped=check.was_skipped,
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
@@ -54,7 +54,7 @@ class CheckBoard(Schema, frozen=True):
             position=check.position,
             rotation=check.rotation,
             state=check.state,
-            num_fiducials=len(check.fiducials),
+            num_fiducials=len(check.check_fiducials),
             was_skipped=check.was_skipped,
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,

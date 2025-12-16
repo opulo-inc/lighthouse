@@ -29,8 +29,8 @@ export class DfCheckFeeders extends GlimmerElement {
     @watch(store.leaves.is_optional)
     accessor _isOptional!: boolean;
 
-    @watch(store.leaves.checks)
-    accessor _checks!: CheckFeeder[];
+    @watch(store.leaves.check_feeders)
+    accessor _checkFeeders!: CheckFeeder[];
 
     @watch(store.leaves.busy)
     accessor _isBusy!: boolean;
@@ -54,13 +54,13 @@ export class DfCheckFeeders extends GlimmerElement {
     );
 
     protected override render() {
-        const { _state, _isOptional, _checks, _buttons } = this;
+        const { _state, _isOptional, _checkFeeders, _buttons } = this;
 
         if (_state == "checking") {
             return html`<df-check-feeder></df-check-feeder>`;
         }
 
-        const feedersTable = this._renderFeedersTable(_checks);
+        const feedersTable = this._renderFeedersTable(_checkFeeders);
 
         const parts = {
             initial: html`<p>Initializating...</p>`,
@@ -88,7 +88,7 @@ export class DfCheckFeeders extends GlimmerElement {
         `;
     }
 
-    private _renderFeedersTable(feeders: CheckFeeder[]) {
+    private _renderFeedersTable(checkFeeders: CheckFeeder[]) {
         return html`<div class="table-scroll-x">
             <table class="is-full-width has-fitted-columns">
                 <caption>
@@ -106,7 +106,7 @@ export class DfCheckFeeders extends GlimmerElement {
                     </tr>
                 </thead>
                 <tbody>
-                    ${feeders.map(
+                    ${checkFeeders.map(
                         ({
                             name,
                             part,

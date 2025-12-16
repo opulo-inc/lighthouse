@@ -50,11 +50,11 @@ def test_check_all_workflow(
 
     state = activity.state()
     assert state.state == "checking_fiducials", "should have advanced to checking the first fiducial"
-    assert state.current_fiducial == "FID1", "should be checking the first fiducial"
+    assert state.current_check_fiducial == "FID1", "should be checking the first fiducial"
     assert state.is_optional is False, "should not be optional"
-    assert all(fid.is_optional is False for fid in state.fiducials), "all fiducial checks should be required"
+    assert all(fid.is_optional is False for fid in state.check_fiducials), "all fiducial checks should be required"
 
-    for n in range(len(state.fiducials)):
+    for n in range(len(state.check_fiducials)):
         # Should have launched a CheckFiducialActivity for the fiducial
         fid_activity = scenario.activity(CheckFiducialActivity)
 
@@ -62,7 +62,7 @@ def test_check_all_workflow(
         assert state.state == "prepared"
 
         pstub.method(machine.measure_fiducial).return_value = Ok(
-            XYMeasurement(Vec2(service.check.fiducials[n].initial_position))
+            XYMeasurement(Vec2(service.check.check_fiducials[n].initial_position))
         )
 
         fid_activity.actions.measure()

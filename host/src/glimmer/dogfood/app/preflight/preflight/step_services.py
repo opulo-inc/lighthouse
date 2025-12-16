@@ -103,14 +103,14 @@ class StepServiceFactory(IStepServiceFactory):
 
                 service = check_feeders.CheckFeedersService(
                     machine=self.machine.for_check_feeders(),
-                    checks=check,
+                    check=check,
                 )
 
                 # Save feeder locations
                 def handle_check_feeder_complete(check_feeder):
                     self.job_repository.save()
 
-                service.on_check_complete.add_listener(handle_check_feeder_complete)
+                service.on_check_feeder_complete.add_listener(handle_check_feeder_complete)
 
                 return service
 

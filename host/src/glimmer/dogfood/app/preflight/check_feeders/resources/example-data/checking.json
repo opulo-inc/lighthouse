@@ -1,7 +1,7 @@
 {
   "state": "checking",
-  "current_check": "photon:1",
-  "checks": [
+  "current_check_feeder": "photon:1",
+  "check_feeders": [
     {
       "state": "initial",
       "name": "photon:1",

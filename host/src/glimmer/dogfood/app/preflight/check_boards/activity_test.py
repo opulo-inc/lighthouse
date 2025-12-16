@@ -45,13 +45,13 @@ def test_basics(
 
     state = activity.state()
     assert state.state == "checking_boards", "should have advanced to checking the first board"
-    assert state.current_board == "ring-light", "should be checking the first (and only) board"
+    assert state.current_check_board == "ring-light", "should be checking the first (and only) board"
     assert state.is_optional is False, "should not be optional"
-    assert all(board.is_optional is False for board in state.boards), "all board checks should be required"
+    assert all(board.is_optional is False for board in state.check_boards), "all board checks should be required"
 
     # Complete all the boards
-    while (check_board_service := service.current_check_board) is not None:
-        while (check_fiducial_service := check_board_service.current_fiducial) is not None:
+    while (check_board_service := service.current_check_board_service) is not None:
+        while (check_fiducial_service := check_board_service.current_check_fiducial_service) is not None:
             # bypass the usual workflow for fiducials
             check_fiducial_service.check.state = CheckFiducialState.MODIFIED
             scenario.activity(CheckFiducialActivity).actions.confirm_manual()
@@ -61,7 +61,7 @@ def test_basics(
 
     state = activity.state()
     assert state.state == "ready", "should be ready, since all boards have been checked"
-    assert state.current_board is None, "should be none since all boards are done"
+    assert state.current_check_board is None, "should be none since all boards are done"
     assert state.is_all_checks_done is True
 
     activity.actions.confirm()

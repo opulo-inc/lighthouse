@@ -33,7 +33,7 @@ class CheckBoardsService(ChangeNotifier):
         self.check.start_checking_boards()
 
     @property
-    def current_check_board(self) -> CheckBoardService | None:
+    def current_check_board_service(self) -> CheckBoardService | None:
         check = self.check
 
         if not check.is_checking_boards:
@@ -49,13 +49,13 @@ class CheckBoardsService(ChangeNotifier):
             machine=self.machine,
         )
 
-        def handle_complete(check_board):
-            self.on_check_board_complete.fire(check_board)
-            self.notify_listeners()
-
-        service.on_complete.add_listener(handle_complete)
+        service.on_complete.add_listener(self._handle_check_board_complete)
 
         return service
+
+    def _handle_check_board_complete(self, check_board: CheckBoard):
+        self.on_check_board_complete.fire(check_board)
+        self.notify_listeners()
 
     @notify_listeners
     def skip(self):

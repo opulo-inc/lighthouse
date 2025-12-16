@@ -34,7 +34,7 @@ class CheckBoardActivity(BaseActivity):
         if not self.context.is_current:
             return
 
-        if (check := self.service.current_fiducial) is None:
+        if (check := self.service.current_check_fiducial_service) is None:
             return
 
         self.context.push_activity(
