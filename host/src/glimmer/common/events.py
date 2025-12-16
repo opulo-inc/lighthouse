@@ -8,7 +8,7 @@ from __future__ import annotations
 import functools
 from collections.abc import Callable, Generator, Hashable, Iterable
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 
 type EventCallback[**T] = Callable[T, Any]
 type RemoveListener = Callable[..., None]
@@ -69,6 +69,13 @@ class Emitter[**T]:
 
     def remove_listener(self, listener):
         self._listeners.discard(listener)
+
+
+class OneShotEmitter[**T](Emitter[T]):
+    @override
+    def fire(self, *args: T.args, **kwargs: T.kwargs):
+        super().fire(*args, **kwargs)
+        self.clear()
 
 
 @dataclass(slots=True)
