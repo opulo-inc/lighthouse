@@ -33,5 +33,6 @@
       "name": "review",
       "state": "in_progress"
     }
-  ]
+  ],
+  "was_cancelled": false
 }

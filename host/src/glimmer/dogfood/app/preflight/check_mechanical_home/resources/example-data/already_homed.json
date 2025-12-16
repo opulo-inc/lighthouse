@@ -4,5 +4,9 @@
   "state": "homed",
   "result": {
     "value": null
-  }
+  },
+  "was_started": true,
+  "was_completed": false,
+  "was_cancelled": false,
+  "is_done": false
 }

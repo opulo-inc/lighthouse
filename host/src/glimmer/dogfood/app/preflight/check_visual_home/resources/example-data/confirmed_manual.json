@@ -22,6 +22,10 @@
     }
   },
   "is_optional": false,
+  "was_manual": true,
+  "was_started": true,
+  "was_completed": true,
   "was_skipped": false,
-  "was_manual": true
+  "was_cancelled": false,
+  "is_done": true
 }

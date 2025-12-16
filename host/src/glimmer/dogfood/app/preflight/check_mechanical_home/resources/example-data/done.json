@@ -4,5 +4,9 @@
   "state": "done",
   "result": {
     "value": null
-  }
+  },
+  "was_started": true,
+  "was_completed": true,
+  "was_cancelled": false,
+  "is_done": true
 }

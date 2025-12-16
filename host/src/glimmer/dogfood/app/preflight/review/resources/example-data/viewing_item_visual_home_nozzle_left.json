@@ -251,5 +251,10 @@
       0.0
     ],
     "workplane_z": 24.0
-  }
+  },
+  "was_started": true,
+  "was_completed": false,
+  "was_skipped": false,
+  "was_cancelled": false,
+  "is_done": false
 }

@@ -31,8 +31,12 @@
       },
       "result": null,
       "is_optional": true,
+      "was_manual": false,
+      "was_started": false,
+      "was_completed": false,
       "was_skipped": false,
-      "was_manual": false
+      "was_cancelled": false,
+      "is_done": false
     },
     {
       "name": "FID2",
@@ -57,8 +61,12 @@
       },
       "result": null,
       "is_optional": true,
+      "was_manual": false,
+      "was_started": false,
+      "was_completed": false,
       "was_skipped": false,
-      "was_manual": false
+      "was_cancelled": false,
+      "is_done": false
     },
     {
       "name": "FID3",
@@ -83,13 +91,21 @@
       },
       "result": null,
       "is_optional": true,
+      "was_manual": false,
+      "was_started": false,
+      "was_completed": false,
       "was_skipped": false,
-      "was_manual": false
+      "was_cancelled": false,
+      "is_done": false
     }
   ],
-  "was_skipped": false,
   "is_optional": true,
   "is_all_checks_done": false,
   "is_ready_for_flight": true,
-  "has_calculated_pose": false
+  "has_calculated_pose": false,
+  "was_started": false,
+  "was_completed": false,
+  "was_skipped": false,
+  "was_cancelled": false,
+  "is_done": false
 }

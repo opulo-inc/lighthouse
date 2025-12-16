@@ -15,5 +15,9 @@
       "exceptions": null,
       "suppress_context": false
     }
-  }
+  },
+  "was_started": true,
+  "was_completed": false,
+  "was_cancelled": false,
+  "is_done": false
 }

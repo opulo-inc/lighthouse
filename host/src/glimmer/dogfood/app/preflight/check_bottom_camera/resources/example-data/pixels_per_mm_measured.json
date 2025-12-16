@@ -31,5 +31,9 @@
       "image": null
     }
   },
-  "was_skipped": false
+  "was_started": true,
+  "was_completed": false,
+  "was_skipped": false,
+  "was_cancelled": false,
+  "is_done": false
 }

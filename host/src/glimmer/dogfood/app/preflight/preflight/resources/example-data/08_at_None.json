@@ -33,5 +33,6 @@
       "name": "review",
       "state": "completed"
     }
-  ]
+  ],
+  "was_cancelled": false
 }

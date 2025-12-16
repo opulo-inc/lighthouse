@@ -17,7 +17,12 @@
       "photon_address": 1,
       "is_present": false,
       "is_confirmed": false,
-      "is_optional": false
+      "is_optional": false,
+      "was_started": false,
+      "was_completed": false,
+      "was_skipped": false,
+      "was_cancelled": false,
+      "is_done": false
     },
     {
       "state": "initial",
@@ -34,7 +39,12 @@
       "photon_address": 3,
       "is_present": false,
       "is_confirmed": false,
-      "is_optional": false
+      "is_optional": false,
+      "was_started": false,
+      "was_completed": false,
+      "was_skipped": false,
+      "was_cancelled": false,
+      "is_done": false
     },
     {
       "state": "initial",
@@ -51,11 +61,20 @@
       "photon_address": 4,
       "is_present": false,
       "is_confirmed": false,
-      "is_optional": false
+      "is_optional": false,
+      "was_started": false,
+      "was_completed": false,
+      "was_skipped": false,
+      "was_cancelled": false,
+      "is_done": false
     }
   ],
-  "was_skipped": false,
   "is_optional": false,
   "is_all_checks_done": false,
-  "is_ready_for_flight": false
+  "is_ready_for_flight": false,
+  "was_started": true,
+  "was_completed": false,
+  "was_skipped": false,
+  "was_cancelled": false,
+  "is_done": false
 }

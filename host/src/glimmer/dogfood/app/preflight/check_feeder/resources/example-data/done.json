@@ -13,5 +13,10 @@
   "photon_address": 1,
   "is_present": true,
   "is_confirmed": true,
-  "is_optional": true
+  "is_optional": true,
+  "was_started": true,
+  "was_completed": true,
+  "was_skipped": false,
+  "was_cancelled": false,
+  "is_done": true
 }

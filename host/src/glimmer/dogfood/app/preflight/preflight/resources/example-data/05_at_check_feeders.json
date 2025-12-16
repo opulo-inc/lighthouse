@@ -33,5 +33,6 @@
       "name": "review",
       "state": "not_started"
     }
-  ]
+  ],
+  "was_cancelled": false
 }
