@@ -121,7 +121,7 @@ def test_full_workflow(
     assert state.current_step == "check_feeders"
 
     step_activity = scenario.activity(CheckFeedersActivity)
-    assert step_activity.state().state == "checking"
+    assert step_activity.state().state == "checking_feeders"
 
     # Complete each feeder
     for n in range(len(job.feeders)):

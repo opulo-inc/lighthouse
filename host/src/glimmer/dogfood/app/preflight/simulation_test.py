@@ -219,7 +219,9 @@ def test_full_workflow(
     step_activity = scenario.activity(CheckFeedersActivity)
 
     state = step_activity.state()
-    assert state.state == "checking", "should have checked feeder presence and moved onto checking the first feeder"
+    assert state.state == "checking_feeders", (
+        "should have checked feeder presence and moved onto checking the first feeder"
+    )
     assert state.current_check_feeder == "photon:1", "should be checking the first feeder"
 
     for _ in range(len(job.feeders)):
