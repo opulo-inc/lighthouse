@@ -22,7 +22,7 @@ class CheckVisualHomeService(ChangeNotifier):
 
     @notify_listeners
     def prepare(self):
-        rough_position = self.machine.rough_visual_home_position()
+        rough_position = self.machine.get_visual_home_position()
         was_previously_homed = self.machine.is_visually_homed()
         self.check.prepare(
             rough_position=rough_position,
@@ -49,7 +49,7 @@ class CheckVisualHomeService(ChangeNotifier):
         position = check.start_measuring()
         self.notify_listeners()
 
-        result = machine.measure_visual_home(
+        result = machine.measure_visual_home_position(
             starting_position=position,
             options=check.options,
         )
@@ -71,12 +71,12 @@ class CheckVisualHomeService(ChangeNotifier):
     @notify_listeners
     def confirm_measured(self):
         confirmed_position = self.check.confirm_measured()
-        self.machine.confirm_visual_home(confirmed_position)
+        self.machine.confirm_visual_home_position(confirmed_position)
 
     @notify_listeners
     def confirm_manual(self):
         confirmed_position = self.check.confirm_manual()
-        self.machine.confirm_visual_home(confirmed_position)
+        self.machine.confirm_visual_home_position(confirmed_position)
 
     def skip(self):
         self.check.skip()

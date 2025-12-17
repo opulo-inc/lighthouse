@@ -13,7 +13,9 @@ from .values import MeasureFiducialOptions, XYMeasureResult
 
 
 class IMachineService(Protocol):
-    def measure_fiducial(self, starting_position: Vec2, options: MeasureFiducialOptions) -> XYMeasureResult: ...
+    def measure_fiducial_position(
+        self, starting_position: Vec2, options: MeasureFiducialOptions
+    ) -> XYMeasureResult: ...
     def move_head(self, position: Vec2): ...
 
 

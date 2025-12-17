@@ -37,14 +37,16 @@ from .step_activities import (
 @pytest.fixture
 def machine(job: Job) -> IMachineServices:
     machine = create_machine_services_stub()
-    pstub.method(machine.for_check_visual_home().measure_visual_home).return_value = Ok(XYMeasurement(Vec2(100, 100)))
+    pstub.method(machine.for_check_visual_home().measure_visual_home_position).return_value = Ok(
+        XYMeasurement(Vec2(100, 100))
+    )
     pstub.method(machine.for_check_bottom_camera().measure_bottom_camera_position).return_value = Ok(
         XYMeasurement(Vec2(50, 50))
     )
     pstub.method(machine.for_check_bottom_camera().measure_bottom_camera_pixels_per_mm).return_value = Ok(
         ScalarMeasurement(42)
     )
-    pstub.method(machine.for_check_secondary_nozzle().measure_secondary_nozzle).return_value = Ok(
+    pstub.method(machine.for_check_secondary_nozzle().measure_secondary_nozzle_position).return_value = Ok(
         XYMeasurement(Vec2(0, 0))
     )
     pstub.method(machine.for_check_feeders().initialize_feeders).return_value = list(job.feeders)
@@ -155,7 +157,7 @@ def test_full_workflow(
         for m in range(len(fiducials)):
             fid_activity = scenario.activity(CheckFiducialActivity)
 
-            pstub.method(machine.for_check_boards().measure_fiducial).return_value = Ok(
+            pstub.method(machine.for_check_boards().measure_fiducial_position).return_value = Ok(
                 XYMeasurement(fiducials[m].pose.world_position)
             )
 

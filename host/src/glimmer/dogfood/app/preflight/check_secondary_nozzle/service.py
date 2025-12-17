@@ -58,7 +58,7 @@ class CheckSecondaryNozzleService(ChangeNotifier):
         position = check.start_measuring()
         self.notify_listeners()
 
-        result = machine.measure_secondary_nozzle(
+        result = machine.measure_secondary_nozzle_position(
             starting_position=position,
             options=check.options,
         )
@@ -88,7 +88,7 @@ class CheckSecondaryNozzleService(ChangeNotifier):
         self._confirm(confirmed_offset)
 
     def _confirm(self, offset: Vec3):
-        self.machine.set_secondary_nozzle_offset(offset)
+        self.machine.confirm_secondary_nozzle_offset(offset)
 
     def skip(self):
         self.check.skip()

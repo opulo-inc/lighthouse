@@ -25,7 +25,7 @@ def machine() -> IMachineService:
     machine = create_machine_service_stub()
     pstub.method(machine.get_secondary_nozzle_reference_position).return_value = Vec3(10, 20, 5)
     pstub.method(machine.get_secondary_nozzle_offset).return_value = Vec3(1, -1, 0)
-    pstub.method(machine.measure_secondary_nozzle).return_value = Ok(XYMeasurement(Vec2(9, 21)))
+    pstub.method(machine.measure_secondary_nozzle_position).return_value = Ok(XYMeasurement(Vec2(9, 21)))
     return machine
 
 
@@ -60,7 +60,7 @@ def test_basic_workflow(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert pstub.method(machine.set_secondary_nozzle_offset).last_call == pstub.call((1, -1, 0)), (
+    assert pstub.method(machine.confirm_secondary_nozzle_offset).last_call == pstub.call((1, -1, 0)), (
         "should have set the offset back to the machine"
     )
 
@@ -77,7 +77,7 @@ def test_measure_fail_and_manual(
     service = CheckSecondaryNozzleService(machine=machine)
     activity = scenario.launch(CheckSecondaryNozzleActivity(service=service))
 
-    pstub.method(machine.measure_secondary_nozzle).return_value = Err(MeasureError("oh no"))
+    pstub.method(machine.measure_secondary_nozzle_position).return_value = Err(MeasureError("oh no"))
 
     activity.actions.measure()
 
@@ -98,7 +98,7 @@ def test_measure_fail_and_manual(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert pstub.method(machine.set_secondary_nozzle_offset).last_call == pstub.call((0, 0, 0)), (
+    assert pstub.method(machine.confirm_secondary_nozzle_offset).last_call == pstub.call((0, 0, 0)), (
         "should have set the offset back to the machine"
     )
 

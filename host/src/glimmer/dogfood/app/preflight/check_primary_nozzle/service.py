@@ -54,7 +54,7 @@ class CheckPrimaryNozzleService(ChangeNotifier):
     @notify_listeners
     def confirm(self):
         self.check.confirm()
-        self.machine.set_primary_nozzle_offset(self.check.offset)
+        self.machine.confirm_primary_nozzle_offset(self.check.offset)
 
     def skip(self):
         self.check.skip()

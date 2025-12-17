@@ -39,7 +39,7 @@ def test_basic_workflow(
     assert state.state == "prepared", "should have prepared"
     assert state.is_optional is False, "should be required"
 
-    pstub.method(machine.measure_visual_home).return_value = Ok(XYMeasurement(Vec2(42, 24)))
+    pstub.method(machine.measure_visual_home_position).return_value = Ok(XYMeasurement(Vec2(42, 24)))
 
     activity.actions.measure()
 
@@ -57,7 +57,7 @@ def test_basic_workflow(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert pstub.method(machine.confirm_visual_home).last_call == pstub.call((42, 24)), (
+    assert pstub.method(machine.confirm_visual_home_position).last_call == pstub.call((42, 24)), (
         "should have saved the offset back to the machine"
     )
 
@@ -69,7 +69,7 @@ def test_basic_workflow(
 @pytest.fixture
 def homed_machine(machine: IMachineService) -> IMachineService:
     pstub.method(machine.is_visually_homed).return_value = True
-    pstub.method(machine.rough_visual_home_position).return_value = Vec2(42, 62)
+    pstub.method(machine.get_visual_home_position).return_value = Vec2(42, 62)
     return machine
 
 
@@ -110,7 +110,7 @@ def test_optional_recheck(
     assert state.is_optional is True, "should be optional"
     assert state.position == (42, 62), "should be set to the rough position"
 
-    pstub.method(homed_machine.measure_visual_home).return_value = Ok(XYMeasurement(value=Vec2(42, 24)))
+    pstub.method(homed_machine.measure_visual_home_position).return_value = Ok(XYMeasurement(value=Vec2(42, 24)))
 
     activity.actions.measure()
 
@@ -129,7 +129,7 @@ def test_measure_fail_and_retry(
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    pstub.method(machine.measure_visual_home).return_value = Err(MeasureError(message="oh no"))
+    pstub.method(machine.measure_visual_home_position).return_value = Err(MeasureError(message="oh no"))
 
     activity.actions.measure()
 
@@ -139,11 +139,11 @@ def test_measure_fail_and_retry(
     assert state.result.error.message == "oh no"
     activity.save_encoded_state(example_data_path / "errored.json")
 
-    assert pstub.method(machine.measure_visual_home).last_call == pstub.call(
-        starting_position=machine.rough_visual_home_position(), options=pstub.ANY
+    assert pstub.method(machine.measure_visual_home_position).last_call == pstub.call(
+        starting_position=machine.get_visual_home_position(), options=pstub.ANY
     ), "should have measured at the rough visual home position"
 
-    pstub.method(machine.measure_visual_home).return_value = Ok(XYMeasurement(value=Vec2(42, 24)))
+    pstub.method(machine.measure_visual_home_position).return_value = Ok(XYMeasurement(value=Vec2(42, 24)))
 
     activity.actions.measure()
 
@@ -161,7 +161,7 @@ def test_measure_fail_and_manual(
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    pstub.method(machine.measure_visual_home).return_value = Err(MeasureError(message="oh no"))
+    pstub.method(machine.measure_visual_home_position).return_value = Err(MeasureError(message="oh no"))
 
     activity.actions.measure()
 
@@ -183,12 +183,12 @@ def test_position_behavior(
     machine: IMachineService,
     scenario: ApplicationScenario,
 ):
-    pstub.method(machine.rough_visual_home_position).return_value = Vec2(42, 24)
+    pstub.method(machine.get_visual_home_position).return_value = Vec2(42, 24)
 
     service = CheckVisualHomeService(machine=machine)
     activity = scenario.launch(CheckVisualHomeActivity(service=service))
 
-    pstub.method(machine.measure_visual_home).return_value = Err(MeasureError(message="oh no"))
+    pstub.method(machine.measure_visual_home_position).return_value = Err(MeasureError(message="oh no"))
 
     activity.actions.measure()
 
@@ -214,7 +214,7 @@ def test_position_behavior(
         "should have returned to the adjusted position"
     )
 
-    pstub.method(machine.measure_visual_home).return_value = Ok(XYMeasurement(value=Vec2(22, 44)))
+    pstub.method(machine.measure_visual_home_position).return_value = Ok(XYMeasurement(value=Vec2(22, 44)))
 
     activity.actions.measure()
 

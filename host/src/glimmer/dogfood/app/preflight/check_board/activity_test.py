@@ -59,7 +59,7 @@ def test_check_all_workflow(
         state = fid_activity.state()
         assert state.state == "prepared"
 
-        pstub.method(machine.measure_fiducial).return_value = Ok(
+        pstub.method(machine.measure_fiducial_position).return_value = Ok(
             XYMeasurement(Vec2(service.check.check_fiducials[n].initial_position))
         )
 

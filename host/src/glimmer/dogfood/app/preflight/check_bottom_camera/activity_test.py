@@ -74,7 +74,7 @@ def test_basic_workflow(machine: IMachineService, scenario: ApplicationScenario,
 
     activity.actions.confirm_measured_position()
 
-    assert pstub.method(machine.set_bottom_camera_position).last_call == pstub.call((11, 19, 5)), (
+    assert pstub.method(machine.confirm_bottom_camera_position).last_call == pstub.call((11, 19, 5)), (
         "should have saved the position to the machine"
     )
 
@@ -85,7 +85,7 @@ def test_basic_workflow(machine: IMachineService, scenario: ApplicationScenario,
 
     activity.actions.confirm_measured_pixels_per_mm()
 
-    assert pstub.method(machine.set_bottom_camera_pixels_per_mm).last_call == pstub.call(41), (
+    assert pstub.method(machine.confirm_bottom_camera_pixels_per_mm).last_call == pstub.call(41), (
         "should have saved the pixels/mm to the machine"
     )
 
@@ -120,20 +120,20 @@ def test_manual_workflow(machine: IMachineService, scenario: ApplicationScenario
     state = activity.state()
     assert state.state == "position_modified", "should be modified since the position was changed"
     assert state.position == manual_position, "should be at the new position"
-    assert pstub.method(machine.set_bottom_camera_position).call_count == 0, (
+    assert pstub.method(machine.confirm_bottom_camera_position).call_count == 0, (
         "should not have updated the machine position yet"
     )
     scenario.encode_and_save(state, example_data_path / f"{state.state}.json")
 
     activity.actions.confirm_manual_position()
 
-    assert pstub.method(machine.set_bottom_camera_position).last_call == pstub.call(manual_position), (
+    assert pstub.method(machine.confirm_bottom_camera_position).last_call == pstub.call(manual_position), (
         "should have updated the machine position"
     )
 
     state = activity.state()
     assert state.state == "pixels_per_mm_failed", "should have tried to measure pixels/mm and failed"
-    assert pstub.method(machine.set_bottom_camera_pixels_per_mm).call_count == 0, (
+    assert pstub.method(machine.confirm_bottom_camera_pixels_per_mm).call_count == 0, (
         "should still be the initial pixels/mm"
     )
     scenario.encode_and_save(state, example_data_path / f"{state.state}.json")

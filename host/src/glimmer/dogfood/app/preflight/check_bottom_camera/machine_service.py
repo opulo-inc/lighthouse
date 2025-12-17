@@ -18,9 +18,9 @@ from .values import (
 
 class IMachineService(Protocol):
     def get_bottom_camera_position(self) -> Vec3: ...
-    def set_bottom_camera_position(self, position: Vec3) -> None: ...
+    def confirm_bottom_camera_position(self, position: Vec3) -> None: ...
     def get_bottom_camera_pixels_per_mm(self) -> float: ...
-    def set_bottom_camera_pixels_per_mm(self, pixels_per_mm: float) -> None: ...
+    def confirm_bottom_camera_pixels_per_mm(self, pixels_per_mm: float) -> None: ...
 
     def measure_bottom_camera_position(
         self, starting_position: Vec2, options: MeasureNozzleOptions
@@ -36,8 +36,8 @@ class IMachineService(Protocol):
 def create_machine_service_stub() -> IMachineService:
     stub = pstub.create(IMachineService)
     pstub.method(stub.get_bottom_camera_position).return_value = Vec3()
-    pstub.method(stub.set_bottom_camera_position).return_value = None
+    pstub.method(stub.confirm_bottom_camera_position).return_value = None
     pstub.method(stub.get_bottom_camera_pixels_per_mm).return_value = 1
-    pstub.method(stub.set_bottom_camera_pixels_per_mm).return_value = None
+    pstub.method(stub.confirm_bottom_camera_pixels_per_mm).return_value = None
     pstub.method(stub.move_bottom_camera_nozzle).return_value = None
     return stub

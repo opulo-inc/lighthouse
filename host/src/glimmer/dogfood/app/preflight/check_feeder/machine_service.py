@@ -11,14 +11,14 @@ from glimmer.common.geometry import Vec3
 
 
 class IMachineService(Protocol):
-    def fallback_feeder_pick_position(self) -> Vec3: ...
+    def get_default_pick_position(self) -> Vec3: ...
     def check_feeder_presence(self, feeder: str) -> bool: ...
     def move_nozzle(self, nozzle: str, position: Vec3): ...
 
 
 def create_machine_service_stub() -> IMachineService:
     stub = pstub.create(IMachineService)
-    pstub.method(stub.fallback_feeder_pick_position).return_value = Vec3()
+    pstub.method(stub.get_default_pick_position).return_value = Vec3()
     pstub.method(stub.check_feeder_presence).return_value = False
     pstub.method(stub.move_nozzle).return_value = None
     return stub

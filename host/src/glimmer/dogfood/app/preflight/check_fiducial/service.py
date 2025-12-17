@@ -54,7 +54,7 @@ class CheckFiducialService(ChangeNotifier):
         position = check.start_measuring()
         self.notify_listeners()
 
-        result = machine.measure_fiducial(
+        result = machine.measure_fiducial_position(
             starting_position=position,
             options=check.options,
         )

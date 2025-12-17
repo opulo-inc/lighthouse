@@ -76,12 +76,12 @@ class CheckBottomCameraService(ChangeNotifier):
     @notify_listeners
     def confirm_measured_position(self):
         confirmed_position = self.check.confirm_measured_position()
-        self.machine.set_bottom_camera_position(confirmed_position)
+        self.machine.confirm_bottom_camera_position(confirmed_position)
 
     @notify_listeners
     def confirm_manual_position(self):
         confirmed_position = self.check.confirm_manual_position()
-        self.machine.set_bottom_camera_position(confirmed_position)
+        self.machine.confirm_bottom_camera_position(confirmed_position)
 
     @notify_listeners
     def measure_pixels_per_mm(self):
@@ -104,12 +104,12 @@ class CheckBottomCameraService(ChangeNotifier):
     @notify_listeners
     def confirm_measured_pixels_per_mm(self):
         pixels_per_mm = self.check.confirm_measured_pixels_per_mm()
-        self.machine.set_bottom_camera_pixels_per_mm(pixels_per_mm)
+        self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
 
     @notify_listeners
     def confirm_manual_pixels_per_mm(self):
         pixels_per_mm = self.check.confirm_manual_pixels_per_mm()
-        self.machine.set_bottom_camera_pixels_per_mm(pixels_per_mm)
+        self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
 
     def skip(self):
         self.check.skip()

@@ -62,7 +62,7 @@ def test_basic_workflow(
 
     assert activity.is_current is False, "should have popped itself off the stack"
 
-    assert pstub.method(machine.set_primary_nozzle_offset).last_call == pstub.call((-2, -3, -1)), (
+    assert pstub.method(machine.confirm_primary_nozzle_offset).last_call == pstub.call((-2, -3, -1)), (
         "should have set the new offset on the machine"
     )
 

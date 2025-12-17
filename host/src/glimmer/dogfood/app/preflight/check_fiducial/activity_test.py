@@ -33,11 +33,11 @@ def machine() -> IMachineService:
 
 
 def set_measure_result_ok(machine: IMachineService, position: Vec2Like):
-    pstub.method(machine.measure_fiducial).return_value = Ok(XYMeasurement(Vec2(position)))
+    pstub.method(machine.measure_fiducial_position).return_value = Ok(XYMeasurement(Vec2(position)))
 
 
 def set_measure_result_err(machine: IMachineService, message: str):
-    pstub.method(machine.measure_fiducial).return_value = Err(MeasureError(message=message))
+    pstub.method(machine.measure_fiducial_position).return_value = Err(MeasureError(message=message))
 
 
 def test_basic_workflow(

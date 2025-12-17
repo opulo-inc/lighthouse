@@ -37,7 +37,7 @@ class CheckFeederService(ChangeNotifier):
     def check_pick_position(self):
         m = self.check
 
-        m.set_default_pick_position(self.machine.fallback_feeder_pick_position())
+        m.set_default_pick_position(self.machine.get_default_pick_position())
 
         nozzle, position = m.start_moving_to_pick_position()
         self.notify_listeners()
