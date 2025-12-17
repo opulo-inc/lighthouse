@@ -1,5 +1,5 @@
 {
-  "state": "checking",
+  "state": "checking_feeders",
   "current_check_feeder": "photon:1",
   "check_feeders": [
     {

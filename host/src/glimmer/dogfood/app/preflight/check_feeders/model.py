@@ -23,8 +23,8 @@ class State(StateEnum):
     PREPARING = enum.auto()
     """Initializing feeders, checking for feeder presence, and populating initial state of feeders"""
 
-    CHECKING = enum.auto()
-    """An individual feeder is being checked"""
+    CHECKING_FEEDERS = enum.auto()
+    """Checking each individual feeder"""
 
     READY = enum.auto()
     """All feeders have been checked and are ready for operator confirmation"""
@@ -61,7 +61,7 @@ class CheckFeeders(BaseCheckModel):
 
     @property
     def is_checking(self) -> bool:
-        return self.state == State.CHECKING
+        return self.state == State.CHECKING_FEEDERS
 
     @property
     def current_check_feeder(self) -> CheckFeeder | None:
@@ -95,7 +95,7 @@ class CheckFeeders(BaseCheckModel):
             self.start_checking()
 
     def start_checking(self):
-        self.state = State.CHECKING
+        self.state = State.CHECKING_FEEDERS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
 
@@ -107,7 +107,7 @@ class CheckFeeders(BaseCheckModel):
         if check_feeder.was_completed:
             self.on_check_feeder_complete.fire(check_feeder)
 
-        if self.state == State.CHECKING and self.is_all_checks_done:
+        if self.state == State.CHECKING_FEEDERS and self.is_all_checks_done:
             self.finish_checking()
 
     def finish_checking(self):

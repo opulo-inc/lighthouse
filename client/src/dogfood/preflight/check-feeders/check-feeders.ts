@@ -56,7 +56,7 @@ export class DfCheckFeeders extends GlimmerElement {
     protected override render() {
         const { _state, _isOptional, _checkFeeders, _buttons } = this;
 
-        if (_state == "checking") {
+        if (_state == "checking_feeders") {
             return html`<df-check-feeder></df-check-feeder>`;
         }
 

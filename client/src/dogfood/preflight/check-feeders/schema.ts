@@ -9,7 +9,7 @@ import type { CheckFeeder } from "../check-feeder/schema";
 /* See host/src/glimmer/dogfood/app/preflight/check_feeders/schema.py */
 
 export type CheckFeeders = {
-    state: "initial" | "preparing" | "prepared" | "checking" | "ready" | "done";
+    state: "initial" | "preparing" | "prepared" | "checking_feeders" | "ready" | "done";
     current_check_feeder: string | null;
     check_feeders: CheckFeeder[];
     is_optional: boolean;

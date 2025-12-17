@@ -48,7 +48,7 @@ def test_basics(service_factory: ServiceFactory, scenario: ApplicationScenario):
 
     state = activity.state()
 
-    assert state.state == "checking", "should have advanced to checking the first feeder"
+    assert state.state == "checking_feeders", "should have advanced to checking the first feeder"
 
 
 def test_check_all_workflow(
@@ -63,11 +63,11 @@ def test_check_all_workflow(
     activity = scenario.launch(CheckFeedersActivity(service=service), enable_recorder=True)
 
     # Should automatically advance through preparing and into checking.
-    assert activity.recorder().unique_history_of("state") == ("initial", "preparing", "checking")
+    assert activity.recorder().unique_history_of("state") == ("initial", "preparing", "checking_feeders")
 
     state = activity.state()
 
-    assert state.state == "checking", "should have advanced to checking the first feeder"
+    assert state.state == "checking_feeders", "should have advanced to checking the first feeder"
     assert all(check.is_optional is False for check in state.check_feeders), "all checks should be required"
     assert all(check.is_present is False for check in state.check_feeders), "all feeders should be non-present"
 
@@ -186,7 +186,7 @@ def test_cancel_during_checking_feeders(
     service = service_factory()
     activity = scenario.launch(CheckFeedersActivity(service=service))
 
-    assert activity.state().state == "checking"
+    assert activity.state().state == "checking_feeders"
 
     feeder_activity = scenario.activity(CheckFeederActivity)
 

@@ -13,7 +13,7 @@ import type { CheckFeeders } from "./schema";
 import { store } from "./store";
 
 import exampleOptional from "./example-data/already_ready.json";
-import exampleChecking from "./example-data/checking.json";
+import exampleCheckingFeeders from "./example-data/checking_feeders.json";
 import exampleDone from "./example-data/done.json";
 import exampleInitial from "./example-data/initial.json";
 import examplePreparing from "./example-data/preparing.json";
@@ -23,7 +23,7 @@ const entries = mapValues(
     {
         initial: exampleInitial,
         preparing: examplePreparing,
-        checking: exampleChecking,
+        checking: exampleCheckingFeeders,
         ready: exampleReady,
         optional: exampleOptional,
         done: exampleDone,
