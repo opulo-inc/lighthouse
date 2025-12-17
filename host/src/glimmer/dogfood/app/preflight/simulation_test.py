@@ -9,10 +9,12 @@ from collections.abc import Callable
 import pytest
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.itertools_ext import first
 from glimmer.common.result import is_ok
 from glimmer.dogfood.app.feeders.job_adapter import JobPhotonFeedersAdapter
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
+from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.preflight.review.activity import ReviewActivity
 from glimmer.dogfood.framework import ApplicationScenario
 from glimmer.pnp import PickAndPlace
@@ -44,13 +46,12 @@ def simulator(virtual_serial_simulator_shell: BackgroundShell) -> Simulator:
 
 
 @pytest.fixture
-def machine_services(
-    job_repository,
-    simulator: Simulator,
-    virtual_serial_simulator_machineio: MachineIOShell,
-) -> PreflightMachineServices:
-    machineio = virtual_serial_simulator_machineio
+def machineio(virtual_serial_simulator_machineio: MachineIOShell) -> MachineIOShell:
+    return virtual_serial_simulator_machineio
 
+
+@pytest.fixture
+def pnp(simulator: Simulator, machineio: MachineIOShell) -> PickAndPlace:
     cameraio = CameraIOShell(simulator_=simulator)
 
     pnp = PickAndPlace(
@@ -61,16 +62,29 @@ def machine_services(
 
     assert pnp.settings.top_camera.settle_time == 0
     assert pnp.settings.bottom_camera.settle_time == 0
+    return pnp
 
-    feeders = PhotonFeeders(photonio=machineio.photonio())
 
+@pytest.fixture
+def photon_feeders(machineio: MachineIOShell) -> PhotonFeeders:
+    return PhotonFeeders(photonio=machineio.photonio())
+
+
+@pytest.fixture
+def machine_services(
+    job_repository, machineio: MachineIOShell, photon_feeders: PhotonFeeders, pnp: PickAndPlace
+) -> PreflightMachineServices:
     feeder_adapter = JobPhotonFeedersAdapter(
         repository=job_repository,
-        photon_feeders=feeders,
+        photon_feeders=photon_feeders,
     )
+
     feeder_adapter.update_feeders()
 
-    machine_services = PreflightMachineServices(pnp=pnp, feeders=feeders)
+    machine_services = PreflightMachineServices(
+        pnp=pnp,
+        feeders=photon_feeders,
+    )
 
     return machine_services
 
@@ -386,11 +400,48 @@ def test_dependent_homing(
     assert state.is_optional is False, "should be required after mechanical home"
 
 
-def test_cancel():
-    # TODO: Implement me :)
-    pass
+def test_feeder_check_updates_photon_feeders(
+    machine_services: PreflightMachineServices,
+    preflight_service_factory: PreflightServiceFactory,
+    scenario: ApplicationScenario,
+    photon_feeders: PhotonFeeders,
+    job: Job,
+):
+    machine_services.pnp.set_homed()
+    machine_services.pnp.set_xy_calibrated()
 
+    preflight_service = preflight_service_factory()
+    scenario.launch(
+        PreflightActivity(
+            service=preflight_service,
+        )
+    )
 
-def test_cancel_deep():
-    # TODO: Implement me :)
-    pass
+    # Skip homing, nozzles, and camera and move to feeders
+    scenario.activity(CheckMechanicalHomeActivity).actions.skip()
+    scenario.activity(CheckVisualHomeActivity).actions.skip()
+    scenario.activity(CheckPrimaryNozzleActivity).actions.skip()
+    scenario.activity(CheckBottomCameraActivity).actions.skip()
+    scenario.activity(CheckSecondaryNozzleActivity).actions.skip()
+
+    # Change the pick position of the first feeder and check that it's updated on the job **and** in the underlying
+    # photon feeders service.
+    job_feeder = first(job.feeders.values())
+    photon_feeder = photon_feeders.get_by_address(job_feeder.photon_address)
+
+    activity = scenario.activity(CheckFeederActivity)
+
+    state = activity.state()
+    assert state.state == "present"
+    assert state.name == photon_feeder.name == job_feeder.name
+    assert state.photon_address == photon_feeder.address == job_feeder.photon_address
+    assert state.pick_position == photon_feeder.pick_xyz == job_feeder.pick_position
+    assert state.is_present == photon_feeder.is_present == job_feeder.is_initialized
+
+    activity.actions.check_pick_position()
+    activity.actions.adjust_pick_position((42, 24, 11))
+    activity.actions.confirm_pick_position()
+
+    state = activity.state()
+    assert state.state == "done"
+    assert state.pick_position == photon_feeder.pick_xyz == job_feeder.pick_position == (42, 24, 11)
