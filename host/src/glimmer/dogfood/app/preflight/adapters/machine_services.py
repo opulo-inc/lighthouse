@@ -9,7 +9,7 @@ from typing import override
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
+from glimmer.dogfood.app.feeders import IFeederService
 from glimmer.dogfood.app.preflight import (
     check_bottom_camera,
     check_feeders,
@@ -32,7 +32,7 @@ from glimmer.pnp.vision.nozzle_detection import NozzleDetector
 @dataclass(kw_only=True, slots=True, frozen=True)
 class PreflightMachineServices(preflight.IMachineServices):
     pnp: PickAndPlace
-    feeders: PhotonFeeders
+    feeders: IFeederService
 
     @override
     def for_check_mechanical_home(self):
@@ -56,7 +56,7 @@ class PreflightMachineServices(preflight.IMachineServices):
 
     @override
     def for_check_feeders(self):
-        return CheckFeedersMachineService(pnp=self.pnp, photon_feeders=self.feeders)
+        return CheckFeedersMachineService(pnp=self.pnp, feeders=self.feeders)
 
     @override
     def for_check_boards(self):
@@ -64,7 +64,7 @@ class PreflightMachineServices(preflight.IMachineServices):
 
     @override
     def for_review(self):
-        return ReviewMachineService(pnp=self.pnp, feeders=self.feeders)
+        return ReviewMachineService(pnp=self.pnp)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -317,13 +317,11 @@ class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService)
 @dataclass(kw_only=True, frozen=True)
 class CheckFeedersMachineService(check_feeders.IMachineService):
     pnp: PickAndPlace
-    photon_feeders: PhotonFeeders
+    feeders: IFeederService
 
     @override
     def initialize_feeders(self):
-        self.photon_feeders.initialize_feeders()
-        present_feeders = tuple(feeder.name for feeder in self.photon_feeders.present_feeders)
-        return present_feeders
+        return [feeder.name for feeder in self.feeders.initialize_feeders()]
 
     @override
     def get_default_pick_position(self):
@@ -335,12 +333,8 @@ class CheckFeedersMachineService(check_feeders.IMachineService):
         self.pnp.move_nozzle_z(nozzle, z=position.z)
 
     @override
-    def check_feeder_presence(self, feeder):
-        photon_feeder = self.photon_feeders.get_by_name(feeder)
-        photon_feeder.initialize()
-        return photon_feeder.is_present
-
-    # TODO: Do we need a separate spot for saving the job feeder back to photon feeders?
+    def check_feeder_presence(self, feeder) -> bool:
+        return self.feeders.check_feeder_presence(feeder).is_present
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -382,7 +376,6 @@ class CheckFiducialMachineService(check_fiducial.IMachineService):
 @dataclass
 class ReviewMachineService(review.IMachineService):
     pnp: PickAndPlace
-    feeders: PhotonFeeders
 
     @override
     def get_visual_home_position(self):

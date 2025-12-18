@@ -11,8 +11,7 @@ import pytest
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import is_ok
-from glimmer.dogfood.app.feeders.job_adapter import JobPhotonFeedersAdapter
-from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
+from glimmer.dogfood.app.feeder_services import AppFeederServices
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.preflight.review.activity import ReviewActivity
@@ -66,24 +65,21 @@ def pnp(simulator: Simulator, machineio: MachineIOShell) -> PickAndPlace:
 
 
 @pytest.fixture
-def photon_feeders(machineio: MachineIOShell) -> PhotonFeeders:
-    return PhotonFeeders(photonio=machineio.photonio())
+def feeder_services(job_repository, machineio: MachineIOShell):
+    return AppFeederServices.create(job_repository=job_repository, photonio=machineio.photonio())
 
 
 @pytest.fixture
 def machine_services(
-    job_repository, machineio: MachineIOShell, photon_feeders: PhotonFeeders, pnp: PickAndPlace
+    job_repository,
+    feeder_services: AppFeederServices,
+    pnp: PickAndPlace,
 ) -> PreflightMachineServices:
-    feeder_adapter = JobPhotonFeedersAdapter(
-        repository=job_repository,
-        photon_feeders=photon_feeders,
-    )
-
-    feeder_adapter.update_feeders()
+    feeder_services.update_feeders()
 
     machine_services = PreflightMachineServices(
         pnp=pnp,
-        feeders=photon_feeders,
+        feeders=feeder_services.feeders,
     )
 
     return machine_services
@@ -404,7 +400,7 @@ def test_feeder_check_updates_photon_feeders(
     machine_services: PreflightMachineServices,
     preflight_service_factory: PreflightServiceFactory,
     scenario: ApplicationScenario,
-    photon_feeders: PhotonFeeders,
+    feeder_services: AppFeederServices,
     job: Job,
 ):
     machine_services.pnp.set_homed()
@@ -427,7 +423,7 @@ def test_feeder_check_updates_photon_feeders(
     # Change the pick position of the first feeder and check that it's updated on the job **and** in the underlying
     # photon feeders service.
     job_feeder = first(job.feeders.values())
-    photon_feeder = photon_feeders.get_by_address(job_feeder.photon_address)
+    photon_feeder = feeder_services.photon_feeders.get_photon_feeder(job_feeder.photon_address)
 
     activity = scenario.activity(CheckFeederActivity)
 
@@ -435,7 +431,7 @@ def test_feeder_check_updates_photon_feeders(
     assert state.state == "present"
     assert state.name == photon_feeder.name == job_feeder.name
     assert state.photon_address == photon_feeder.address == job_feeder.photon_address
-    assert state.pick_position == photon_feeder.pick_xyz == job_feeder.pick_position
+    assert state.pick_position == photon_feeder.pick_position == job_feeder.pick_position
     assert state.is_present == photon_feeder.is_present == job_feeder.is_initialized
 
     activity.actions.check_pick_position()
@@ -444,4 +440,4 @@ def test_feeder_check_updates_photon_feeders(
 
     state = activity.state()
     assert state.state == "done"
-    assert state.pick_position == photon_feeder.pick_xyz == job_feeder.pick_position == (42, 24, 11)
+    assert state.pick_position == photon_feeder.pick_position == job_feeder.pick_position == (42, 24, 11)
