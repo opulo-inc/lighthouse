@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from typing import Final, override
 
 from glimmer.common.geometry import Vec2, Vec2Like
-from glimmer.dogfood.app.preflight.common.image_service import IImageService
 from glimmer.dogfood.framework import BaseActivity, action
 
 from . import schema as s
@@ -18,7 +17,6 @@ from .service import CheckFiducialService
 @dataclass(kw_only=True)
 class CheckFiducialActivity(BaseActivity):
     service: Final[CheckFiducialService]
-    image_service: IImageService | None = None
 
     def __post_init__(self):
         self.service.add_listener(self.notify_listeners)
@@ -26,7 +24,10 @@ class CheckFiducialActivity(BaseActivity):
     @property
     @override
     def state(self) -> s.CheckFiducial:
-        return s.CheckFiducial.from_model(self.service.check)
+        return s.CheckFiducial.from_model(
+            self.service.check,
+            image_publisher=self.service.image_publisher,
+        )
 
     @override
     def on_start(self):

@@ -7,8 +7,8 @@ from glimmer.dogfood.app.preflight.common.measure_fiducial_options import Measur
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement, XYMeasureResult
 
 __all__ = [
-    "MeasureFiducialOptions",
     "MeasureError",
+    "MeasureFiducialOptions",
     "XYMeasureResult",
     "XYMeasurement",
 ]

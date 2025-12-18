@@ -5,6 +5,7 @@
 from dataclasses import dataclass, field
 
 from glimmer.cameraio import ICameraIO
+from glimmer.dogfood.app.cameraio_image_publisher import CameraIOImagePublisher
 from glimmer.dogfood.app.feeder_services import AppFeederServices
 from glimmer.machineio import IMachineIO
 from glimmer.pnp import PickAndPlace
@@ -24,6 +25,7 @@ class App:
     job_repository: JobRepository
 
     feeder_services: AppFeederServices = field(init=False)
+    image_publisher: CameraIOImagePublisher = field(init=False)
 
     preflight: PreflightService | None = field(init=False, default=None)
 
@@ -31,6 +33,9 @@ class App:
         self.feeder_services = AppFeederServices.create(
             job_repository=self.job_repository,
             photonio=self.machineio.photonio(),
+        )
+        self.image_publisher = CameraIOImagePublisher(
+            cameraio=self.cameraio,
         )
 
     @classmethod
@@ -67,6 +72,7 @@ class App:
                 pnp=self.pnp,
                 feeders=self.feeder_services.feeders,
             ),
+            image_publisher=self.image_publisher,
         )
 
         return self.preflight

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.job.models import Board
 from glimmer.dogfood.app.preflight.check_board import CheckBoardService
 from glimmer.dogfood.app.preflight.check_fiducial import IMachineService
@@ -18,17 +19,26 @@ from .model import CheckBoards
 
 @dataclass(kw_only=True, slots=True)
 class CheckBoardsService(ChangeNotifier):
-    check: Final[CheckBoards]
     machine: Final[IMachineService]
+    image_publisher: Final[IImagePublisher | None] = None
+
+    check: Final[CheckBoards]
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)
 
     @classmethod
-    def create(cls, boards: Iterable[Board], *, machine: IMachineService):
+    def create(
+        cls,
+        boards: Iterable[Board],
+        *,
+        machine: IMachineService,
+        image_publisher: IImagePublisher | None = None,
+    ):
         return cls(
-            check=CheckBoards(boards=list(boards)),
             machine=machine,
+            image_publisher=image_publisher,
+            check=CheckBoards(boards=list(boards)),
         )
 
     @notify_listeners
@@ -48,6 +58,7 @@ class CheckBoardsService(ChangeNotifier):
         service = CheckBoardService(
             check=check_board,
             machine=self.machine,
+            image_publisher=self.image_publisher,
         )
 
         return service

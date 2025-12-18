@@ -9,7 +9,6 @@ from typing import Final, override
 
 from glimmer.common.geometry import Vec2Like
 from glimmer.common.geometry.vec2 import Vec2
-from glimmer.dogfood.app.preflight.common.image_service import IImageService
 from glimmer.dogfood.framework import BaseActivity, action
 
 from . import schema as s
@@ -19,7 +18,6 @@ from .service import CheckVisualHomeService
 @dataclass(kw_only=True)
 class CheckVisualHomeActivity(BaseActivity):
     service: Final[CheckVisualHomeService]
-    image_service: IImageService | None = None
 
     def __post_init__(self):
         self.service.add_listener(self.notify_listeners)
@@ -29,7 +27,7 @@ class CheckVisualHomeActivity(BaseActivity):
     def state(self) -> s.CheckVisualHome:
         return s.CheckVisualHome.from_model(
             self.service.check,
-            image_service=self.image_service,
+            image_publisher=self.service.image_publisher,
         )
 
     @override

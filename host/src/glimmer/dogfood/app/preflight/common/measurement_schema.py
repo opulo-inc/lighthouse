@@ -11,7 +11,7 @@ from loglady import CapturedException
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, Result, map_either
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.common.image_service import NULL_IMAGE_SERVICE, IImageService
+from glimmer.dogfood.app.common.image_publisher import NULL_IMAGE_PUBLISHER, IImagePublisher
 
 from . import measurement as m
 
@@ -45,34 +45,36 @@ type XYZMeasureResult = Result[XYZMeasurement, MeasureError]
 
 
 @overload
-def to_schema(r: None, /, *, image_service: IImageService | None = None) -> None: ...
+def to_schema(r: None, /, *, image_publisher: IImagePublisher | None = None) -> None: ...
 @overload
-def to_schema(r: Ok[m.ScalarMeasurement], /, *, image_service: IImageService | None = None) -> ScalarMeasureResult: ...
+def to_schema(
+    r: Ok[m.ScalarMeasurement], /, *, image_publisher: IImagePublisher | None = None
+) -> ScalarMeasureResult: ...
 @overload
-def to_schema(r: Ok[m.XYMeasurement], /, *, image_service: IImageService | None = None) -> XYMeasureResult: ...
+def to_schema(r: Ok[m.XYMeasurement], /, *, image_publisher: IImagePublisher | None = None) -> XYMeasureResult: ...
 @overload
-def to_schema(r: Ok[m.XYZMeasurement], /, *, image_service: IImageService | None = None) -> XYZMeasureResult: ...
+def to_schema(r: Ok[m.XYZMeasurement], /, *, image_publisher: IImagePublisher | None = None) -> XYZMeasureResult: ...
 @overload
-def to_schema(r: Err[m.MeasureError], /, *, image_service: IImageService | None = None) -> Err[MeasureError]: ...
+def to_schema(r: Err[m.MeasureError], /, *, image_publisher: IImagePublisher | None = None) -> Err[MeasureError]: ...
 
 
-def to_schema(r, /, *, image_service: IImageService | None = None):
+def to_schema(r, /, *, image_publisher: IImagePublisher | None = None):
     if r is None:
         return None
 
-    image_service = image_service or NULL_IMAGE_SERVICE
+    image_publisher = image_publisher or NULL_IMAGE_PUBLISHER
 
     return map_either(
         r,
-        lambda measurement: measurement_to_schema(measurement, image_service=image_service),
-        lambda error: measure_error_to_schema(error, image_service=image_service),
+        lambda measurement: measurement_to_schema(measurement, image_publisher=image_publisher),
+        lambda error: measure_error_to_schema(error, image_publisher=image_publisher),
     )
 
 
 def measurement_to_schema(
-    measurement: m.ScalarMeasurement | m.XYMeasurement | m.XYZMeasurement, *, image_service: IImageService
+    measurement: m.ScalarMeasurement | m.XYMeasurement | m.XYZMeasurement, *, image_publisher: IImagePublisher
 ):
-    image = image_service.publish_image(measurement.image)
+    image = image_publisher.publish_image(measurement.image)
 
     match measurement:
         case m.ScalarMeasurement(value):
@@ -93,9 +95,9 @@ def measurement_to_schema(
             )
 
 
-def measure_error_to_schema(error: m.MeasureError, *, image_service: IImageService):
+def measure_error_to_schema(error: m.MeasureError, *, image_publisher: IImagePublisher):
     return MeasureError.model_construct(
         message=error.message,
         error=CapturedException.create(error.error, stack_limit=5) if error.error else None,
-        image=image_service.publish_image(error.image),
+        image=image_publisher.publish_image(error.image),
     )

@@ -9,23 +9,14 @@ from typing import Final, Protocol, override
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
-class IImageService(Protocol):
+class IImagePublisher(Protocol):
     def publish_image(self, image: ImageOrSupportsToImage | None) -> str | None: ...
 
 
-class ImageServiceStub(IImageService):
-    published_image_: ImageOrSupportsToImage | None = None
-
-    @override
-    def publish_image(self, image):
-        self.published_image_ = image
-        return ":stub:" if image is not None else None
-
-
-class NullImageService(IImageService):
+class NullImagePublisher(IImagePublisher):
     @override
     def publish_image(self, image):
         return None
 
 
-NULL_IMAGE_SERVICE: Final = NullImageService()
+NULL_IMAGE_PUBLISHER: Final = NullImagePublisher()

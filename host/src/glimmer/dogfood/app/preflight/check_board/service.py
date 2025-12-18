@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.job.models import Board
 from glimmer.dogfood.app.preflight.check_fiducial import CheckFiducialService, IMachineService
 
@@ -18,6 +19,7 @@ from .model import CheckBoard
 class CheckBoardService(ChangeNotifier):
     check: Final[CheckBoard]
     machine: Final[IMachineService]
+    image_publisher: Final[IImagePublisher | None] = None
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)
@@ -48,6 +50,7 @@ class CheckBoardService(ChangeNotifier):
         service = CheckFiducialService(
             check=fid_check,
             machine=self.machine,
+            image_publisher=self.image_publisher,
         )
 
         return service

@@ -9,6 +9,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.job.models import Fiducial
 
 from .machine_service import IMachineService
@@ -19,6 +20,7 @@ from .model import CheckFiducial, MeasureFiducialOptions, State
 class CheckFiducialService(ChangeNotifier):
     check: Final[CheckFiducial]
     machine: Final[IMachineService]
+    image_publisher: Final[IImagePublisher | None] = None
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)

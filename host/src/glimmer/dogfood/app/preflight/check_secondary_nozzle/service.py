@@ -9,6 +9,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 
 from .machine_service import IMachineService
 from .model import CheckSecondaryNozzle, State
@@ -18,6 +19,8 @@ from .values import MeasureNozzleOptions
 @dataclass(kw_only=True, slots=True)
 class CheckSecondaryNozzleService(ChangeNotifier):
     machine: Final[IMachineService]
+    image_publisher: Final[IImagePublisher | None] = None
+
     check: Final[CheckSecondaryNozzle] = field(default_factory=CheckSecondaryNozzle)
 
     def __post_init__(self):

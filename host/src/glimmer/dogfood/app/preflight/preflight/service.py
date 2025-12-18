@@ -9,6 +9,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.events import Emitter
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.job import IRepository as JobRepository
 from glimmer.dogfood.app.job import Job
 
@@ -24,6 +25,8 @@ from .step_services import CheckBoardsService, CheckFeedersService, StepService,
 class PreflightService(ChangeNotifier, IPreflightServiceEvents):
     job: Final[Job]
     machine: Final[IMachineServices]
+    image_publisher: Final[IImagePublisher | None]
+
     preflight: Final[Preflight] = field(default_factory=Preflight)
 
     on_check_feeder_complete: Emitter[CheckFeeder] = field(init=False, repr=False, default_factory=Emitter)
@@ -33,19 +36,39 @@ class PreflightService(ChangeNotifier, IPreflightServiceEvents):
     _last_step_service: StepService | None = field(init=False, default=None, repr=False)
 
     @classmethod
-    def create(cls, *, job: Job, machine: IMachineServices):
+    def create(
+        cls,
+        *,
+        job: Job,
+        machine: IMachineServices,
+        image_publisher: IImagePublisher | None = None,
+    ):
         preflight = Preflight()
 
         return cls(
             job=job,
             machine=machine,
             preflight=preflight,
+            image_publisher=image_publisher,
         )
 
     @classmethod
-    def create_with_persistence(cls, *, job_repository: JobRepository, machine: IMachineServices):
-        service = cls.create(job=job_repository.get(), machine=machine)
-        PreflightJobPersistenceService(job_repository=job_repository, preflight_service=service)
+    def create_with_persistence(
+        cls,
+        *,
+        job_repository: JobRepository,
+        machine: IMachineServices,
+        image_publisher: IImagePublisher | None = None,
+    ):
+        service = cls.create(
+            job=job_repository.get(),
+            machine=machine,
+            image_publisher=image_publisher,
+        )
+        PreflightJobPersistenceService(
+            job_repository=job_repository,
+            preflight_service=service,
+        )
         return service
 
     def current_step_service(self) -> StepService | None:
@@ -70,6 +93,7 @@ class PreflightService(ChangeNotifier, IPreflightServiceEvents):
             step=step,
             machine=self.machine,
             job=self.job,
+            image_publisher=self.image_publisher,
         )
 
         match service:

@@ -6,14 +6,13 @@
 from __future__ import annotations
 
 import inspect
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.cameraio import ICameraIO
 from glimmer.common import logging
-from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.fura import IWorkerContext
-from glimmer.common.unstructure_converter import ConvertFn, UnstructureConverter
+from glimmer.common.unstructure_converter import UnstructureConverter
 from glimmer.dogfood.app.app import App
 from glimmer.dogfood.app.main_activity import MainActivity
 from glimmer.dogfood.app.settings import Settings
@@ -63,10 +62,6 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
 
     def get_app_state():
         return _unstructure_converter.convert(app.state)
-
-    # Wire up image publisher to the unstructure converter.
-    image_publisher = ImagePublisher(cameraio=cameraio)
-    _unstructure_converter.register_hook(image_publisher.convert_image)
 
     # Wire up activities to worker commands.
     register_activities(worker, app)
@@ -215,35 +210,3 @@ def _create_action_command_handler_signature(
     handler_signature = action_signature.replace(parameters=handler_parameters)
 
     return handler_signature
-
-
-@dataclass(slots=True, kw_only=True)
-class ImagePublisher:
-    """A helper that takes images, publishes them using cameraio's virtual stream, and returns the stream URL to view
-    the image."""
-
-    cameraio: ICameraIO
-
-    _last_image: IImageBitmap | SupportsToImage | None = field(init=False, default=None)
-
-    def convert_image(self, image: IImageBitmap | SupportsToImage, convert: ConvertFn):
-        last_image = self._last_image
-
-        ss_url = self.cameraio.get_vision_snapshot_url()
-
-        if image is last_image:
-            logging.debug("skipping duplicate image", image=image)
-            return ss_url
-
-        last_image = image
-
-        logging.info(f"publishing image {image!r} to cameraio at {ss_url}")
-
-        match image:
-            case IImageBitmap():
-                pass
-            case SupportsToImage():
-                image = image.to_image()
-
-        self.cameraio.set_vision_snapshot(image)
-        return ss_url
