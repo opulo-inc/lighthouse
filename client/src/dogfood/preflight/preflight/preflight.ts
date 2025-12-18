@@ -87,7 +87,7 @@ export class DfPreflight extends GlimmerElement {
                 return html`<df-check-feeders></df-check-feeders>`;
             case "check_boards":
                 return html`<df-check-boards></df-check-boards>`;
-            case "check_review":
+            case "review":
                 return html`<df-review-preflight></df-review-preflight>`;
             default:
                 return html`<div>unknown step ${current}</div>`;
