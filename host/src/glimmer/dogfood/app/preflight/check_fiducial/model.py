@@ -13,6 +13,7 @@ from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Fiducial
 from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
+from glimmer.vision.timeline import ImageOrSupportsToImage
 
 from .values import MeasureFiducialOptions, XYMeasureResult
 
@@ -110,7 +111,7 @@ class CheckFiducial(BaseCheckModel):
         self.result = None
         return self.position
 
-    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec2]:
+    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec2, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -118,10 +119,10 @@ class CheckFiducial(BaseCheckModel):
             case Ok(measurement):
                 self.state = State.MEASURED
                 self.position = measurement.value
-                return True, self.position
-            case Err():
+                return True, self.position, measurement.image
+            case Err(err):
                 self.state = State.FAILED
-                return False, self.position
+                return False, self.position, err.image
 
     def adjust_position(self, position: Vec2) -> Vec2:
         self.state = self.state.transition(

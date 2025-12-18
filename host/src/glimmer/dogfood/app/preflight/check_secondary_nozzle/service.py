@@ -10,7 +10,6 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.common.image_publisher import IImagePublisher
-from glimmer.dogfood.app.preflight.common.measurement import publish_measurement_image
 
 from .machine_service import IMachineService
 from .model import CheckSecondaryNozzle, State
@@ -23,6 +22,8 @@ class CheckSecondaryNozzleService(ChangeNotifier):
     image_publisher: Final[IImagePublisher | None] = None
 
     check: Final[CheckSecondaryNozzle] = field(default_factory=CheckSecondaryNozzle)
+
+    result_image_url: str | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)
@@ -67,12 +68,13 @@ class CheckSecondaryNozzleService(ChangeNotifier):
             options=check.options,
         )
 
-        publish_measurement_image(self.image_publisher, result)
-
-        _, position = check.finish_measuring(result)
+        _, position, image = check.finish_measuring(result)
 
         # move back to the starting position if needed
         self.machine.move_secondary_nozzle_uncalibrated(position)
+
+        if self.image_publisher:
+            self.result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):

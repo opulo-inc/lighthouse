@@ -10,7 +10,6 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.common.image_publisher import IImagePublisher
-from glimmer.dogfood.app.preflight.common.measurement import publish_measurement_image
 
 from .machine_service import IMachineService
 from .model import CheckBottomCamera, State
@@ -22,6 +21,9 @@ class CheckBottomCameraService(ChangeNotifier):
     machine: Final[IMachineService]
     image_publisher: Final[IImagePublisher | None] = None
     check: Final[CheckBottomCamera] = field(default_factory=CheckBottomCamera)
+
+    position_result_image_url: str | None = field(init=False, default=None)
+    pixels_per_mm_result_image_url: str | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)
@@ -63,11 +65,12 @@ class CheckBottomCameraService(ChangeNotifier):
             options=check.options,
         )
 
-        publish_measurement_image(self.image_publisher, result)
-
-        _, position = check.finish_measuring_position(result)
+        _, position, image = check.finish_measuring_position(result)
 
         self.machine.move_bottom_camera_nozzle(position)
+
+        if self.image_publisher:
+            self.result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):
@@ -101,10 +104,13 @@ class CheckBottomCameraService(ChangeNotifier):
             options=check.options,
         )
 
-        check.finish_measuring_pixels_per_mm(result)
+        _, image = check.finish_measuring_pixels_per_mm(result)
 
         # Move back to the central position after measuring.
         self.machine.move_bottom_camera_nozzle(check.position)
+
+        if self.image_publisher:
+            self.result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def confirm_measured_pixels_per_mm(self):

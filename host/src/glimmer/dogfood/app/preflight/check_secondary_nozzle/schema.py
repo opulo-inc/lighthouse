@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.preflight.common import measurement_schema
 
 from . import model as m
@@ -22,6 +21,7 @@ class CheckSecondaryNozzle(Schema, frozen=True):
     initial_position: Vec3
     options: MeasureNozzleOptions
     result: measurement_schema.XYMeasureResult | None
+    result_image_url: str | None
     offset: Vec3
     was_manual: bool
 
@@ -32,7 +32,7 @@ class CheckSecondaryNozzle(Schema, frozen=True):
     is_done: bool
 
     @classmethod
-    def from_model(cls, check: m.CheckSecondaryNozzle, *, image_publisher: IImagePublisher | None = None):
+    def from_model(cls, check: m.CheckSecondaryNozzle, *, result_image_url: str | None = None):
         return cls.model_construct(
             state=check.state,
             name=check.name,
@@ -43,10 +43,8 @@ class CheckSecondaryNozzle(Schema, frozen=True):
             offset=check.offset,
             options=check.options,
             was_manual=check.was_manual,
-            result=measurement_schema.to_schema(
-                check.result,
-                image_publisher=image_publisher,
-            ),
+            result=measurement_schema.to_schema(check.result),
+            result_image_url=result_image_url,
             was_started=check.was_started,
             was_completed=check.was_completed,
             was_skipped=check.was_skipped,

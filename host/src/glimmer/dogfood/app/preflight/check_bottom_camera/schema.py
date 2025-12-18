@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.preflight.common import measurement_schema
 
 from . import model as m
@@ -24,7 +23,9 @@ class CheckBottomCamera(Schema, frozen=True):
 
     options: MeasureNozzleOptions
     position_result: measurement_schema.XYMeasureResult | None
+    position_result_image_url: str | None
     pixels_per_mm_result: measurement_schema.ScalarMeasureResult | None
+    pixels_per_mm_result_image_url: str | None
 
     was_started: bool
     was_completed: bool
@@ -33,7 +34,13 @@ class CheckBottomCamera(Schema, frozen=True):
     is_done: bool
 
     @classmethod
-    def from_model(cls, check: m.CheckBottomCamera, *, image_publisher: IImagePublisher | None = None):
+    def from_model(
+        cls,
+        check: m.CheckBottomCamera,
+        *,
+        position_result_image_url: str | None,
+        pixels_per_mm_result_image_url: str | None,
+    ):
         return cls.model_construct(
             state=check.state,
             initial_position=check.initial_position,
@@ -41,14 +48,10 @@ class CheckBottomCamera(Schema, frozen=True):
             position=check.position,
             pixels_per_mm=check.pixels_per_mm,
             options=check.options,
-            position_result=measurement_schema.to_schema(
-                check.position_result,
-                image_publisher=image_publisher,
-            ),
-            pixels_per_mm_result=measurement_schema.to_schema(
-                check.pixels_per_mm_result,
-                image_publisher=image_publisher,
-            ),
+            position_result=measurement_schema.to_schema(check.position_result),
+            position_result_image_url=position_result_image_url,
+            pixels_per_mm_result=measurement_schema.to_schema(check.pixels_per_mm_result),
+            pixels_per_mm_result_image_url=pixels_per_mm_result_image_url,
             was_started=check.was_started,
             was_completed=check.was_completed,
             was_skipped=check.was_skipped,

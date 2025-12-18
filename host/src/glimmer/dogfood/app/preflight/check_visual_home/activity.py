@@ -27,7 +27,7 @@ class CheckVisualHomeActivity(BaseActivity):
     def state(self) -> s.CheckVisualHome:
         return s.CheckVisualHome.from_model(
             self.service.check,
-            image_publisher=self.service.image_publisher,
+            result_image_url=self.service.result_image_url,
         )
 
     @override

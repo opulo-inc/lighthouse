@@ -12,6 +12,7 @@ from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 from glimmer.dogfood.app.preflight.common.measurement import ScalarMeasureResult, XYMeasureResult
+from glimmer.vision.timeline import ImageOrSupportsToImage
 
 from .values import MeasureNozzleOptions
 
@@ -118,7 +119,7 @@ class CheckBottomCamera(BaseCheckModel):
         self.position_result = None
         return self.position
 
-    def finish_measuring_position(self, result: XYMeasureResult) -> tuple[bool, Vec3]:
+    def finish_measuring_position(self, result: XYMeasureResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING_POSITION)
         self.position_result = result
 
@@ -126,10 +127,10 @@ class CheckBottomCamera(BaseCheckModel):
             case Ok(measurement):
                 self.state = State.POSITION_MEASURED
                 self.position = Vec3(measurement.value, self.position.z)
-                return True, self.position
-            case Err():
+                return True, self.position, measurement.image
+            case Err(err):
                 self.state = State.POSITION_FAILED
-                return False, self.position
+                return False, self.position, err.image
 
     @property
     def can_adjust_position(self) -> bool:
@@ -186,10 +187,10 @@ class CheckBottomCamera(BaseCheckModel):
             case Ok(measurement):
                 self.pixels_per_mm = measurement.value
                 self.state = State.PIXELS_PER_MM_MEASURED
-                return True
-            case Err():
+                return True, measurement.image
+            case Err(err):
                 self.state = State.PIXELS_PER_MM_FAILED
-                return False
+                return False, err.image
 
     def confirm_measured_pixels_per_mm(self) -> float:
         self.state = self.state.transition(

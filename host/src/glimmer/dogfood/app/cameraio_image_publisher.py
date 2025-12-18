@@ -26,12 +26,6 @@ class CameraIOImagePublisher(IImagePublisher):
     )
 
     @override
-    def get_image_url(self, image):
-        if image != self.last_image:
-            return None
-        return self.cameraio.get_vision_snapshot_url()
-
-    @override
     def publish_image(self, image):
         if image is None:
             return None

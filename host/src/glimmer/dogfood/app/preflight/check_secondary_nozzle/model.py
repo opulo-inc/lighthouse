@@ -14,6 +14,7 @@ from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 from glimmer.dogfood.app.preflight.common.measurement import XYMeasureResult
+from glimmer.vision.timeline import ImageOrSupportsToImage
 
 from .values import MeasureNozzleOptions
 
@@ -106,7 +107,7 @@ class CheckSecondaryNozzle(BaseCheckModel):
         self.result = None
         return self.position
 
-    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec3]:
+    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -114,10 +115,10 @@ class CheckSecondaryNozzle(BaseCheckModel):
             case Ok(measurement):
                 self.state = State.MEASURED
                 self.position = Vec3(measurement.value, self.position.z)
-                return True, self.position
-            case Err():
+                return True, self.position, measurement.image
+            case Err(err):
                 self.state = State.FAILED
-                return False, self.position
+                return False, self.position, err.image
 
     def adjust_position(self, position: Vec2 | Vec3) -> Vec3:
         self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)

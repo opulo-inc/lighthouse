@@ -24,7 +24,11 @@ class CheckBottomCameraActivity(BaseActivity):
     @property
     @override
     def state(self) -> s.CheckBottomCamera:
-        return s.CheckBottomCamera.from_model(self.service.check, image_publisher=self.service.image_publisher)
+        return s.CheckBottomCamera.from_model(
+            self.service.check,
+            position_result_image_url=self.service.position_result_image_url,
+            pixels_per_mm_result_image_url=self.service.pixels_per_mm_result_image_url,
+        )
 
     @override
     def on_start(self):

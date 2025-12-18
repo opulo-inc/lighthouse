@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.preflight.common import measurement_schema
 
 from . import model as m
@@ -20,6 +19,7 @@ class CheckVisualHome(Schema, frozen=True):
     position: Vec2 | None
     options: MeasureFiducialOptions
     result: measurement_schema.XYMeasureResult | None
+    result_image_url: str | None
     is_optional: bool
     was_manual: bool
 
@@ -30,17 +30,15 @@ class CheckVisualHome(Schema, frozen=True):
     is_done: bool
 
     @classmethod
-    def from_model(cls, check: m.CheckVisualHome, *, image_publisher: IImagePublisher | None = None):
+    def from_model(cls, check: m.CheckVisualHome, *, result_image_url: str | None = None):
         return cls.model_construct(
             state=check.state,
             initial_position=check.initial_position,
             measured_position=check.measured_position,
             position=check.position,
             options=check.options,
-            result=measurement_schema.to_schema(
-                check.result,
-                image_publisher=image_publisher,
-            ),
+            result=measurement_schema.to_schema(check.result),
+            result_image_url=result_image_url,
             is_optional=check.is_optional,
             was_manual=check.was_manual,
             was_started=check.was_started,

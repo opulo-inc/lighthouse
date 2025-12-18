@@ -11,6 +11,7 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
+from glimmer.vision.timeline import ImageOrSupportsToImage
 
 from .values import MeasureFiducialOptions, XYMeasureResult
 
@@ -101,7 +102,7 @@ class CheckVisualHome(BaseCheckModel):
         assert self.position is not None
         return self.position
 
-    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec2]:
+    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec2, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING)
 
         self.result = result
@@ -110,11 +111,11 @@ class CheckVisualHome(BaseCheckModel):
             case Ok(measurement):
                 self.state = State.MEASURED
                 self.position = measurement.value
-                return True, self.position
+                return True, self.position, measurement.image
 
-            case Err():
+            case Err(err):
                 self.state = State.ERRORED
-                return False, self.position
+                return False, self.position, err.image
 
     def adjust_position(self, position: Vec2) -> Vec2:
         self.state = self.state.transition(

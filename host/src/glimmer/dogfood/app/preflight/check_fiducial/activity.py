@@ -26,7 +26,7 @@ class CheckFiducialActivity(BaseActivity):
     def state(self) -> s.CheckFiducial:
         return s.CheckFiducial.from_model(
             self.service.check,
-            image_publisher=self.service.image_publisher,
+            result_image_url=self.service.result_image_url,
         )
 
     @override
