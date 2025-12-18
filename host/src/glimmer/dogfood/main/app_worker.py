@@ -37,16 +37,14 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
 
     def startup():
         machineio.startup()
-        app.launch(
-            MainActivity(
-                app=App.create(
-                    settings=settings,
-                    pnp=pnp,
-                    cameraio=cameraio,
-                    machineio=machineio,
-                )
-            )
+        dogfood = App.create(
+            settings=settings,
+            pnp=pnp,
+            cameraio=cameraio,
+            machineio=machineio,
         )
+        dogfood.start()
+        app.launch(MainActivity(app=dogfood))
         app.step_until_idle()
         worker.call_later(process_app_steps)
 
