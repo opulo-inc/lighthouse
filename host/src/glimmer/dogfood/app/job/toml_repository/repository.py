@@ -10,7 +10,7 @@ from typing import override
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.app.job.models import Job
-from glimmer.dogfood.app.job.repository import IRepository
+from glimmer.dogfood.app.job.repository import IRepository, RepositoryError
 
 from . import serialization
 
@@ -34,7 +34,10 @@ class TOMLRepository(ChangeNotifier, IRepository):
 
     @override
     def get(self) -> Job:
-        return self._job or Job()
+        if self._job is None:
+            msg = "job has not been loaded"
+            raise RepositoryError(msg)
+        return self._job
 
     @override
     @notify_listeners

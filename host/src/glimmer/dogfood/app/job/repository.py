@@ -17,6 +17,10 @@ class IRepository(IListenable, Protocol):
     def save(self): ...
 
 
+class RepositoryError(RuntimeError):
+    pass
+
+
 @dataclass
 class RepositoryStub(ChangeNotifier, IRepository):
     job_: Job = field(default_factory=Job)
