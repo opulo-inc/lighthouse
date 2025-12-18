@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 1920 1080" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g id="layer2">
+        <rect id="rect3394" x="0" y="0" width="1920" height="1080" style="fill-rule:nonzero;"/>
+        <rect id="rect4808" x="0" y="0" width="240" height="630" style="fill:#666;fill-rule:nonzero;"/>
+        <rect id="rect4811" x="240" y="0" width="205" height="630" style="fill:#bfbfbf;fill-rule:nonzero;"/>
+        <rect id="rect4839" x="445" y="0" width="206" height="630" style="fill:#bfbf00;fill-rule:nonzero;"/>
+        <rect id="rect4841" x="651" y="0" width="206" height="630" style="fill:#00bfbf;fill-rule:nonzero;"/>
+        <rect id="rect4843" x="857" y="0" width="206" height="630" style="fill:#00bf00;fill-rule:nonzero;"/>
+        <rect id="rect4845" x="1063" y="0" width="206" height="630" style="fill:#bf00bf;fill-rule:nonzero;"/>
+        <rect id="rect4847" x="1269" y="0" width="206" height="630" style="fill:#bf0000;fill-rule:nonzero;"/>
+        <rect id="rect4849" x="1475" y="0" width="205" height="630" style="fill:#0000bf;fill-rule:nonzero;"/>
+        <rect id="rect4851" x="1680" y="0" width="240" height="630" style="fill:#666;fill-rule:nonzero;"/>
+        <rect id="rect4180" x="0" y="630" width="240" height="90" style="fill:#0ff;fill-rule:nonzero;"/>
+        <rect id="rect4182" x="240" y="630" width="205" height="90" style="fill:#003f69;fill-rule:nonzero;"/>
+        <rect id="rect4232" x="445" y="630" width="1235" height="90" style="fill:#bfbfbf;fill-rule:nonzero;"/>
+        <rect id="rect4234" x="1680" y="630" width="240" height="90" style="fill:#00f;fill-rule:nonzero;"/>
+        <rect id="rect4236" x="0" y="720" width="240" height="90" style="fill:#ff0;fill-rule:nonzero;"/>
+        <rect id="rect4238" x="240" y="720" width="205" height="90" style="fill:#410077;fill-rule:nonzero;"/>
+        <rect id="rect4240" x="445" y="720" width="1030" height="90" style="fill:url(#_Linear1);fill-rule:nonzero;"/>
+        <rect id="rect4250" x="1680" y="720" width="240" height="90" style="fill:#f00;fill-rule:nonzero;"/>
+        <rect id="rect4254" x="0" y="810" width="240" height="270" style="fill:#262626;fill-rule:nonzero;"/>
+        <rect id="rect4256" x="240" y="810" width="309" height="270" style="fill-rule:nonzero;"/>
+        <rect id="rect4258" x="549" y="810" width="411" height="270" style="fill:#fff;fill-rule:nonzero;"/>
+        <rect id="rect4260" x="960" y="810" width="171" height="270" style="fill-rule:nonzero;"/>
+        <rect id="rect4262" x="1131" y="810" width="69" height="270" style="fill-rule:nonzero;"/>
+        <rect id="rect4196" x="1200" y="810" width="68" height="270" style="fill-rule:nonzero;"/>
+        <rect id="rect4198" x="1268" y="810" width="69" height="270" style="fill:#050505;fill-rule:nonzero;"/>
+        <rect id="rect4200" x="1337" y="810" width="68" height="270" style="fill-rule:nonzero;"/>
+        <rect id="rect4202" x="1405" y="810" width="69" height="270" style="fill:#0a0a0a;fill-rule:nonzero;"/>
+        <rect id="rect4204" x="1474" y="810" width="206" height="270" style="fill-rule:nonzero;"/>
+        <rect id="rect4206" x="1680" y="810" width="240" height="270" style="fill:#262626;fill-rule:nonzero;"/>
+        <rect id="rect4250_00000025417549005041931040000018246960240555599293_" x="1475" y="720" width="205" height="90" style="fill:#fff;fill-rule:nonzero;"/>
+        <path d="M960,815.989C1036.66,815.989 1101.83,789.157 1155.49,735.492C1209.16,681.828 1235.99,616.664 1235.99,540C1235.99,463.336 1209.16,398.172 1155.49,344.508C1101.83,290.843 1036.66,264.011 960,264.011C883.336,264.011 818.172,290.843 764.508,344.508C710.843,398.172 684.011,463.336 684.011,540C684.011,616.664 710.843,681.828 764.508,735.492C818.172,789.157 883.336,815.989 960,815.989ZM960,705.593C914.002,705.593 874.903,689.494 842.705,657.295C810.506,625.097 794.407,585.998 794.407,540C794.407,494.002 810.506,454.903 842.705,422.705C874.903,390.506 914.002,374.407 960,374.407C1006,374.407 1045.1,390.506 1077.3,422.705C1109.49,454.903 1125.59,494.002 1125.59,540C1125.59,585.998 1109.49,625.097 1077.3,657.295C1045.1,689.494 1006,705.593 960,705.593ZM960,999.981C810.762,999.981 674.812,958.328 552.15,875.02C429.488,791.712 340.558,680.039 285.361,540C340.558,399.961 429.488,288.288 552.15,204.98C674.812,121.672 810.762,80.019 960,80.019C1109.24,80.019 1245.19,121.672 1367.85,204.98C1490.51,288.288 1579.44,399.961 1634.64,540C1579.44,680.039 1490.51,791.712 1367.85,875.02C1245.19,958.328 1109.24,999.981 960,999.981ZM960,877.32C1075.51,877.32 1181.56,846.91 1278.15,786.09C1374.75,725.27 1448.6,643.24 1499.71,540C1448.6,436.76 1374.75,354.73 1278.15,293.91C1181.56,233.09 1075.51,202.68 960,202.68C844.494,202.68 738.442,233.09 641.846,293.91C545.25,354.73 471.398,436.76 420.289,540C471.398,643.24 545.25,725.27 641.846,786.09C738.442,846.91 844.494,877.32 960,877.32Z" style="fill:#e8eaed;fill-rule:nonzero;stroke:#010001;stroke-width:34px;"/>
+    </g>
+    <defs>
+        <linearGradient id="_Linear1" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1030,0,0,1030,445,765)"><stop offset="0" style="stop-color:#000;stop-opacity:1"/><stop offset="1" style="stop-color:#fff;stop-opacity:1"/></linearGradient>
+    </defs>
+</svg>
