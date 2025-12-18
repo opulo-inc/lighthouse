@@ -11,6 +11,7 @@ from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.job.models import Fiducial
+from glimmer.dogfood.app.preflight.common.measurement import publish_measurement_image
 
 from .machine_service import IMachineService
 from .model import CheckFiducial, MeasureFiducialOptions, State
@@ -60,6 +61,8 @@ class CheckFiducialService(ChangeNotifier):
             starting_position=position,
             options=check.options,
         )
+
+        publish_measurement_image(self.image_publisher, result)
 
         _, position = check.finish_measuring(result)
 

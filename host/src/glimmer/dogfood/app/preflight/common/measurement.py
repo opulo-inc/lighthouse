@@ -7,7 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.common.result import Result
+from glimmer.common.result import Err, Ok, Result
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
@@ -49,3 +50,20 @@ class XYZMeasurement(Measurement[Vec3]):
 
 
 type XYZMeasureResult = Result[XYZMeasurement, MeasureError]
+
+
+def publish_measurement_image(
+    image_publisher: IImagePublisher | None, result: MeasureResult | Measurement | MeasureError
+) -> str | None:
+    if image_publisher is None:
+        return None
+
+    match result:
+        case Ok(value):
+            pass
+        case Err(value):
+            pass
+        case _ as value:
+            pass
+
+    return image_publisher.publish_image(value.image)

@@ -74,30 +74,31 @@ def to_schema(r, /, *, image_publisher: IImagePublisher | None = None):
 def measurement_to_schema(
     measurement: m.ScalarMeasurement | m.XYMeasurement | m.XYZMeasurement, *, image_publisher: IImagePublisher
 ):
-    image = image_publisher.publish_image(measurement.image)
+    image_url = image_publisher.get_image_url(measurement.image)
 
     match measurement:
         case m.ScalarMeasurement(value):
             return ScalarMeasurement.model_construct(
                 # NOTE: Coerce to float here to avoid issues with np scalar types
                 value=float(value),
-                image=image,
+                image=image_url,
             )
         case m.XYMeasurement(value):
             return XYMeasurement.model_construct(
                 value=value,
-                image=image,
+                image=image_url,
             )
         case m.XYZMeasurement(value):
             return XYZMeasurement.model_construct(
                 value=value,
-                image=image,
+                image=image_url,
             )
 
 
 def measure_error_to_schema(error: m.MeasureError, *, image_publisher: IImagePublisher):
+    image_url = image_publisher.get_image_url(error.image)
     return MeasureError.model_construct(
         message=error.message,
         error=CapturedException.create(error.error, stack_limit=5) if error.error else None,
-        image=image_publisher.publish_image(error.image),
+        image=image_url,
     )

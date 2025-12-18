@@ -10,10 +10,15 @@ from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 class IImagePublisher(Protocol):
+    def get_image_url(self, image: ImageOrSupportsToImage | None) -> str | None: ...
     def publish_image(self, image: ImageOrSupportsToImage | None) -> str | None: ...
 
 
 class NullImagePublisher(IImagePublisher):
+    @override
+    def get_image_url(self, image):
+        return None
+
     @override
     def publish_image(self, image):
         return None

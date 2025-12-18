@@ -10,6 +10,7 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.common.image_publisher import IImagePublisher
+from glimmer.dogfood.app.preflight.common.measurement import publish_measurement_image
 
 from .machine_service import IMachineService
 from .model import CheckBottomCamera, State
@@ -61,6 +62,8 @@ class CheckBottomCameraService(ChangeNotifier):
             starting_position=start_position.xy,
             options=check.options,
         )
+
+        publish_measurement_image(self.image_publisher, result)
 
         _, position = check.finish_measuring_position(result)
 
