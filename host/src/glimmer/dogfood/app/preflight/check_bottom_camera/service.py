@@ -70,7 +70,7 @@ class CheckBottomCameraService(ChangeNotifier):
         self.machine.move_bottom_camera_nozzle(position)
 
         if self.image_publisher:
-            self.result_image_url = self.image_publisher.publish_image(image)
+            self.position_result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):
@@ -110,7 +110,7 @@ class CheckBottomCameraService(ChangeNotifier):
         self.machine.move_bottom_camera_nozzle(check.position)
 
         if self.image_publisher:
-            self.result_image_url = self.image_publisher.publish_image(image)
+            self.pixels_per_mm_result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def confirm_measured_pixels_per_mm(self):

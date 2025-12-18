@@ -12,8 +12,10 @@ import pytest
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
+from glimmer.vision.image import VisionImage
 
 from .activity import CheckVisualHomeActivity
 from .machine_service import IMachineService, create_machine_service_stub
@@ -28,18 +30,24 @@ def machine() -> IMachineService:
 def test_basic_workflow(
     machine: IMachineService,
     scenario: ApplicationScenario,
+    image_publisher: IImagePublisher,
     example_data_path: Path,
 ):
     # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
     # to finish
-    service = CheckVisualHomeService(machine=machine)
+    service = CheckVisualHomeService(machine=machine, image_publisher=image_publisher)
     activity = scenario.launch(CheckVisualHomeActivity(service=service), enable_recorder=True)
 
     state = activity.state()
     assert state.state == "prepared", "should have prepared"
     assert state.is_optional is False, "should be required"
 
-    pstub.method(machine.measure_visual_home_position).return_value = Ok(XYMeasurement(Vec2(42, 24)))
+    pstub.method(machine.measure_visual_home_position).return_value = Ok(
+        XYMeasurement(
+            Vec2(42, 24),
+            image=VisionImage.create_empty(),
+        )
+    )
 
     activity.actions.measure()
 
@@ -48,6 +56,7 @@ def test_basic_workflow(
     assert state.position == (42, 24), "should be set to the result's position"
     assert state.initial_position == (0, 0), "should be the initial position"
     assert is_ok(state.result), "should be ok"
+    assert state.result_image_url is not None, "should have published the result image"
 
     activity.actions.confirm_measured()
 

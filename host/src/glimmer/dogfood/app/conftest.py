@@ -8,7 +8,9 @@ from collections.abc import Generator
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common import resources
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.framework.application_scenario import ApplicationScenario
 
 from . import job as _job
@@ -56,3 +58,10 @@ def job_repository(ring_light_two_job_repository) -> _job.RepositoryStub:
 @pytest.fixture
 def job(job_repository) -> _job.Job:
     return job_repository.get()
+
+
+@pytest.fixture
+def image_publisher() -> IImagePublisher:
+    publisher = pstub.create(IImagePublisher)
+    pstub.method(publisher.publish_image).side_effect = lambda i: "/static/images/color-bars-eye.svg" if i else None
+    return publisher

@@ -12,8 +12,10 @@ import pytest
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
+from glimmer.vision.image import VisionImage
 
 from .activity import CheckSecondaryNozzleActivity
 from .machine_service import IMachineService, create_machine_service_stub
@@ -25,16 +27,22 @@ def machine() -> IMachineService:
     machine = create_machine_service_stub()
     pstub.method(machine.get_secondary_nozzle_reference_position).return_value = Vec3(10, 20, 5)
     pstub.method(machine.get_secondary_nozzle_offset).return_value = Vec3(1, -1, 0)
-    pstub.method(machine.measure_secondary_nozzle_position).return_value = Ok(XYMeasurement(Vec2(9, 21)))
+    pstub.method(machine.measure_secondary_nozzle_position).return_value = Ok(
+        XYMeasurement(
+            Vec2(9, 21),
+            image=VisionImage.create_empty(),
+        )
+    )
     return machine
 
 
 def test_basic_workflow(
     machine: IMachineService,
     scenario: ApplicationScenario,
+    image_publisher: IImagePublisher,
     example_data_path: Path,
 ):
-    service = CheckSecondaryNozzleService(machine=machine)
+    service = CheckSecondaryNozzleService(machine=machine, image_publisher=image_publisher)
     activity = scenario.launch(CheckSecondaryNozzleActivity(service=service), enable_recorder=True)
 
     state = activity.state()
@@ -51,6 +59,7 @@ def test_basic_workflow(
     assert state.position == (9, 21, 5), "should have moved over the the measure position"
     assert state.offset == (1, -1, 0), "should still be the same offset"
     assert is_ok(state.result), "should be ok"
+    assert state.result_image_url is not None, "should have published the result image"
 
     activity.actions.confirm_measured()
 

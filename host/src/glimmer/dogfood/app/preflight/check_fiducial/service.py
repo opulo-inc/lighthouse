@@ -28,10 +28,17 @@ class CheckFiducialService(ChangeNotifier):
         self.check.add_listener(self.notify_listeners)
 
     @classmethod
-    def create(cls, fiducial: Fiducial, *, machine: IMachineService):
+    def create(
+        cls,
+        fiducial: Fiducial,
+        *,
+        machine: IMachineService,
+        image_publisher: IImagePublisher | None = None,
+    ):
         return cls(
             check=CheckFiducial(fiducial=fiducial),
             machine=machine,
+            image_publisher=image_publisher,
         )
 
     @notify_listeners

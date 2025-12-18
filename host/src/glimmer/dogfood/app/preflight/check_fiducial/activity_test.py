@@ -13,9 +13,11 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.job import Fiducial, Job
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
+from glimmer.vision.image import VisionImage
 
 from .activity import CheckFiducialActivity
 from .machine_service import IMachineService, create_machine_service_stub
@@ -33,7 +35,12 @@ def machine() -> IMachineService:
 
 
 def set_measure_result_ok(machine: IMachineService, position: Vec2Like):
-    pstub.method(machine.measure_fiducial_position).return_value = Ok(XYMeasurement(Vec2(position)))
+    pstub.method(machine.measure_fiducial_position).return_value = Ok(
+        XYMeasurement(
+            Vec2(position),
+            image=VisionImage.create_empty(),
+        )
+    )
 
 
 def set_measure_result_err(machine: IMachineService, message: str):
@@ -44,12 +51,13 @@ def test_basic_workflow(
     fiducial: Fiducial,
     machine: IMachineService,
     scenario: ApplicationScenario,
+    image_publisher: IImagePublisher,
     example_data_path: Path,
 ):
     # Runs through the typical workflow with a single, successful measurement
     rough_position = fiducial.pose.world_position
 
-    service = CheckFiducialService.create(fiducial, machine=machine)
+    service = CheckFiducialService.create(fiducial, machine=machine, image_publisher=image_publisher)
     activity = scenario.launch(CheckFiducialActivity(service=service), enable_recorder=True)
 
     state = activity.state()
@@ -65,6 +73,7 @@ def test_basic_workflow(
     assert state.position == (42, 24), "should be set to the result's position"
     assert state.initial_position == rough_position, "should be the initial position"
     assert is_ok(state.result), "should be ok"
+    assert state.result_image_url is not None, "should have published the result image"
 
     activity.actions.confirm_measured()
 

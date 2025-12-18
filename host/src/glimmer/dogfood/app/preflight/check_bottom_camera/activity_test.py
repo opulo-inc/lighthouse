@@ -13,8 +13,10 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2, Vec2Like
 from glimmer.common.result import Err, Ok
+from glimmer.dogfood.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood.app.preflight.common.measurement import MeasureError, ScalarMeasurement, XYMeasurement
 from glimmer.dogfood.framework import ApplicationScenario
+from glimmer.vision.image import VisionImage
 
 from .activity import CheckBottomCameraActivity
 from .machine_service import IMachineService, create_machine_service_stub
@@ -30,7 +32,12 @@ def machine() -> IMachineService:
 
 
 def set_measure_position_result_ok(machine: IMachineService, value: Vec2Like):
-    pstub.method(machine.measure_bottom_camera_position).return_value = Ok(XYMeasurement(Vec2(value)))
+    pstub.method(machine.measure_bottom_camera_position).return_value = Ok(
+        XYMeasurement(
+            Vec2(value),
+            image=VisionImage.create_empty(),
+        )
+    )
 
 
 def set_measure_position_result_err(machine: IMachineService, message: str):
@@ -38,15 +45,25 @@ def set_measure_position_result_err(machine: IMachineService, message: str):
 
 
 def set_measure_pixels_per_mm_result_ok(machine: IMachineService, value: float):
-    pstub.method(machine.measure_bottom_camera_pixels_per_mm).return_value = Ok(ScalarMeasurement(value))
+    pstub.method(machine.measure_bottom_camera_pixels_per_mm).return_value = Ok(
+        ScalarMeasurement(
+            value,
+            image=VisionImage.create_empty(),
+        )
+    )
 
 
 def set_measure_pixels_per_mm_result_err(machine: IMachineService, message: str):
     pstub.method(machine.measure_bottom_camera_pixels_per_mm).return_value = Err(MeasureError(message=message))
 
 
-def test_basic_workflow(machine: IMachineService, scenario: ApplicationScenario, example_data_path: Path):
-    service = CheckBottomCameraService(machine=machine)
+def test_basic_workflow(
+    machine: IMachineService,
+    scenario: ApplicationScenario,
+    image_publisher: IImagePublisher,
+    example_data_path: Path,
+):
+    service = CheckBottomCameraService(machine=machine, image_publisher=image_publisher)
     activity = scenario.launch(CheckBottomCameraActivity(service=service), enable_recorder=True)
 
     state = activity.state()
@@ -61,6 +78,7 @@ def test_basic_workflow(machine: IMachineService, scenario: ApplicationScenario,
     state = activity.state()
     assert state.state == "position_measured", "should have successfully measured the position"
     assert state.position == (11, 19, 5), "should have updated position based on the result"
+    assert state.position_result_image_url is not None, "should have published the result image"
 
     assert pstub.method(machine.measure_bottom_camera_position).last_call == pstub.call(
         starting_position=Vec2(10, 20),
@@ -82,6 +100,7 @@ def test_basic_workflow(machine: IMachineService, scenario: ApplicationScenario,
     assert state.state == "pixels_per_mm_measured", "should have successfully measured pixels/mm"
     assert state.pixels_per_mm == 41, "should have set pixels/mm from result"
     assert state.position == (11, 19, 5), "should not have modified position"
+    assert state.pixels_per_mm_result_image_url is not None, "should have published the result image"
 
     activity.actions.confirm_measured_pixels_per_mm()
 
