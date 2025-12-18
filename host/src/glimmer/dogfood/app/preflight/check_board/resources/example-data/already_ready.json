@@ -30,6 +30,7 @@
         "margin": 0.25
       },
       "result": null,
+      "result_image_url": null,
       "is_optional": true,
       "was_manual": false,
       "was_started": false,
@@ -60,6 +61,7 @@
         "margin": 0.25
       },
       "result": null,
+      "result_image_url": null,
       "is_optional": true,
       "was_manual": false,
       "was_started": false,
@@ -90,6 +92,7 @@
         "margin": 0.25
       },
       "result": null,
+      "result_image_url": null,
       "is_optional": true,
       "was_manual": false,
       "was_started": false,

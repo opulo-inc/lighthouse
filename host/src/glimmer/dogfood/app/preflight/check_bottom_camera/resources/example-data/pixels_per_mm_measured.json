@@ -21,16 +21,16 @@
       "value": [
         11.0,
         19.0
-      ],
-      "image": null
+      ]
     }
   },
+  "position_result_image_url": "/static/images/color-bars-eye.svg",
   "pixels_per_mm_result": {
     "value": {
-      "value": 41.0,
-      "image": null
+      "value": 41.0
     }
   },
+  "pixels_per_mm_result_image_url": "/static/images/color-bars-eye.svg",
   "was_started": true,
   "was_completed": false,
   "was_skipped": false,

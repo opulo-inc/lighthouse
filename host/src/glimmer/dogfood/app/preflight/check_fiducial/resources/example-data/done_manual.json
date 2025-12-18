@@ -22,10 +22,10 @@
   "result": {
     "error": {
       "message": "oh no",
-      "image": null,
       "error": null
     }
   },
+  "result_image_url": null,
   "is_optional": false,
   "was_manual": true,
   "was_started": true,

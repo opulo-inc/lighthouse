@@ -34,10 +34,10 @@
           "value": [
             315.75,
             231.0
-          ],
-          "image": null
+          ]
         }
       },
+      "result_image_url": null,
       "is_optional": false,
       "was_manual": false,
       "was_started": true,
@@ -72,10 +72,10 @@
           "value": [
             309.25,
             215.25
-          ],
-          "image": null
+          ]
         }
       },
+      "result_image_url": null,
       "is_optional": false,
       "was_manual": false,
       "was_started": true,
@@ -110,10 +110,10 @@
           "value": [
             331.0,
             215.4
-          ],
-          "image": null
+          ]
         }
       },
+      "result_image_url": null,
       "is_optional": false,
       "was_manual": false,
       "was_started": true,

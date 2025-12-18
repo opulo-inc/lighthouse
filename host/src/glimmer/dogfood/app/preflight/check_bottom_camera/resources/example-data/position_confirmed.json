@@ -21,11 +21,12 @@
       "value": [
         11.0,
         19.0
-      ],
-      "image": null
+      ]
     }
   },
+  "position_result_image_url": "/static/images/color-bars-eye.svg",
   "pixels_per_mm_result": null,
+  "pixels_per_mm_result_image_url": null,
   "was_started": true,
   "was_completed": false,
   "was_skipped": false,

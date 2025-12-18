@@ -17,7 +17,9 @@
     "diameter": 1.0
   },
   "position_result": null,
+  "position_result_image_url": null,
   "pixels_per_mm_result": null,
+  "pixels_per_mm_result_image_url": null,
   "was_started": false,
   "was_completed": false,
   "was_skipped": false,
