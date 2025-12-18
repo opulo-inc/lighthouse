@@ -183,7 +183,11 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
     }
 
     private _renderCamera(showVision: boolean, error?: MeasureError | null) {
-        return html`<df-camera-preview slot="camera" show-top show-vision selected=${showVision ? "vision" : "bottom"}>
+        return html`<df-camera-preview
+            slot="camera"
+            show-bottom
+            show-vision
+            selected=${showVision ? "vision" : "bottom"}>
             ${error
                 ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
                 : nothing}
