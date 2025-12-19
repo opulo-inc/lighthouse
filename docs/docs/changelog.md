@@ -4,6 +4,26 @@
 
 ## Pre-release sprints
 
+## December 19th, 2025
+
+
+Highlights:
+
+-   Preflight's rework has been largely completed and it's now feature-complete. All steps on the host side have been updated to use the new service/activity/schema pattern, and the client has been updated to work with the new host changes. This refactor simplified a significant amount of code and made it far easier to write more tests! The new suite of tests enabled generation of example data for the client, making it possible to use the gallery to view every state of every preflight step.
+-   Reworked how Dogfood handles feeders, decoupling it from the Photon-specific interface. This opens the door to supporting other feeder types, but the change was mostly made to facilitate testing. Dogfood now consumes a `IFeederService` interface, where `PhotonFeeders` is one such implementation. There's also a `DogtreatFeeder` implementation that represents the "simplest possible feeder service" which is useful for testing as well as an aggregate `FeederServices` that manages using multiple `IFeederServices`. Dogfood ultimately creates concrete implementations via `AppFeederServices`, which also handles updating feeder configuration from the Job's `Feeder` model.
+
+Noteworthy:
+
+-  The host's `glimmer.common` saw some new features and fixes:
+    -   Absorbed the broadly applicable `result`, `schema`, and `statemachine` modules from `dogfood.framework`.
+    -   New `protocol_stub` provides a simple, narrow, type-safe way of creating stubs for `typing.Protocol` types without having to tediously hand-write stub implementation classes. This was used extensively for creating tests for `preflight`.
+    -   `OneShotEmitter` provides a simple way to have a one-time event emitter.
+    -    Serialization of `jsonrpc.Response` and `Notification` was changed to fix an an issue where serialization would sometimes cause Pydantic to emit spurious unexpected type warnings.
+-   The client gained a few features that made it much easier to implement stores and views for Dogfood's activities:
+    -   `yrsa`'s new `IStore.leaves` property and `@watch` decorator make it far less verbose to use store state within a component, which was transformative in simplifying the client-side parts of `preflight`.
+    -   New `hold` directive and `BusyKeeper` helper make it easier to handle form controls that modify host-side state, such as joggers and light sensitivity sliders.
+
+
 ## November 28th, 2025
 
 Highlights:
@@ -11,10 +31,10 @@ Highlights:
 -   Refactored & reimplemented Dogfood's core `Job` model and constituent `Board`, `Placement`, `Fiducial`, and `Feeder` models. This replaces the previous read-only `job_config` models with a "rich" model that specifically supports **mutation** and **persistence**, so that changes can be saved back to `job.toml`. This also makes various interactions with the `Job` easier to use throughout the codebase, with helpers like `Job.feeders_for_preflight` and `Job.feeders_for_flight`.
 -   The fundamentally different way of modeling `Job` and the requirement to support persistence and reporting requires substantial changes to downstream users, as such, `setup_job` has been updated, `preflight` in about 3/4 of the way done, and `flight` hasn't yet started. The codebase isn't in a usable state at the moment, but we're getting there!
 -   Speaking of `preflight`, refactoring is underway to support `Job` persistence and reporting but also to detangle step implementations. Previous step implementations worked well enough, but the "god class" approach made it difficult to test, isolate, and accommodate future changes. The new implementations adapt a set of patterns that provide structure and clear responsibilities. Using `CheckFeeder` as an example:
-    -   The **service** (`CheckFeederService`) is the primary API for the step. They take a *model* and various external services (like `IMachineService`) and wire them together. They are glue code, and shouldn't contain much logic. This would be the class that a `leash`-like script would interact with.
-    -   The **model** (`CheckFeeder`) is a rich, mutable model of the underlying *logic* - the states it can be in, the ways the operator can move through the check, etc. It does not know about interacting with the machine or anything like that. It is a very "sans-io" approach - all of the I/O happens in the *service*, and the service tells the model what happened.
-    -   The **activity** (`CheckFeederActivity`) exposes the *service*'s methods to the client over RPC. It's analogous to a request handler. It uses *schemas* to encode and decode the *model* and *service* state. These are largely the same, just with the introduction of `schema`.
-    -   **schemas** are used by the *activity* to encode and decode response and request data. Schemas explicitly define the fields that are sent to the client and the format they're in, allowing us better control over what the client sees - meaning we can do nice things like present `BoardPose` as `position` and `rotation` instead of just a bare matrix.
+    -   The **service** (`CheckFeederService`) is the primary API for the step. They take a _model_ and various external services (like `IMachineService`) and wire them together. They are glue code, and shouldn't contain much logic. This would be the class that a `leash`-like script would interact with.
+    -   The **model** (`CheckFeeder`) is a rich, mutable model of the underlying _logic_ - the states it can be in, the ways the operator can move through the check, etc. It does not know about interacting with the machine or anything like that. It is a very "sans-io" approach - all of the I/O happens in the _service_, and the service tells the model what happened.
+    -   The **activity** (`CheckFeederActivity`) exposes the _service_'s methods to the client over RPC. It's analogous to a request handler. It uses _schemas_ to encode and decode the _model_ and _service_ state. These are largely the same, just with the introduction of `schema`.
+    -   **schemas** are used by the _activity_ to encode and decode response and request data. Schemas explicitly define the fields that are sent to the client and the format they're in, allowing us better control over what the client sees - meaning we can do nice things like present `BoardPose` as `position` and `rotation` instead of just a bare matrix.
     -   Compared to the previous approach:
         -   The old `CheckFeeder` has been split into `model.CheckFeeder` and `CheckFeederService`
         -   The old `Feeder`, `PresentFeeder`, and `ConfirmedFeeder` types have been superceded by `CheckFeeder` and `schema`.
@@ -38,18 +58,17 @@ Highlights:
 
 Highlights:
 
--   Added support for *part rotation in tape*, allowing part alignment to pre-rotate the part before iterative aligning based on its starting orientation in the tape. This has been wired up throughout Dogfood and Pick and Place.
+-   Added support for _part rotation in tape_, allowing part alignment to pre-rotate the part before iterative aligning based on its starting orientation in the tape. This has been wired up throughout Dogfood and Pick and Place.
 -   Significant improvements to vision accuracy, tightening tolerances on both simulated and ground truth tests by nearly an order of magnitude. This is largely due to fixing how image-space coordinates (pixels) are interpreted- previously, we incorrectly assumed that positions returned by contour and corner detection describe pixel centers, but they actually describe the top-left corner of the pixel. Detection functions have been updated to properly adjust pixel coordinates and tests have been added that explicitly check against synthetic images to establish baseline tolerances.
 -   Various pick and place vision results (part detection, fiducial detection, etc.) have been updated to show more useful information, including a camera scale ruler, expected feature size, and superimposed edge detection results.
 
 Noteworthy:
 
 -   Updated preflight's review screen to include placements, allowing the operator to jog the camera and nozzle over specific placements in addition to fiducials.
--   `CameraPose`'s "crop" functionality has been completely re-worked. The previous behavior can be thought of as trying to create a new camera pose for an imaginary camera centered on the cropped area center. This meant that using the same camera space coordinates in both the parent and cropped pose would address *different* pixels. The new behavior ensures that the same camera space coordinate in both parent and cropped pose coorespond to the same pixel. This means that camera space values are valid for all poses derived from a given parent pose. This is particularly useful for cases like center cropping, where quantization of pixel coordinates required to construct the cropped image could mean that the cropped image center is not the exact same pixel as the uncropped center. Code that tries to work backwards from cropped pixels to uncropped pixels would suffer from small errors introduced by the shift. With this change, those methods can work in camera space knowing for certain that the pixels will line up as expected.
+-   `CameraPose`'s "crop" functionality has been completely re-worked. The previous behavior can be thought of as trying to create a new camera pose for an imaginary camera centered on the cropped area center. This meant that using the same camera space coordinates in both the parent and cropped pose would address _different_ pixels. The new behavior ensures that the same camera space coordinate in both parent and cropped pose coorespond to the same pixel. This means that camera space values are valid for all poses derived from a given parent pose. This is particularly useful for cases like center cropping, where quantization of pixel coordinates required to construct the cropped image could mean that the cropped image center is not the exact same pixel as the uncropped center. Code that tries to work backwards from cropped pixels to uncropped pixels would suffer from small errors introduced by the shift. With this change, those methods can work in camera space knowing for certain that the pixels will line up as expected.
 -   changed how `Angle` is serialized from radians to degrees, since it's more useful for human-readable formats like `toml` and such.
 -   `VisionImage.crop()` was improved to properly handle croping on subpixel boundaries.
 -   `Annotator` saw some new features including `draw_camera_scale_ruler()`, `draw_posed_image()`, and expanded functionality for `zoom()` and `zoom_px()`.
-
 
 ## October 17th, 2025
 
