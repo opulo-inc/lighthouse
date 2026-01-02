@@ -15,6 +15,17 @@ from glimmer.dogfood.app.preflight.check_secondary_nozzle import CheckSecondaryN
 from glimmer.dogfood.app.preflight.check_visual_home import CheckVisualHome
 from glimmer.dogfood.app.preflight.review import Review
 
+type StepModel = (
+    CheckBoards
+    | CheckBottomCamera
+    | CheckFeeders
+    | CheckMechanicalHome
+    | CheckPrimaryNozzle
+    | CheckSecondaryNozzle
+    | CheckVisualHome
+    | Review
+)
+
 __all__ = [
     "CheckBoard",
     "CheckBoards",

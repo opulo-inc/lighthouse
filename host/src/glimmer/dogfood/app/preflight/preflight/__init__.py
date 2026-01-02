@@ -8,14 +8,12 @@ from . import schema
 from .activity import PreflightActivity
 from .machine_services import IMachineServices, create_machine_services_stub
 from .model import Preflight, StepRecord
-from .persistence_services import PreflightJobPersistenceService
 from .service import PreflightService
 
 __all__ = [
     "IMachineServices",
     "Preflight",
     "PreflightActivity",
-    "PreflightJobPersistenceService",
     "PreflightService",
     "StepRecord",
     "create_machine_services_stub",

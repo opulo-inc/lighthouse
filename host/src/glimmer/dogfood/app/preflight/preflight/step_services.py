@@ -17,6 +17,8 @@ from glimmer.dogfood.app.preflight.review import ReviewService
 
 from .machine_services import IMachineServices
 from .model import StepRecord
+from .repository import PreflightRepository
+from .step_models import CheckMechanicalHome
 
 __all__ = [
     "CheckBoardsService",
@@ -45,6 +47,7 @@ type StepService = (
 
 def create_step_service(
     *,
+    preflight_repository: PreflightRepository,
     step: StepRecord,
     machine: IMachineServices,
     job: Job,
@@ -53,9 +56,11 @@ def create_step_service(
     match step.name:
         case "check_mechanical_home":
             service = CheckMechanicalHomeService(
+                repository=preflight_repository.for_check_mechanical_home(),
                 machine=machine.for_check_mechanical_home(),
             )
-            step.observe(service.check)
+            # TODO: Move ths into preflight
+            # step.observe(service.check)
             return service
 
         case "check_visual_home":

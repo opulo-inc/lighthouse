@@ -12,8 +12,10 @@ from typing import Final
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight.common.check_model import BaseCheckModel
 
+from . import step_models
 
-def create_default_steps():
+
+def create_default_step_records():
     return (
         StepRecord(name="check_mechanical_home"),
         StepRecord(name="check_visual_home"),
@@ -28,20 +30,47 @@ def create_default_steps():
 
 @dataclass(kw_only=True, slots=True)
 class Preflight:
-    steps: Final[Sequence[StepRecord]] = field(default_factory=create_default_steps)
+    step_records: Final[Sequence[StepRecord]] = field(default_factory=create_default_step_records)
     was_cancelled: bool = field(init=False, default=False)
 
+    check_mechanical_home: step_models.CheckMechanicalHome = field(
+        init=False, default_factory=step_models.CheckMechanicalHome
+    )
+    check_visual_home: step_models.CheckVisualHome = field(
+        init=False,
+        default_factory=step_models.CheckVisualHome,
+    )
+    check_primary_nozzle: step_models.CheckPrimaryNozzle = field(
+        init=False, default_factory=step_models.CheckPrimaryNozzle
+    )
+    check_bottom_camera: step_models.CheckBottomCamera = field(
+        init=False, default_factory=step_models.CheckBottomCamera
+    )
+    check_secondary_nozzle: step_models.CheckSecondaryNozzle = field(
+        init=False, default_factory=step_models.CheckSecondaryNozzle
+    )
+    check_feeders: step_models.CheckFeeders = field(
+        init=False,
+        # TODO: This can't be constructed without feeders
+        # default_factory=step_models.CheckFeeders,
+    )
+    check_boards: step_models.CheckBoards = field(
+        init=False,
+        # TODO: This can't be constructed without boards
+        # default_factory=step_models.CheckBoards,
+    )
+
     def __post_init__(self):
-        for step in self.steps:
+        for step in self.step_records:
             step.parent = self
 
     @property
     def is_done(self) -> bool:
-        return all(step.is_done for step in self.steps)
+        return all(step.is_done for step in self.step_records)
 
     @property
     def current_step(self) -> StepRecord | None:
-        for step in self.steps:
+        for step in self.step_records:
             if not step.is_done:
                 return step
         return None
@@ -52,7 +81,7 @@ class Preflight:
 
         self.was_cancelled = True
 
-        for step in self.steps:
+        for step in self.step_records:
             step.cancel()
 
 
@@ -99,6 +128,7 @@ class StepRecord:
         if model.was_skipped:
             self.skip()
 
+    # TODO: With an explicit save() point in the repository, is this needed?
     def observe(self, model: BaseCheckModel):
         model.on_start.add_listener(self.handle_start)
         model.on_done.add_listener(self.handle_done)

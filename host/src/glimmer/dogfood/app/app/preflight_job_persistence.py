@@ -8,19 +8,19 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.dogfood.app.job.repository import IRepository as JobRepository
+from glimmer.dogfood.app.preflight.preflight.repository import PreflightRepository
+from glimmer.dogfood.app.preflight.preflight.step_models import CheckBoard, CheckFeeder
 
-from .service_events import IPreflightServiceEvents
-from .step_models import CheckBoard, CheckFeeder
 
-
+# TODO: Maybe just incorporate this into PreflightRepository?
 @dataclass
 class PreflightJobPersistenceService:
     job_repository: Final[JobRepository]
-    preflight_service: Final[IPreflightServiceEvents]
+    preflight_repository: Final[PreflightRepository]
 
     def __post_init__(self):
-        self.preflight_service.on_check_feeder_complete.add_listener(self.handle_check_feeder_complete)
-        self.preflight_service.on_check_board_complete.add_listener(self.handle_check_board_complete)
+        self.preflight_repository.on_check_feeder_complete.add_listener(self.handle_check_feeder_complete)
+        self.preflight_repository.on_check_board_complete.add_listener(self.handle_check_board_complete)
 
     def handle_check_feeder_complete(self, check_feeder: CheckFeeder):
         self.job_repository.save()

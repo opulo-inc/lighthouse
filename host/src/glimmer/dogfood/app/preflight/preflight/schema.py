@@ -28,7 +28,7 @@ class Preflight(Schema, frozen=True):
                     model=step,
                     is_current=step is current_step,
                 )
-                for step in model.steps
+                for step in model.step_records
             ],
             was_cancelled=model.was_cancelled,
         )
