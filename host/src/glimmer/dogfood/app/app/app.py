@@ -5,14 +5,16 @@
 from dataclasses import dataclass, field
 
 from glimmer.cameraio import ICameraIO
-from glimmer.dogfood.app.cameraio_image_publisher import CameraIOImagePublisher
-from glimmer.dogfood.app.feeder_services import AppFeederServices
+from glimmer.dogfood.app.job import TOMLRepository as JobRepository
+from glimmer.dogfood.app.preflight.adapters.machine_services import PreflightMachineServices
+from glimmer.dogfood.app.preflight.preflight.repository import PreflightRepository
+from glimmer.dogfood.app.preflight.preflight.service import PreflightService
 from glimmer.machineio import IMachineIO
 from glimmer.pnp import PickAndPlace
 
-from .job import TOMLRepository as JobRepository
-from .preflight.adapters.machine_services import PreflightMachineServices
-from .preflight.preflight.service import PreflightService
+from .cameraio_image_publisher import CameraIOImagePublisher
+from .feeder_services import AppFeederServices
+from .preflight_job_persistence import PreflightJobPersistenceService
 from .settings import Settings
 
 
@@ -24,10 +26,11 @@ class App:
     pnp: PickAndPlace
     job_repository: JobRepository
 
+    # TODO: At some point it probably makes sense to do a single AppRepository
+    preflight_repositiory: PreflightRepository = field(init=False, default_factory=PreflightRepository)
+
     feeder_services: AppFeederServices = field(init=False)
     image_publisher: CameraIOImagePublisher = field(init=False)
-
-    preflight: PreflightService | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.feeder_services = AppFeederServices.create(
@@ -36,6 +39,10 @@ class App:
         )
         self.image_publisher = CameraIOImagePublisher(
             cameraio=self.cameraio,
+        )
+        PreflightJobPersistenceService(
+            job_repository=self.job_repository,
+            preflight_repository=self.preflight_repositiory,
         )
 
     @classmethod
@@ -61,21 +68,19 @@ class App:
         self.job_repository.load()
 
     def start_preflight(self) -> PreflightService:
-        if self.preflight is not None:
-            self.preflight.cancel()
+        self.preflight_repositiory.new()
 
         self.feeder_services.update_feeders()
 
-        self.preflight = PreflightService.create_with_persistence(
-            job_repository=self.job_repository,
+        return PreflightService(
+            preflight_repository=self.preflight_repositiory,
+            job=self.job_repository.get(),
             machine=PreflightMachineServices(
                 pnp=self.pnp,
                 feeders=self.feeder_services.feeders,
             ),
             image_publisher=self.image_publisher,
         )
-
-        return self.preflight
 
     def start_flight(self):
         # TODO: Implement me. :)

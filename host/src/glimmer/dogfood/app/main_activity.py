@@ -11,7 +11,7 @@ from typing import override
 from glimmer.dogfood.app.preflight.preflight.activity import PreflightActivity
 from glimmer.dogfood.framework import BaseActivity
 
-from .app import App
+from .app.app import App
 from .setup_job import SetupJobActivity
 
 

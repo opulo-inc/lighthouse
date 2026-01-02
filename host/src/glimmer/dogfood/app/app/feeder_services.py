@@ -9,12 +9,11 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Protocol
 
+from glimmer.dogfood.app.feeders.feeder_services import FeederServices
+from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeder, PhotonFeeders
+from glimmer.dogfood.app.job import Feeder
+from glimmer.dogfood.app.job import IRepository as JobRepository
 from glimmer.photonio import PhotonIO
-
-from .feeders.feeder_services import FeederServices
-from .feeders.photon_feeders import PhotonFeeder, PhotonFeeders
-from .job import Feeder
-from .job import IRepository as JobRepository
 
 
 @dataclass(kw_only=True, slots=True)
