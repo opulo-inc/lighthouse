@@ -4,6 +4,7 @@ from pathlib import Path
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
+from glimmer.dogfood2.app.setup_job.service import SetupJobService
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
@@ -64,3 +65,6 @@ class App:
         self.log.info("shutting down cameraio...")
         self.cameraio.shutdown()
         self.log.success("shutdown complete")
+
+    def setup_job(self) -> SetupJobService:
+        return SetupJobService(repo=self.datastore.job)
