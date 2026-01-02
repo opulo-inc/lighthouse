@@ -4,58 +4,60 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
-
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 
 from .machine_service import IMachineService
 from .model import CheckMechanicalHome, State
+from .repository import ICheckMechanicalHomeRepository
 
 
 @dataclass(kw_only=True, slots=True)
-class CheckMechanicalHomeService(ChangeNotifier):
+class CheckMechanicalHomeService:
     machine: Final[IMachineService]
-    check: Final[CheckMechanicalHome] = field(default_factory=CheckMechanicalHome)
+    repository: Final[ICheckMechanicalHomeRepository]
 
-    def __post_init__(self):
-        self.check.add_listener(self.notify_listeners)
+    @property
+    def check(self) -> CheckMechanicalHome:
+        return self.repository.get()
 
-    @notify_listeners
     def start(self):
         was_previously_homed = self.machine.is_mechanically_homed()
 
         self.check.start(was_previously_homed=was_previously_homed)
+        self.repository.save()
 
         if self.check.state == State.PREPARING:
             self.prepare()
 
-    @notify_listeners
     def prepare(self):
         self.check.start_preparing()
-        self.notify_listeners()
+        self.repository.save()
 
         self.machine.prepare_for_mechanical_home()
-
         self.check.finish_preparing()
+        self.repository.save()
 
-    @notify_listeners
     def home(self):
         if self.check.state == State.ERRORED:
             self.prepare()
 
         self.check.start_homing()
-        self.notify_listeners()
+        self.repository.save()
 
         result = self.machine.mechanical_home()
 
         self.check.finish_homing(result=result)
+        self.repository.save()
 
     def confirm(self):
         self.check.confirm()
+        self.repository.save()
 
     def skip(self):
         self.check.skip()
+        self.repository.save()
 
     def cancel(self):
         self.check.cancel()
+        self.repository.save()

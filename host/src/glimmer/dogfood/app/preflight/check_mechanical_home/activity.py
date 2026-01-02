@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final, override
 
@@ -15,10 +16,15 @@ from .service import CheckMechanicalHomeService
 
 @dataclass(kw_only=True)
 class CheckMechanicalHomeActivity(BaseActivity):
-    service: Final[CheckMechanicalHomeService]
+    service_factory: Final[Callable[[], CheckMechanicalHomeService]]
 
     def __post_init__(self):
-        self.service.add_listener(self.notify_listeners)
+        # TODO: Once channels are implemented, this should go away
+        self.service.repository.add_listener(self.notify_listeners)
+
+    @property
+    def service(self) -> CheckMechanicalHomeService:
+        return self.service_factory()
 
     @property
     @override

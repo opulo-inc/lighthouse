@@ -10,12 +10,14 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Err, Ok
+from glimmer.dogfood.app.preflight.common.check_repository import CheckRepositoryStub
 from glimmer.dogfood.framework import ApplicationScenario
 
 from . import schema as s
 from .activity import CheckMechanicalHomeActivity
 from .machine_service import IMachineService, create_machine_service_stub
 from .model import CheckMechanicalHome
+from .repository import ICheckMechanicalHomeRepository
 from .service import CheckMechanicalHomeService
 
 
@@ -25,8 +27,13 @@ def machine() -> IMachineService:
 
 
 @pytest.fixture
-def service(machine: IMachineService) -> CheckMechanicalHomeService:
-    return CheckMechanicalHomeService(machine=machine, check=CheckMechanicalHome())
+def repository() -> ICheckMechanicalHomeRepository:
+    return CheckRepositoryStub(CheckMechanicalHome())
+
+
+@pytest.fixture
+def service(repository: ICheckMechanicalHomeRepository, machine: IMachineService) -> CheckMechanicalHomeService:
+    return CheckMechanicalHomeService(repository=repository, machine=machine)
 
 
 def test_not_homed_workflow(
@@ -34,7 +41,10 @@ def test_not_homed_workflow(
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    activity = scenario.launch(CheckMechanicalHomeActivity(service=service), enable_recorder=True)
+    activity = scenario.launch(
+        CheckMechanicalHomeActivity(service_factory=lambda: service),
+        enable_recorder=True,
+    )
 
     # Tests the workflow where the machine hasn't been homed before.
     state = activity.state()
@@ -66,7 +76,9 @@ def test_already_homed_skip_workflow(
     # Tests the workflow where the machine has already been homed and the operator skips re-checking.
     pstub.method(machine.is_mechanically_homed).return_value = True
 
-    activity = scenario.launch(CheckMechanicalHomeActivity(service=service))
+    activity = scenario.launch(
+        CheckMechanicalHomeActivity(service_factory=lambda: service),
+    )
 
     state = activity.state()
     assert state.state == "homed", "should be set to homed since it is already homed"
@@ -88,7 +100,9 @@ def test_already_homed_recheck_workflow(
     # Tests the workflow where the machine has already been homed and the operator rechecks
     pstub.method(machine.is_mechanically_homed).return_value = True
 
-    activity = scenario.launch(CheckMechanicalHomeActivity(service=service))
+    activity = scenario.launch(
+        CheckMechanicalHomeActivity(service_factory=lambda: service),
+    )
 
     state = activity.state()
     assert state.state == "homed", "should be set to homed since it is already homed"
@@ -113,7 +127,9 @@ def test_home_error_workflow(
     scenario: ApplicationScenario,
     example_data_path: Path,
 ):
-    activity = scenario.launch(CheckMechanicalHomeActivity(service=service))
+    activity = scenario.launch(
+        CheckMechanicalHomeActivity(service_factory=lambda: service),
+    )
 
     # Setup error on home
     pstub.method(machine.mechanical_home).return_value = Err(RuntimeError("homing failed"))
@@ -142,7 +158,9 @@ def test_home_error_workflow(
 
 
 def test_cancel(service: CheckMechanicalHomeService, scenario: ApplicationScenario):
-    activity = scenario.launch(CheckMechanicalHomeActivity(service=service))
+    activity = scenario.launch(
+        CheckMechanicalHomeActivity(service_factory=lambda: service),
+    )
 
     activity.actions.cancel()
 
