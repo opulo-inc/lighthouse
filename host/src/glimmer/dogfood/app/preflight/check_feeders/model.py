@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -21,7 +21,7 @@ class State(StateEnum):
     """Step hasn't started and hasn't populated any useful information yet"""
 
     PREPARING = enum.auto()
-    """Initializing feeders, checking for feeder presence, and populating initial state of feeders"""
+    """Checking for feeder presence and populating initial state of feeders"""
 
     CHECKING_FEEDERS = enum.auto()
     """Checking each individual feeder"""
@@ -34,22 +34,12 @@ class State(StateEnum):
 
 @dataclass(kw_only=True)
 class CheckFeeders(BaseCheckModel):
-    feeders: Final[Sequence[Feeder]]
-
-    check_feeders: Sequence[CheckFeeder] = field(init=False)
+    feeders: Sequence[Feeder] = field(init=False, default_factory=list)
+    check_feeders: Sequence[CheckFeeder] = field(init=False, default_factory=list)
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
 
     on_check_feeder_complete: Final[Emitter[CheckFeeder]] = field(init=False, repr=False, default_factory=Emitter)
-
-    def __post_init__(self):
-        self.check_feeders = [CheckFeeder(feeder=feeder) for feeder in self.feeders]
-
-        for check in self.check_feeders:
-            check.on_done.add_listener(self.handle_check_feeder_done)
-
-        if self.is_ready_for_flight:
-            self.state = State.READY
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -74,7 +64,18 @@ class CheckFeeders(BaseCheckModel):
 
         return None
 
-    def start_preparing(self):
+    # TODO: Should we have a separate state for this?
+    def initialize(self, feeders: Iterable[Feeder]):
+        self.feeders = list(feeders)
+        self.check_feeders = [CheckFeeder(feeder=feeder) for feeder in self.feeders]
+
+        for check in self.check_feeders:
+            check.on_done.add_listener(self.handle_check_feeder_done)
+
+        if self.is_ready_for_flight:
+            self.state = State.READY
+
+    def start_preparing(self, feeders: Iterable[Feeder]):
         for check in self.check_feeders:
             check.feeder.is_initialized = False
 
