@@ -13,9 +13,9 @@ from glimmer.cameraio import ICameraIO
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.unstructure_converter import UnstructureConverter
-from glimmer.dogfood.app.app import App
+from glimmer.dogfood.app.app.app import App
+from glimmer.dogfood.app.app.settings import Settings
 from glimmer.dogfood.app.main_activity import MainActivity
-from glimmer.dogfood.app.settings import Settings
 from glimmer.dogfood.framework import ActionDefinition, ActivityDefinition, Application, IActivity, marked_activities
 from glimmer.machineio import LumenMachineIO
 from glimmer.pnp.pnp import PickAndPlace

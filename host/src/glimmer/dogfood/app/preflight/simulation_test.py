@@ -11,7 +11,7 @@ import pytest
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import is_ok
-from glimmer.dogfood.app.feeder_services import AppFeederServices
+from glimmer.dogfood.app.app.feeder_services import AppFeederServices
 from glimmer.dogfood.app.job import RepositoryStub as JobRepositoryStub
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.preflight.review.activity import ReviewActivity

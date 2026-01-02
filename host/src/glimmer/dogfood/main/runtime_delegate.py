@@ -12,7 +12,7 @@ from glimmer.common import logging
 from glimmer.common.fura.async_worker import create_async_worker
 from glimmer.common.fura.fura import Fura
 from glimmer.common.fura.thread_worker import create_thread_worker
-from glimmer.dogfood.app.settings import load_settings
+from glimmer.dogfood.app.app.settings import load_settings
 from glimmer.dogfood.main.runtime import IRuntimeDelegate
 
 from . import app_worker, cameraio_worker, rpc_worker
