@@ -7,7 +7,7 @@ from typing import Any
 import loglady
 import loglady.magics
 
-_ = loglady.configure(once=True)
+_ = loglady.configure(once=True, install_hook=False)
 
 
 type Logger = loglady.Logger

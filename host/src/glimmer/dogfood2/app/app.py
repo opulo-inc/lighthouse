@@ -4,13 +4,16 @@ from pathlib import Path
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
-from glimmer.dogfood2.app.setup_job.service import SetupJobService
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
 from .datastore import Datastore
+from .feeders.dogtreat_feeders import DogtreatFeeders
+from .feeders.feeder_services import FeederServices
+from .feeders.photon_feeders import PhotonFeeders
 from .settings import Settings, load_settings
+from .setup_job.service import SetupJobService
 
 
 @dataclass(kw_only=True)
@@ -21,6 +24,7 @@ class App:
     cameraio: ICameraIO
     pnp: PickAndPlace
     datastore: Datastore
+    feeders: FeederServices
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
 
@@ -41,12 +45,21 @@ class App:
         )
         datastore = Datastore.create(settings.config_dir)
 
+        feeders = FeederServices(
+            job=datastore.job,
+            services=[
+                DogtreatFeeders(),
+                PhotonFeeders(photonio=machineio.photonio()),
+            ],
+        )
+
         return cls(
             settings=settings,
             machineio=machineio,
             cameraio=cameraio,
             pnp=pnp,
             datastore=datastore,
+            feeders=feeders,
         )
 
     def startup(self):
@@ -56,6 +69,9 @@ class App:
         self.cameraio.startup()
         self.log.info("loading persistent data...")
         self.datastore.load()
+        self.log.info("configuring feeders...")
+        self.feeders.reconfigure_from_job()
+        self.feeders.initialize()
         self.log.success("startup complete")
 
     def shutdown(self):

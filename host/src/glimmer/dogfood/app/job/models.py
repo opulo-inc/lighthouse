@@ -67,7 +67,7 @@ class Feeder:
     pick_position: Vec3 | None = None
     feed_distance_mm: int = 0
 
-    type: Literal["photon"] = "photon"
+    type: Literal["photon", "dogtreat"] = "photon"
     photon_address: int = -1
 
     is_enabled: bool = True
