@@ -4,11 +4,11 @@ from pathlib import Path
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
-from glimmer.dogfood.app.job import TOMLRepository as JobRepository
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
+from .datastore import Datastore
 from .settings import Settings, load_settings
 
 
@@ -19,8 +19,7 @@ class App:
     machineio: IMachineIO
     cameraio: ICameraIO
     pnp: PickAndPlace
-
-    job_repo: JobRepository = field(init=False)
+    datastore: Datastore
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
 
@@ -39,12 +38,14 @@ class App:
             cameraio=cameraio,
             settings=settings.pnp,
         )
+        datastore = Datastore.create(settings.config_dir)
 
         return cls(
             settings=settings,
             machineio=machineio,
             cameraio=cameraio,
             pnp=pnp,
+            datastore=datastore,
         )
 
     def startup(self):
@@ -52,9 +53,14 @@ class App:
         self.machineio.startup()
         self.log.info("starting cameraio...")
         self.cameraio.startup()
+        self.log.info("loading persistent data...")
+        self.datastore.load()
+        self.log.success("startup complete")
 
     def shutdown(self):
+        # TODO: Save persistent data
         self.log.info("shutting down machineio...")
         self.machineio.shutdown()
         self.log.info("shutting down cameraio...")
         self.cameraio.shutdown()
+        self.log.success("shutdown complete")

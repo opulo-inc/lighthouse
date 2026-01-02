@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import override
+from typing import Final, override
 
 from glimmer.common.change_notifier import ChangeNotifier
-from glimmer.common.events import Emitter
+from glimmer.dogfood.app.job import IRepository as JobRepository
 from glimmer.dogfood.app.preflight.common.check_repository import ICheckRepository
 
 from . import model
@@ -18,11 +18,8 @@ from .step_models import CheckBoard, CheckFeeder, CheckMechanicalHome
 
 @dataclass
 class PreflightRepository(ChangeNotifier):
+    job: Final[JobRepository]
     preflight_: model.Preflight = field(init=False, default_factory=model.Preflight)
-
-    # TODO: See if there's a better way to trigger these than having the service manually do it after save.
-    on_check_feeder_complete: Emitter[CheckFeeder] = field(init=False, repr=False, default_factory=Emitter)
-    on_check_board_complete: Emitter[CheckBoard] = field(init=False, repr=False, default_factory=Emitter)
 
     def new(self) -> model.Preflight:
         self.preflight_ = model.Preflight()

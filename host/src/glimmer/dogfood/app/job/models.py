@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Final, Literal
+from typing import Final, Literal, override
 
 from glimmer.common.geometry import Angle
 from glimmer.common.geometry.vec2 import Vec2
@@ -36,6 +36,10 @@ class Job:
     @property
     def feeders_for_flight(self) -> Iterable[Feeder]:
         return filter(lambda f: f.is_ready_for_preflight, self.feeders.values())
+
+    @override
+    def __repr__(self):
+        return f"{self.__class__.__name__}(parts=[{len(self.parts)}], feeders=[{len(self.feeders)}], boards=[{len(self.boards)}])"
 
 
 @dataclass(kw_only=True, slots=True)

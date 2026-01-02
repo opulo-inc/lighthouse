@@ -61,9 +61,9 @@ def main():
         try:
             log.info("attempting to shutdown gracefully...")
             app.shutdown()
-        except Exception:  # noqa: BLE001
-            logging.exception("unexpected, unhandled error while stopping")
+        except Exception:
+            log.exception("unexpected, unhandled error while stopping")
         else:
-            logging.success("shutdown complete")
+            log.success("shutdown complete")
 
         logging.flush()
