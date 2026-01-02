@@ -48,6 +48,8 @@ class CameraIOState(pydantic.BaseModel):
 
 
 class ICameraIO(Protocol):
+    def startup(self): ...
+    def shutdown(self): ...
     def state(self) -> CameraIOState: ...
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
     def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
@@ -66,6 +68,14 @@ class CameraIOStub(ICameraIO):
         self.top_snapshot: IImageBitmap | None = None
         self.bottom_snapshot: IImageBitmap | None = None
         self.vision_snapshot: IImageBitmap | None = None
+
+    @override
+    def startup(self):
+        pass
+
+    @override
+    def shutdown(self):
+        pass
 
     @override
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
@@ -132,12 +142,14 @@ class CameraIO(ICameraIO):
             vision=self.vision_stream.state(),
         )
 
+    @override
     def startup(self):
         self._autoconfig_simulator_cameras()
         self._autoconfig_usb_cameras()
         self.apply_settings()
         self._start_streams()
 
+    @override
     def shutdown(self):
         self._log.debug("shutting down streams...")
         for cam in self.cameras():

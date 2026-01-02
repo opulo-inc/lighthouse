@@ -67,6 +67,7 @@ class LumenMachineIO(IMachineIO):
     def motion(self) -> LumenMotionController:
         return self._motion
 
+    @override
     def startup(self, port: str | None = None):
         if port is None:
             port = self._find_serial_port()
@@ -77,6 +78,7 @@ class LumenMachineIO(IMachineIO):
             except GCodeIOError as err:
                 self._log.error("failed to connect to serial port during startup", err=err)
 
+    @override
     def shutdown(self):
         if self._gcodeio.connected():
             self._gcodeio.disconnect()

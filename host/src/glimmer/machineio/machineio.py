@@ -30,6 +30,9 @@ class IMachineIO(Protocol):
     def photonio(self) -> PhotonIO: ...
     def motion(self) -> IMotionController: ...
 
+    def startup(self): ...
+    def shutdown(self): ...
+
 
 @dataclass(kw_only=True)
 class MachineIOStub(IMachineIO):
@@ -58,3 +61,11 @@ class MachineIOStub(IMachineIO):
     @override
     def motion(self) -> IMotionController:
         return self.motion_
+
+    @override
+    def startup(self):
+        pass
+
+    @override
+    def shutdown(self):
+        pass
