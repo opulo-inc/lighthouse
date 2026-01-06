@@ -6,6 +6,7 @@ import code
 
 from glimmer.common import app_paths, logging
 from glimmer.common.system_info import system_info
+from glimmer.dogfood2.common.lifespan import lifespan
 
 from .app.app import App
 
@@ -37,7 +38,7 @@ def main():
 
     log.info("starting app...")
 
-    with app.lifespan():
+    with lifespan(app):
         log.success("app is alive :)")
         logging.flush()
 

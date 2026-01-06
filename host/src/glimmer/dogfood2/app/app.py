@@ -1,6 +1,10 @@
-from contextlib import ExitStack, contextmanager
+# Copyright (c) 2026 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol, override
 
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
@@ -10,6 +14,7 @@ from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
 from ..common.background import Scheduler, Schedulers
+from ..common.lifespan import SupportsLifespan, lifespan
 from .datastore import Datastore
 from .feeders.dogtreat_feeders import DogtreatFeeders
 from .feeders.feeder_services import FeederServices
@@ -18,7 +23,7 @@ from .settings import Settings, load_settings
 from .setup_job.service import SetupJobService
 
 
-@dataclass(kw_only=True, repr=False)
+@dataclass(kw_only=True, repr=False, slots=True)
 class App:
     settings: Settings
 
@@ -78,38 +83,58 @@ class App:
             schedulers=schedulers,
         )
 
-    @contextmanager
     def lifespan(self):
-        with ExitStack() as stack:
-            stack.enter_context(self.schedulers)
-
-            self.startup()
-
-            yield
-
-            self.shutdown()
-
-    def startup(self):
         self.log.info("starting...")
-        self.log.info("starting machineio...")
-        self.machineio.startup()
-        self.log.info("starting cameraio...")
-        self.cameraio.startup()
+
+        with lifespan(
+            self.schedulers,
+            _StartupShutdownLifespan(self.machineio),
+            _StartupShutdownLifespan(self.cameraio),
+            self._persistence_lifespan,
+            self._feeders_lifespan,
+        ):
+            self.log.success("startup complete")
+
+            try:
+                yield
+            finally:
+                self.log.info("shutting down...")
+
+        self.log.success("shutdown complete")
+
+    def _persistence_lifespan(self):
         self.log.info("loading persistent data...")
         self.datastore.load()
+
+        yield
+
+        # TODO: Ensure data is saved on exit?
+
+    def _feeders_lifespan(self):
         self.log.info("configuring feeders...")
         self.feeders.reconfigure_from_job()
         self.feeders.initialize()
-        self.log.success("startup complete")
 
-    def shutdown(self):
-        # TODO: Save persistent data
-        self.log.info("shutting down...")
-        self.log.info("shutting down machineio...")
-        self.machineio.shutdown()
-        self.log.info("shutting down cameraio...")
-        self.cameraio.shutdown()
-        self.log.success("shutdown complete")
+        yield
 
     def setup_job(self) -> SetupJobService:
         return SetupJobService(repo=self.datastore.job)
+
+
+class _SupportsStartupShutdown(Protocol):
+    def startup(self): ...
+    def shutdown(self): ...
+
+
+# Simple wrapper over services like `machineio` and `cameraio` that don't use `lifespan` but instead use startup/shutdown.
+@dataclass(slots=True, frozen=True)
+class _StartupShutdownLifespan(SupportsLifespan):
+    target: _SupportsStartupShutdown
+
+    @override
+    def lifespan(self):
+        self.target.startup()
+        try:
+            yield self.target
+        finally:
+            self.target.shutdown()

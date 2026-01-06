@@ -18,11 +18,11 @@ import functools
 import threading
 from collections.abc import Callable
 from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
-from contextlib import ExitStack
 from dataclasses import dataclass, field
-from typing import Any, Final, Protocol, cast
+from typing import Any, Final, Protocol, cast, override
 
 from glimmer.common import logging
+from glimmer.dogfood2.common.lifespan import SupportsLifespan, lifespan
 
 
 def default_exception_handler(context: ExceptionContext):
@@ -35,14 +35,14 @@ def default_exception_handler(context: ExceptionContext):
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
-class Schedulers:
+class Schedulers(SupportsLifespan):
     _schedulers: dict[str, Scheduler] = field(repr=False, init=False, default_factory=dict)
-    _stack: ExitStack = field(repr=False, init=False, default_factory=ExitStack)
-    _entered: bool = False
+    # _stack: ExitStack = field(repr=False, init=False, default_factory=ExitStack)
+    _started: bool = False
 
     def add(self, scheduler: Scheduler):
-        if self._entered:
-            msg = "can not add scheduler after entering context"
+        if self._started:
+            msg = "can not add scheduler after starting"
             raise RuntimeError(msg)
 
         self._schedulers[scheduler.name] = scheduler
@@ -50,23 +50,19 @@ class Schedulers:
     def get(self, name: str) -> Scheduler:
         return self._schedulers[name]
 
-    def __enter__(self):
-        self._entered = True
+    @override
+    def lifespan(self):
+        self._started = True
 
-        self._stack.__enter__()
-
-        for s in self._schedulers.values():
-            self._stack.enter_context(s)
-
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        self._stack.close()
-        self._schedulers.clear()
+        try:
+            with lifespan(*self._schedulers.values()):
+                yield self
+        finally:
+            self._schedulers.clear()
 
 
 @dataclass(kw_only=True, slots=True)
-class Scheduler:
+class Scheduler(SupportsLifespan):
     name: str = "default"
     concurrency: int = 1
     shutdown_timeout: float | None = None
@@ -98,6 +94,14 @@ class Scheduler:
         self._pending.add(future)
 
         return job
+
+    @override
+    def lifespan(self):
+        self.startup()
+        try:
+            yield self
+        finally:
+            self.shutdown()
 
     def startup(self):
         if self._executor is not None:
@@ -141,13 +145,6 @@ class Scheduler:
         if not self._executor:
             return
         self._executor.shutdown(wait=True)
-
-    def __enter__(self):
-        self.startup()
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        self.shutdown()
 
     def _handle_job_done(self, job: Job, future: Future):
         self._pending.discard(future)
