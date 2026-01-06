@@ -10,6 +10,7 @@ from typing import Final, override
 
 from glimmer.common import logging
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.dogfood2.common.background import Scheduler
 
 from ..models import Job
 from ..repository import IRepository, RepositoryError
@@ -19,6 +20,8 @@ from . import serialization
 @dataclass
 class TOMLRepository(ChangeNotifier, IRepository):
     root_path: Final[Path]
+    scheduler: Scheduler | None = None
+
     _current_path: Path | None = None
 
     _job: Job | None = field(init=False, default=None)
@@ -49,6 +52,12 @@ class TOMLRepository(ChangeNotifier, IRepository):
         if self._job is None or self._current_path is None:
             return
 
-        serialization.save(self._job, self._current_path)
+        if self.scheduler is None:
+            self._do_save()
+            return
 
+        self.scheduler.spawn(self._do_save)
+
+    def _do_save(self):
+        serialization.save(self._job, self._current_path)
         self._log.success(f"saved job to '{self._current_path}'")

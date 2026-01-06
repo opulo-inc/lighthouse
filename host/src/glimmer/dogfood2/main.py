@@ -36,34 +36,23 @@ def main():
     app = App.create()
 
     log.info("starting app...")
-    app.startup()
 
-    log.success("app is alive :)")
-    logging.flush()
-
-    try:
-        code.interact(
-            banner="Interactive console",
-            local=dict(
-                app=app,
-                log=log,
-            ),
-            local_exit=True,
-        )
-
-    except KeyboardInterrupt:
-        log.warn("interrupted")
-
-    except Exception:
-        log.exception("unexpected, unhandled error while running!")
-
-    finally:
-        try:
-            log.info("attempting to shutdown gracefully...")
-            app.shutdown()
-        except Exception:
-            log.exception("unexpected, unhandled error while stopping")
-        else:
-            log.success("shutdown complete")
-
+    with app.lifespan():
+        log.success("app is alive :)")
         logging.flush()
+
+        try:
+            code.interact(
+                banner="Interactive console",
+                local=dict(
+                    app=app,
+                    log=log,
+                ),
+                local_exit=True,
+            )
+
+        except KeyboardInterrupt:
+            log.warn("interrupted")
+
+        except Exception:
+            log.exception("unexpected, unhandled error while running!")

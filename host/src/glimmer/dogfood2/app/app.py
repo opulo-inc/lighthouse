@@ -1,3 +1,4 @@
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
+from ..common.background import Scheduler, Schedulers
 from .datastore import Datastore
 from .feeders.dogtreat_feeders import DogtreatFeeders
 from .feeders.feeder_services import FeederServices
@@ -16,7 +18,7 @@ from .settings import Settings, load_settings
 from .setup_job.service import SetupJobService
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, repr=False)
 class App:
     settings: Settings
 
@@ -25,6 +27,7 @@ class App:
     pnp: PickAndPlace
     datastore: Datastore
     feeders: FeederServices
+    schedulers: Schedulers
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
 
@@ -43,7 +46,19 @@ class App:
             cameraio=cameraio,
             settings=settings.pnp,
         )
-        datastore = Datastore.create(settings.config_dir)
+
+        schedulers = Schedulers()
+        schedulers.add(
+            Scheduler(
+                name="fileio",
+                concurrency=1,
+            )
+        )
+
+        datastore = Datastore.create(
+            settings.config_dir,
+            scheduler=schedulers.get("fileio"),
+        )
 
         feeders = FeederServices(
             job=datastore.job,
@@ -60,9 +75,22 @@ class App:
             pnp=pnp,
             datastore=datastore,
             feeders=feeders,
+            schedulers=schedulers,
         )
 
+    @contextmanager
+    def lifespan(self):
+        with ExitStack() as stack:
+            stack.enter_context(self.schedulers)
+
+            self.startup()
+
+            yield
+
+            self.shutdown()
+
     def startup(self):
+        self.log.info("starting...")
         self.log.info("starting machineio...")
         self.machineio.startup()
         self.log.info("starting cameraio...")
@@ -76,6 +104,7 @@ class App:
 
     def shutdown(self):
         # TODO: Save persistent data
+        self.log.info("shutting down...")
         self.log.info("shutting down machineio...")
         self.machineio.shutdown()
         self.log.info("shutting down cameraio...")
