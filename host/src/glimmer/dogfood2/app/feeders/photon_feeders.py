@@ -13,7 +13,7 @@ from typing import ClassVar, Final, override
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.job import Feeder as JobFeeder
+from glimmer.dogfood2.app.job import Feeder as JobFeeder
 from glimmer.photonio import PhotonError, PhotonFeederError, PhotonFeedError, PhotonIO
 
 from .feeder_service import BaseFeederService

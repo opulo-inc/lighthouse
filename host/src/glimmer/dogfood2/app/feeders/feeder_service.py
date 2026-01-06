@@ -6,7 +6,7 @@ from collections.abc import Iterable, Sequence
 from typing import Protocol, override
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.job import Feeder as JobFeeder
+from glimmer.dogfood2.app.job import Feeder as JobFeeder
 
 from .values import FeederInfo, FeedResult
 

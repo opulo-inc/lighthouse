@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.job import IRepository
+from glimmer.dogfood2.app.job import IRepository
 
 
 @dataclass(kw_only=True)

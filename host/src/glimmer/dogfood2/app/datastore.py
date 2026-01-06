@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
-from glimmer.dogfood.app import job
 from glimmer.dogfood.app.preflight import PreflightRepository
+from glimmer.dogfood2.app import job
 
 
 @dataclass
@@ -27,7 +27,8 @@ class Datastore:
         )
 
     def __post_init__(self):
-        self.preflight = PreflightRepository(job=self.job)  # pyright: ignore[reportAttributeAccessIssue]
+        pass
+        # self.preflight = PreflightRepository(job=self.job)  # pyright: ignore[reportAttributeAccessIssue]
 
     def load(self):
         self.job.load()

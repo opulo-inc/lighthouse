@@ -8,7 +8,7 @@ from typing import Final, override
 from glimmer.common.result import Err
 
 # NOTE: We could decouple from job by using a protocol for job feeder and a separate repository protocol, but it's not worth it.
-from glimmer.dogfood.app.job import IRepository as JobRepository
+from glimmer.dogfood2.app.job import IRepository as JobRepository
 
 from .feeder_service import BaseFeederService, IFeederService
 from .values import FeedResult, NoFeederForPartError
