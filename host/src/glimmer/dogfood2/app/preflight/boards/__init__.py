@@ -5,11 +5,15 @@
 from __future__ import annotations
 
 from . import schema
-from .model import Check
-from .service import Service
+from .model import BoardCheck, BoardState, Check, State
+from .service import BoardService, Service
 
 __all__ = [
+    "BoardCheck",
+    "BoardService",
+    "BoardState",
     "Check",
     "Service",
+    "State",
     "schema",
 ]
