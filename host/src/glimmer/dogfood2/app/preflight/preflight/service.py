@@ -21,7 +21,7 @@ from glimmer.dogfood2.app.preflight import (
     visual_home,
 )
 
-from .machine_services import IMachineServices
+from .machine import IMachine
 from .model import Preflight, StepRecord
 from .repository import Repository
 
@@ -40,7 +40,7 @@ type Step = (
 @dataclass(kw_only=True)
 class Service(ChangeNotifier):
     job: Final[Job]
-    machine: Final[IMachineServices]
+    machine: Final[IMachine]
     image_publisher: Final[IImagePublisher | None]
     preflight_repository: Final[Repository]
 
@@ -73,7 +73,7 @@ class Service(ChangeNotifier):
             case "check_mechanical_home":
                 service = mechanical_home.Service(
                     repository=self.repository.for_check_mechanical_home(),
-                    machine=self.machine.for_check_mechanical_home(),
+                    machine=self.machine.for_mechanical_home(),
                 )
                 # TODO: Move ths into preflight
                 # step.observe(service.check)
@@ -81,7 +81,7 @@ class Service(ChangeNotifier):
 
             case "check_visual_home":
                 service = visual_home.Service(
-                    machine=self.machine.for_check_visual_home(),
+                    machine=self.machine.for_visual_home(),
                     image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)
@@ -89,14 +89,14 @@ class Service(ChangeNotifier):
 
             case "check_primary_nozzle":
                 service = primary_nozzle.Service(
-                    machine=self.machine.for_check_primary_nozzle(),
+                    machine=self.machine.for_primary_nozzle(),
                 )
                 step.observe(service.check)
                 return service
 
             case "check_bottom_camera":
                 service = bottom_camera.Service(
-                    machine=self.machine.for_check_bottom_camera(),
+                    machine=self.machine.for_bottom_camera(),
                     image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)
@@ -104,7 +104,7 @@ class Service(ChangeNotifier):
 
             case "check_secondary_nozzle":
                 service = secondary_nozzle.Service(
-                    machine=self.machine.for_check_secondary_nozzle(),
+                    machine=self.machine.for_secondary_nozzle(),
                     image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)
@@ -112,7 +112,7 @@ class Service(ChangeNotifier):
 
             case "check_feeders":
                 service = feeders.Service(
-                    machine=self.machine.for_check_feeders(),
+                    machine=self.machine.for_feeders(),
                 )
                 step.observe(service.check)
                 return service
@@ -120,7 +120,7 @@ class Service(ChangeNotifier):
             case "check_boards":
                 service = boards.Service.create(
                     boards=self.job.enabled_boards,
-                    machine=self.machine.for_check_boards(),
+                    machine=self.machine.for_boards(),
                     image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)

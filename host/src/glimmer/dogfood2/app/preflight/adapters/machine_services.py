@@ -30,36 +30,36 @@ from glimmer.pnp.vision.nozzle_detection import NozzleDetector
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class PreflightMachineServices(preflight.IMachineServices):
+class PreflightMachineServices(preflight.IMachine):
     pnp: PickAndPlace
     feeders: IFeederService
 
     @override
-    def for_check_mechanical_home(self):
+    def for_mechanical_home(self):
         return CheckMechanicalHomeMachineService(pnp=self.pnp)
 
     @override
-    def for_check_visual_home(self):
+    def for_visual_home(self):
         return CheckVisualHomeMachineService(pnp=self.pnp)
 
     @override
-    def for_check_primary_nozzle(self):
+    def for_primary_nozzle(self):
         return CheckPrimaryNozzleMachineService(pnp=self.pnp)
 
     @override
-    def for_check_bottom_camera(self):
+    def for_bottom_camera(self):
         return CheckBottomCameraMachineService(pnp=self.pnp)
 
     @override
-    def for_check_secondary_nozzle(self):
+    def for_secondary_nozzle(self):
         return CheckSecondaryNozzleMachineService(pnp=self.pnp)
 
     @override
-    def for_check_feeders(self):
+    def for_feeders(self):
         return CheckFeedersMachineService(pnp=self.pnp, feeders=self.feeders)
 
     @override
-    def for_check_boards(self):
+    def for_boards(self):
         return CheckFiducialMachineService(pnp=self.pnp)
 
     @override
