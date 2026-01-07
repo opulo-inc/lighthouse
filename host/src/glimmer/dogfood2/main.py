@@ -7,6 +7,8 @@ import code
 from glimmer.common import app_paths, logging
 from glimmer.common.system_info import system_info
 from glimmer.dogfood2.common.lifespan import lifespan
+from glimmer.dogfood2.rpc.controllers import register_controllers
+from glimmer.dogfood2.rpc.service import RPCServerService
 
 from .app.app import App
 
@@ -36,10 +38,14 @@ def main():
     log.info("creating app...")
     app = App.create()
 
-    log.info("starting app...")
+    log.info("creating rpc...")
+    rpc = RPCServerService()
+    register_controllers(rpc.jsonrpc)
 
-    with lifespan(app):
-        log.success("app is alive :)")
+    log.info("starting app and rpc...")
+
+    with lifespan(app, rpc):
+        log.success("app and rpc are alive :)")
         logging.flush()
 
         try:
