@@ -2,8 +2,10 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .preflight.repository import PreflightRepository
+from .preflight.repository import Repository
+from .preflight.service import Service
 
 __all__ = [
-    "PreflightRepository",
+    "Repository",
+    "Service",
 ]

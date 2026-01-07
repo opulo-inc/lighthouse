@@ -19,7 +19,7 @@ class Datastore:
     scheduler: Scheduler | None
 
     job: job.IRepository
-    preflight: preflight.PreflightRepository = field(init=False)
+    preflight: preflight.Repository = field(init=False)
 
     @classmethod
     def create(cls, persistence_root: Path, scheduler: Scheduler | None):
@@ -33,7 +33,7 @@ class Datastore:
         )
 
     def __post_init__(self):
-        self.preflight = preflight.PreflightRepository(job=self.job)
+        self.preflight = preflight.Repository(job=self.job)
 
     def load(self):
         self.job.load()

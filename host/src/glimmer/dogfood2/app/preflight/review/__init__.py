@@ -5,14 +5,14 @@
 from __future__ import annotations
 
 from . import schema
-from .machine_service import IMachineService, create_machine_service_stub
+from .machine import IMachine, create_machine_stub
 from .model import Review
-from .service import ReviewService
+from .service import Service
 
 __all__ = [
-    "IMachineService",
+    "IMachine",
     "Review",
-    "ReviewService",
-    "create_machine_service_stub",
+    "Service",
+    "create_machine_stub",
     "schema",
 ]

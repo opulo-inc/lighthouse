@@ -10,28 +10,48 @@ from typing import Final
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood2.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood2.app.job import Job
+from glimmer.dogfood2.app.preflight import (
+    boards,
+    bottom_camera,
+    feeders,
+    mechanical_home,
+    primary_nozzle,
+    review,
+    secondary_nozzle,
+    visual_home,
+)
 
 from .machine_services import IMachineServices
 from .model import Preflight, StepRecord
-from .repository import PreflightRepository
-from .step_services import StepService, create_step_service
+from .repository import Repository
+
+type Step = (
+    boards.Service
+    | bottom_camera.Service
+    | feeders.Service
+    | mechanical_home.Service
+    | primary_nozzle.Service
+    | review.Service
+    | secondary_nozzle.Service
+    | visual_home.Service
+)
 
 
 @dataclass(kw_only=True)
-class PreflightService(ChangeNotifier):
+class Service(ChangeNotifier):
     job: Final[Job]
     machine: Final[IMachineServices]
     image_publisher: Final[IImagePublisher | None]
-    preflight_repository: Final[PreflightRepository]
+    preflight_repository: Final[Repository]
 
     _last_step_record: StepRecord | None = field(init=False, default=None, repr=False)
-    _last_step_service: StepService | None = field(init=False, default=None, repr=False)
+    _last_step_service: Step | None = field(init=False, default=None, repr=False)
 
     @property
     def preflight(self) -> Preflight:
         return self.preflight_repository.get()
 
-    def current_step_service(self) -> StepService | None:
+    def current_step(self) -> Step | None:
         step = self.preflight.current_step
 
         if step is None:
@@ -48,15 +68,75 @@ class PreflightService(ChangeNotifier):
 
         return service
 
-    def _create_step_service(self, step: StepRecord) -> StepService:
-        service = create_step_service(
-            preflight_repository=self.preflight_repository,
-            step=step,
-            machine=self.machine,
-            job=self.job,
-            image_publisher=self.image_publisher,
-        )
-        return service
+    def _create_step_service(self, step: StepRecord) -> Step:
+        match step.name:
+            case "check_mechanical_home":
+                service = mechanical_home.Service(
+                    repository=self.repository.for_check_mechanical_home(),
+                    machine=self.machine.for_check_mechanical_home(),
+                )
+                # TODO: Move ths into preflight
+                # step.observe(service.check)
+                return service
+
+            case "check_visual_home":
+                service = visual_home.Service(
+                    machine=self.machine.for_check_visual_home(),
+                    image_publisher=self.image_publisher,
+                )
+                step.observe(service.check)
+                return service
+
+            case "check_primary_nozzle":
+                service = primary_nozzle.Service(
+                    machine=self.machine.for_check_primary_nozzle(),
+                )
+                step.observe(service.check)
+                return service
+
+            case "check_bottom_camera":
+                service = bottom_camera.Service(
+                    machine=self.machine.for_check_bottom_camera(),
+                    image_publisher=self.image_publisher,
+                )
+                step.observe(service.check)
+                return service
+
+            case "check_secondary_nozzle":
+                service = secondary_nozzle.Service(
+                    machine=self.machine.for_check_secondary_nozzle(),
+                    image_publisher=self.image_publisher,
+                )
+                step.observe(service.check)
+                return service
+
+            case "check_feeders":
+                service = feeders.Service(
+                    machine=self.machine.for_check_feeders(),
+                )
+                step.observe(service.check)
+                return service
+
+            case "check_boards":
+                service = boards.Service.create(
+                    boards=self.job.enabled_boards,
+                    machine=self.machine.for_check_boards(),
+                    image_publisher=self.image_publisher,
+                )
+                step.observe(service.check)
+                return service
+
+            case "review":
+                service = review.Service.create(
+                    job=self.job,
+                    machine=self.machine.for_review(),
+                )
+                step.observe(service.review)
+                return service
+
+            case _:
+                msg = f"can't construct service for unknown step {step.name}"
+                raise TypeError(msg)
 
     @notify_listeners
     def cancel(self):

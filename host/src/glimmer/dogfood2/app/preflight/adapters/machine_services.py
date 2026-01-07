@@ -11,15 +11,15 @@ from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood2.app.feeders import IFeederService
 from glimmer.dogfood2.app.preflight import (
-    check_bottom_camera,
-    check_feeders,
-    check_fiducial,
-    check_mechanical_home,
-    check_primary_nozzle,
-    check_secondary_nozzle,
-    check_visual_home,
+    bottom_camera,
+    feeders,
+    fiducial,
+    mechanical_home,
     preflight,
+    primary_nozzle,
     review,
+    secondary_nozzle,
+    visual_home,
 )
 from glimmer.dogfood2.app.preflight.common.measurement import MeasureError, ScalarMeasurement, XYMeasurement
 from glimmer.pnp import PickAndPlace
@@ -68,7 +68,7 @@ class PreflightMachineServices(preflight.IMachineServices):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckMechanicalHomeMachineService(check_mechanical_home.IMachineService):
+class CheckMechanicalHomeMachineService(mechanical_home.IMachine):
     pnp: PickAndPlace
 
     @override
@@ -90,7 +90,7 @@ class CheckMechanicalHomeMachineService(check_mechanical_home.IMachineService):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckVisualHomeMachineService(check_visual_home.IMachineService):
+class CheckVisualHomeMachineService(visual_home.IMachine):
     pnp: PickAndPlace
 
     @override
@@ -138,7 +138,7 @@ class CheckVisualHomeMachineService(check_visual_home.IMachineService):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckPrimaryNozzleMachineService(check_primary_nozzle.IMachineService):
+class CheckPrimaryNozzleMachineService(primary_nozzle.IMachine):
     pnp: PickAndPlace
     nozzle: str = "left"
 
@@ -175,7 +175,7 @@ class CheckPrimaryNozzleMachineService(check_primary_nozzle.IMachineService):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
+class CheckBottomCameraMachineService(bottom_camera.IMachineService):
     pnp: PickAndPlace
     nozzle: str = "left"
 
@@ -262,7 +262,7 @@ class CheckBottomCameraMachineService(check_bottom_camera.IMachineService):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService):
+class CheckSecondaryNozzleMachineService(secondary_nozzle.IMachineService):
     pnp: PickAndPlace
     nozzle: str = "right"
 
@@ -315,7 +315,7 @@ class CheckSecondaryNozzleMachineService(check_secondary_nozzle.IMachineService)
 
 
 @dataclass(kw_only=True, frozen=True)
-class CheckFeedersMachineService(check_feeders.IMachineService):
+class CheckFeedersMachineService(feeders.IMachine):
     pnp: PickAndPlace
     feeders: IFeederService
 
@@ -338,7 +338,7 @@ class CheckFeedersMachineService(check_feeders.IMachineService):
 
 
 @dataclass(kw_only=True, frozen=True)
-class CheckFiducialMachineService(check_fiducial.IMachineService):
+class CheckFiducialMachineService(fiducial.IMachineService):
     pnp: PickAndPlace
 
     @override
@@ -374,7 +374,7 @@ class CheckFiducialMachineService(check_fiducial.IMachineService):
 
 
 @dataclass
-class ReviewMachineService(review.IMachineService):
+class ReviewMachineService(review.IMachine):
     pnp: PickAndPlace
 
     @override

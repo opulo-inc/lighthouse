@@ -11,21 +11,21 @@ from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood2.app.job import Feeder, Fiducial, Job, Placement
 
-from .machine_service import IMachineService
+from .machine import IMachine
 from .model import ItemView, Review, ViewableItem, ViewableItemKey
 from .values import CalibrationInfo
 
 
 @dataclass(kw_only=True, slots=True)
-class ReviewService(ChangeNotifier):
+class Service(ChangeNotifier):
     review: Final[Review]
-    machine: Final[IMachineService]
+    machine: Final[IMachine]
 
     def __post_init__(self):
         self.review.add_listener(self.notify_listeners)
 
     @classmethod
-    def create(cls, job: Job, *, machine: IMachineService):
+    def create(cls, job: Job, *, machine: IMachine):
         return cls(
             review=Review(job=job),
             machine=machine,

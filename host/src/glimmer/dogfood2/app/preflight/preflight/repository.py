@@ -13,11 +13,10 @@ from glimmer.dogfood2.app.job import IRepository as JobRepository
 from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
 
 from . import model
-from .step_models import CheckBoard, CheckFeeder, CheckMechanicalHome
 
 
 @dataclass
-class PreflightRepository(ChangeNotifier):
+class Repository(ChangeNotifier):
     job: Final[JobRepository]
     preflight_: model.Preflight = field(init=False, default_factory=model.Preflight)
 
@@ -31,8 +30,8 @@ class PreflightRepository(ChangeNotifier):
     def save(self):
         self.notify_listeners()
 
-    def for_check_mechanical_home(self) -> ICheckRepository[CheckMechanicalHome]:
-        return CheckRepository(parent_=self, getter_=lambda p: p.check_mechanical_home)
+    # def for_check_mechanical_home(self) -> ICheckRepository[Check]:
+    #     return CheckRepository(parent_=self, getter_=lambda p: p.check_mechanical_home)
 
 
 @dataclass
@@ -41,7 +40,7 @@ class CheckRepository[T](ChangeNotifier, ICheckRepository):
     # TODO: It's possible that the parent repository modifies the check and subscribers to this subset are not notified,
     # not sure if that's an actual issue in practice yet, though.
 
-    parent_: PreflightRepository
+    parent_: Repository
     getter_: Callable[[model.Preflight], T]
 
     @override

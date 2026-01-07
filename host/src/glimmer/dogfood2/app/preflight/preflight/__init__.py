@@ -7,12 +7,12 @@ from __future__ import annotations
 from . import schema
 from .machine_services import IMachineServices, create_machine_services_stub
 from .model import Preflight, StepRecord
-from .service import PreflightService
+from .service import Service
 
 __all__ = [
     "IMachineServices",
     "Preflight",
-    "PreflightService",
+    "Service",
     "StepRecord",
     "create_machine_services_stub",
     "schema",

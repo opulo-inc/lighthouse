@@ -10,9 +10,28 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood2.app.preflight import (
+    boards,
+    bottom_camera,
+    feeders,
+    mechanical_home,
+    primary_nozzle,
+    review,
+    secondary_nozzle,
+    visual_home,
+)
 from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
 
-from . import step_models
+type Steps = (
+    boards.Check
+    | bottom_camera.Check
+    | feeders.Check
+    | mechanical_home.Check
+    | primary_nozzle.Check
+    | review.Review
+    | secondary_nozzle.Check
+    | visual_home.Check
+)
 
 
 def create_default_step_records():
@@ -33,32 +52,14 @@ class Preflight:
     step_records: Final[Sequence[StepRecord]] = field(default_factory=create_default_step_records)
     was_cancelled: bool = field(init=False, default=False)
 
-    check_mechanical_home: step_models.CheckMechanicalHome = field(
-        init=False, default_factory=step_models.CheckMechanicalHome
-    )
-    check_visual_home: step_models.CheckVisualHome = field(
-        init=False,
-        default_factory=step_models.CheckVisualHome,
-    )
-    check_primary_nozzle: step_models.CheckPrimaryNozzle = field(
-        init=False, default_factory=step_models.CheckPrimaryNozzle
-    )
-    check_bottom_camera: step_models.CheckBottomCamera = field(
-        init=False, default_factory=step_models.CheckBottomCamera
-    )
-    check_secondary_nozzle: step_models.CheckSecondaryNozzle = field(
-        init=False, default_factory=step_models.CheckSecondaryNozzle
-    )
-    check_feeders: step_models.CheckFeeders = field(
-        init=False,
-        # TODO: This can't be constructed without feeders
-        default_factory=step_models.CheckFeeders,
-    )
-    check_boards: step_models.CheckBoards = field(
-        init=False,
-        # TODO: This can't be constructed without boards
-        default_factory=step_models.CheckBoards,
-    )
+    mechanical_home: mechanical_home.Check = field(init=False, default_factory=mechanical_home.Check)
+    visual_home: visual_home.Check = field(init=False, default_factory=visual_home.Check)
+    primary_nozzle: primary_nozzle.Check = field(init=False, default_factory=primary_nozzle.Check)
+    bottom_camera: bottom_camera.Check = field(init=False, default_factory=bottom_camera.Check)
+    secondary_nozzle: secondary_nozzle.Check = field(init=False, default_factory=secondary_nozzle.Check)
+    feeders: feeders.Check = field(init=False, default_factory=feeders.Check)
+    boards: boards.Check = field(init=False, default_factory=boards.Check)
+    review: review.Review = field(init=False, default_factory=review.Review)
 
     def __post_init__(self):
         for step in self.step_records:
