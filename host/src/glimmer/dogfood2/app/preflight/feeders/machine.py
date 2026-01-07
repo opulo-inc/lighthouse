@@ -9,11 +9,13 @@ from typing import Protocol
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood2.app.preflight import feeder
 
 
-class IMachine(feeder.IMachine, Protocol):
+class IMachine(Protocol):
     def initialize_feeders(self) -> Sequence[str]: ...
+    def get_default_pick_position(self) -> Vec3: ...
+    def check_feeder_presence(self, feeder: str) -> bool: ...
+    def move_nozzle(self, nozzle: str, position: Vec3): ...
 
 
 def create_machine_stub():

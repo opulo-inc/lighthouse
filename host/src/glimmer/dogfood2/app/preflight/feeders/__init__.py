@@ -6,13 +6,17 @@ from __future__ import annotations
 
 from . import schema
 from .machine import IMachine, create_machine_stub
-from .model import Check
-from .service import Service
+from .model import Check, FeederCheck, FeederState, State
+from .service import FeederService, Service
 
 __all__ = [
     "Check",
+    "FeederCheck",
+    "FeederService",
+    "FeederState",
     "IMachine",
     "Service",
+    "State",
     "create_machine_stub",
     "schema",
 ]
