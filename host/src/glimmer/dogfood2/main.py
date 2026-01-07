@@ -40,7 +40,7 @@ def main():
 
     log.info("creating rpc...")
     rpc = RPCServerService()
-    register_controllers(rpc.jsonrpc)
+    register_controllers(app, rpc)
 
     log.info("starting app and rpc...")
 

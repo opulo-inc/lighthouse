@@ -11,26 +11,27 @@ from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
+from glimmer.common.jsonrpc.messages import Notification
 from glimmer.common.jsonrpc.websocket import WSJSONRPCPlugin, setup_ws_jsonrpc
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.dogfood2.common.lifespan import SupportsLifespan
 
 
-@dataclass(repr=False)
+@dataclass(repr=False, slots=True)
 class RPCServerService(SupportsLifespan):
     shutdown_timeout: float = 0.1
-    app: web.Application = field(init=False)
+    webapp: web.Application = field(init=False)
     runner: WebAppRunner = field(init=False)
-    rpc: WSJSONRPCPlugin = field(init=False)
+    jsonrpc: WSJSONRPCPlugin = field(init=False)
     thread: RunnerThread = field(init=False)
     log: logging.Logger = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
 
     def __post_init__(self):
-        self.app = web.Application()
-        self.runner = WebAppRunner(self.app, log=self.log)
-        self.jsonrpc = setup_ws_jsonrpc(self.app)
+        self.webapp = web.Application()
+        self.runner = WebAppRunner(self.webapp, log=self.log)
+        self.jsonrpc = setup_ws_jsonrpc(self.webapp)
         self.thread = RunnerThread(self.runner, daemon=True, name_="rpc")
-        self.app.add_routes(
+        self.webapp.add_routes(
             [
                 web.get("/", self.hello),
             ]
@@ -43,6 +44,20 @@ class RPCServerService(SupportsLifespan):
             yield self
         finally:
             self.thread.stop(timeout=self.shutdown_timeout)
+
+    def notify(self, notification: Notification):
+        if not self.thread.was_started:
+            return
+
+        if not self.thread.is_alive:
+            msg = "attempted notify() after thread is dead"
+            raise RuntimeError(msg)
+
+        self.thread.run_in_loop_future(
+            self.jsonrpc.notify(
+                notification,
+            )
+        )
 
     async def hello(self, request: web.Request):
         return web.Response(text="Hello")
