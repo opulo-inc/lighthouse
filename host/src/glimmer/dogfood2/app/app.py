@@ -4,17 +4,17 @@
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol, override
+from typing import Final, Protocol, override
 
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
+from glimmer.dogfood2.common.background import Scheduler, Schedulers
+from glimmer.dogfood2.common.lifespan import SupportsLifespan, lifespan
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
-from ..common.background import Scheduler, Schedulers
-from ..common.lifespan import SupportsLifespan, lifespan
 from .datastore import Datastore
 from .feeders.dogtreat_feeders import DogtreatFeeders
 from .feeders.feeder_services import FeederServices
@@ -25,14 +25,14 @@ from .setup_job.service import SetupJobService
 
 @dataclass(kw_only=True, repr=False, slots=True)
 class App:
-    settings: Settings
+    settings: Final[Settings]
 
-    machineio: IMachineIO
-    cameraio: ICameraIO
-    pnp: PickAndPlace
-    datastore: Datastore
-    feeders: FeederServices
-    schedulers: Schedulers
+    machineio: Final[IMachineIO]
+    cameraio: Final[ICameraIO]
+    pnp: Final[PickAndPlace]
+    datastore: Final[Datastore]
+    feeders: Final[FeederServices]
+    schedulers: Final[Schedulers]
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
 

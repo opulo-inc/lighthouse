@@ -10,12 +10,15 @@ from typing import Final
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood2.app.job import IRepository
 from glimmer.dogfood2.app.job import rpc_schema as s
+from glimmer.dogfood2.rpc.marks import controller, method
 
 
+@controller(prefix="setup_job")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class SetupJobRPC:
     repository: Final[IRepository]
 
+    @method
     def set_board_enabled(self, *, board_name: str, enabled: bool) -> s.Board:
         job = self.repository.get()
         board = job.boards[board_name]
@@ -23,6 +26,7 @@ class SetupJobRPC:
         self.repository.save()
         return s.Board.from_model(board)
 
+    @method
     def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool) -> s.Fiducial:
         job = self.repository.get()
         fiducial = job.boards[board_name].fiducials[fiducial_name]
@@ -30,6 +34,7 @@ class SetupJobRPC:
         self.repository.save()
         return s.Fiducial.from_model(fiducial)
 
+    @method
     def set_placement_enabled(self, *, board_name: str, placement_name: str, enabled: bool) -> s.Placement:
         job = self.repository.get()
         placement = job.boards[board_name].placements[placement_name]
@@ -37,6 +42,7 @@ class SetupJobRPC:
         self.repository.save()
         return s.Placement.from_model(placement)
 
+    @method
     def set_feeder_enabled(self, *, feeder_name: str, enabled: bool) -> s.Feeder:
         job = self.repository.get()
         feeder = job.feeders[feeder_name]
@@ -44,6 +50,7 @@ class SetupJobRPC:
         self.repository.save()
         return s.Feeder.from_model(feeder)
 
+    @method
     def set_feeder_part(self, *, feeder_name: str, part_name: str) -> s.Feeder:
         job = self.repository.get()
         feeder = job.feeders[feeder_name]
@@ -51,6 +58,7 @@ class SetupJobRPC:
         self.repository.save()
         return s.Feeder.from_model(feeder)
 
+    @method
     def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3) -> s.Feeder:
         job = self.repository.get()
         feeder = job.feeders[feeder_name]

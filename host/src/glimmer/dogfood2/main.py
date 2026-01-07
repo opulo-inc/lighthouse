@@ -7,10 +7,10 @@ import code
 from glimmer.common import app_paths, logging
 from glimmer.common.system_info import system_info
 from glimmer.dogfood2.common.lifespan import lifespan
-from glimmer.dogfood2.rpc.controllers import register_controllers
 from glimmer.dogfood2.rpc.service import RPCServerService
 
 from .app.app import App
+from .app.rpc import setup_rpc
 
 log = logging.bind(prefix="main")
 
@@ -38,14 +38,17 @@ def main():
     log.info("creating app...")
     app = App.create()
 
+    # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
     log.info("creating rpc...")
     rpc = RPCServerService()
-    register_controllers(app, rpc)
 
-    log.info("starting app and rpc...")
+    log.info("starting app...")
 
     with lifespan(app, rpc):
-        log.success("app and rpc are alive :)")
+        log.success("app is alive :)")
+
+        setup_rpc(app, rpc)
+        log.success("rpc is available")
         logging.flush()
 
         try:
