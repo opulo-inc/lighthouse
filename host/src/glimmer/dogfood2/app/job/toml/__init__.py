@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from .repository import TOMLRepository
+from .repository import Repository
 
 __all__ = [
-    "TOMLRepository",
+    "Repository",
 ]

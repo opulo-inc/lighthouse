@@ -26,7 +26,7 @@ class Datastore:
         return cls(
             persistence_root=persistence_root,
             scheduler=scheduler,
-            job=job.TOMLRepository(
+            job=job.Repository(
                 root_path=persistence_root,
                 scheduler=scheduler,
             ),

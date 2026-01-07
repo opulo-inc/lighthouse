@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Angle, Vec2
+from glimmer.dogfood2.app.job import models as m
 from glimmer.pnp.board_pose import BoardPose
 
-from .. import models as m
 from . import schema as s
 
 # NOTE: Most of these conversion functions are obviously not typesafe, but we do have round-trip tests to verify
