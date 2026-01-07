@@ -2,14 +2,15 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
-from glimmer.dogfood.app.preflight import PreflightRepository
-from glimmer.dogfood2.app import job
 from glimmer.dogfood2.common.background import Scheduler
+
+from . import job, preflight
 
 
 @dataclass
@@ -17,8 +18,8 @@ class Datastore:
     persistence_root: Final[Path]
     scheduler: Scheduler | None
 
-    job: Final[job.IRepository]
-    preflight: Final[PreflightRepository] = field(init=False)
+    job: job.IRepository
+    preflight: preflight.PreflightRepository = field(init=False)
 
     @classmethod
     def create(cls, persistence_root: Path, scheduler: Scheduler | None):
@@ -32,8 +33,7 @@ class Datastore:
         )
 
     def __post_init__(self):
-        pass
-        # self.preflight = PreflightRepository(job=self.job)  # pyright: ignore[reportAttributeAccessIssue]
+        self.preflight = preflight.PreflightRepository(job=self.job)
 
     def load(self):
         self.job.load()
