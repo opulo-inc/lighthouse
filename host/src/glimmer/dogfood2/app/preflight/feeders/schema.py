@@ -7,15 +7,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.app.preflight.feeder.schema import Check
+from glimmer.dogfood2.app.preflight import feeder
 
 from . import model as m
 
 
 class Check(Schema, frozen=True):
     state: m.State
-    current_check_feeder: str | None
-    check_feeders: Sequence[Check]
+    current_feeder: str | None
+    feeders: Sequence[feeder.schema.Check]
     is_optional: bool
     is_all_checks_done: bool
     is_ready_for_flight: bool
@@ -30,8 +30,8 @@ class Check(Schema, frozen=True):
     def from_model(cls, check: m.Check):
         return cls.model_construct(
             state=check.state,
-            current_check_feeder=check.current_check_feeder.name if check.current_check_feeder else None,
-            check_feeders=[Check.from_model(check_feeder) for check_feeder in check.check_feeders],
+            current_check_feeder=check.current_feeder.name if check.current_feeder else None,
+            check_feeders=[feeder.schema.Check.from_model(feeder_) for feeder_ in check.feeders],
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
             is_ready_for_flight=check.is_ready_for_flight,

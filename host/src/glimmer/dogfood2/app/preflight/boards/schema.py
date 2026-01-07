@@ -16,8 +16,8 @@ from . import model as m
 class Check(Schema, frozen=True):
     state: m.State
 
-    current_check_board: str | None
-    check_boards: Sequence[CheckBoard]
+    current_board: str | None
+    boards: Sequence[BoardCheck]
 
     is_optional: bool
     is_all_checks_done: bool
@@ -32,8 +32,8 @@ class Check(Schema, frozen=True):
     def from_model(cls, check: m.Check):
         return cls.model_construct(
             state=check.state,
-            current_check_board=check.current_check_board.name if check.current_check_board else None,
-            check_boards=[CheckBoard.from_model(check) for check in check.check_boards],
+            current_board=check.current_check_board.name if check.current_check_board else None,
+            boards=[BoardCheck.from_model(check) for check in check.check_boards],
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
             was_started=check.was_started,
@@ -44,7 +44,7 @@ class Check(Schema, frozen=True):
         )
 
 
-class CheckBoard(Schema, frozen=True):
+class BoardCheck(Schema, frozen=True):
     name: str
     position: Vec2
     rotation: Angle
@@ -68,7 +68,7 @@ class CheckBoard(Schema, frozen=True):
             position=check.position,
             rotation=check.rotation,
             state=check.state,
-            num_fiducials=len(check.check_fiducials),
+            num_fiducials=len(check.fiducials),
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
             is_ready_for_flight=check.is_ready_for_flight,
@@ -81,5 +81,5 @@ class CheckBoard(Schema, frozen=True):
         )
 
 
-CheckBoard.model_rebuild()
+BoardCheck.model_rebuild()
 Check.model_rebuild()

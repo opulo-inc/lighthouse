@@ -8,9 +8,8 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.dogfood2.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood2.app.job.models import Board
-from glimmer.dogfood2.app.preflight.fiducial import IMachineService, Service
+from glimmer.dogfood2.app.preflight import fiducial
 
 from .model import Check
 
@@ -18,14 +17,13 @@ from .model import Check
 @dataclass(kw_only=True, slots=True)
 class Service(ChangeNotifier):
     check: Final[Check]
-    machine: Final[IMachineService]
-    image_publisher: Final[IImagePublisher | None] = None
+    machine: Final[fiducial.IMachine]
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)
 
     @classmethod
-    def create(cls, board: Board, *, machine: IMachineService):
+    def create(cls, board: Board, *, machine: fiducial.IMachine):
         return cls(
             check=Check(board=board),
             machine=machine,
@@ -36,21 +34,20 @@ class Service(ChangeNotifier):
         self.check.start_checking_fiducials()
 
     @property
-    def current_fiducial(self) -> Service | None:
+    def current_fiducial(self) -> fiducial.Service | None:
         check = self.check
 
         if not check.is_checking_fiducials:
             return None
 
-        fid_check = check.current_check_fiducial
+        fid = check.current_fiducial
 
-        if fid_check is None:
+        if fid is None:
             return None
 
-        service = Service(
-            check=fid_check,
+        service = fiducial.Service(
+            check=fid,
             machine=self.machine,
-            image_publisher=self.image_publisher,
         )
 
         return service

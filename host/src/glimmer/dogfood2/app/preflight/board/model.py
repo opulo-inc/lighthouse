@@ -11,8 +11,8 @@ from typing import Final
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job.models import Board
+from glimmer.dogfood2.app.preflight import fiducial
 from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
-from glimmer.dogfood2.app.preflight.fiducial import Check
 from glimmer.pnp.board_pose import BoardPose
 
 
@@ -34,7 +34,7 @@ class Check(BaseCheckModel):
     board: Final[Board]
 
     state: State = field(init=False, default=State.INITIAL)
-    check_fiducials: Sequence[Check] = field(init=False)
+    fiducials: Sequence[fiducial.Check] = field(init=False)
     calculated_pose: BoardPose | None = field(init=False, default=None)
     is_optional: bool = field(init=False, default=False)
 
@@ -43,9 +43,9 @@ class Check(BaseCheckModel):
             self.state = State.READY
             self.is_optional = True
 
-        self.check_fiducials = [Check(fiducial=fiducial) for fiducial in self.board.fiducials_for_preflight]
+        self.fiducials = [fiducial.Check(fiducial=fiducial_) for fiducial_ in self.board.fiducials_for_preflight]
 
-        for check in self.check_fiducials:
+        for check in self.fiducials:
             check.on_done.add_listener(self.handle_check_fiducial_done)
 
     @property
@@ -68,18 +68,18 @@ class Check(BaseCheckModel):
 
     @property
     def is_all_checks_done(self) -> bool:
-        return all(check.is_done for check in self.check_fiducials)
+        return all(check.is_done for check in self.fiducials)
 
     @property
     def is_checking_fiducials(self) -> bool:
         return self.state == State.CHECKING_FIDUCIALS
 
     @property
-    def current_check_fiducial(self) -> Check | None:
+    def current_fiducial(self) -> fiducial.Check | None:
         if not self.is_checking_fiducials:
             return None
 
-        for check in self.check_fiducials:
+        for check in self.fiducials:
             if not check.is_done:
                 return check
 
@@ -91,7 +91,7 @@ class Check(BaseCheckModel):
         self.is_optional = False
         self.notify_started()
 
-    def handle_check_fiducial_done(self, check: Check):
+    def handle_check_fiducial_done(self, check: fiducial.Check):
         if check.was_cancelled:
             self.cancel()
 

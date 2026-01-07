@@ -12,7 +12,7 @@ from glimmer.common.geometry import Vec3
 from glimmer.dogfood2.app.preflight import feeder
 
 
-class IMachine(feeder.IMachineService, Protocol):
+class IMachine(feeder.IMachine, Protocol):
     def initialize_feeders(self) -> Sequence[str]: ...
 
 

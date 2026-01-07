@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.app.preflight.fiducial.schema import CheckFiducial
+from glimmer.dogfood2.app.preflight import fiducial
 
 from . import model as m
 
@@ -19,8 +19,8 @@ class Check(Schema, frozen=True):
     rotation: Angle
 
     state: m.State
-    current_check_fiducial: str | None
-    check_fiducials: Sequence[CheckFiducial]
+    current_fiducial: str | None
+    fiducials: Sequence[fiducial.schema.Check]
 
     is_optional: bool
     is_all_checks_done: bool
@@ -40,8 +40,8 @@ class Check(Schema, frozen=True):
             position=check.position,
             rotation=check.rotation,
             state=check.state,
-            current_check_fiducial=check.current_check_fiducial.name if check.current_check_fiducial else None,
-            check_fiducials=[CheckFiducial.from_model(check) for check in check.check_fiducials],
+            current_check_fiducial=check.current_fiducial.name if check.current_fiducial else None,
+            check_fiducials=[fiducial.schema.Check.from_model(fiducial_) for fiducial_ in check.fiducials],
             is_optional=check.is_optional,
             is_all_checks_done=check.is_all_checks_done,
             is_ready_for_flight=check.is_ready_for_flight,

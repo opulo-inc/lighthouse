@@ -10,7 +10,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood2.app.job.models import Feeder
-from glimmer.dogfood2.app.preflight.feeder import Service
+from glimmer.dogfood2.app.preflight import feeder
 
 from .machine import IMachine
 from .model import Check
@@ -38,18 +38,18 @@ class Service(ChangeNotifier):
         self.check.start_checking()
 
     @property
-    def current_check_feeder_service(self) -> Service | None:
+    def current_feeder(self) -> feeder.Service | None:
         if not self.check.is_checking:
             return None
 
-        check_feeder = self.check.current_check_feeder
+        feeder_ = self.check.current_feeder
 
-        if check_feeder is None:
+        if feeder_ is None:
             return None
 
-        service = Service(
+        service = feeder.Service(
             machine=self.machine,
-            check=check_feeder,
+            check=feeder_,
         )
 
         return service

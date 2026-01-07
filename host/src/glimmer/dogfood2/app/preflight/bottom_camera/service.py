@@ -9,7 +9,6 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood2.app.common.image_publisher import IImagePublisher
 
 from .machine import IMachine
 from .model import Check, State
@@ -19,7 +18,6 @@ from .values import MeasureNozzleOptions
 @dataclass(kw_only=True, slots=True)
 class Service(ChangeNotifier):
     machine: Final[IMachine]
-    image_publisher: Final[IImagePublisher | None] = None
     check: Final[Check] = field(default_factory=Check)
 
     position_result_image_url: str | None = field(init=False, default=None)
@@ -65,12 +63,11 @@ class Service(ChangeNotifier):
             options=check.options,
         )
 
-        _, position, image = check.finish_measuring_position(result)
+        _, position, _ = check.finish_measuring_position(result)
+
+        # TODO: Notify something so image can be published?
 
         self.machine.move_bottom_camera_nozzle(position)
-
-        if self.image_publisher:
-            self.position_result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):
@@ -104,13 +101,12 @@ class Service(ChangeNotifier):
             options=check.options,
         )
 
-        _, image = check.finish_measuring_pixels_per_mm(result)
+        check.finish_measuring_pixels_per_mm(result)
+
+        # TODO: Notify something so image can be published?
 
         # Move back to the central position after measuring.
         self.machine.move_bottom_camera_nozzle(check.position)
-
-        if self.image_publisher:
-            self.pixels_per_mm_result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def confirm_measured_pixels_per_mm(self):

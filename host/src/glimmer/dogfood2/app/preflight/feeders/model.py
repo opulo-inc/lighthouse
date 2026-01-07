@@ -34,8 +34,7 @@ class State(StateEnum):
 
 @dataclass(kw_only=True)
 class Check(BaseCheckModel):
-    feeders: Sequence[Feeder] = field(init=False, default_factory=list)
-    check_feeders: Sequence[feeder.Check] = field(init=False, default_factory=list)
+    feeders: Sequence[feeder.Check] = field(init=False, default_factory=list)
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
 
@@ -54,7 +53,7 @@ class Check(BaseCheckModel):
         return self.state == State.CHECKING_FEEDERS
 
     @property
-    def current_check_feeder(self) -> feeder.Check | None:
+    def current_feeder(self) -> feeder.Check | None:
         if not self.is_checking:
             return None
 
@@ -66,8 +65,7 @@ class Check(BaseCheckModel):
 
     # TODO: Should we have a separate state for this?
     def initialize(self, feeders: Iterable[Feeder]):
-        self.feeders = list(feeders)
-        self.check_feeders = [feeder.Check(feeder=feeder_) for feeder_ in self.feeders]
+        self.check_feeders = [feeder.Check(feeder=feeder_) for feeder_ in feeders]
 
         for check in self.check_feeders:
             check.on_done.add_listener(self.handle_check_feeder_done)

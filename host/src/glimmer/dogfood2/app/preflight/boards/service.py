@@ -9,18 +9,16 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.dogfood2.app.common.image_publisher import IImagePublisher
 from glimmer.dogfood2.app.job.models import Board
 from glimmer.dogfood2.app.preflight import board
-from glimmer.dogfood2.app.preflight.fiducial import IMachineService
+from glimmer.dogfood2.app.preflight.fiducial import IMachine
 
 from .model import Check
 
 
 @dataclass(kw_only=True, slots=True)
 class Service(ChangeNotifier):
-    machine: Final[IMachineService]
-    image_publisher: Final[IImagePublisher | None] = None
+    machine: Final[IMachine]
 
     check: Final[Check]
 
@@ -28,16 +26,9 @@ class Service(ChangeNotifier):
         self.check.add_listener(self.notify_listeners)
 
     @classmethod
-    def create(
-        cls,
-        boards: Iterable[Board],
-        *,
-        machine: IMachineService,
-        image_publisher: IImagePublisher | None = None,
-    ):
+    def create(cls, boards: Iterable[Board], *, machine: IMachine):
         return cls(
             machine=machine,
-            image_publisher=image_publisher,
             check=Check(boards=list(boards)),
         )
 
@@ -58,7 +49,6 @@ class Service(ChangeNotifier):
         service = board.Service(
             check=check_board,
             machine=self.machine,
-            image_publisher=self.image_publisher,
         )
 
         return service
