@@ -10,7 +10,7 @@ from typing import Final
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood2.app.job import IRepository
 from glimmer.dogfood2.app.job import rpc_schema as s
-from glimmer.dogfood2.rpc.marks import controller, method
+from glimmer.dogfood2.common.rpc import controller, method
 
 
 @controller(prefix="setup_job")

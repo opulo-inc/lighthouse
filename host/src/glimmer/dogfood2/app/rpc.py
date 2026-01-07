@@ -7,8 +7,7 @@ from __future__ import annotations
 from glimmer.common import system_info
 from glimmer.common.jsonrpc.messages import Notification
 from glimmer.dogfood2.app.setup_job.rpc import SetupJobRPC
-from glimmer.dogfood2.rpc.routing import register_controller
-from glimmer.dogfood2.rpc.service import RPCServerService
+from glimmer.dogfood2.common.rpc import RPCServerService
 
 from .app import App
 from .job import rpc_schema as job_schema
@@ -28,11 +27,10 @@ def setup_rpc(app: App, rpc: RPCServerService):
 
 def _setup_controllers(app: App, rpc: RPCServerService):
     router = rpc.jsonrpc.router
-
     router.register_function(_handle_system_info, "host.system_info")
 
     controller = SetupJobRPC(repository=app.datastore.job)
-    register_controller(controller, router=router)
+    rpc.register_controller(controller)
 
 
 def _handle_system_info() -> system_info.SystemInfo:

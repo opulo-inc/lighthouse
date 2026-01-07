@@ -7,7 +7,7 @@ import code
 from glimmer.common import app_paths, logging
 from glimmer.common.system_info import system_info
 from glimmer.dogfood2.common.lifespan import lifespan
-from glimmer.dogfood2.rpc.service import RPCServerService
+from glimmer.dogfood2.common.rpc import RPCServerService
 
 from .app.app import App
 from .app.rpc import setup_rpc

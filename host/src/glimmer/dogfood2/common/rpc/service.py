@@ -16,6 +16,8 @@ from glimmer.common.jsonrpc.websocket import WSJSONRPCPlugin, setup_ws_jsonrpc
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.dogfood2.common.lifespan import SupportsLifespan
 
+from .routing import register_controller
+
 
 @dataclass(repr=False, slots=True)
 class RPCServerService(SupportsLifespan):
@@ -44,6 +46,9 @@ class RPCServerService(SupportsLifespan):
             yield self
         finally:
             self.thread.stop(timeout=self.shutdown_timeout)
+
+    def register_controller(self, controller: object):
+        register_controller(controller=controller, router=self.jsonrpc.router)
 
     def notify(self, notification: Notification):
         if not self.thread.was_started:
