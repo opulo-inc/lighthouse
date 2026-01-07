@@ -10,7 +10,7 @@ This is loosely based on `pytest.mark`, though it's much less sophisticated.
 from __future__ import annotations
 
 import inspect
-from collections.abc import Iterable, KeysView, Mapping, Sequence
+from collections.abc import Generator, Iterable, KeysView, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import FunctionType, MappingProxyType, MethodType
 from typing import Any, Final, Protocol, final, overload
@@ -61,6 +61,15 @@ def get_mark(target: HasMarks, name: str) -> Mark | None:
 
 def get_marks(target: HasMarks) -> MarkMap:
     return _REGISTRY.get_marks(target)
+
+
+def get_marked_methods(type_: object, name: str) -> Generator[tuple[str, MethodType, Mark]]:
+    for method_name, method in inspect.getmembers(type_, inspect.ismethod):
+        mark = get_mark(method, name)
+        if not mark:
+            continue
+
+        yield method_name, method, mark
 
 
 def get_targets(mark: Mark | str) -> MarkableSet:
@@ -115,6 +124,9 @@ class MarkDecorator:
 
     def get(self, target: HasMarks) -> Mark | None:
         return get_mark(target, self.mark.name)
+
+    def methods(self, type_: object):
+        return get_marked_methods(type_, self.mark.name)
 
     def with_args(self, *args, **kwargs):
         return MarkDecorator(
