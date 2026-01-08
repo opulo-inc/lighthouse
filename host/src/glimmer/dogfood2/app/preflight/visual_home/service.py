@@ -71,7 +71,7 @@ class Service:
         self.machine.move_head_uncalibrated(position)
         self.repository.save()
 
-    def adjust_options(self, options: measurement.MeasureFiducialOptions):
+    def adjust_options(self, options: measurement.FiducialOptions):
         check = self.repository.get()
         check.adjust_options(options=options)
         self.repository.save()

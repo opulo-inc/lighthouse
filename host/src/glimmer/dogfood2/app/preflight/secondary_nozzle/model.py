@@ -55,7 +55,7 @@ _ADJUSTABLE_STATES: Final = (State.MEASURED, State.MODIFIED, State.FAILED)
 @dataclass(kw_only=True, slots=True)
 class Check(BaseCheckModel):
     name: str = "secondary"
-    options: measurement.MeasureNozzleOptions = field(default_factory=measurement.MeasureNozzleOptions)
+    options: measurement.NozzleOptions = field(default_factory=measurement.NozzleOptions)
 
     reference_position: Vec3 = Vec3()
     """The position of the reference marker - typically, the bottom camera position at focal z"""
@@ -68,7 +68,7 @@ class Check(BaseCheckModel):
 
     state: State = field(init=False, default=State.INITIAL)
     was_manual: bool = field(init=False, default=False)
-    result: measurement.XYMeasureResult | None = field(init=False, default=None)
+    result: measurement.XYResult | None = field(init=False, default=None)
 
     @property
     def offset(self) -> Vec3:
@@ -105,7 +105,7 @@ class Check(BaseCheckModel):
         self.result = None
         return self.position
 
-    def finish_measuring(self, result: measurement.XYMeasureResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
+    def finish_measuring(self, result: measurement.XYResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -127,7 +127,7 @@ class Check(BaseCheckModel):
                 self.position = xyz
         return self.position
 
-    def adjust_options(self, options: measurement.MeasureNozzleOptions):
+    def adjust_options(self, options: measurement.NozzleOptions):
         self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)
         self.options = options
 

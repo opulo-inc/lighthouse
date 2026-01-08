@@ -5,31 +5,27 @@
 from __future__ import annotations
 
 from . import schema
-from .measure_fiducial_options import MeasureFiducialOptions
-from .measure_nozzle_options import MeasureNozzleOptions
-from .measurement import (
-    MeasureError,
-    Measurement,
-    MeasureResult,
+from .fiducial_options import FiducialOptions
+from .nozzle_options import NozzleOptions
+from .types import (
+    Error,
     ScalarMeasurement,
-    ScalarMeasureResult,
+    ScalarResult,
     XYMeasurement,
-    XYMeasureResult,
+    XYResult,
     XYZMeasurement,
-    XYZMeasureResult,
+    XYZResult,
 )
 
 __all__ = [
-    "MeasureError",
-    "MeasureFiducialOptions",
-    "MeasureNozzleOptions",
-    "MeasureResult",
-    "Measurement",
-    "ScalarMeasureResult",
+    "Error",
+    "FiducialOptions",
+    "NozzleOptions",
     "ScalarMeasurement",
-    "XYMeasureResult",
+    "ScalarResult",
     "XYMeasurement",
-    "XYZMeasureResult",
+    "XYResult",
     "XYZMeasurement",
+    "XYZResult",
     "schema",
 ]

@@ -63,7 +63,7 @@ class Check(BaseCheckModel):
     is_optional: bool = field(default=False, init=False)
     was_manual: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
-    result: measurement.XYMeasureResult | None = field(init=False, default=None)
+    result: measurement.XYResult | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.position = self.initial_position = self.fiducial.pose.world_position
@@ -81,7 +81,7 @@ class Check(BaseCheckModel):
 
     @property
     def options(self):
-        return measurement.MeasureFiducialOptions(
+        return measurement.FiducialOptions(
             light_sensitivity=self.fiducial.light_sensitivity,
             diameter=self.fiducial.diameter,
             margin=self.fiducial.margin,
@@ -112,7 +112,7 @@ class Check(BaseCheckModel):
         self.result = None
         return self.position
 
-    def finish_measuring(self, result: measurement.XYMeasureResult) -> tuple[bool, Vec2, ImageOrSupportsToImage | None]:
+    def finish_measuring(self, result: measurement.XYResult) -> tuple[bool, Vec2, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -133,7 +133,7 @@ class Check(BaseCheckModel):
         self.position = position
         return self.position
 
-    def adjust_options(self, options: measurement.MeasureFiducialOptions):
+    def adjust_options(self, options: measurement.FiducialOptions):
         self.state = self.state.transition(
             _ADJUSTABLE_STATES,
             State.MODIFIED,

@@ -72,7 +72,7 @@ class Service:
         self.machine.move_secondary_nozzle_uncalibrated(position)
         self.repository.save()
 
-    def adjust_options(self, options: measurement.MeasureNozzleOptions):
+    def adjust_options(self, options: measurement.NozzleOptions):
         check = self.repository.get()
         check.adjust_options(options=options)
         self.repository.save()

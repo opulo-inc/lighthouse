@@ -87,14 +87,14 @@ class VisualHomeMachine(visual_home.IMachine):
             )
         except DetectionError as err:
             return Err(
-                measurement.MeasureError(
+                measurement.Error(
                     err.message,
                     image=err.image.timeline.last_annotation(),
                     error=err,
                 )
             )
         except PickAndPlaceError as err:
-            return Err(measurement.MeasureError(err.message, error=err))
+            return Err(measurement.Error(err.message, error=err))
         else:
             return Ok(
                 measurement.XYMeasurement(
@@ -191,9 +191,9 @@ class BottomCameraMachine(bottom_camera.IMachine):
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
-            return Err(measurement.MeasureError(err.message, image=err.image, error=err))
+            return Err(measurement.Error(err.message, image=err.image, error=err))
         except PickAndPlaceError as err:
-            return Err(measurement.MeasureError(err.message, error=err))
+            return Err(measurement.Error(err.message, error=err))
         else:
             return Ok(
                 measurement.XYMeasurement(
@@ -217,9 +217,9 @@ class BottomCameraMachine(bottom_camera.IMachine):
             calibrator.step_2_measure_camera_transform()
 
         except DetectionError as err:
-            return Err(measurement.MeasureError(err.message, image=err.image, error=err))
+            return Err(measurement.Error(err.message, image=err.image, error=err))
         except PickAndPlaceError as err:
-            return Err(measurement.MeasureError(err.message, error=err))
+            return Err(measurement.Error(err.message, error=err))
 
         else:
             assert calibrator.result is not None
@@ -277,9 +277,9 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
-            return Err(measurement.MeasureError(err.message, image=err.image, error=err))
+            return Err(measurement.Error(err.message, image=err.image, error=err))
         except PickAndPlaceError as err:
-            return Err(measurement.MeasureError(err.message, error=err))
+            return Err(measurement.Error(err.message, error=err))
         else:
             return Ok(
                 measurement.XYMeasurement(
@@ -327,14 +327,14 @@ class BoardsMachine(fiducial.IMachine):
             )
         except DetectionError as err:
             return Err(
-                measurement.MeasureError(
+                measurement.Error(
                     err.message,
                     image=err.image.timeline.last_annotation(),
                     error=err,
                 )
             )
         except PickAndPlaceError as err:
-            return Err(measurement.MeasureError(err.message, error=err))
+            return Err(measurement.Error(err.message, error=err))
         else:
             return Ok(
                 measurement.XYMeasurement(

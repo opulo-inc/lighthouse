@@ -8,6 +8,6 @@ from dataclasses import dataclass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class MeasureNozzleOptions:
+class NozzleOptions:
     light_sensitivity: float = 0.5
     diameter: float = 1

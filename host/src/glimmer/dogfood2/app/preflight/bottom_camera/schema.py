@@ -20,10 +20,10 @@ class Check(Schema, frozen=True):
     position: Vec3
     pixels_per_mm: float
 
-    options: measurement.MeasureNozzleOptions
-    position_result: measurement.schema.XYMeasureResult | None
+    options: measurement.NozzleOptions
+    position_result: measurement.schema.XYResult | None
     position_result_image_url: str | None
-    pixels_per_mm_result: measurement.schema.ScalarMeasureResult | None
+    pixels_per_mm_result: measurement.schema.ScalarResult | None
     pixels_per_mm_result_image_url: str | None
 
     was_started: bool

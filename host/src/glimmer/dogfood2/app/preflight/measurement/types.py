@@ -7,45 +7,42 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.common.result import Err, Ok, Result
+from glimmer.common.result import Result
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 @dataclass(frozen=True, slots=True)
-class Measurement[V]:
+class _BaseMeasurement[V]:
     value: V
     image: ImageOrSupportsToImage | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class MeasureError:
+class Error:
     message: str
     image: ImageOrSupportsToImage | None = None
     error: Exception | None = None
 
 
-type MeasureResult[V] = Result[Measurement[V], MeasureError]
-
-
 @dataclass(frozen=True, slots=True)
-class ScalarMeasurement(Measurement[float]):
+class ScalarMeasurement(_BaseMeasurement[float]):
     pass
 
 
-type ScalarMeasureResult = Result[ScalarMeasurement, MeasureError]
+type ScalarResult = Result[ScalarMeasurement, Error]
 
 
 @dataclass(frozen=True, slots=True)
-class XYMeasurement(Measurement[Vec2]):
+class XYMeasurement(_BaseMeasurement[Vec2]):
     pass
 
 
-type XYMeasureResult = Result[XYMeasurement, MeasureError]
+type XYResult = Result[XYMeasurement, Error]
 
 
 @dataclass(frozen=True, slots=True)
-class XYZMeasurement(Measurement[Vec3]):
+class XYZMeasurement(_BaseMeasurement[Vec3]):
     pass
 
 
-type XYZMeasureResult = Result[XYZMeasurement, MeasureError]
+type XYZResult = Result[XYZMeasurement, Error]

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class MeasureFiducialOptions:
+class FiducialOptions:
     light_sensitivity: float = 0.5
     diameter: float = 1
     margin: float = 0.25

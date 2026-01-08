@@ -18,8 +18,8 @@ class Check(Schema, frozen=True):
     initial_offset: Vec3
     position: Vec3
     initial_position: Vec3
-    options: measurement.MeasureNozzleOptions
-    result: measurement.schema.XYMeasureResult | None
+    options: measurement.NozzleOptions
+    result: measurement.schema.XYResult | None
     result_image_url: str | None
     offset: Vec3
     was_manual: bool

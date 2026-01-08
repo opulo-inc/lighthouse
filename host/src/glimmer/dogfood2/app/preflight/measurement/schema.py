@@ -9,80 +9,92 @@ from typing import overload
 from loglady import CapturedException
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.common.result import Err, Ok, Result, map_either
+from glimmer.common.result import Err, Ok, Result
 from glimmer.common.schema import Schema
 
-from . import measurement as m
+from . import types as m
 
 
-class MeasureError(Schema, frozen=True):
+class Error(Schema, frozen=True):
     message: str
     error: CapturedException | None = None
+    image_url: str | None = None
 
 
-class _Measurement[V](Schema, frozen=True):
-    value: V
+class ScalarMeasurement(Schema, frozen=True):
+    value: float
+    image_url: str | None = None
 
 
-class ScalarMeasurement(_Measurement[float], frozen=True):
-    pass
+class XYMeasurement(Schema, frozen=True):
+    value: Vec2
+    image_url: str | None = None
 
 
-class XYMeasurement(_Measurement[Vec2], frozen=True):
-    pass
+class XYZMeasurement(Schema, frozen=True):
+    value: Vec3
+    image_url: str | None = None
 
 
-class XYZMeasurement(_Measurement[Vec3], frozen=True):
-    pass
-
-
-type ScalarMeasureResult = Result[ScalarMeasurement, MeasureError]
-type XYMeasureResult = Result[XYMeasurement, MeasureError]
-type XYZMeasureResult = Result[XYZMeasurement, MeasureError]
+type ScalarResult = Result[ScalarMeasurement, Error]
+type XYResult = Result[XYMeasurement, Error]
+type XYZResult = Result[XYZMeasurement, Error]
 
 
 @overload
-def to_schema(r: None, /) -> None: ...
+def to_schema(value: None, /) -> None: ...
 @overload
-def to_schema(r: Ok[m.ScalarMeasurement], /) -> ScalarMeasureResult: ...
+def to_schema(value: Ok[m.ScalarMeasurement], /) -> ScalarResult: ...
 @overload
-def to_schema(r: Ok[m.XYMeasurement], /) -> XYMeasureResult: ...
+def to_schema(value: Ok[m.XYMeasurement], /) -> XYResult: ...
 @overload
-def to_schema(r: Ok[m.XYZMeasurement], /) -> XYZMeasureResult: ...
+def to_schema(value: Ok[m.XYZMeasurement], /) -> XYZResult: ...
 @overload
-def to_schema(r: Err[m.MeasureError], /) -> Err[MeasureError]: ...
+def to_schema(value: Err[m.Error], /) -> Err[Error]: ...
+@overload
+def to_schema(value: m.ScalarMeasurement, /) -> ScalarMeasurement: ...
+@overload
+def to_schema(value: m.XYMeasurement, /) -> XYMeasurement: ...
+@overload
+def to_schema(value: m.XYZMeasurement, /) -> XYZMeasurement: ...
+@overload
+def to_schema(value: m.Error, /) -> Error: ...
 
 
-def to_schema(r, /):
-    if r is None:
-        return None
-
-    return map_either(
-        r,
-        measurement_to_schema,
-        measure_error_to_schema,
-    )
-
-
-def measurement_to_schema(measurement: m.ScalarMeasurement | m.XYMeasurement | m.XYZMeasurement):
-    match measurement:
-        case m.ScalarMeasurement(value):
-            return ScalarMeasurement.model_construct(
+def to_schema(
+    value: None
+    | Ok[m.ScalarMeasurement]
+    | Ok[m.XYMeasurement]
+    | Ok[m.XYZMeasurement]
+    | Err[m.Error]
+    | m.ScalarMeasurement
+    | m.XYMeasurement
+    | m.XYZMeasurement
+    | m.Error,
+    /,
+):
+    match value:
+        case None:
+            return None
+        case Ok(value):
+            return Ok(to_schema(value))
+        case Err(value):
+            return Err(to_schema(value))
+        case m.ScalarMeasurement(scalar):
+            return ScalarMeasurement(
                 # NOTE: Coerce to float here to avoid issues with np scalar types
-                value=float(value),
+                value=float(scalar),
             )
-        case m.XYMeasurement(value):
-            return XYMeasurement.model_construct(
-                value=value,
+        case m.XYMeasurement(xy):
+            return XYMeasurement(
+                value=xy,
             )
-        case m.XYZMeasurement(value):
-            return XYZMeasurement.model_construct(
-                value=value,
+        case m.XYZMeasurement(xyz):
+            return XYZMeasurement(
+                value=xyz,
             )
-
-
-def measure_error_to_schema(error: m.MeasureError):
-    return MeasureError.model_construct(
-        message=error.message,
-        error=CapturedException.create(error.error, stack_limit=5) if error.error else None,
-    )
+        case m.Error() as error:
+            return Error(
+                message=error.message,
+                error=CapturedException.create(error.error, stack_limit=5) if error.error else None,
+            )

@@ -19,8 +19,8 @@ class Check(Schema, frozen=True):
     state: m.State
     initial_position: Vec2 | None
     position: Vec2 | None
-    options: measurement.MeasureFiducialOptions
-    result: measurement.schema.XYMeasureResult | None
+    options: measurement.FiducialOptions
+    result: measurement.schema.XYResult | None
     result_image_url: str | None
     is_optional: bool
     was_manual: bool

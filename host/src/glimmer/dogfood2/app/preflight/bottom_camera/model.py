@@ -70,7 +70,7 @@ _POSITION_ADJUSTABLE_STATES = (
 
 @dataclass(kw_only=True)
 class Check(BaseCheckModel):
-    options: measurement.MeasureNozzleOptions = field(default_factory=measurement.MeasureNozzleOptions)
+    options: measurement.NozzleOptions = field(default_factory=measurement.NozzleOptions)
 
     initial_position: Vec3 = field(default_factory=Vec3)
     position: Vec3 = field(default_factory=Vec3)
@@ -80,8 +80,8 @@ class Check(BaseCheckModel):
     pixels_per_mm: float = field(default=1)
 
     state: State = field(init=False, default=State.INITIAL)
-    position_result: measurement.XYMeasureResult | None = field(init=False, default=None)
-    pixels_per_mm_result: measurement.ScalarMeasureResult | None = field(init=False, default=None)
+    position_result: measurement.XYResult | None = field(init=False, default=None)
+    pixels_per_mm_result: measurement.ScalarResult | None = field(init=False, default=None)
 
     @property
     def measured_position(self) -> None | Vec3:
@@ -118,7 +118,7 @@ class Check(BaseCheckModel):
         return self.position
 
     def finish_measuring_position(
-        self, result: measurement.XYMeasureResult
+        self, result: measurement.XYResult
     ) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING_POSITION)
         self.position_result = result
@@ -150,7 +150,7 @@ class Check(BaseCheckModel):
 
         return self.position
 
-    def adjust_options(self, options: measurement.MeasureNozzleOptions):
+    def adjust_options(self, options: measurement.NozzleOptions):
         # TODO: Allow adjusting options during measuring pixels/mm
         self.state = self.state.transition(
             _POSITION_ADJUSTABLE_STATES,
@@ -179,7 +179,7 @@ class Check(BaseCheckModel):
         )
         self.pixels_per_mm_result = None
 
-    def finish_measuring_pixels_per_mm(self, result: measurement.ScalarMeasureResult):
+    def finish_measuring_pixels_per_mm(self, result: measurement.ScalarResult):
         self.state.assert_in(State.MEASURING_PIXELS_PER_MM)
         self.pixels_per_mm_result = result
 

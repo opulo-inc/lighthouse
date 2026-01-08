@@ -13,8 +13,8 @@ from glimmer.dogfood2.app.preflight import measurement
 
 class IMachine(Protocol):
     def measure_fiducial_position(
-        self, starting_position: Vec2, options: measurement.MeasureFiducialOptions
-    ) -> measurement.XYMeasureResult: ...
+        self, starting_position: Vec2, options: measurement.FiducialOptions
+    ) -> measurement.XYResult: ...
     def move_head(self, position: Vec2): ...
 
 
