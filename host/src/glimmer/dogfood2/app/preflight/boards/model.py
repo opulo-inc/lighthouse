@@ -11,8 +11,7 @@ from typing import Final
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job.models import Board
-from glimmer.dogfood2.app.preflight import fiducial
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check, fiducial
 from glimmer.pnp.board_pose import BoardPose
 
 
@@ -30,15 +29,15 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     boards: Sequence[BoardCheck]
 
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
-        for check in self.boards:
-            check._on_done = self._handle_board_done  # pyright: ignore[reportPrivateUsage]
+        for board in self.boards:
+            board._on_done = self._handle_board_done  # pyright: ignore[reportPrivateUsage]
 
         if self.is_ready_for_flight:
             self.state = State.READY
@@ -54,7 +53,7 @@ class Check(BaseCheckModel):
 
     @property
     def is_all_boards_done(self) -> bool:
-        return all(check.is_done for check in self.boards)
+        return all(board.is_done for board in self.boards)
 
     @property
     def is_checking_boards(self) -> bool:
@@ -65,9 +64,9 @@ class Check(BaseCheckModel):
         if not self.is_checking_boards:
             return None
 
-        for check in self.boards:
-            if not check.is_done:
-                return check
+        for board in self.boards:
+            if not board.is_done:
+                return board
 
         return None
 
@@ -75,10 +74,9 @@ class Check(BaseCheckModel):
         self.state = State.CHECKING_BOARDS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
-        self.mark_started()
 
-    def _handle_board_done(self, check: BoardCheck):
-        if check.was_cancelled:
+    def _handle_board_done(self, board: BoardCheck):
+        if board.is_cancelled:
             self.cancel()
             return
 
@@ -97,7 +95,7 @@ class Check(BaseCheckModel):
             State.READY,
             State.DONE,
         )
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -105,10 +103,10 @@ class Check(BaseCheckModel):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED
 
 
 class BoardState(StateEnum):
@@ -125,7 +123,7 @@ class BoardState(StateEnum):
 
 
 @dataclass(kw_only=True)
-class BoardCheck(BaseCheckModel):
+class BoardCheck(check.Check):
     board: Final[Board]
 
     state: BoardState = field(init=False, default=BoardState.INITIAL)
@@ -179,9 +177,9 @@ class BoardCheck(BaseCheckModel):
         if not self.is_checking_fiducials:
             return None
 
-        for check in self.fiducials:
-            if not check.is_done:
-                return check
+        for fiducial_ in self.fiducials:
+            if not fiducial_.is_done:
+                return fiducial_
 
         return None
 
@@ -189,10 +187,9 @@ class BoardCheck(BaseCheckModel):
         self.state = BoardState.CHECKING_FIDUCIALS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
-        self.mark_started()
 
-    def _handle_fiducial_done(self, check: fiducial.Check):
-        if check.was_cancelled:
+    def _handle_fiducial_done(self, fiducial_: fiducial.Check):
+        if fiducial_.is_cancelled:
             self.cancel()
 
         if self.state == BoardState.CHECKING_FIDUCIALS and self.is_all_fiducials_done:
@@ -222,7 +219,7 @@ class BoardCheck(BaseCheckModel):
         self.board.pose = self.calculated_pose
         self.board.is_pose_confirmed = True
 
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
         self._notify_done()
 
     def skip(self):
@@ -234,11 +231,11 @@ class BoardCheck(BaseCheckModel):
 
         self.board.is_pose_confirmed = True
 
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
         self._notify_done()
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED
         self._notify_done()
 
     def _notify_done(self):

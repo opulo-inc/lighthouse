@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check
 
 
 class State(StateEnum):
@@ -33,7 +33,7 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True, slots=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     name: str = "primary"
 
     reference_position: Vec3 = Vec3()
@@ -61,7 +61,6 @@ class Check(BaseCheckModel):
         self.position = reference_position - initial_offset
         self.initial_offset = initial_offset
         self.state = State.PREPARED
-        self.mark_started()
 
     def start_moving_to_reference(self) -> Vec3:
         self.state = State.MOVING_TO_REFERENCE
@@ -77,11 +76,11 @@ class Check(BaseCheckModel):
 
     def confirm(self):
         self.state = self.state.transition(State.PENDING, State.DONE)
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED

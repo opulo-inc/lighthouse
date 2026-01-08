@@ -10,8 +10,7 @@ from dataclasses import dataclass, field
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight import measurement
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check, measurement
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
@@ -51,7 +50,7 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.ERRORED)
 
 
 @dataclass(kw_only=True, slots=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     initial_position: Vec2 = Vec2()
     position: Vec2 = Vec2()
 
@@ -73,7 +72,6 @@ class Check(BaseCheckModel):
         self.initial_position = rough_position
         self.position = rough_position
         self.state = State.PREPARED
-        self.mark_started()
 
     def start_moving_to_start(self) -> Vec2:
         self.state = self.state.transition(
@@ -143,7 +141,7 @@ class Check(BaseCheckModel):
 
         self.was_manual = False
 
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
         return self.position
 
@@ -155,7 +153,7 @@ class Check(BaseCheckModel):
 
         self.was_manual = True
 
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
         return self.position
 
@@ -166,7 +164,7 @@ class Check(BaseCheckModel):
             (self.is_optional, "must be optional"),
         )
 
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED

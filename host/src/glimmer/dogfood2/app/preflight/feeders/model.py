@@ -12,7 +12,7 @@ from typing import Final
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Feeder
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check
 
 
 class State(StateEnum):
@@ -32,7 +32,7 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     feeders: Sequence[FeederCheck]
 
     state: State = field(init=False, default=State.INITIAL)
@@ -55,7 +55,7 @@ class Check(BaseCheckModel):
 
     @property
     def is_all_feeders_done(self) -> bool:
-        return all(feeders.is_done for feeders in self.feeders)
+        return all(feeder.is_done for feeder in self.feeders)
 
     @property
     def is_checking(self) -> bool:
@@ -77,7 +77,6 @@ class Check(BaseCheckModel):
             feeder.feeder.is_initialized = False
 
         self.state = State.PREPARING
-        self.mark_started()
 
     def finish_preparing(self, present_feeders: Sequence[str]):
         present_feeders_set = set(present_feeders)
@@ -98,8 +97,8 @@ class Check(BaseCheckModel):
         self.is_optional = False
 
     def _handle_feeder_done(self, feeder: FeederCheck):
-        if feeder.was_cancelled:
-            self.mark_cancelled()
+        if feeder.is_cancelled:
+            self.outcome = check.Outcome.CANCELLED
             return
 
         if self.state == State.CHECKING_FEEDERS and self.is_all_feeders_done:
@@ -117,7 +116,7 @@ class Check(BaseCheckModel):
             State.READY,
             State.DONE,
         )
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -125,10 +124,10 @@ class Check(BaseCheckModel):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED
 
 
 class FeederState(StateEnum):
@@ -158,7 +157,7 @@ class FeederState(StateEnum):
 
 
 @dataclass(kw_only=True)
-class FeederCheck(BaseCheckModel):
+class FeederCheck(check.Check):
     feeder: Final[Feeder]
     state: FeederState = field(init=False, default=FeederState.INITIAL)
     _on_done: Callable[[FeederCheck], None] | None = field(default=None, init=False, repr=False)
@@ -193,7 +192,6 @@ class FeederCheck(BaseCheckModel):
         self.feeder.is_initialized = False
         self.feeder.is_confirmed = False
         self.state = FeederState.CHECKING_PRESENCE
-        self.mark_started()
 
     def finish_checking_presence(self, *, is_present: bool):
         if is_present:
@@ -236,7 +234,7 @@ class FeederCheck(BaseCheckModel):
         )
         self.feeder.is_confirmed = True
 
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
         self._notify_done()
 
     def skip(self):
@@ -257,11 +255,11 @@ class FeederCheck(BaseCheckModel):
 
         self.feeder.is_confirmed = True
 
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
         self._notify_done()
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED
         self._notify_done()
 
     def _notify_done(self):

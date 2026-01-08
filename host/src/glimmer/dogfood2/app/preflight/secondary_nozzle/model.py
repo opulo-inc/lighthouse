@@ -12,8 +12,7 @@ from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight import measurement
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check, measurement
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
@@ -53,7 +52,7 @@ _ADJUSTABLE_STATES: Final = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True, slots=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     name: str = "secondary"
     options: measurement.NozzleOptions = field(default_factory=measurement.NozzleOptions)
 
@@ -84,7 +83,6 @@ class Check(BaseCheckModel):
         self.reference_position = reference_position
         self.position = reference_position - initial_offset
         self.state = State.PREPARED
-        self.mark_started()
 
     def start_moving_to_reference(self) -> Vec3:
         self.state = State.MOVING_TO_REFERENCE
@@ -139,7 +137,7 @@ class Check(BaseCheckModel):
         )
 
         self.was_manual = False
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
         return self.offset
 
@@ -150,13 +148,13 @@ class Check(BaseCheckModel):
         )
 
         self.was_manual = True
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
         return self.offset
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED

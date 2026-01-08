@@ -14,7 +14,7 @@ from . import model as m
 
 class Preflight(Schema, frozen=True):
     current_step: str | None
-    steps: Sequence[StepRecord]
+    steps: Sequence[Step]
     was_cancelled: bool
 
     @classmethod
@@ -22,9 +22,9 @@ class Preflight(Schema, frozen=True):
         current_step = model.current_step
 
         return cls(
-            current_step=current_step.step_name if current_step is not None else None,
+            current_step=current_step[0] if current_step is not None else None,
             steps=[
-                StepRecord.from_model(
+                Step.from_model(
                     model=step,
                     is_current=step is current_step,
                 )
@@ -34,22 +34,24 @@ class Preflight(Schema, frozen=True):
         )
 
 
-class StepRecord(Schema, frozen=True):
+class Step(Schema, frozen=True):
     name: str
     state: Literal["not_started", "in_progress", "skipped", "completed"]
 
     @classmethod
-    def from_model(cls, model: m.Step, *, is_current: bool):
+    def from_model(cls, model: tuple[str, m.Step], *, is_current: bool):
+        name, step = model
+
         if is_current:
             state = "in_progress"
         else:
-            state = model.state
+            state = step.outcome
 
         return cls.model_construct(
-            name=model.step_name,
+            name=name,
             state=state,
         )
 
 
 Preflight.model_rebuild()
-StepRecord.model_rebuild()
+Step.model_rebuild()

@@ -10,7 +10,7 @@ from typing import Final, Literal
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Feeder, Fiducial, Job, Placement
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check
 
 from .values import CalibrationInfo
 
@@ -41,7 +41,7 @@ type ItemView = Literal["head"] | tuple[Literal["nozzle"], str]
 
 
 @dataclass(kw_only=True)
-class Review(BaseCheckModel):
+class Review(check.Check):
     job: Final[Job]
     calibration_info: CalibrationInfo = field(default_factory=CalibrationInfo)
 
@@ -58,7 +58,6 @@ class Review(BaseCheckModel):
             self.calibration_info = calibration_info
 
         self.state = State.READY
-        self.mark_started()
 
     def start_viewing_item(self, item: ViewableItem | ViewableItemKey, view: ItemView) -> tuple[ViewableItem, ItemView]:
         self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.VIEWING_ITEM)
@@ -96,7 +95,7 @@ class Review(BaseCheckModel):
 
     def confirm(self):
         self.state = self.state.transition(State.READY, State.DONE)
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED

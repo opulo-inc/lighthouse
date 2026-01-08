@@ -13,8 +13,7 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Fiducial
-from glimmer.dogfood2.app.preflight import measurement
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check, measurement
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
@@ -54,7 +53,7 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     fiducial: Final[Fiducial]
     on_done: Callable[[Check], None] | None = field(repr=False, default=None)
 
@@ -90,7 +89,6 @@ class Check(BaseCheckModel):
     # TODO: Prepare/PREPARED might not actually be useful here?
     def prepare(self):
         self.state = State.PREPARED
-        self.mark_started()
 
     def start_moving_to_start(self) -> Vec2:
         self.state = State.MOVING_TO_START
@@ -170,7 +168,7 @@ class Check(BaseCheckModel):
     def _confirm(self):
         self.fiducial.confirmed_position = self.position
         self.fiducial.is_position_confirmed = True
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
         self._notify_done()
         return self.position
 
@@ -180,11 +178,11 @@ class Check(BaseCheckModel):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
         self._notify_done()
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED
         self._notify_done()
 
     def _notify_done(self):

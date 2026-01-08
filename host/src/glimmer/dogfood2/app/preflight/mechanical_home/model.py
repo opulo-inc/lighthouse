@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check
 
 
 class State(StateEnum):
@@ -39,7 +39,7 @@ type HomeResult = Result[None]
 
 
 @dataclass(kw_only=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     is_optional: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
     result: HomeResult | None = field(default=None, init=False, repr=False)
@@ -52,8 +52,6 @@ class Check(BaseCheckModel):
             self.result = Ok(None)
         else:
             self.start_preparing()
-
-        self.mark_started()
 
     def start_preparing(self):
         self.state = State.PREPARING
@@ -86,7 +84,7 @@ class Check(BaseCheckModel):
             State.DONE,
         )
 
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -95,7 +93,7 @@ class Check(BaseCheckModel):
             (self.is_optional, "must be optional"),
         )
 
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED

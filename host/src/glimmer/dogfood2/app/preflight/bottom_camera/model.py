@@ -10,8 +10,7 @@ from dataclasses import dataclass, field
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight import measurement
-from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import check, measurement
 from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
@@ -69,7 +68,7 @@ _POSITION_ADJUSTABLE_STATES = (
 
 
 @dataclass(kw_only=True)
-class Check(BaseCheckModel):
+class Check(check.Check):
     options: measurement.NozzleOptions = field(default_factory=measurement.NozzleOptions)
 
     initial_position: Vec3 = field(default_factory=Vec3)
@@ -93,7 +92,6 @@ class Check(BaseCheckModel):
         self.initial_position = self.position = position
         self.initial_pixels_per_mm = self.pixels_per_mm = pixels_per_mm
         self.state = State.PREPARED
-        self.mark_started()
 
     def start_moving_to_start(self) -> Vec3:
         self.state = State.MOVING_TO_START
@@ -202,7 +200,7 @@ class Check(BaseCheckModel):
             ),
         )
 
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
         return self.pixels_per_mm
 
@@ -212,16 +210,13 @@ class Check(BaseCheckModel):
             State.DONE,
         )
 
-        self.mark_completed()
+        self.outcome = check.Outcome.COMPLETED
 
         return self.pixels_per_mm
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
-
-        self.was_skipped = True
-
-        self.mark_skipped()
+        self.outcome = check.Outcome.SKIPPED
 
     def cancel(self):
-        self.mark_cancelled()
+        self.outcome = check.Outcome.CANCELLED
