@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Final, override
 
 from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.dogfood2.app import job
 from glimmer.dogfood2.app.preflight import fiducial
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
@@ -17,6 +18,7 @@ from .model import BoardCheck, Check
 @dataclass(kw_only=True, slots=True)
 class Service:
     repository: Final[ICheckRepository[Check]]
+    job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
 
     def start(self):
@@ -37,7 +39,8 @@ class Service:
 
         service = BoardService(
             repository=self.repository,
-            check=board_check,
+            job=self.job,
+            board=board_check,
             machine=self.machine,
         )
 
@@ -57,16 +60,17 @@ class Service:
 @dataclass(kw_only=True, slots=True)
 class BoardService:
     repository: Final[ICheckRepository[Check]]
-    check: Final[BoardCheck]
+    job: Final[job.IRepository]
+    board: Final[BoardCheck]
     machine: Final[fiducial.IMachine]
 
     def start(self):
-        self.check.start_checking_fiducials()
+        self.board.start_checking_fiducials()
         self.repository.save()
 
     @property
     def current_fiducial(self) -> fiducial.Service | None:
-        check = self.check
+        check = self.board
 
         if not check.is_checking_fiducials:
             return None
@@ -87,12 +91,13 @@ class BoardService:
         return service
 
     def skip(self):
-        self.check.skip()
+        self.board.skip()
         self.repository.save()
 
     def confirm(self):
-        self.check.confirm()
+        self.board.confirm()
         self.repository.save()
+        self.job.save()
 
 
 @dataclass

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec3
+from glimmer.dogfood2.app import job
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .machine import IMachine
@@ -17,6 +18,7 @@ from .model import Check, FeederCheck
 @dataclass(kw_only=True, slots=True)
 class Service:
     repository: Final[ICheckRepository[Check]]
+    job: Final[job.IRepository]
     machine: Final[IMachine]
 
     def prepare(self):
@@ -47,7 +49,8 @@ class Service:
 
         service = FeederService(
             repository=self.repository,
-            check=feeder_,
+            job=self.job,
+            feeder=feeder_,
             machine=self.machine,
         )
 
@@ -67,11 +70,12 @@ class Service:
 @dataclass(kw_only=True, slots=True)
 class FeederService:
     repository: Final[ICheckRepository[Check]]
-    check: Final[FeederCheck]
+    job: Final[job.IRepository]
+    feeder: Final[FeederCheck]
     machine: Final[IMachine]
 
     def check_presence(self):
-        check = self.check
+        check = self.feeder
 
         check.start_checking_presence()
         self.repository.save()
@@ -81,7 +85,7 @@ class FeederService:
         check.finish_checking_presence(is_present=is_present)
 
     def check_pick_position(self):
-        check = self.check
+        check = self.feeder
 
         check.set_default_pick_position(self.machine.get_default_pick_position())
 
@@ -93,14 +97,15 @@ class FeederService:
         check.finish_moving_to_pick_position()
 
     def adjust_pick_position(self, position: Vec3):
-        nozzle, position = self.check.adjust_pick_position(position)
+        nozzle, position = self.feeder.adjust_pick_position(position)
         self.machine.move_nozzle(nozzle, position)
         self.repository.save()
 
     def confirm_pick_position(self):
-        self.check.confirm()
+        self.feeder.confirm()
         self.repository.save()
+        self.job.save()
 
     def skip(self):
-        self.check.skip()
+        self.feeder.skip()
         self.repository.save()

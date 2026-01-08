@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
@@ -20,7 +20,6 @@ from glimmer.dogfood2.app.preflight import (
 )
 
 from .machine import Machine
-from .model import Step
 from .repository import Repository
 
 type CheckService = (
@@ -40,9 +39,6 @@ class Service(ChangeNotifier):
     repository: Final[Repository]
     machine: Final[Machine]
 
-    _last_step: Step | None = field(init=False, default=None, repr=False)
-    _last_step_service: CheckService | None = field(init=False, default=None, repr=False)
-
     def current_step(self) -> CheckService | None:
         preflight = self.repository.get()
         step = preflight.current_step
@@ -50,18 +46,6 @@ class Service(ChangeNotifier):
         if step is None:
             return None
 
-        # Don't unnecessarily re-create services.
-        if step is self._last_step:
-            return self._last_step_service
-
-        service = self._create_step_service(step)
-
-        self._last_step = step
-        self._last_step_service = service
-
-        return service
-
-    def _create_step_service(self, step: Step) -> CheckService:
         match step:
             case mechanical_home.Check():
                 service = mechanical_home.Service(
@@ -101,6 +85,7 @@ class Service(ChangeNotifier):
             case feeders.Check():
                 service = feeders.Service(
                     repository=self.repository.feeders,
+                    job=self.repository.job,
                     machine=self.machine.feeders,
                 )
                 return service
@@ -108,6 +93,7 @@ class Service(ChangeNotifier):
             case boards.Check():
                 service = boards.Service(
                     repository=self.repository.boards,
+                    job=self.repository.job,
                     machine=self.machine.boards,
                 )
                 return service
