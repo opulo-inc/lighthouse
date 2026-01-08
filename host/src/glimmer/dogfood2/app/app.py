@@ -15,10 +15,8 @@ from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
+from . import feeders, preflight, preflight_machine
 from .datastore import Datastore
-from .feeders.dogtreat_feeders import DogtreatFeeders
-from .feeders.feeder_services import FeederServices
-from .feeders.photon_feeders import PhotonFeeders
 from .settings import Settings, load_settings
 from .setup_job.service import SetupJobService
 
@@ -31,7 +29,7 @@ class App:
     cameraio: Final[ICameraIO]
     pnp: Final[PickAndPlace]
     datastore: Final[Datastore]
-    feeders: Final[FeederServices]
+    feeders: Final[feeders.FeederServices]
     schedulers: Final[Schedulers]
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
@@ -65,11 +63,11 @@ class App:
             scheduler=schedulers.get("fileio"),
         )
 
-        feeders = FeederServices(
+        feeders_ = feeders.FeederServices(
             job=datastore.job,
             services=[
-                DogtreatFeeders(),
-                PhotonFeeders(photonio=machineio.photonio()),
+                feeders.DogtreatFeeders(),
+                feeders.PhotonFeeders(photonio=machineio.photonio()),
             ],
         )
 
@@ -79,7 +77,7 @@ class App:
             cameraio=cameraio,
             pnp=pnp,
             datastore=datastore,
-            feeders=feeders,
+            feeders=feeders_,
             schedulers=schedulers,
         )
 
@@ -119,6 +117,16 @@ class App:
 
     def setup_job(self) -> SetupJobService:
         return SetupJobService(repo=self.datastore.job)
+
+    def start_preflight(self) -> preflight.Service:
+        self.datastore.preflight.new()
+        return preflight.Service(
+            repository=self.datastore.preflight,
+            machine=preflight_machine.create_machine(
+                pnp=self.pnp,
+                feeders=self.feeders,
+            ),
+        )
 
 
 class _SupportsStartupShutdown(Protocol):
