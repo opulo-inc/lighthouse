@@ -7,7 +7,7 @@ from __future__ import annotations
 import enum
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Final
+from typing import ClassVar, Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
@@ -33,6 +33,8 @@ class State(StateEnum):
 
 @dataclass(kw_only=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "feeders"
+
     feeders: Sequence[FeederCheck]
 
     state: State = field(init=False, default=State.INITIAL)
@@ -151,6 +153,8 @@ class FeederState(StateEnum):
 
 @dataclass(kw_only=True)
 class FeederCheck(check.Check):
+    NAME: ClassVar[str] = "feeder"
+
     feeder: Final[Feeder]
     state: FeederState = field(init=False, default=FeederState.INITIAL)
     _on_done: Callable[[FeederCheck], None] | None = field(default=None, init=False, repr=False)

@@ -63,65 +63,61 @@ class Service(ChangeNotifier):
 
     def _create_step_service(self, step: Step) -> CheckService:
         match step:
-            case mechanical_home.Check:
+            case mechanical_home.Check():
                 service = mechanical_home.Service(
                     repository=self.repository.mechanical_home,
                     machine=self.machine.mechanical_home,
                 )
                 return service
 
-            case visual_home.Check:
+            case visual_home.Check():
                 service = visual_home.Service(
                     repository=self.repository.visual_home,
                     machine=self.machine.visual_home,
                 )
                 return service
 
-            case primary_nozzle.Check:
+            case primary_nozzle.Check():
                 service = primary_nozzle.Service(
                     repository=self.repository.primary_nozzle,
                     machine=self.machine.primary_nozzle,
                 )
                 return service
 
-            case bottom_camera.Check:
+            case bottom_camera.Check():
                 service = bottom_camera.Service(
                     repository=self.repository.bottom_camera,
                     machine=self.machine.bottom_camera,
                 )
                 return service
 
-            case secondary_nozzle.Check:
+            case secondary_nozzle.Check():
                 service = secondary_nozzle.Service(
                     repository=self.repository.secondary_nozzle,
                     machine=self.machine.secondary_nozzle,
                 )
                 return service
 
-            case feeders.Check:
+            case feeders.Check():
                 service = feeders.Service(
                     repository=self.repository.feeders,
                     machine=self.machine.feeders,
                 )
                 return service
 
-            case boards.Check:
+            case boards.Check():
                 service = boards.Service(
                     repository=self.repository.boards,
                     machine=self.machine.boards,
                 )
                 return service
 
-            case review.Check:
+            case review.Check():
                 service = review.Service(
                     repository=self.repository.review,
                     machine=self.machine.review,
                 )
                 return service
-
-            case _:
-                msg = f"can't construct service for unknown step {step!r}"
-                raise TypeError(msg)
 
     @notify_listeners
     def cancel(self):

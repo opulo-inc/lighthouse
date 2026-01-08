@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from glimmer.common.statemachine import StateEnum
 
@@ -18,11 +19,9 @@ class Outcome(StateEnum):
 
 @dataclass(kw_only=True)
 class Check:
-    outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)
+    NAME: ClassVar[str] = "unset"
 
-    @property
-    def check_name(self) -> str:
-        return self.__class__.__module__
+    outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)
 
     @property
     def is_done(self) -> bool:

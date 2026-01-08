@@ -7,7 +7,7 @@ from __future__ import annotations
 import enum
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Final
+from typing import ClassVar, Final
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
@@ -54,6 +54,8 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 @dataclass(kw_only=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "fiducial"
+
     fiducial: Final[Fiducial]
     on_done: Callable[[Check], None] | None = field(repr=False, default=None)
 

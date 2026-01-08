@@ -7,7 +7,7 @@ from __future__ import annotations
 import enum
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Final, override
+from typing import ClassVar, Final
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job.models import Board
@@ -30,6 +30,8 @@ class State(StateEnum):
 
 @dataclass(kw_only=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "boards"
+
     boards: Sequence[BoardCheck]
 
     state: State = field(init=False, default=State.INITIAL)
@@ -46,11 +48,6 @@ class Check(check.Check):
     @classmethod
     def create(cls, boards: Iterable[Board]):
         return cls(boards=[BoardCheck(board=board_) for board_ in boards])
-
-    @property
-    @override
-    def check_name(self) -> str:
-        return "boards"
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -122,6 +119,8 @@ class BoardState(StateEnum):
 
 @dataclass(kw_only=True)
 class BoardCheck(check.Check):
+    NAME: ClassVar[str] = "board"
+
     board: Final[Board]
 
     state: BoardState = field(init=False, default=BoardState.INITIAL)

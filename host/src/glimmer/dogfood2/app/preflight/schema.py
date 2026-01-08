@@ -22,7 +22,7 @@ class Preflight(Schema, frozen=True):
         current_step = model.current_step
 
         return cls(
-            current_step=current_step.check_name if current_step is not None else None,
+            current_step=current_step.NAME if current_step is not None else None,
             steps=[
                 Step.from_model(
                     model=step,
@@ -30,7 +30,7 @@ class Preflight(Schema, frozen=True):
                 )
                 for step in model.steps
             ],
-            was_cancelled=model.was_cancelled,
+            was_cancelled=model.is_cancelled,
         )
 
 
@@ -46,7 +46,7 @@ class Step(Schema, frozen=True):
             state = model.outcome
 
         return cls.model_construct(
-            name=model.check_name,
+            name=model.NAME,
             state=state,
         )
 

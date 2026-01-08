@@ -35,7 +35,7 @@ type Step = (
 @dataclass(kw_only=True, slots=True)
 class Preflight:
     job: Final[Job]
-    was_cancelled: bool = field(init=False, default=False)
+    is_cancelled: bool = field(init=False, default=False)
 
     mechanical_home: mechanical_home.Check = field(init=False, default_factory=mechanical_home.Check)
     visual_home: visual_home.Check = field(init=False, default_factory=visual_home.Check)
@@ -64,14 +64,17 @@ class Preflight:
 
     @property
     def is_done(self) -> bool:
-        return all(step.is_done for step in self.steps)
+        return self.is_cancelled or all(step.is_done for step in self.steps)
 
     @property
     def current_step(self) -> Step | None:
+        if self.is_cancelled:
+            return None
+
         for step in self.steps:
             if not step.is_done:
                 return step
         return None
 
     def cancel(self):
-        self.was_cancelled = True
+        self.is_cancelled = True

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
-from typing import Final, Literal
+from typing import ClassVar, Final, Literal
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.statemachine import StateEnum
@@ -51,6 +51,8 @@ class CalibrationInfo:
 
 @dataclass(kw_only=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "review"
+
     job: Final[Job]
     calibration_info: CalibrationInfo = field(default_factory=CalibrationInfo)
 

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
-from typing import Final
+from typing import ClassVar, Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
@@ -53,6 +53,8 @@ _ADJUSTABLE_STATES: Final = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 @dataclass(kw_only=True, slots=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "secondary_nozzle"
+
     name: str = "secondary"
     options: measurement.NozzleOptions = field(default_factory=measurement.NozzleOptions)
 

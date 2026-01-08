@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
@@ -34,6 +35,8 @@ class State(StateEnum):
 
 @dataclass(kw_only=True, slots=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "primary_nozzle"
+
     name: str = "primary"
 
     reference_position: Vec3 = Vec3()

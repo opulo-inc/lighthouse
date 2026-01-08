@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
@@ -51,6 +52,8 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.ERRORED)
 
 @dataclass(kw_only=True, slots=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "visual_home"
+
     initial_position: Vec2 = Vec2()
     position: Vec2 = Vec2()
 

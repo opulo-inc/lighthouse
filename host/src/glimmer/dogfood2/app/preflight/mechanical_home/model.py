@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.statemachine import StateEnum
@@ -40,6 +41,8 @@ type HomeResult = Result[None]
 
 @dataclass(kw_only=True)
 class Check(check.Check):
+    NAME: ClassVar[str] = "mechanical_home"
+
     is_optional: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
     result: HomeResult | None = field(default=None, init=False, repr=False)
