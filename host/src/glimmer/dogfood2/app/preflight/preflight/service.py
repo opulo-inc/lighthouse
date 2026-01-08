@@ -8,8 +8,6 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.dogfood2.app.common.image_publisher import IImagePublisher
-from glimmer.dogfood2.app.job import Job
 from glimmer.dogfood2.app.preflight import (
     boards,
     bottom_camera,
@@ -25,7 +23,7 @@ from .machine import IMachine
 from .model import Preflight, StepRecord
 from .repository import Repository
 
-type Step = (
+type CheckService = (
     boards.Service
     | bottom_camera.Service
     | feeders.Service
@@ -43,13 +41,13 @@ class Service(ChangeNotifier):
     machine: Final[IMachine]
 
     _last_step_record: StepRecord | None = field(init=False, default=None, repr=False)
-    _last_step_service: Step | None = field(init=False, default=None, repr=False)
+    _last_step_service: CheckService | None = field(init=False, default=None, repr=False)
 
     @property
     def preflight(self) -> Preflight:
         return self.repository.get()
 
-    def current_step(self) -> Step | None:
+    def current_step(self) -> CheckService | None:
         step = self.preflight.current_step
 
         if step is None:
@@ -66,12 +64,11 @@ class Service(ChangeNotifier):
 
         return service
 
-    def _create_step_service(self, step: StepRecord) -> Step:
+    def _create_step_service(self, step: StepRecord) -> CheckService:
         match step.name:
-            # TODO: All checks here need to be repositories, so that save() can notify listeners!
             case "check_mechanical_home":
                 service = mechanical_home.Service(
-                    repository=self.repository.for_check_mechanical_home(),
+                    repository=self.repository.mechanical_home,
                     machine=self.machine.for_mechanical_home(),
                 )
                 # TODO: Move ths into preflight
@@ -80,58 +77,51 @@ class Service(ChangeNotifier):
 
             case "check_visual_home":
                 service = visual_home.Service(
-                    check=self.preflight.visual_home,
+                    repository=self.repository.visual_home,
                     machine=self.machine.for_visual_home(),
                 )
-                step.observe(service.check)
                 return service
 
             case "check_primary_nozzle":
                 service = primary_nozzle.Service(
-                    check=self.preflight.primary_nozzle,
+                    repository=self.repository.primary_nozzle,
                     machine=self.machine.for_primary_nozzle(),
                 )
-                step.observe(service.check)
                 return service
 
             case "check_bottom_camera":
                 service = bottom_camera.Service(
-                    check=self.preflight.bottom_camera,
+                    repository=self.repository.bottom_camera,
                     machine=self.machine.for_bottom_camera(),
                 )
-                step.observe(service.check)
                 return service
 
             case "check_secondary_nozzle":
                 service = secondary_nozzle.Service(
-                    check=self.preflight.secondary_nozzle,
+                    repository=self.repository.secondary_nozzle,
                     machine=self.machine.for_secondary_nozzle(),
                 )
-                step.observe(service.check)
                 return service
 
             case "check_feeders":
                 service = feeders.Service(
-                    check=self.preflight.feeders,
+                    repository=self.repository.feeders,
                     machine=self.machine.for_feeders(),
                 )
-                step.observe(service.check)
                 return service
 
             case "check_boards":
                 service = boards.Service(
-                    check=self.preflight.boards,
+                    repository=self.repository.boards,
                     machine=self.machine.for_boards(),
                 )
-                step.observe(service.check)
                 return service
 
             case "review":
                 service = review.Service(
-                    review=self.preflight.review,
+                    repository=self.repository.review,
                     machine=self.machine.for_review(),
                 )
-                step.observe(service.review)
                 return service
 
             case _:

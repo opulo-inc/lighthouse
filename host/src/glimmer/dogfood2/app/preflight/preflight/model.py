@@ -23,7 +23,7 @@ from glimmer.dogfood2.app.preflight import (
 )
 from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
 
-type Steps = (
+type Check = (
     boards.Check
     | bottom_camera.Check
     | feeders.Check

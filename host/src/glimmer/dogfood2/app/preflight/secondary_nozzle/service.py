@@ -7,8 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import Check, State
@@ -16,47 +16,44 @@ from .values import MeasureNozzleOptions
 
 
 @dataclass(kw_only=True, slots=True)
-class Service(ChangeNotifier):
-    check: Final[Check]
+class Service:
+    repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
 
-    def __post_init__(self):
-        self.check.add_listener(self.notify_listeners)
-
-    @notify_listeners
     def prepare(self):
+        check = self.repository.get()
         machine = self.machine
 
         name = machine.get_secondary_nozzle_name()
         reference = machine.get_secondary_nozzle_reference_position()
         offset = machine.get_secondary_nozzle_offset()
 
-        self.check.prepare(
+        check.prepare(
             name=name,
             reference_position=reference,
             initial_offset=offset,
         )
 
-    @notify_listeners
     def move_to_reference(self):
-        reference_position = self.check.start_moving_to_reference()
-        self.notify_listeners()
+        check = self.repository.get()
+        reference_position = check.start_moving_to_reference()
+        self.repository.save()
 
         self.machine.clear_secondary_nozzle_rotation()
         self.machine.move_secondary_nozzle_uncalibrated(reference_position)
 
-        self.check.finish_moving_to_reference()
+        check.finish_moving_to_reference()
+        self.repository.save()
 
-    @notify_listeners
     def measure(self):
-        check = self.check
+        check = self.repository.get()
         machine = self.machine
 
         if check.state == State.PREPARED:
             self.move_to_reference()
 
         position = check.start_measuring()
-        self.notify_listeners()
+        self.repository.save()
 
         result = machine.measure_secondary_nozzle_position(
             starting_position=position,
@@ -64,34 +61,42 @@ class Service(ChangeNotifier):
         )
 
         _, position, _ = check.finish_measuring(result)
+        self.repository.save()
 
         # move back to the starting position if needed
         self.machine.move_secondary_nozzle_uncalibrated(position)
 
-    @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):
-        position = self.check.adjust_position(position)
+        check = self.repository.get()
+        position = check.adjust_position(position)
         self.machine.move_secondary_nozzle_uncalibrated(position)
+        self.repository.save()
 
-    @notify_listeners
     def adjust_options(self, options: MeasureNozzleOptions):
-        self.check.adjust_options(options=options)
+        check = self.repository.get()
+        check.adjust_options(options=options)
+        self.repository.save()
 
-    @notify_listeners
     def confirm_measured(self):
-        confirmed_offset = self.check.confirm_measured()
+        check = self.repository.get()
+        confirmed_offset = check.confirm_measured()
         self._confirm(confirmed_offset)
 
-    @notify_listeners
     def confirm_manual(self):
-        confirmed_offset = self.check.confirm_manual()
+        check = self.repository.get()
+        confirmed_offset = check.confirm_manual()
         self._confirm(confirmed_offset)
 
     def _confirm(self, offset: Vec3):
         self.machine.confirm_secondary_nozzle_offset(offset)
+        self.repository.save()
 
     def skip(self):
-        self.check.skip()
+        check = self.repository.get()
+        check.skip()
+        self.repository.save()
 
     def cancel(self):
-        self.check.cancel()
+        check = self.repository.get()
+        check.cancel()
+        self.repository.save()

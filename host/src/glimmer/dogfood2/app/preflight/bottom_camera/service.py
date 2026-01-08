@@ -7,8 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import Check, State
@@ -16,44 +16,42 @@ from .values import MeasureNozzleOptions
 
 
 @dataclass(kw_only=True, slots=True)
-class Service(ChangeNotifier):
+class Service:
+    repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
-    check: Final[Check]
 
-    def __post_init__(self):
-        self.check.add_listener(self.notify_listeners)
-
-    @notify_listeners
     def prepare(self):
+        check = self.repository.get()
         machine = self.machine
 
         position = machine.get_bottom_camera_position()
         pixels_per_mm = machine.get_bottom_camera_pixels_per_mm()
 
-        self.check.prepare(
+        check.prepare(
             position=position,
             pixels_per_mm=pixels_per_mm,
         )
+        self.repository.save()
 
-    @notify_listeners
     def move_to_start(self):
-        start_position = self.check.start_moving_to_start()
-        self.notify_listeners()
+        check = self.repository.get()
+        start_position = check.start_moving_to_start()
+        self.repository.save()
 
         self.machine.move_bottom_camera_nozzle(start_position)
 
-        self.check.finish_moving_to_start()
+        check.finish_moving_to_start()
+        self.repository.save()
 
-    @notify_listeners
     def measure_position(self):
-        check = self.check
+        check = self.repository.get()
         machine = self.machine
 
         if check.state == State.PREPARED:
             self.move_to_start()
 
         start_position = check.start_measuring_position()
-        self.notify_listeners()
+        self.repository.save()
 
         result = machine.measure_bottom_camera_position(
             starting_position=start_position.xy,
@@ -61,37 +59,39 @@ class Service(ChangeNotifier):
         )
 
         _, position, _ = check.finish_measuring_position(result)
-
-        # TODO: Notify something so image can be published?
+        self.repository.save()
 
         self.machine.move_bottom_camera_nozzle(position)
 
-    @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):
-        position = self.check.adjust_position(position)
+        check = self.repository.get()
+        position = check.adjust_position(position)
         self.machine.move_bottom_camera_nozzle(position)
+        self.repository.save()
 
-    @notify_listeners
     def adjust_options(self, options: MeasureNozzleOptions):
-        self.check.adjust_options(options=options)
+        check = self.repository.get()
+        check.adjust_options(options=options)
+        self.repository.save()
 
-    @notify_listeners
     def confirm_measured_position(self):
-        confirmed_position = self.check.confirm_measured_position()
+        check = self.repository.get()
+        confirmed_position = check.confirm_measured_position()
         self.machine.confirm_bottom_camera_position(confirmed_position)
+        self.repository.save()
 
-    @notify_listeners
     def confirm_manual_position(self):
-        confirmed_position = self.check.confirm_manual_position()
+        check = self.repository.get()
+        confirmed_position = check.confirm_manual_position()
         self.machine.confirm_bottom_camera_position(confirmed_position)
+        self.repository.save()
 
-    @notify_listeners
     def measure_pixels_per_mm(self):
-        check = self.check
+        check = self.repository.get()
         machine = self.machine
 
         check.start_measuring_pixels_per_mm()
-        self.notify_listeners()
+        self.repository.save()
 
         result = machine.measure_bottom_camera_pixels_per_mm(
             starting_position=check.position.xy,
@@ -99,24 +99,29 @@ class Service(ChangeNotifier):
         )
 
         check.finish_measuring_pixels_per_mm(result)
-
-        # TODO: Notify something so image can be published?
+        self.repository.save()
 
         # Move back to the central position after measuring.
-        self.machine.move_bottom_camera_nozzle(check.position)
+        machine.move_bottom_camera_nozzle(check.position)
 
-    @notify_listeners
     def confirm_measured_pixels_per_mm(self):
-        pixels_per_mm = self.check.confirm_measured_pixels_per_mm()
+        check = self.repository.get()
+        pixels_per_mm = check.confirm_measured_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
+        self.repository.save()
 
-    @notify_listeners
     def confirm_manual_pixels_per_mm(self):
-        pixels_per_mm = self.check.confirm_manual_pixels_per_mm()
+        check = self.repository.get()
+        pixels_per_mm = check.confirm_manual_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
+        self.repository.save()
 
     def skip(self):
-        self.check.skip()
+        check = self.repository.get()
+        check.skip()
+        self.repository.save()
 
     def cancel(self):
-        self.check.cancel()
+        check = self.repository.get()
+        check.cancel()
+        self.repository.save()

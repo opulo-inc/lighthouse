@@ -4,107 +4,112 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood2.app.job.models import Feeder
+from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import Check, FeederCheck
 
 
 @dataclass(kw_only=True, slots=True)
-class Service(ChangeNotifier):
-    check: Final[Check]
+class Service:
+    repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
 
-    def __post_init__(self):
-        self.check.add_listener(self.notify_listeners)
-
-    @notify_listeners
-    def prepare(self, feeders: Iterable[Feeder]):
-        self.notify_listeners()
+    def prepare(self):
+        check = self.repository.get()
+        check.start_preparing()
+        self.repository.save()
 
         present_feeders = self.machine.initialize_feeders()
 
-        self.check.finish_preparing(present_feeders=present_feeders)
+        check.finish_preparing(present_feeders=present_feeders)
+        self.repository.save()
 
-    @notify_listeners
     def start_checking(self):
-        self.check.start_checking_feeders()
+        check = self.repository.get()
+        check.start_checking_feeders()
+        self.repository.save()
 
     @property
     def current_feeder(self) -> FeederService | None:
-        if not self.check.is_checking:
+        check = self.repository.get()
+        if not check.is_checking:
             return None
 
-        feeder_ = self.check.current_feeder
+        feeder_ = check.current_feeder
 
         if feeder_ is None:
             return None
 
         service = FeederService(
-            machine=self.machine,
+            repository=self.repository,
             check=feeder_,
+            machine=self.machine,
         )
 
         return service
 
     def confirm(self):
-        self.check.confirm()
+        check = self.repository.get()
+        check.confirm()
+        self.repository.save()
 
     def skip(self):
-        self.check.skip()
+        check = self.repository.get()
+        check.skip()
+        self.repository.save()
 
     def cancel(self):
-        self.check.cancel()
+        check = self.repository.get()
+        check.cancel()
+        self.repository.save()
 
 
 @dataclass(kw_only=True, slots=True)
-class FeederService(ChangeNotifier):
+class FeederService:
+    repository: Final[ICheckRepository[Check]]
     check: Final[FeederCheck]
     machine: Final[IMachine]
 
-    def __post_init__(self):
-        self.check.add_listener(self.notify_listeners)
-
-    @notify_listeners
     def check_presence(self):
-        m = self.check
+        check = self.check
 
-        m.start_checking_presence()
-        self.notify_listeners()
+        check.start_checking_presence()
+        self.repository.save()
 
-        is_present = self.machine.check_feeder_presence(feeder=m.feeder.name)
+        is_present = self.machine.check_feeder_presence(feeder=check.feeder.name)
 
-        m.finish_checking_presence(is_present=is_present)
+        check.finish_checking_presence(is_present=is_present)
 
-    @notify_listeners
     def check_pick_position(self):
-        m = self.check
+        check = self.check
 
-        m.set_default_pick_position(self.machine.get_default_pick_position())
+        check.set_default_pick_position(self.machine.get_default_pick_position())
 
-        nozzle, position = m.start_moving_to_pick_position()
-        self.notify_listeners()
+        nozzle, position = check.start_moving_to_pick_position()
+        self.repository.save()
 
         self.machine.move_nozzle(nozzle, position)
 
-        m.finish_moving_to_pick_position()
+        check.finish_moving_to_pick_position()
 
-    @notify_listeners
     def adjust_pick_position(self, position: Vec3):
         nozzle, position = self.check.adjust_pick_position(position)
         self.machine.move_nozzle(nozzle, position)
+        self.repository.save()
 
     def confirm_pick_position(self):
         self.check.confirm()
+        self.repository.save()
 
     def skip(self):
         self.check.skip()
+        self.repository.save()
 
     def cancel(self):
         self.check.cancel()
+        self.repository.save()

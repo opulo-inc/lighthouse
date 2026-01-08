@@ -4,90 +4,96 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2
-from glimmer.dogfood2.app.common.image_publisher import IImagePublisher
+from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import Check, State
 from .values import MeasureFiducialOptions
 
 
-@dataclass(kw_only=True, slots=True)
-class Service(ChangeNotifier):
+@dataclass(kw_only=True, slots=True, repr=False, frozen=True)
+class Service:
+    repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
-    image_publisher: Final[IImagePublisher | None] = None
 
-    check: Final[Check] = field(default_factory=Check)
-
-    result_image_url: str | None = field(init=False, default=None)
-
-    @notify_listeners
     def prepare(self):
+        check = self.repository.get()
+
         rough_position = self.machine.get_visual_home_position()
         was_previously_homed = self.machine.is_visually_homed()
-        self.check.prepare(
+
+        check.prepare(
             rough_position=rough_position,
             was_previously_homed=was_previously_homed,
         )
 
-    @notify_listeners
+        self.repository.save()
+
     def move_to_start(self):
-        initial_position = self.check.start_moving_to_start()
-        self.notify_listeners()
+        check = self.repository.get()
+
+        initial_position = check.start_moving_to_start()
+        self.repository.save()
 
         self.machine.move_head_uncalibrated(initial_position)
 
-        self.check.finish_moving_to_start()
+        check.finish_moving_to_start()
+        self.repository.save()
 
-    @notify_listeners
     def measure(self):
-        check = self.check
+        check = self.repository.get()
         machine = self.machine
 
         if check.state == State.PREPARED:
             self.move_to_start()
 
         position = check.start_measuring()
-        self.notify_listeners()
+        self.repository.save()
 
         result = machine.measure_visual_home_position(
             starting_position=position,
             options=check.options,
         )
 
-        _, position, image = check.finish_measuring(result)
+        _, position, _ = check.finish_measuring(result)
+        self.repository.save()
 
         # move back to the starting position if needed
         self.machine.move_head_uncalibrated(position)
 
-        if self.image_publisher:
-            self.result_image_url = self.image_publisher.publish_image(image)
-
-    @notify_listeners
     def adjust_position(self, position: Vec2):
-        self.check.adjust_position(position)
+        check = self.repository.get()
+        check.adjust_position(position)
         self.machine.move_head_uncalibrated(position)
+        self.repository.save()
 
-    @notify_listeners
     def adjust_options(self, options: MeasureFiducialOptions):
-        self.check.adjust_options(options=options)
+        check = self.repository.get()
+        check.adjust_options(options=options)
+        self.repository.save()
 
-    @notify_listeners
     def confirm_measured(self):
-        confirmed_position = self.check.confirm_measured()
+        check = self.repository.get()
+        confirmed_position = check.confirm_measured()
         self.machine.confirm_visual_home_position(confirmed_position)
+        self.repository.save()
 
-    @notify_listeners
     def confirm_manual(self):
-        confirmed_position = self.check.confirm_manual()
+        check = self.repository.get()
+        confirmed_position = check.confirm_manual()
         self.machine.confirm_visual_home_position(confirmed_position)
+        self.repository.save()
 
     def skip(self):
-        self.check.skip()
+        check = self.repository.get()
+        check.skip()
+        self.repository.save()
 
     def cancel(self):
-        self.check.cancel()
+        check = self.repository.get()
+        check.cancel()
+        self.repository.save()

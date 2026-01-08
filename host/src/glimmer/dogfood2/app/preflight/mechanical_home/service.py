@@ -7,57 +7,61 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
+
 from .machine import IMachine
 from .model import Check, State
-from .repository import IRepository
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
     machine: Final[IMachine]
-    repository: Final[IRepository]
-
-    @property
-    def check(self) -> Check:
-        return self.repository.get()
+    repository: Final[ICheckRepository[Check]]
 
     def start(self):
+        check = self.repository.get()
         was_previously_homed = self.machine.is_mechanically_homed()
 
-        self.check.start(was_previously_homed=was_previously_homed)
+        check.start(was_previously_homed=was_previously_homed)
         self.repository.save()
 
-        if self.check.state == State.PREPARING:
+        if check.state == State.PREPARING:
             self.prepare()
 
     def prepare(self):
-        self.check.start_preparing()
+        check = self.repository.get()
+        check.start_preparing()
         self.repository.save()
 
         self.machine.prepare_for_mechanical_home()
-        self.check.finish_preparing()
+        check.finish_preparing()
         self.repository.save()
 
     def home(self):
-        if self.check.state == State.ERRORED:
+        check = self.repository.get()
+
+        if check.state == State.ERRORED:
             self.prepare()
 
-        self.check.start_homing()
+        check.start_homing()
         self.repository.save()
 
         result = self.machine.mechanical_home()
 
-        self.check.finish_homing(result=result)
+        check.finish_homing(result=result)
         self.repository.save()
 
     def confirm(self):
-        self.check.confirm()
+        check = self.repository.get()
+        check.confirm()
         self.repository.save()
 
     def skip(self):
-        self.check.skip()
+        check = self.repository.get()
+        check.skip()
         self.repository.save()
 
     def cancel(self):
-        self.check.cancel()
+        check = self.repository.get()
+        check.cancel()
         self.repository.save()

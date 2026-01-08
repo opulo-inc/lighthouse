@@ -7,9 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood2.app.job import Feeder, Fiducial, Placement
+from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import ItemView, Review, ViewableItem, ViewableItemKey
@@ -17,12 +17,9 @@ from .values import CalibrationInfo
 
 
 @dataclass(kw_only=True, slots=True)
-class Service(ChangeNotifier):
-    review: Final[Review]
+class Service:
+    repository: Final[ICheckRepository[Review]]
     machine: Final[IMachine]
-
-    def __post_init__(self):
-        self.review.add_listener(self.notify_listeners)
 
     @property
     def calibration_info(self) -> CalibrationInfo:
@@ -36,18 +33,20 @@ class Service(ChangeNotifier):
         )
 
     def start(self):
-        self.review.start(calibration_info=self.calibration_info)
+        review = self.repository.get()
+        review.start(calibration_info=self.calibration_info)
+        self.repository.save()
 
-    @notify_listeners
     def move_to_park(self):
-        self.review.stop_viewing_item()
-        self.notify_listeners()
+        review = self.repository.get()
+        review.stop_viewing_item()
+        self.repository.save()
         self.machine.move_to_park()
 
-    @notify_listeners
     def view_item(self, item: ViewableItem | ViewableItemKey, view: ItemView):
-        item, view = self.review.start_viewing_item(item, view)
-        self.notify_listeners()
+        review = self.repository.get()
+        item, view = review.start_viewing_item(item, view)
+        self.repository.save()
 
         position = self.get_item_position(item)
 
@@ -83,11 +82,16 @@ class Service(ChangeNotifier):
             case ["nozzle", nozzle]:
                 self.machine.move_nozzle(nozzle, position)
 
-    @notify_listeners
     def confirm(self):
-        if self.review.is_viewing_item:
+        review = self.repository.get()
+
+        if review.is_viewing_item:
             self.move_to_park()
-        self.review.confirm()
+
+        review.confirm()
+        self.repository.save()
 
     def cancel(self):
-        self.review.cancel()
+        review = self.repository.get()
+        review.cancel()
+        self.repository.save()

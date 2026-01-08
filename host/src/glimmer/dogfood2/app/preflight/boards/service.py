@@ -7,70 +7,66 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.dogfood2.app.job.models import Board
 from glimmer.dogfood2.app.preflight import fiducial
+from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
 
 from .model import BoardCheck, Check
 
 
 @dataclass(kw_only=True, slots=True)
-class Service(ChangeNotifier):
+class Service:
+    repository: Final[ICheckRepository[Check]]
     machine: Final[fiducial.IMachine]
-    check: Final[Check]
 
-    def __post_init__(self):
-        self.check.add_listener(self.notify_listeners)
-
-    @notify_listeners
     def start(self):
-        self.check.start_checking_boards()
+        check = self.repository.get()
+        check.start_checking_boards()
+        self.repository.save()
 
     @property
     def current_board(self) -> BoardService | None:
-        if not self.check.is_checking_boards:
+        check = self.repository.get()
+        if not check.is_checking_boards:
             return None
 
-        check_board = self.check.current_board
+        board_check = check.current_board
 
-        if check_board is None:
+        if board_check is None:
             return None
 
         service = BoardService(
-            check=check_board,
+            repository=self.repository,
+            check=board_check,
             machine=self.machine,
         )
 
         return service
 
     def skip(self):
-        self.check.skip()
+        check = self.repository.get()
+        check.skip()
+        self.repository.save()
 
     def confirm(self):
-        self.check.confirm()
+        check = self.repository.get()
+        check.confirm()
+        self.repository.save()
 
     def cancel(self):
-        self.check.cancel()
+        check = self.repository.get()
+        check.cancel()
+        self.repository.save()
 
 
 @dataclass(kw_only=True, slots=True)
-class BoardService(ChangeNotifier):
+class BoardService:
+    repository: Final[ICheckRepository[Check]]
     check: Final[BoardCheck]
     machine: Final[fiducial.IMachine]
 
-    def __post_init__(self):
-        self.check.add_listener(self.notify_listeners)
-
-    @classmethod
-    def create(cls, board: Board, *, machine: fiducial.IMachine):
-        return cls(
-            check=BoardCheck(board=board),
-            machine=machine,
-        )
-
-    @notify_listeners
     def start(self):
         self.check.start_checking_fiducials()
+        self.repository.save()
 
     @property
     def current_fiducial(self) -> fiducial.Service | None:
@@ -93,9 +89,12 @@ class BoardService(ChangeNotifier):
 
     def skip(self):
         self.check.skip()
+        self.repository.save()
 
     def confirm(self):
         self.check.confirm()
+        self.repository.save()
 
     def cancel(self):
         self.check.cancel()
+        self.repository.save()
