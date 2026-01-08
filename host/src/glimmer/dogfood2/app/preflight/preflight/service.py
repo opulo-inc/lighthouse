@@ -19,7 +19,7 @@ from glimmer.dogfood2.app.preflight import (
     visual_home,
 )
 
-from .machine import IMachine
+from .machine import Machine
 from .model import Preflight, Step
 from .repository import Repository
 
@@ -38,7 +38,7 @@ type CheckService = (
 @dataclass(kw_only=True)
 class Service(ChangeNotifier):
     repository: Final[Repository]
-    machine: Final[IMachine]
+    machine: Final[Machine]
 
     _last_step: Step | None = field(init=False, default=None, repr=False)
     _last_step_service: CheckService | None = field(init=False, default=None, repr=False)
@@ -69,56 +69,56 @@ class Service(ChangeNotifier):
             case mechanical_home.Check:
                 service = mechanical_home.Service(
                     repository=self.repository.mechanical_home,
-                    machine=self.machine.for_mechanical_home(),
+                    machine=self.machine.mechanical_home,
                 )
                 return service
 
             case visual_home.Check:
                 service = visual_home.Service(
                     repository=self.repository.visual_home,
-                    machine=self.machine.for_visual_home(),
+                    machine=self.machine.visual_home,
                 )
                 return service
 
             case primary_nozzle.Check:
                 service = primary_nozzle.Service(
                     repository=self.repository.primary_nozzle,
-                    machine=self.machine.for_primary_nozzle(),
+                    machine=self.machine.primary_nozzle,
                 )
                 return service
 
             case bottom_camera.Check:
                 service = bottom_camera.Service(
                     repository=self.repository.bottom_camera,
-                    machine=self.machine.for_bottom_camera(),
+                    machine=self.machine.bottom_camera,
                 )
                 return service
 
             case secondary_nozzle.Check:
                 service = secondary_nozzle.Service(
                     repository=self.repository.secondary_nozzle,
-                    machine=self.machine.for_secondary_nozzle(),
+                    machine=self.machine.secondary_nozzle,
                 )
                 return service
 
             case feeders.Check:
                 service = feeders.Service(
                     repository=self.repository.feeders,
-                    machine=self.machine.for_feeders(),
+                    machine=self.machine.feeders,
                 )
                 return service
 
             case boards.Check:
                 service = boards.Service(
                     repository=self.repository.boards,
-                    machine=self.machine.for_boards(),
+                    machine=self.machine.boards,
                 )
                 return service
 
             case review.Review:
                 service = review.Service(
                     repository=self.repository.review,
-                    machine=self.machine.for_review(),
+                    machine=self.machine.review,
                 )
                 return service
 

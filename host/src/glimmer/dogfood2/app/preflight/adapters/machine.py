@@ -29,46 +29,21 @@ from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.vision.nozzle_detection import NozzleDetector
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class PreflightMachineServices(preflight.IMachine):
-    pnp: PickAndPlace
-    feeders: IFeederService
-
-    @override
-    def for_mechanical_home(self):
-        return CheckMechanicalHomeMachineService(pnp=self.pnp)
-
-    @override
-    def for_visual_home(self):
-        return CheckVisualHomeMachineService(pnp=self.pnp)
-
-    @override
-    def for_primary_nozzle(self):
-        return CheckPrimaryNozzleMachineService(pnp=self.pnp)
-
-    @override
-    def for_bottom_camera(self):
-        return CheckBottomCameraMachineService(pnp=self.pnp)
-
-    @override
-    def for_secondary_nozzle(self):
-        return CheckSecondaryNozzleMachineService(pnp=self.pnp)
-
-    @override
-    def for_feeders(self):
-        return CheckFeedersMachineService(pnp=self.pnp, feeders=self.feeders)
-
-    @override
-    def for_boards(self):
-        return CheckFiducialMachineService(pnp=self.pnp)
-
-    @override
-    def for_review(self):
-        return ReviewMachineService(pnp=self.pnp)
+def create_machine(pnp: PickAndPlace, feeders: IFeederService) -> preflight.Machine:
+    return preflight.Machine(
+        mechanical_home=MechanicalHomeMachine(pnp=pnp),
+        visual_home=VisualHomeMachine(pnp=pnp),
+        primary_nozzle=PrimaryNozzleMachine(pnp=pnp, nozzle="left"),
+        bottom_camera=BottomCameraMachine(pnp=pnp),
+        secondary_nozzle=SecondaryNozzleMachine(pnp=pnp, nozzle="right"),
+        feeders=FeedersMachine(pnp=pnp, feeders=feeders),
+        boards=BoardsMachine(pnp=pnp),
+        review=ReviewMachineService(pnp=pnp),
+    )
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckMechanicalHomeMachineService(mechanical_home.IMachine):
+class MechanicalHomeMachine(mechanical_home.IMachine):
     pnp: PickAndPlace
 
     @override
@@ -90,7 +65,7 @@ class CheckMechanicalHomeMachineService(mechanical_home.IMachine):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckVisualHomeMachineService(visual_home.IMachine):
+class VisualHomeMachine(visual_home.IMachine):
     pnp: PickAndPlace
 
     @override
@@ -138,7 +113,7 @@ class CheckVisualHomeMachineService(visual_home.IMachine):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckPrimaryNozzleMachineService(primary_nozzle.IMachine):
+class PrimaryNozzleMachine(primary_nozzle.IMachine):
     pnp: PickAndPlace
     nozzle: str = "left"
 
@@ -175,7 +150,7 @@ class CheckPrimaryNozzleMachineService(primary_nozzle.IMachine):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckBottomCameraMachineService(bottom_camera.IMachineService):
+class BottomCameraMachine(bottom_camera.IMachine):
     pnp: PickAndPlace
     nozzle: str = "left"
 
@@ -262,7 +237,7 @@ class CheckBottomCameraMachineService(bottom_camera.IMachineService):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CheckSecondaryNozzleMachineService(secondary_nozzle.IMachineService):
+class SecondaryNozzleMachine(secondary_nozzle.IMachine):
     pnp: PickAndPlace
     nozzle: str = "right"
 
@@ -315,7 +290,7 @@ class CheckSecondaryNozzleMachineService(secondary_nozzle.IMachineService):
 
 
 @dataclass(kw_only=True, frozen=True)
-class CheckFeedersMachineService(feeders.IMachine):
+class FeedersMachine(feeders.IMachine):
     pnp: PickAndPlace
     feeders: IFeederService
 
@@ -338,7 +313,7 @@ class CheckFeedersMachineService(feeders.IMachine):
 
 
 @dataclass(kw_only=True, frozen=True)
-class CheckFiducialMachineService(fiducial.IMachineService):
+class BoardsMachine(fiducial.IMachine):
     pnp: PickAndPlace
 
     @override
