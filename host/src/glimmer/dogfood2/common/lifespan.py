@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Generator, Sequence
-from typing import Any, Protocol, runtime_checkable
+from dataclasses import dataclass
+from typing import Any, Protocol, override, runtime_checkable
 
 
 @runtime_checkable
@@ -47,3 +48,22 @@ def as_context_manager[R](lifespan: Lifespan[R]) -> Generator[R]:
 
     with contextlib.contextmanager(fn)() as value:
         yield value
+
+
+class SupportsStartupShutdown(Protocol):
+    def startup(self): ...
+    def shutdown(self): ...
+
+
+# Simple wrapper over services like `machineio` and `cameraio` that don't use `lifespan` but instead use startup/shutdown.
+@dataclass(slots=True, frozen=True, repr=False)
+class StartupShutdownLifespan(SupportsLifespan):
+    target: SupportsStartupShutdown
+
+    @override
+    def lifespan(self):
+        self.target.startup()
+        try:
+            yield self.target
+        finally:
+            self.target.shutdown()

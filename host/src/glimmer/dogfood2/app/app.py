@@ -4,13 +4,13 @@
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Final, Protocol, override
+from typing import Final
 
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
 from glimmer.dogfood2.common.background import Scheduler, Schedulers
-from glimmer.dogfood2.common.lifespan import SupportsLifespan, lifespan
+from glimmer.dogfood2.common.lifespan import StartupShutdownLifespan, lifespan
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
@@ -86,8 +86,8 @@ class App:
 
         with lifespan(
             self.schedulers,
-            _StartupShutdownLifespan(self.machineio),
-            _StartupShutdownLifespan(self.cameraio),
+            StartupShutdownLifespan(self.machineio),
+            StartupShutdownLifespan(self.cameraio),
             self._persistence_lifespan,
             self._feeders_lifespan,
         ):
@@ -127,22 +127,3 @@ class App:
                 feeders=self.feeders,
             ),
         )
-
-
-class _SupportsStartupShutdown(Protocol):
-    def startup(self): ...
-    def shutdown(self): ...
-
-
-# Simple wrapper over services like `machineio` and `cameraio` that don't use `lifespan` but instead use startup/shutdown.
-@dataclass(slots=True, frozen=True)
-class _StartupShutdownLifespan(SupportsLifespan):
-    target: _SupportsStartupShutdown
-
-    @override
-    def lifespan(self):
-        self.target.startup()
-        try:
-            yield self.target
-        finally:
-            self.target.shutdown()
