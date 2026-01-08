@@ -21,11 +21,6 @@ class Check(Schema, frozen=True):
 
     is_optional: bool
     is_all_boards_done: bool
-
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
@@ -36,10 +31,6 @@ class Check(Schema, frozen=True):
             boards=[BoardCheckWithoutFiducials.from_model(check) for check in check.boards],
             is_optional=check.is_optional,
             is_all_boards_done=check.is_all_boards_done,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 
@@ -56,11 +47,6 @@ class BoardCheckWithoutFiducials(Schema, frozen=True):
     is_all_fiducials_done: bool
     is_ready_for_flight: bool
     has_calculated_pose: bool
-
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
@@ -75,10 +61,6 @@ class BoardCheckWithoutFiducials(Schema, frozen=True):
             is_all_fiducials_done=check.is_all_fiducials_done,
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 
@@ -96,11 +78,6 @@ class BoardCheck(Schema, frozen=True):
     is_all_fiducials_done: bool
     is_ready_for_flight: bool
     has_calculated_pose: bool
-
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
@@ -116,10 +93,6 @@ class BoardCheck(Schema, frozen=True):
             is_all_fiducials_done=check.is_all_fiducials_done,
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 

@@ -26,10 +26,6 @@ class Check(Schema, frozen=True):
     pixels_per_mm_result: measurement.schema.ScalarResult | None
     pixels_per_mm_result_image_url: str | None
 
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
@@ -40,7 +36,7 @@ class Check(Schema, frozen=True):
         position_result_image_url: str | None,
         pixels_per_mm_result_image_url: str | None,
     ):
-        return cls.model_construct(
+        return cls(
             state=check.state,
             initial_position=check.initial_position,
             initial_pixels_per_mm=check.initial_pixels_per_mm,
@@ -51,10 +47,6 @@ class Check(Schema, frozen=True):
             position_result_image_url=position_result_image_url,
             pixels_per_mm_result=measurement.schema.to_schema(check.pixels_per_mm_result),
             pixels_per_mm_result_image_url=pixels_per_mm_result_image_url,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 

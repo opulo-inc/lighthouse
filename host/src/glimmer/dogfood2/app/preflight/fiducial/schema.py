@@ -25,15 +25,11 @@ class Check(Schema, frozen=True):
     is_optional: bool
     was_manual: bool
 
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
     def from_model(cls, check: m.Check, *, result_image_url: str | None = None):
-        return cls.model_construct(
+        return cls(
             name=check.fiducial.name,
             board_name=check.fiducial.board.name,
             board_position=check.fiducial.position,
@@ -45,10 +41,6 @@ class Check(Schema, frozen=True):
             result_image_url=result_image_url,
             is_optional=check.is_optional,
             was_manual=check.was_manual,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 

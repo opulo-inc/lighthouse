@@ -20,10 +20,6 @@ class Check(Schema, frozen=True):
     is_all_feeders_done: bool
     is_ready_for_flight: bool
 
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
@@ -35,10 +31,6 @@ class Check(Schema, frozen=True):
             is_optional=check.is_optional,
             is_all_feeders_done=check.is_all_feeders_done,
             is_ready_for_flight=check.is_ready_for_flight,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 
@@ -58,10 +50,6 @@ class FeederCheck(Schema, frozen=True):
     is_confirmed: bool
     is_optional: bool
 
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
@@ -78,10 +66,6 @@ class FeederCheck(Schema, frozen=True):
             is_present=check.is_present,
             is_confirmed=check.is_confirmed,
             is_optional=check.is_optional,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 

@@ -8,11 +8,10 @@ import enum
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Feeder, Fiducial, Job, Placement
 from glimmer.dogfood2.app.preflight import check
-
-from .values import CalibrationInfo
 
 
 class State(StateEnum):
@@ -38,6 +37,16 @@ type ViewableItemKey = (
 )
 
 type ItemView = Literal["head"] | tuple[Literal["nozzle"], str]
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class CalibrationInfo:
+    visual_home_position: Vec2 = Vec2()
+    bottom_camera_position: Vec3 = Vec3()
+    bottom_camera_pixels_per_mm: float = 0
+    primary_nozzle_offset: Vec3 = Vec3()
+    secondary_nozzle_offset: Vec3 = Vec3()
+    workplane_z: float = 0
 
 
 @dataclass(kw_only=True)

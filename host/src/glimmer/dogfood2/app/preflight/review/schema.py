@@ -11,8 +11,7 @@ from glimmer.dogfood2.app.job import models as job_m
 from glimmer.dogfood2.app.job import rpc_schema as job_s
 
 from . import model as m
-from .model import ItemView, State, ViewableItemKey
-from .values import CalibrationInfo
+from .model import CalibrationInfo, ItemView, State, ViewableItemKey
 
 
 class Review(Schema, frozen=True):
@@ -24,11 +23,6 @@ class Review(Schema, frozen=True):
         Literal["visual_home"] | Literal["bottom_camera"] | job_s.Feeder | job_s.Fiducial | job_s.Placement | None
     )
     calibration_info: CalibrationInfo
-
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
@@ -52,9 +46,5 @@ class Review(Schema, frozen=True):
             current_item=current_item,
             current_item_key=review.current_item_key,
             calibration_info=review.calibration_info,
-            was_started=review.was_started,
-            was_completed=review.was_completed,
-            was_skipped=review.was_skipped,
-            was_cancelled=review.was_cancelled,
             is_done=review.is_done,
         )

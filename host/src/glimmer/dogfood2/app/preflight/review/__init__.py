@@ -10,8 +10,8 @@ from .model import Check
 from .service import Service
 
 __all__ = [
-    "IMachine",
     "Check",
+    "IMachine",
     "Service",
     "create_machine_stub",
     "schema",

@@ -12,8 +12,7 @@ from glimmer.dogfood2.app.job import Feeder, Fiducial, Placement
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .machine import IMachine
-from .model import Check, ItemView, ViewableItem, ViewableItemKey
-from .values import CalibrationInfo
+from .model import CalibrationInfo, Check, ItemView, ViewableItem, ViewableItemKey
 
 
 @dataclass(kw_only=True, slots=True)

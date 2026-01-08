@@ -23,16 +23,11 @@ class Check(Schema, frozen=True):
     result_image_url: str | None
     offset: Vec3
     was_manual: bool
-
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
     def from_model(cls, check: m.Check, *, result_image_url: str | None = None):
-        return cls.model_construct(
+        return cls(
             state=check.state,
             name=check.name,
             reference_position=check.reference_position,
@@ -44,10 +39,6 @@ class Check(Schema, frozen=True):
             was_manual=check.was_manual,
             result=measurement.schema.to_schema(check.result),
             result_image_url=result_image_url,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
 

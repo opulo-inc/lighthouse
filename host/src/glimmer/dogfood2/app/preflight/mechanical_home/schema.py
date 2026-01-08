@@ -21,19 +21,13 @@ __all__ = [
 
 class Check(Schema, frozen=True):
     is_optional: bool
-    was_skipped: bool
     state: m.State
     result: Result[None, CapturedException] | None
-
-    was_started: bool
-    was_completed: bool
-    was_skipped: bool
-    was_cancelled: bool
     is_done: bool
 
     @classmethod
     def from_model(cls, check: m.Check):
-        return cls.model_construct(
+        return cls(
             is_optional=check.is_optional,
             state=check.state,
             result=map_either(
@@ -41,9 +35,5 @@ class Check(Schema, frozen=True):
             )
             if check.result is not None
             else None,
-            was_started=check.was_started,
-            was_completed=check.was_completed,
-            was_skipped=check.was_skipped,
-            was_cancelled=check.was_cancelled,
             is_done=check.is_done,
         )
