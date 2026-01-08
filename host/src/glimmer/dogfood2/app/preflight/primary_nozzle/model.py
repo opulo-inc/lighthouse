@@ -61,7 +61,7 @@ class Check(BaseCheckModel):
         self.position = reference_position - initial_offset
         self.initial_offset = initial_offset
         self.state = State.PREPARED
-        self.notify_started()
+        self.mark_started()
 
     def start_moving_to_reference(self) -> Vec3:
         self.state = State.MOVING_TO_REFERENCE
@@ -77,8 +77,11 @@ class Check(BaseCheckModel):
 
     def confirm(self):
         self.state = self.state.transition(State.PENDING, State.DONE)
-        self.notify_completed()
+        self.mark_completed()
 
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
-        self.notify_skipped()
+        self.mark_skipped()
+
+    def cancel(self):
+        self.mark_cancelled()

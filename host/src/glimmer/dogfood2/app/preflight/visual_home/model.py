@@ -74,7 +74,7 @@ class Check(BaseCheckModel):
         self.initial_position = rough_position
         self.position = rough_position
         self.state = State.PREPARED
-        self.notify_started()
+        self.mark_started()
 
     def start_moving_to_start(self) -> Vec2:
         self.state = self.state.transition(
@@ -144,7 +144,7 @@ class Check(BaseCheckModel):
 
         self.was_manual = False
 
-        self.notify_completed()
+        self.mark_completed()
 
         return self.position
 
@@ -156,7 +156,7 @@ class Check(BaseCheckModel):
 
         self.was_manual = True
 
-        self.notify_completed()
+        self.mark_completed()
 
         return self.position
 
@@ -167,4 +167,7 @@ class Check(BaseCheckModel):
             (self.is_optional, "must be optional"),
         )
 
-        self.notify_skipped()
+        self.mark_skipped()
+
+    def cancel(self):
+        self.mark_cancelled()

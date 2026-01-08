@@ -4,12 +4,10 @@
 
 from __future__ import annotations
 
-import enum
-from collections.abc import Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job.models import Job
 from glimmer.dogfood2.app.preflight import (
     boards,
@@ -21,9 +19,8 @@ from glimmer.dogfood2.app.preflight import (
     secondary_nozzle,
     visual_home,
 )
-from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
 
-type Check = (
+type Step = (
     boards.Check
     | bottom_camera.Check
     | feeders.Check
@@ -35,23 +32,9 @@ type Check = (
 )
 
 
-def create_default_step_records():
-    return (
-        StepRecord(name="check_mechanical_home"),
-        StepRecord(name="check_visual_home"),
-        StepRecord(name="check_primary_nozzle"),
-        StepRecord(name="check_bottom_camera"),
-        StepRecord(name="check_secondary_nozzle"),
-        StepRecord(name="check_feeders"),
-        StepRecord(name="check_boards"),
-        StepRecord(name="review"),
-    )
-
-
 @dataclass(kw_only=True, slots=True)
 class Preflight:
     job: Final[Job]
-    step_records: Final[Sequence[StepRecord]] = field(default_factory=create_default_step_records)
     was_cancelled: bool = field(init=False, default=False)
 
     mechanical_home: mechanical_home.Check = field(init=False, default_factory=mechanical_home.Check)
@@ -64,20 +47,28 @@ class Preflight:
     review: review.Review = field(init=False)
 
     def __post_init__(self):
-        for step in self.step_records:
-            step.parent = self
-
         self.feeders = feeders.Check.create(self.job.feeders_for_preflight)
         self.boards = boards.Check.create(self.job.enabled_boards)
         self.review = review.Review(job=self.job)
 
     @property
-    def is_done(self) -> bool:
-        return all(step.is_done for step in self.step_records)
+    def steps(self) -> Iterable[Step]:
+        yield self.mechanical_home
+        yield self.visual_home
+        yield self.primary_nozzle
+        yield self.bottom_camera
+        yield self.secondary_nozzle
+        yield self.feeders
+        yield self.boards
+        yield self.review
 
     @property
-    def current_step(self) -> StepRecord | None:
-        for step in self.step_records:
+    def is_done(self) -> bool:
+        return all(step.is_done for step in self.steps)
+
+    @property
+    def current_step(self) -> Step | None:
+        for step in self.steps:
             if not step.is_done:
                 return step
         return None
@@ -88,54 +79,54 @@ class Preflight:
 
         self.was_cancelled = True
 
-        for step in self.step_records:
+        for step in self.steps:
             step.cancel()
 
 
-@dataclass(kw_only=True, slots=True)
-class StepRecord:
-    class State(StateEnum):
-        NOT_STARTED = enum.auto()
-        STARTED = enum.auto()
-        COMPLETED = enum.auto()
-        SKIPPED = enum.auto()
-        CANCELLED = enum.auto()
+# @dataclass(kw_only=True, slots=True)
+# class StepRecord:
+#     class State(StateEnum):
+#         NOT_STARTED = enum.auto()
+#         STARTED = enum.auto()
+#         COMPLETED = enum.auto()
+#         SKIPPED = enum.auto()
+#         CANCELLED = enum.auto()
 
-    name: str
-    state: State = field(default=State.NOT_STARTED)
+#     name: str
+#     state: State = field(default=State.NOT_STARTED)
 
-    # NOTE: This is set by Parent's __post_init__
-    parent: Preflight = field(init=False)
+#     # NOTE: This is set by Parent's __post_init__
+#     parent: Preflight = field(init=False)
 
-    @property
-    def is_done(self) -> bool:
-        return self.state in (self.State.COMPLETED, self.State.SKIPPED, self.State.CANCELLED)
+#     @property
+#     def is_done(self) -> bool:
+#         return self.state in (self.State.COMPLETED, self.State.SKIPPED, self.State.CANCELLED)
 
-    def start(self):
-        self.state = self.State.STARTED
+#     def start(self):
+#         self.state = self.State.STARTED
 
-    def complete(self):
-        self.state = self.State.COMPLETED
+#     def complete(self):
+#         self.state = self.State.COMPLETED
 
-    def skip(self):
-        self.state = self.State.SKIPPED
+#     def skip(self):
+#         self.state = self.State.SKIPPED
 
-    def cancel(self):
-        self.state = self.State.CANCELLED
-        self.parent.cancel()
+#     def cancel(self):
+#         self.state = self.State.CANCELLED
+#         self.parent.cancel()
 
-    def handle_start(self, model: BaseCheckModel):
-        self.start()
+#     def handle_start(self, model: BaseCheckModel):
+#         self.start()
 
-    def handle_done(self, model: BaseCheckModel):
-        if model.was_cancelled:
-            self.cancel()
-        if model.was_completed:
-            self.complete()
-        if model.was_skipped:
-            self.skip()
+#     def handle_done(self, model: BaseCheckModel):
+#         if model.was_cancelled:
+#             self.cancel()
+#         if model.was_completed:
+#             self.complete()
+#         if model.was_skipped:
+#             self.skip()
 
-    # TODO: With an explicit save() point in the repository, is this needed?
-    def observe(self, model: BaseCheckModel):
-        model.on_start.add_listener(self.handle_start)
-        model.on_done.add_listener(self.handle_done)
+#     # TODO: With an explicit save() point in the repository, is this needed?
+#     def observe(self, model: BaseCheckModel):
+#         model.on_start.add_listener(self.handle_start)
+#         model.on_done.add_listener(self.handle_done)

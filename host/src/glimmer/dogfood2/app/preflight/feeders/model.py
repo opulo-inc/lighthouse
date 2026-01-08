@@ -5,11 +5,10 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Feeder
@@ -39,11 +38,9 @@ class Check(BaseCheckModel):
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
 
-    on_feeder_complete: Final[Emitter[FeederCheck]] = field(init=False, repr=False, default_factory=Emitter)
-
     def __post_init__(self):
         for feeder in self.feeders:
-            feeder.on_done.add_listener(self.handle_feeder_done)
+            feeder._on_done = self._handle_feeder_done  # pyright: ignore[reportPrivateUsage]
 
         if self.is_ready_for_flight:
             self.state = State.READY
@@ -80,7 +77,7 @@ class Check(BaseCheckModel):
             feeder.feeder.is_initialized = False
 
         self.state = State.PREPARING
-        self.notify_started()
+        self.mark_started()
 
     def finish_preparing(self, present_feeders: Sequence[str]):
         present_feeders_set = set(present_feeders)
@@ -100,13 +97,10 @@ class Check(BaseCheckModel):
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
 
-    def handle_feeder_done(self, feeder: FeederCheck):
+    def _handle_feeder_done(self, feeder: FeederCheck):
         if feeder.was_cancelled:
-            self.cancel()
+            self.mark_cancelled()
             return
-
-        if feeder.was_completed:
-            self.on_feeder_complete.fire(feeder)
 
         if self.state == State.CHECKING_FEEDERS and self.is_all_feeders_done:
             self.finish_checking_feeders()
@@ -123,8 +117,7 @@ class Check(BaseCheckModel):
             State.READY,
             State.DONE,
         )
-
-        self.notify_completed()
+        self.mark_completed()
 
     def skip(self):
         self.state = self.state.transition(
@@ -132,8 +125,10 @@ class Check(BaseCheckModel):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
+        self.mark_skipped()
 
-        self.notify_skipped()
+    def cancel(self):
+        self.mark_cancelled()
 
 
 class FeederState(StateEnum):
@@ -166,6 +161,7 @@ class FeederState(StateEnum):
 class FeederCheck(BaseCheckModel):
     feeder: Final[Feeder]
     state: FeederState = field(init=False, default=FeederState.INITIAL)
+    _on_done: Callable[[FeederCheck], None] | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
         if self.is_optional:
@@ -197,7 +193,7 @@ class FeederCheck(BaseCheckModel):
         self.feeder.is_initialized = False
         self.feeder.is_confirmed = False
         self.state = FeederState.CHECKING_PRESENCE
-        self.notify_started()
+        self.mark_started()
 
     def finish_checking_presence(self, *, is_present: bool):
         if is_present:
@@ -239,7 +235,9 @@ class FeederCheck(BaseCheckModel):
             ),
         )
         self.feeder.is_confirmed = True
-        self.notify_completed()
+
+        self.mark_completed()
+        self._notify_done()
 
     def skip(self):
         self.state = self.state.transition(
@@ -256,5 +254,16 @@ class FeederCheck(BaseCheckModel):
                 ),
             ),
         )
+
         self.feeder.is_confirmed = True
-        self.notify_skipped()
+
+        self.mark_skipped()
+        self._notify_done()
+
+    def cancel(self):
+        self.mark_cancelled()
+        self._notify_done()
+
+    def _notify_done(self):
+        if self._on_done:
+            self._on_done(self)

@@ -53,7 +53,7 @@ class Check(BaseCheckModel):
         else:
             self.start_preparing()
 
-        self.notify_started()
+        self.mark_started()
 
     def start_preparing(self):
         self.state = State.PREPARING
@@ -86,7 +86,7 @@ class Check(BaseCheckModel):
             State.DONE,
         )
 
-        self.notify_completed()
+        self.mark_completed()
 
     def skip(self):
         self.state = self.state.transition(
@@ -94,6 +94,8 @@ class Check(BaseCheckModel):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.was_skipped = True
 
-        self.notify_skipped()
+        self.mark_skipped()
+
+    def cancel(self):
+        self.mark_cancelled()

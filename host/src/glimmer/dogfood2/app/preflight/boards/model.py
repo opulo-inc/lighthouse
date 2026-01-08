@@ -5,11 +5,10 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.common.events import Emitter
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job.models import Board
 from glimmer.dogfood2.app.preflight import fiducial
@@ -37,11 +36,9 @@ class Check(BaseCheckModel):
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
 
-    on_board_complete: Final[Emitter[BoardCheck]] = field(init=False, repr=False, default_factory=Emitter)
-
     def __post_init__(self):
         for check in self.boards:
-            check.on_done.add_listener(self.handle_board_done)
+            check._on_done = self._handle_board_done  # pyright: ignore[reportPrivateUsage]
 
         if self.is_ready_for_flight:
             self.state = State.READY
@@ -78,15 +75,12 @@ class Check(BaseCheckModel):
         self.state = State.CHECKING_BOARDS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
-        self.notify_started()
+        self.mark_started()
 
-    def handle_board_done(self, check: BoardCheck):
+    def _handle_board_done(self, check: BoardCheck):
         if check.was_cancelled:
             self.cancel()
             return
-
-        if check.was_completed:
-            self.on_board_complete.fire(check)
 
         if self.state == State.CHECKING_BOARDS and self.is_all_boards_done:
             self.finish_checking_boards()
@@ -103,7 +97,7 @@ class Check(BaseCheckModel):
             State.READY,
             State.DONE,
         )
-        self.notify_completed()
+        self.mark_completed()
 
     def skip(self):
         self.state = self.state.transition(
@@ -111,9 +105,10 @@ class Check(BaseCheckModel):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.notify_skipped()
+        self.mark_skipped()
 
-        self.was_skipped = True
+    def cancel(self):
+        self.mark_cancelled()
 
 
 class BoardState(StateEnum):
@@ -138,15 +133,20 @@ class BoardCheck(BaseCheckModel):
     calculated_pose: BoardPose | None = field(init=False, default=None)
     is_optional: bool = field(init=False, default=False)
 
+    _on_done: Callable[[BoardCheck], None] | None = field(init=False, default=None, repr=False)
+
     def __post_init__(self):
-        self.fiducials = [fiducial.Check(fiducial=fiducial_) for fiducial_ in self.board.fiducials_for_preflight]
+        self.fiducials = [
+            fiducial.Check(
+                fiducial=fiducial_,
+                on_done=self._handle_fiducial_done,
+            )
+            for fiducial_ in self.board.fiducials_for_preflight
+        ]
 
         if self.is_ready_for_flight:
             self.state = BoardState.READY
             self.is_optional = True
-
-        for check in self.fiducials:
-            check.on_done.add_listener(self.handle_fiducial_done)
 
     @property
     def name(self) -> str:
@@ -189,9 +189,9 @@ class BoardCheck(BaseCheckModel):
         self.state = BoardState.CHECKING_FIDUCIALS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
-        self.notify_started()
+        self.mark_started()
 
-    def handle_fiducial_done(self, check: fiducial.Check):
+    def _handle_fiducial_done(self, check: fiducial.Check):
         if check.was_cancelled:
             self.cancel()
 
@@ -222,7 +222,8 @@ class BoardCheck(BaseCheckModel):
         self.board.pose = self.calculated_pose
         self.board.is_pose_confirmed = True
 
-        self.notify_completed()
+        self.mark_completed()
+        self._notify_done()
 
     def skip(self):
         self.state = self.state.transition(
@@ -233,4 +234,13 @@ class BoardCheck(BaseCheckModel):
 
         self.board.is_pose_confirmed = True
 
-        self.notify_skipped()
+        self.mark_skipped()
+        self._notify_done()
+
+    def cancel(self):
+        self.mark_cancelled()
+        self._notify_done()
+
+    def _notify_done(self):
+        if self._on_done:
+            self._on_done(self)

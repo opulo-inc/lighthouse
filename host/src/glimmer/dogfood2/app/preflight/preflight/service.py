@@ -20,7 +20,7 @@ from glimmer.dogfood2.app.preflight import (
 )
 
 from .machine import IMachine
-from .model import Preflight, StepRecord
+from .model import Preflight, Step
 from .repository import Repository
 
 type CheckService = (
@@ -40,7 +40,7 @@ class Service(ChangeNotifier):
     repository: Final[Repository]
     machine: Final[IMachine]
 
-    _last_step_record: StepRecord | None = field(init=False, default=None, repr=False)
+    _last_step: Step | None = field(init=False, default=None, repr=False)
     _last_step_service: CheckService | None = field(init=False, default=None, repr=False)
 
     @property
@@ -54,70 +54,68 @@ class Service(ChangeNotifier):
             return None
 
         # Don't unnecessarily re-create services.
-        if step is self._last_step_record:
+        if step is self._last_step:
             return self._last_step_service
 
         service = self._create_step_service(step)
 
-        self._last_step_record = step
+        self._last_step = step
         self._last_step_service = service
 
         return service
 
-    def _create_step_service(self, step: StepRecord) -> CheckService:
-        match step.name:
-            case "check_mechanical_home":
+    def _create_step_service(self, step: Step) -> CheckService:
+        match step:
+            case mechanical_home.Check:
                 service = mechanical_home.Service(
                     repository=self.repository.mechanical_home,
                     machine=self.machine.for_mechanical_home(),
                 )
-                # TODO: Move ths into preflight
-                # step.observe(service.check)
                 return service
 
-            case "check_visual_home":
+            case visual_home.Check:
                 service = visual_home.Service(
                     repository=self.repository.visual_home,
                     machine=self.machine.for_visual_home(),
                 )
                 return service
 
-            case "check_primary_nozzle":
+            case primary_nozzle.Check:
                 service = primary_nozzle.Service(
                     repository=self.repository.primary_nozzle,
                     machine=self.machine.for_primary_nozzle(),
                 )
                 return service
 
-            case "check_bottom_camera":
+            case bottom_camera.Check:
                 service = bottom_camera.Service(
                     repository=self.repository.bottom_camera,
                     machine=self.machine.for_bottom_camera(),
                 )
                 return service
 
-            case "check_secondary_nozzle":
+            case secondary_nozzle.Check:
                 service = secondary_nozzle.Service(
                     repository=self.repository.secondary_nozzle,
                     machine=self.machine.for_secondary_nozzle(),
                 )
                 return service
 
-            case "check_feeders":
+            case feeders.Check:
                 service = feeders.Service(
                     repository=self.repository.feeders,
                     machine=self.machine.for_feeders(),
                 )
                 return service
 
-            case "check_boards":
+            case boards.Check:
                 service = boards.Service(
                     repository=self.repository.boards,
                     machine=self.machine.for_boards(),
                 )
                 return service
 
-            case "review":
+            case review.Review:
                 service = review.Service(
                     repository=self.repository.review,
                     machine=self.machine.for_review(),
@@ -125,7 +123,7 @@ class Service(ChangeNotifier):
                 return service
 
             case _:
-                msg = f"can't construct service for unknown step {step.name}"
+                msg = f"can't construct service for unknown step {step!r}"
                 raise TypeError(msg)
 
     @notify_listeners

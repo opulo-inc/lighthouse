@@ -58,7 +58,7 @@ class Review(BaseCheckModel):
             self.calibration_info = calibration_info
 
         self.state = State.READY
-        self.notify_started()
+        self.mark_started()
 
     def start_viewing_item(self, item: ViewableItem | ViewableItemKey, view: ItemView) -> tuple[ViewableItem, ItemView]:
         self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.VIEWING_ITEM)
@@ -96,4 +96,7 @@ class Review(BaseCheckModel):
 
     def confirm(self):
         self.state = self.state.transition(State.READY, State.DONE)
-        self.notify_completed()
+        self.mark_completed()
+
+    def cancel(self):
+        self.mark_cancelled()

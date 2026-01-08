@@ -95,7 +95,7 @@ class Check(BaseCheckModel):
         self.initial_position = self.position = position
         self.initial_pixels_per_mm = self.pixels_per_mm = pixels_per_mm
         self.state = State.PREPARED
-        self.notify_started()
+        self.mark_started()
 
     def start_moving_to_start(self) -> Vec3:
         self.state = State.MOVING_TO_START
@@ -202,7 +202,7 @@ class Check(BaseCheckModel):
             ),
         )
 
-        self.notify_completed()
+        self.mark_completed()
 
         return self.pixels_per_mm
 
@@ -212,7 +212,7 @@ class Check(BaseCheckModel):
             State.DONE,
         )
 
-        self.notify_completed()
+        self.mark_completed()
 
         return self.pixels_per_mm
 
@@ -221,4 +221,7 @@ class Check(BaseCheckModel):
 
         self.was_skipped = True
 
-        self.notify_skipped()
+        self.mark_skipped()
+
+    def cancel(self):
+        self.mark_cancelled()

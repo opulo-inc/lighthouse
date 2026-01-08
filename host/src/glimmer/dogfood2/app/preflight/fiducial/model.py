@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import enum
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -56,6 +57,7 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 @dataclass(kw_only=True)
 class Check(BaseCheckModel):
     fiducial: Final[Fiducial]
+    on_done: Callable[[Check], None] | None = field(repr=False, default=None)
 
     initial_position: Vec2 = field(init=False)
     position: Vec2 = field(init=False)
@@ -89,7 +91,7 @@ class Check(BaseCheckModel):
     # TODO: Prepare/PREPARED might not actually be useful here?
     def prepare(self):
         self.state = State.PREPARED
-        self.notify_started()
+        self.mark_started()
 
     def start_moving_to_start(self) -> Vec2:
         self.state = State.MOVING_TO_START
@@ -169,7 +171,8 @@ class Check(BaseCheckModel):
     def _confirm(self):
         self.fiducial.confirmed_position = self.position
         self.fiducial.is_position_confirmed = True
-        self.notify_completed()
+        self.mark_completed()
+        self._notify_done()
         return self.position
 
     def skip(self):
@@ -178,4 +181,13 @@ class Check(BaseCheckModel):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.notify_skipped()
+        self.mark_skipped()
+        self._notify_done()
+
+    def cancel(self):
+        self.mark_cancelled()
+        self._notify_done()
+
+    def _notify_done(self):
+        if self.on_done:
+            self.on_done(self)
