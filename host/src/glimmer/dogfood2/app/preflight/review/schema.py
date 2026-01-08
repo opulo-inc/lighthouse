@@ -32,7 +32,7 @@ class Review(Schema, frozen=True):
     is_done: bool
 
     @classmethod
-    def from_model(cls, review: m.Review):
+    def from_model(cls, review: m.Check):
         # It's somewhat wasteful to duplicate the information that's in `job` and copy it over to `current_item`, but
         # it makes the client's life easier.
         match review.current_item:

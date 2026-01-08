@@ -22,7 +22,7 @@ class Preflight(Schema, frozen=True):
         current_step = model.current_step
 
         return cls(
-            current_step=current_step[0] if current_step is not None else None,
+            current_step=current_step.check_name if current_step is not None else None,
             steps=[
                 Step.from_model(
                     model=step,
@@ -39,16 +39,14 @@ class Step(Schema, frozen=True):
     state: Literal["not_started", "in_progress", "skipped", "completed"]
 
     @classmethod
-    def from_model(cls, model: tuple[str, m.Step], *, is_current: bool):
-        name, step = model
-
+    def from_model(cls, model: m.Step, *, is_current: bool):
         if is_current:
             state = "in_progress"
         else:
-            state = step.outcome
+            state = model.outcome
 
         return cls.model_construct(
-            name=name,
+            name=model.check_name,
             state=state,
         )
 

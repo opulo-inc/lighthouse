@@ -22,6 +22,10 @@ class Check:
     outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)
 
     @property
+    def check_name(self) -> str:
+        return self.__class__.__module__
+
+    @property
     def is_done(self) -> bool:
         return self.outcome != Outcome.NOT_DONE
 

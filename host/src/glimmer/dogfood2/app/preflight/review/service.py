@@ -12,13 +12,13 @@ from glimmer.dogfood2.app.job import Feeder, Fiducial, Placement
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .machine import IMachine
-from .model import ItemView, Review, ViewableItem, ViewableItemKey
+from .model import Check, ItemView, ViewableItem, ViewableItemKey
 from .values import CalibrationInfo
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: Final[ICheckRepository[Review]]
+    repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
 
     @property

@@ -33,21 +33,21 @@ class Repository(ChangeNotifier):
     feeders: CheckRepository[feeders.Check] = field(init=False)
     mechanical_home: CheckRepository[mechanical_home.Check] = field(init=False)
     primary_nozzle: CheckRepository[primary_nozzle.Check] = field(init=False)
-    review: CheckRepository[review.Review] = field(init=False)
+    review: CheckRepository[review.Check] = field(init=False)
     secondary_nozzle: CheckRepository[secondary_nozzle.Check] = field(init=False)
     visual_home: CheckRepository[visual_home.Check] = field(init=False)
 
     _preflight: model.Preflight | None = field(init=False, default=None)
 
     def __post_init__(self):
-        self.boards = CheckRepository(parent_=self, getter_=lambda pf: pf.boards)
-        self.bottom_camera = CheckRepository(parent_=self, getter_=lambda pf: pf.bottom_camera)
-        self.feeders = CheckRepository(parent_=self, getter_=lambda pf: pf.feeders)
-        self.mechanical_home = CheckRepository(parent_=self, getter_=lambda pf: pf.mechanical_home)
-        self.primary_nozzle = CheckRepository(parent_=self, getter_=lambda pf: pf.primary_nozzle)
-        self.review = CheckRepository(parent_=self, getter_=lambda pf: pf.review)
-        self.secondary_nozzle = CheckRepository(parent_=self, getter_=lambda pf: pf.secondary_nozzle)
-        self.visual_home = CheckRepository(parent_=self, getter_=lambda pf: pf.visual_home)
+        self.boards = CheckRepository(_parent=self, _getter=lambda pf: pf.boards)
+        self.bottom_camera = CheckRepository(_parent=self, _getter=lambda pf: pf.bottom_camera)
+        self.feeders = CheckRepository(_parent=self, _getter=lambda pf: pf.feeders)
+        self.mechanical_home = CheckRepository(_parent=self, _getter=lambda pf: pf.mechanical_home)
+        self.primary_nozzle = CheckRepository(_parent=self, _getter=lambda pf: pf.primary_nozzle)
+        self.review = CheckRepository(_parent=self, _getter=lambda pf: pf.review)
+        self.secondary_nozzle = CheckRepository(_parent=self, _getter=lambda pf: pf.secondary_nozzle)
+        self.visual_home = CheckRepository(_parent=self, _getter=lambda pf: pf.visual_home)
 
     def new(self) -> model.Preflight:
         self._preflight = model.Preflight(job=self.job.get())
@@ -70,17 +70,14 @@ class RepositoryError(RuntimeError):
 
 @dataclass
 class CheckRepository[T](ChangeNotifier, ICheckRepository):
-    # TODO: It's possible that the parent repository modifies the check and subscribers to this subset are not notified,
-    # not sure if that's an actual issue in practice yet, though.
-
-    parent_: Repository
-    getter_: Callable[[model.Preflight], T]
+    _parent: Repository
+    _getter: Callable[[model.Preflight], T]
 
     @override
     def get(self) -> T:
-        return self.getter_(self.parent_.get())
+        return self._getter(self._parent.get())
 
     @override
     def save(self) -> None:
-        self.parent_.save()
+        self._parent.save()
         self.notify_listeners()

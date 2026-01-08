@@ -115,7 +115,7 @@ class Service(ChangeNotifier):
                 )
                 return service
 
-            case review.Review:
+            case review.Check:
                 service = review.Service(
                     repository=self.repository.review,
                     machine=self.machine.review,

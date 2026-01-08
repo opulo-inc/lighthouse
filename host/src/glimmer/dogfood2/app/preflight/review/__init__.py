@@ -6,12 +6,12 @@ from __future__ import annotations
 
 from . import schema
 from .machine import IMachine, create_machine_stub
-from .model import Review
+from .model import Check
 from .service import Service
 
 __all__ = [
     "IMachine",
-    "Review",
+    "Check",
     "Service",
     "create_machine_stub",
     "schema",

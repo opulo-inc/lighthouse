@@ -26,7 +26,7 @@ type Step = (
     | feeders.Check
     | mechanical_home.Check
     | primary_nozzle.Check
-    | review.Review
+    | review.Check
     | secondary_nozzle.Check
     | visual_home.Check
 )
@@ -37,40 +37,40 @@ class Preflight:
     job: Final[Job]
     was_cancelled: bool = field(init=False, default=False)
 
-    mechanical_home: Final[mechanical_home.Check] = field(init=False, default_factory=mechanical_home.Check)
-    visual_home: Final[visual_home.Check] = field(init=False, default_factory=visual_home.Check)
-    primary_nozzle: Final[primary_nozzle.Check] = field(init=False, default_factory=primary_nozzle.Check)
-    bottom_camera: Final[bottom_camera.Check] = field(init=False, default_factory=bottom_camera.Check)
-    secondary_nozzle: Final[secondary_nozzle.Check] = field(init=False, default_factory=secondary_nozzle.Check)
+    mechanical_home: mechanical_home.Check = field(init=False, default_factory=mechanical_home.Check)
+    visual_home: visual_home.Check = field(init=False, default_factory=visual_home.Check)
+    primary_nozzle: primary_nozzle.Check = field(init=False, default_factory=primary_nozzle.Check)
+    bottom_camera: bottom_camera.Check = field(init=False, default_factory=bottom_camera.Check)
+    secondary_nozzle: secondary_nozzle.Check = field(init=False, default_factory=secondary_nozzle.Check)
     feeders: feeders.Check = field(init=False)
     boards: boards.Check = field(init=False)
-    review: review.Review = field(init=False)
+    review: review.Check = field(init=False)
 
     def __post_init__(self):
         self.feeders = feeders.Check.create(self.job.feeders_for_preflight)
         self.boards = boards.Check.create(self.job.enabled_boards)
-        self.review = review.Review(job=self.job)
+        self.review = review.Check(job=self.job)
 
     @property
-    def steps(self) -> Iterable[tuple[str, Step]]:
-        yield ("mechanical_home", self.mechanical_home)
-        yield ("visual_home", self.visual_home)
-        yield ("primary_nozzle", self.primary_nozzle)
-        yield ("bottom_camera", self.bottom_camera)
-        yield ("secondary_nozzle", self.secondary_nozzle)
-        yield ("feeders", self.feeders)
-        yield ("boards", self.boards)
-        yield ("review", self.review)
+    def steps(self) -> Iterable[Step]:
+        yield self.mechanical_home
+        yield self.visual_home
+        yield self.primary_nozzle
+        yield self.bottom_camera
+        yield self.secondary_nozzle
+        yield self.feeders
+        yield self.boards
+        yield self.review
 
     @property
     def is_done(self) -> bool:
-        return all(step.is_done for _, step in self.steps)
+        return all(step.is_done for step in self.steps)
 
     @property
-    def current_step(self) -> tuple[str, Step] | None:
-        for name, step in self.steps:
+    def current_step(self) -> Step | None:
+        for step in self.steps:
             if not step.is_done:
-                return (name, step)
+                return step
         return None
 
     def cancel(self):
@@ -79,5 +79,5 @@ class Preflight:
 
         self.was_cancelled = True
 
-        for _, step in self.steps:
+        for step in self.steps:
             step.cancel()

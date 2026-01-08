@@ -41,7 +41,7 @@ type ItemView = Literal["head"] | tuple[Literal["nozzle"], str]
 
 
 @dataclass(kw_only=True)
-class Review(check.Check):
+class Check(check.Check):
     job: Final[Job]
     calibration_info: CalibrationInfo = field(default_factory=CalibrationInfo)
 
