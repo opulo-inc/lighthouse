@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Final, Literal
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Feeder, Fiducial, Job, Placement
@@ -42,7 +42,7 @@ type ItemView = Literal["head"] | tuple[Literal["nozzle"], str]
 
 @dataclass(kw_only=True)
 class Review(BaseCheckModel):
-    job: Job = field(default_factory=Job)
+    job: Final[Job]
     calibration_info: CalibrationInfo = field(default_factory=CalibrationInfo)
 
     state: State = field(init=False, default=State.INITIAL)
@@ -52,9 +52,6 @@ class Review(BaseCheckModel):
     @property
     def is_viewing_item(self) -> bool:
         return self.state == State.VIEWING_ITEM
-
-    def initialize(self, job: Job):
-        self.job = job
 
     def start(self, calibration_info: CalibrationInfo | None):
         if calibration_info:

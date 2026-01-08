@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood2.app.common.image_publisher import IImagePublisher
 
 from .machine import IMachine
 from .model import Check, State
@@ -18,12 +17,8 @@ from .values import MeasureNozzleOptions
 
 @dataclass(kw_only=True, slots=True)
 class Service(ChangeNotifier):
+    check: Final[Check]
     machine: Final[IMachine]
-    image_publisher: Final[IImagePublisher | None] = None
-
-    check: Final[Check] = field(default_factory=Check)
-
-    result_image_url: str | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)
@@ -68,13 +63,10 @@ class Service(ChangeNotifier):
             options=check.options,
         )
 
-        _, position, image = check.finish_measuring(result)
+        _, position, _ = check.finish_measuring(result)
 
         # move back to the starting position if needed
         self.machine.move_secondary_nozzle_uncalibrated(position)
-
-        if self.image_publisher:
-            self.result_image_url = self.image_publisher.publish_image(image)
 
     @notify_listeners
     def adjust_position(self, position: Vec2 | Vec3):

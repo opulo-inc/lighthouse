@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
@@ -18,10 +18,7 @@ from .values import MeasureNozzleOptions
 @dataclass(kw_only=True, slots=True)
 class Service(ChangeNotifier):
     machine: Final[IMachine]
-    check: Final[Check] = field(default_factory=Check)
-
-    position_result_image_url: str | None = field(init=False, default=None)
-    pixels_per_mm_result_image_url: str | None = field(init=False, default=None)
+    check: Final[Check]
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)

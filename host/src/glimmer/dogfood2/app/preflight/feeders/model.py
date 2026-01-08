@@ -34,11 +34,23 @@ class State(StateEnum):
 
 @dataclass(kw_only=True)
 class Check(BaseCheckModel):
-    feeders: Sequence[FeederCheck] = field(init=False, default_factory=list)
+    feeders: Sequence[FeederCheck]
+
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
 
     on_feeder_complete: Final[Emitter[FeederCheck]] = field(init=False, repr=False, default_factory=Emitter)
+
+    def __post_init__(self):
+        for feeder in self.feeders:
+            feeder.on_done.add_listener(self.handle_feeder_done)
+
+        if self.is_ready_for_flight:
+            self.state = State.READY
+
+    @classmethod
+    def create(cls, feeders: Iterable[Feeder]):
+        return cls(feeders=[FeederCheck(feeder=feeder_) for feeder_ in feeders])
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -62,16 +74,6 @@ class Check(BaseCheckModel):
                 return feeder
 
         return None
-
-    # TODO: Should we have a separate state for this?
-    def initialize(self, feeders: Iterable[Feeder]):
-        self.feeders = [FeederCheck(feeder=feeder_) for feeder_ in feeders]
-
-        for feeder in self.feeders:
-            feeder.on_done.add_listener(self.handle_feeder_done)
-
-        if self.is_ready_for_flight:
-            self.state = State.READY
 
     def start_preparing(self):
         for feeder in self.feeders:

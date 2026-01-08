@@ -18,20 +18,28 @@ from . import model
 @dataclass
 class Repository(ChangeNotifier):
     job: Final[JobRepository]
-    preflight_: model.Preflight = field(init=False, default_factory=model.Preflight)
+    _preflight: model.Preflight | None = field(init=False, default=None)
 
     def new(self) -> model.Preflight:
-        self.preflight_ = model.Preflight()
-        return self.preflight_
+        self._preflight = model.Preflight(job=self.job.get())
+        self.save()
+        return self._preflight
 
     def get(self) -> model.Preflight:
-        return self.preflight_
+        if self._preflight is None:
+            msg = "preflight has not been created"
+            raise RepositoryError(msg)
+        return self._preflight
 
     def save(self):
         self.notify_listeners()
 
     # def for_check_mechanical_home(self) -> ICheckRepository[Check]:
     #     return CheckRepository(parent_=self, getter_=lambda p: p.check_mechanical_home)
+
+
+class RepositoryError(RuntimeError):
+    pass
 
 
 @dataclass

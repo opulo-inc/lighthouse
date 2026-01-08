@@ -9,7 +9,7 @@ from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood2.app.job import Feeder, Fiducial, Job, Placement
+from glimmer.dogfood2.app.job import Feeder, Fiducial, Placement
 
 from .machine import IMachine
 from .model import ItemView, Review, ViewableItem, ViewableItemKey
@@ -23,13 +23,6 @@ class Service(ChangeNotifier):
 
     def __post_init__(self):
         self.review.add_listener(self.notify_listeners)
-
-    @classmethod
-    def create(cls, job: Job, *, machine: IMachine):
-        return cls(
-            review=Review(job=job),
-            machine=machine,
-        )
 
     @property
     def calibration_info(self) -> CalibrationInfo:

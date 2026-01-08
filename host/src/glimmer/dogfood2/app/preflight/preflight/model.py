@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood2.app.job.models import Job
 from glimmer.dogfood2.app.preflight import (
     boards,
     bottom_camera,
@@ -49,6 +50,7 @@ def create_default_step_records():
 
 @dataclass(kw_only=True, slots=True)
 class Preflight:
+    job: Final[Job]
     step_records: Final[Sequence[StepRecord]] = field(default_factory=create_default_step_records)
     was_cancelled: bool = field(init=False, default=False)
 
@@ -57,13 +59,17 @@ class Preflight:
     primary_nozzle: primary_nozzle.Check = field(init=False, default_factory=primary_nozzle.Check)
     bottom_camera: bottom_camera.Check = field(init=False, default_factory=bottom_camera.Check)
     secondary_nozzle: secondary_nozzle.Check = field(init=False, default_factory=secondary_nozzle.Check)
-    feeders: feeders.Check = field(init=False, default_factory=feeders.Check)
-    boards: boards.Check = field(init=False, default_factory=boards.Check)
-    review: review.Review = field(init=False, default_factory=review.Review)
+    feeders: feeders.Check = field(init=False)
+    boards: boards.Check = field(init=False)
+    review: review.Review = field(init=False)
 
     def __post_init__(self):
         for step in self.step_records:
             step.parent = self
+
+        self.feeders = feeders.Check.create(self.job.feeders_for_preflight)
+        self.boards = boards.Check.create(self.job.enabled_boards)
+        self.review = review.Review(job=self.job)
 
     @property
     def is_done(self) -> bool:

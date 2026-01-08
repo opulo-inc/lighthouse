@@ -39,17 +39,15 @@ type Step = (
 
 @dataclass(kw_only=True)
 class Service(ChangeNotifier):
-    job: Final[Job]
+    repository: Final[Repository]
     machine: Final[IMachine]
-    image_publisher: Final[IImagePublisher | None]
-    preflight_repository: Final[Repository]
 
     _last_step_record: StepRecord | None = field(init=False, default=None, repr=False)
     _last_step_service: Step | None = field(init=False, default=None, repr=False)
 
     @property
     def preflight(self) -> Preflight:
-        return self.preflight_repository.get()
+        return self.repository.get()
 
     def current_step(self) -> Step | None:
         step = self.preflight.current_step
@@ -70,6 +68,7 @@ class Service(ChangeNotifier):
 
     def _create_step_service(self, step: StepRecord) -> Step:
         match step.name:
+            # TODO: All checks here need to be repositories, so that save() can notify listeners!
             case "check_mechanical_home":
                 service = mechanical_home.Service(
                     repository=self.repository.for_check_mechanical_home(),
@@ -81,14 +80,15 @@ class Service(ChangeNotifier):
 
             case "check_visual_home":
                 service = visual_home.Service(
+                    check=self.preflight.visual_home,
                     machine=self.machine.for_visual_home(),
-                    image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)
                 return service
 
             case "check_primary_nozzle":
                 service = primary_nozzle.Service(
+                    check=self.preflight.primary_nozzle,
                     machine=self.machine.for_primary_nozzle(),
                 )
                 step.observe(service.check)
@@ -96,39 +96,39 @@ class Service(ChangeNotifier):
 
             case "check_bottom_camera":
                 service = bottom_camera.Service(
+                    check=self.preflight.bottom_camera,
                     machine=self.machine.for_bottom_camera(),
-                    image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)
                 return service
 
             case "check_secondary_nozzle":
                 service = secondary_nozzle.Service(
+                    check=self.preflight.secondary_nozzle,
                     machine=self.machine.for_secondary_nozzle(),
-                    image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)
                 return service
 
             case "check_feeders":
                 service = feeders.Service(
+                    check=self.preflight.feeders,
                     machine=self.machine.for_feeders(),
                 )
                 step.observe(service.check)
                 return service
 
             case "check_boards":
-                service = boards.Service.create(
-                    boards=self.job.enabled_boards,
+                service = boards.Service(
+                    check=self.preflight.boards,
                     machine=self.machine.for_boards(),
-                    image_publisher=self.image_publisher,
                 )
                 step.observe(service.check)
                 return service
 
             case "review":
-                service = review.Service.create(
-                    job=self.job,
+                service = review.Service(
+                    review=self.preflight.review,
                     machine=self.machine.for_review(),
                 )
                 step.observe(service.review)

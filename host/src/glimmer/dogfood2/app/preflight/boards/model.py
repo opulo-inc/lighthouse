@@ -32,11 +32,24 @@ class State(StateEnum):
 
 @dataclass(kw_only=True)
 class Check(BaseCheckModel):
+    boards: Sequence[BoardCheck]
+
     state: State = field(init=False, default=State.INITIAL)
-    boards: Sequence[BoardCheck] = field(init=False, default_factory=list)
     is_optional: bool = field(init=False, default=False)
 
-    on_board_complete: Final[Emitter[BoardCheck]] = field(init=False, default_factory=Emitter)
+    on_board_complete: Final[Emitter[BoardCheck]] = field(init=False, repr=False, default_factory=Emitter)
+
+    def __post_init__(self):
+        for check in self.boards:
+            check.on_done.add_listener(self.handle_board_done)
+
+        if self.is_ready_for_flight:
+            self.state = State.READY
+            self.is_optional = True
+
+    @classmethod
+    def create(cls, boards: Iterable[Board]):
+        return cls(boards=[BoardCheck(board=board_) for board_ in boards])
 
     @property
     def is_ready_for_flight(self) -> bool:
@@ -60,16 +73,6 @@ class Check(BaseCheckModel):
                 return check
 
         return None
-
-    def initialize(self, boards: Iterable[Board]):
-        self.boards = [BoardCheck(board=board_) for board_ in boards]
-
-        for check in self.boards:
-            check.on_done.add_listener(self.handle_board_done)
-
-        if self.is_ready_for_flight:
-            self.state = State.READY
-            self.is_optional = True
 
     def start_checking_boards(self):
         self.state = State.CHECKING_BOARDS
@@ -136,11 +139,11 @@ class BoardCheck(BaseCheckModel):
     is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
+        self.fiducials = [fiducial.Check(fiducial=fiducial_) for fiducial_ in self.board.fiducials_for_preflight]
+
         if self.is_ready_for_flight:
             self.state = BoardState.READY
             self.is_optional = True
-
-        self.fiducials = [fiducial.Check(fiducial=fiducial_) for fiducial_ in self.board.fiducials_for_preflight]
 
         for check in self.fiducials:
             check.on_done.add_listener(self.handle_fiducial_done)

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
@@ -18,15 +18,14 @@ from .model import Check, FeederCheck
 
 @dataclass(kw_only=True, slots=True)
 class Service(ChangeNotifier):
+    check: Final[Check]
     machine: Final[IMachine]
-    check: Final[Check] = field(default_factory=Check)
 
     def __post_init__(self):
         self.check.add_listener(self.notify_listeners)
 
     @notify_listeners
     def prepare(self, feeders: Iterable[Feeder]):
-        self.check.initialize(feeders)
         self.notify_listeners()
 
         present_feeders = self.machine.initialize_feeders()
