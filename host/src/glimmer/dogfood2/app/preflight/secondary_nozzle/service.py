@@ -8,11 +8,11 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
+from glimmer.dogfood2.app.preflight import measurement
+from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import Check, State
-from .values import MeasureNozzleOptions
 
 
 @dataclass(kw_only=True, slots=True)
@@ -72,7 +72,7 @@ class Service:
         self.machine.move_secondary_nozzle_uncalibrated(position)
         self.repository.save()
 
-    def adjust_options(self, options: MeasureNozzleOptions):
+    def adjust_options(self, options: measurement.MeasureNozzleOptions):
         check = self.repository.get()
         check.adjust_options(options=options)
         self.repository.save()

@@ -10,7 +10,7 @@ from typing import Final, Literal
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Feeder, Fiducial, Job, Placement
-from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
 
 from .values import CalibrationInfo
 

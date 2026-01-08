@@ -9,7 +9,7 @@ from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood2.app.job import Feeder, Fiducial, Placement
-from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
+from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import ItemView, Review, ViewableItem, ViewableItemKey

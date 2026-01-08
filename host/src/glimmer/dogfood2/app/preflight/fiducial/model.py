@@ -13,10 +13,9 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job import Fiducial
-from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight import measurement
+from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
 from glimmer.vision.timeline import ImageOrSupportsToImage
-
-from .values import MeasureFiducialOptions, XYMeasureResult
 
 
 class State(StateEnum):
@@ -64,7 +63,7 @@ class Check(BaseCheckModel):
     is_optional: bool = field(default=False, init=False)
     was_manual: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
-    result: XYMeasureResult | None = field(init=False, default=None)
+    result: measurement.XYMeasureResult | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.position = self.initial_position = self.fiducial.pose.world_position
@@ -82,7 +81,7 @@ class Check(BaseCheckModel):
 
     @property
     def options(self):
-        return MeasureFiducialOptions(
+        return measurement.MeasureFiducialOptions(
             light_sensitivity=self.fiducial.light_sensitivity,
             diameter=self.fiducial.diameter,
             margin=self.fiducial.margin,
@@ -113,7 +112,7 @@ class Check(BaseCheckModel):
         self.result = None
         return self.position
 
-    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec2, ImageOrSupportsToImage | None]:
+    def finish_measuring(self, result: measurement.XYMeasureResult) -> tuple[bool, Vec2, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -134,7 +133,7 @@ class Check(BaseCheckModel):
         self.position = position
         return self.position
 
-    def adjust_options(self, options: MeasureFiducialOptions):
+    def adjust_options(self, options: measurement.MeasureFiducialOptions):
         self.state = self.state.transition(
             _ADJUSTABLE_STATES,
             State.MODIFIED,

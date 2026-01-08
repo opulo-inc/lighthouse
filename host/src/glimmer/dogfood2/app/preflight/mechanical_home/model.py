@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
 
 
 class State(StateEnum):

@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.app.preflight.common import measurement_schema
+from glimmer.dogfood2.app.preflight import measurement
 
 from . import model as m
-from .values import MeasureFiducialOptions
 
 
 class Check(Schema, frozen=True):
@@ -17,8 +16,8 @@ class Check(Schema, frozen=True):
     initial_position: Vec2 | None
     measured_position: Vec2 | None
     position: Vec2 | None
-    options: MeasureFiducialOptions
-    result: measurement_schema.XYMeasureResult | None
+    options: measurement.MeasureFiducialOptions
+    result: measurement.schema.XYMeasureResult | None
     result_image_url: str | None
     is_optional: bool
     was_manual: bool
@@ -37,7 +36,7 @@ class Check(Schema, frozen=True):
             measured_position=check.measured_position,
             position=check.position,
             options=check.options,
-            result=measurement_schema.to_schema(check.result),
+            result=measurement.schema.to_schema(check.result),
             result_image_url=result_image_url,
             is_optional=check.is_optional,
             was_manual=check.was_manual,

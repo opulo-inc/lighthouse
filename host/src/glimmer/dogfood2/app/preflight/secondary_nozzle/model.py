@@ -12,11 +12,9 @@ from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
-from glimmer.dogfood2.app.preflight.common.measurement import XYMeasureResult
+from glimmer.dogfood2.app.preflight import measurement
+from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
 from glimmer.vision.timeline import ImageOrSupportsToImage
-
-from .values import MeasureNozzleOptions
 
 
 class State(StateEnum):
@@ -57,7 +55,7 @@ _ADJUSTABLE_STATES: Final = (State.MEASURED, State.MODIFIED, State.FAILED)
 @dataclass(kw_only=True, slots=True)
 class Check(BaseCheckModel):
     name: str = "secondary"
-    options: MeasureNozzleOptions = field(default_factory=MeasureNozzleOptions)
+    options: measurement.MeasureNozzleOptions = field(default_factory=measurement.MeasureNozzleOptions)
 
     reference_position: Vec3 = Vec3()
     """The position of the reference marker - typically, the bottom camera position at focal z"""
@@ -70,7 +68,7 @@ class Check(BaseCheckModel):
 
     state: State = field(init=False, default=State.INITIAL)
     was_manual: bool = field(init=False, default=False)
-    result: XYMeasureResult | None = field(init=False, default=None)
+    result: measurement.XYMeasureResult | None = field(init=False, default=None)
 
     @property
     def offset(self) -> Vec3:
@@ -107,7 +105,7 @@ class Check(BaseCheckModel):
         self.result = None
         return self.position
 
-    def finish_measuring(self, result: XYMeasureResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
+    def finish_measuring(self, result: measurement.XYMeasureResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -129,7 +127,7 @@ class Check(BaseCheckModel):
                 self.position = xyz
         return self.position
 
-    def adjust_options(self, options: MeasureNozzleOptions):
+    def adjust_options(self, options: measurement.MeasureNozzleOptions):
         self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)
         self.options = options
 

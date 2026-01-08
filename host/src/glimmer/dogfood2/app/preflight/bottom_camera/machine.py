@@ -8,12 +8,7 @@ from typing import Protocol
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2, Vec3
-
-from .values import (
-    MeasureNozzleOptions,
-    ScalarMeasureResult,
-    XYMeasureResult,
-)
+from glimmer.dogfood2.app.preflight import measurement
 
 
 class IMachine(Protocol):
@@ -23,12 +18,11 @@ class IMachine(Protocol):
     def confirm_bottom_camera_pixels_per_mm(self, pixels_per_mm: float) -> None: ...
 
     def measure_bottom_camera_position(
-        self, starting_position: Vec2, options: MeasureNozzleOptions
-    ) -> XYMeasureResult: ...
+        self, starting_position: Vec2, options: measurement.MeasureNozzleOptions
+    ) -> measurement.XYMeasureResult: ...
     def measure_bottom_camera_pixels_per_mm(
-        self, starting_position: Vec2, options: MeasureNozzleOptions
-    ) -> ScalarMeasureResult: ...
-
+        self, starting_position: Vec2, options: measurement.MeasureNozzleOptions
+    ) -> measurement.ScalarMeasureResult: ...
     def move_bottom_camera_nozzle(self, position: Vec3):
         """Coordinates are in nozzle space"""
 

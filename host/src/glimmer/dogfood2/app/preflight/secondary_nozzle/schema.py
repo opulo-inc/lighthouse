@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.app.preflight.common import measurement_schema
+from glimmer.dogfood2.app.preflight import measurement
 
 from . import model as m
-from .values import MeasureNozzleOptions
 
 
 class Check(Schema, frozen=True):
@@ -19,8 +18,8 @@ class Check(Schema, frozen=True):
     initial_offset: Vec3
     position: Vec3
     initial_position: Vec3
-    options: MeasureNozzleOptions
-    result: measurement_schema.XYMeasureResult | None
+    options: measurement.MeasureNozzleOptions
+    result: measurement.schema.XYMeasureResult | None
     result_image_url: str | None
     offset: Vec3
     was_manual: bool
@@ -43,7 +42,7 @@ class Check(Schema, frozen=True):
             offset=check.offset,
             options=check.options,
             was_manual=check.was_manual,
-            result=measurement_schema.to_schema(check.result),
+            result=measurement.schema.to_schema(check.result),
             result_image_url=result_image_url,
             was_started=check.was_started,
             was_completed=check.was_completed,

@@ -20,7 +20,7 @@ from glimmer.dogfood2.app.preflight import (
     secondary_nozzle,
     visual_home,
 )
-from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
+from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from . import model
 

@@ -8,16 +8,15 @@ from typing import Protocol
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2
-
-from .values import MeasureFiducialOptions, XYMeasureResult
+from glimmer.dogfood2.app.preflight import measurement
 
 
 class IMachine(Protocol):
     def is_visually_homed(self) -> bool: ...
     def get_visual_home_position(self) -> Vec2: ...
     def measure_visual_home_position(
-        self, starting_position: Vec2, options: MeasureFiducialOptions
-    ) -> XYMeasureResult: ...
+        self, starting_position: Vec2, options: measurement.MeasureFiducialOptions
+    ) -> measurement.XYMeasureResult: ...
     def confirm_visual_home_position(self, position: Vec2): ...
     def move_head_uncalibrated(self, position: Vec2): ...
 

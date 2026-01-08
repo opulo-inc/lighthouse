@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
+from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .machine import IMachine
 from .model import Check, State

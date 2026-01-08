@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.app.preflight.common import measurement_schema
+from glimmer.dogfood2.app.preflight import measurement
 
 from . import model as m
-from .values import MeasureNozzleOptions
 
 
 class Check(Schema, frozen=True):
@@ -21,10 +20,10 @@ class Check(Schema, frozen=True):
     position: Vec3
     pixels_per_mm: float
 
-    options: MeasureNozzleOptions
-    position_result: measurement_schema.XYMeasureResult | None
+    options: measurement.MeasureNozzleOptions
+    position_result: measurement.schema.XYMeasureResult | None
     position_result_image_url: str | None
-    pixels_per_mm_result: measurement_schema.ScalarMeasureResult | None
+    pixels_per_mm_result: measurement.schema.ScalarMeasureResult | None
     pixels_per_mm_result_image_url: str | None
 
     was_started: bool
@@ -48,9 +47,9 @@ class Check(Schema, frozen=True):
             position=check.position,
             pixels_per_mm=check.pixels_per_mm,
             options=check.options,
-            position_result=measurement_schema.to_schema(check.position_result),
+            position_result=measurement.schema.to_schema(check.position_result),
             position_result_image_url=position_result_image_url,
-            pixels_per_mm_result=measurement_schema.to_schema(check.pixels_per_mm_result),
+            pixels_per_mm_result=measurement.schema.to_schema(check.pixels_per_mm_result),
             pixels_per_mm_result_image_url=pixels_per_mm_result_image_url,
             was_started=check.was_started,
             was_completed=check.was_completed,

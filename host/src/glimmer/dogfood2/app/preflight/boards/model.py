@@ -12,7 +12,7 @@ from typing import Final
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood2.app.job.models import Board
 from glimmer.dogfood2.app.preflight import fiducial
-from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
+from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
 from glimmer.pnp.board_pose import BoardPose
 
 

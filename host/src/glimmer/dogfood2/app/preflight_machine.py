@@ -9,19 +9,19 @@ from typing import override
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
+from glimmer.dogfood2.app import preflight
 from glimmer.dogfood2.app.feeders import IFeederService
 from glimmer.dogfood2.app.preflight import (
     bottom_camera,
     feeders,
     fiducial,
+    measurement,
     mechanical_home,
-    preflight,
     primary_nozzle,
     review,
     secondary_nozzle,
     visual_home,
 )
-from glimmer.dogfood2.app.preflight.common.measurement import MeasureError, ScalarMeasurement, XYMeasurement
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator
@@ -87,17 +87,17 @@ class VisualHomeMachine(visual_home.IMachine):
             )
         except DetectionError as err:
             return Err(
-                MeasureError(
+                measurement.MeasureError(
                     err.message,
                     image=err.image.timeline.last_annotation(),
                     error=err,
                 )
             )
         except PickAndPlaceError as err:
-            return Err(MeasureError(err.message, error=err))
+            return Err(measurement.MeasureError(err.message, error=err))
         else:
             return Ok(
-                XYMeasurement(
+                measurement.XYMeasurement(
                     result.final_position,
                     image=result.annotated_image,
                 )
@@ -191,12 +191,12 @@ class BottomCameraMachine(bottom_camera.IMachine):
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
-            return Err(MeasureError(err.message, image=err.image, error=err))
+            return Err(measurement.MeasureError(err.message, image=err.image, error=err))
         except PickAndPlaceError as err:
-            return Err(MeasureError(err.message, error=err))
+            return Err(measurement.MeasureError(err.message, error=err))
         else:
             return Ok(
-                XYMeasurement(
+                measurement.XYMeasurement(
                     result.final_position + offset,
                     image=result.annotated_image,
                 )
@@ -217,14 +217,14 @@ class BottomCameraMachine(bottom_camera.IMachine):
             calibrator.step_2_measure_camera_transform()
 
         except DetectionError as err:
-            return Err(MeasureError(err.message, image=err.image, error=err))
+            return Err(measurement.MeasureError(err.message, image=err.image, error=err))
         except PickAndPlaceError as err:
-            return Err(MeasureError(err.message, error=err))
+            return Err(measurement.MeasureError(err.message, error=err))
 
         else:
             assert calibrator.result is not None
             return Ok(
-                ScalarMeasurement(
+                measurement.ScalarMeasurement(
                     calibrator.result.pose.pixels_per_mm,
                     image=calibrator.result.image,
                 )
@@ -277,12 +277,12 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
-            return Err(MeasureError(err.message, image=err.image, error=err))
+            return Err(measurement.MeasureError(err.message, image=err.image, error=err))
         except PickAndPlaceError as err:
-            return Err(MeasureError(err.message, error=err))
+            return Err(measurement.MeasureError(err.message, error=err))
         else:
             return Ok(
-                XYMeasurement(
+                measurement.XYMeasurement(
                     result.final_position,
                     image=result.annotated_image,
                 )
@@ -327,17 +327,17 @@ class BoardsMachine(fiducial.IMachine):
             )
         except DetectionError as err:
             return Err(
-                MeasureError(
+                measurement.MeasureError(
                     err.message,
                     image=err.image.timeline.last_annotation(),
                     error=err,
                 )
             )
         except PickAndPlaceError as err:
-            return Err(MeasureError(err.message, error=err))
+            return Err(measurement.MeasureError(err.message, error=err))
         else:
             return Ok(
-                XYMeasurement(
+                measurement.XYMeasurement(
                     result.final_position,
                     image=result.annotated_image,
                 )

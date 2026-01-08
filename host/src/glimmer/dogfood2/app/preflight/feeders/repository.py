@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from glimmer.dogfood2.app.preflight.common.check_repository import ICheckRepository
+from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .model import Check
 

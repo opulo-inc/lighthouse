@@ -10,11 +10,9 @@ from dataclasses import dataclass, field
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood2.app.preflight.common.check_model import BaseCheckModel
-from glimmer.dogfood2.app.preflight.common.measurement import ScalarMeasureResult, XYMeasureResult
+from glimmer.dogfood2.app.preflight import measurement
+from glimmer.dogfood2.app.preflight.check_model import BaseCheckModel
 from glimmer.vision.timeline import ImageOrSupportsToImage
-
-from .values import MeasureNozzleOptions
 
 
 class State(StateEnum):
@@ -72,7 +70,7 @@ _POSITION_ADJUSTABLE_STATES = (
 
 @dataclass(kw_only=True)
 class Check(BaseCheckModel):
-    options: MeasureNozzleOptions = field(default_factory=MeasureNozzleOptions)
+    options: measurement.MeasureNozzleOptions = field(default_factory=measurement.MeasureNozzleOptions)
 
     initial_position: Vec3 = field(default_factory=Vec3)
     position: Vec3 = field(default_factory=Vec3)
@@ -82,8 +80,8 @@ class Check(BaseCheckModel):
     pixels_per_mm: float = field(default=1)
 
     state: State = field(init=False, default=State.INITIAL)
-    position_result: XYMeasureResult | None = field(init=False, default=None)
-    pixels_per_mm_result: ScalarMeasureResult | None = field(init=False, default=None)
+    position_result: measurement.XYMeasureResult | None = field(init=False, default=None)
+    pixels_per_mm_result: measurement.ScalarMeasureResult | None = field(init=False, default=None)
 
     @property
     def measured_position(self) -> None | Vec3:
@@ -119,7 +117,9 @@ class Check(BaseCheckModel):
         self.position_result = None
         return self.position
 
-    def finish_measuring_position(self, result: XYMeasureResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
+    def finish_measuring_position(
+        self, result: measurement.XYMeasureResult
+    ) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
         self.state.assert_in(State.MEASURING_POSITION)
         self.position_result = result
 
@@ -150,7 +150,7 @@ class Check(BaseCheckModel):
 
         return self.position
 
-    def adjust_options(self, options: MeasureNozzleOptions):
+    def adjust_options(self, options: measurement.MeasureNozzleOptions):
         # TODO: Allow adjusting options during measuring pixels/mm
         self.state = self.state.transition(
             _POSITION_ADJUSTABLE_STATES,
@@ -179,7 +179,7 @@ class Check(BaseCheckModel):
         )
         self.pixels_per_mm_result = None
 
-    def finish_measuring_pixels_per_mm(self, result: ScalarMeasureResult):
+    def finish_measuring_pixels_per_mm(self, result: measurement.ScalarMeasureResult):
         self.state.assert_in(State.MEASURING_PIXELS_PER_MM)
         self.pixels_per_mm_result = result
 
