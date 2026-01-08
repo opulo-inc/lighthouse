@@ -63,11 +63,6 @@ class Service:
         check.skip()
         self.repository.save()
 
-    def cancel(self):
-        check = self.repository.get()
-        check.cancel()
-        self.repository.save()
-
 
 @dataclass(kw_only=True, slots=True)
 class FeederService:
@@ -108,8 +103,4 @@ class FeederService:
 
     def skip(self):
         self.check.skip()
-        self.repository.save()
-
-    def cancel(self):
-        self.check.cancel()
         self.repository.save()

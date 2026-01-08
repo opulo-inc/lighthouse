@@ -95,8 +95,3 @@ class Service:
         check = self.repository.get()
         check.skip()
         self.repository.save()
-
-    def cancel(self):
-        check = self.repository.get()
-        check.cancel()
-        self.repository.save()

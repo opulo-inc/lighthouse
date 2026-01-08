@@ -81,10 +81,6 @@ class Check(check.Check):
         self.is_optional = False
 
     def _handle_board_done(self, board: BoardCheck):
-        if board.is_cancelled:
-            self.cancel()
-            return
-
         if self.state == State.CHECKING_BOARDS and self.is_all_boards_done:
             self.finish_checking_boards()
 
@@ -109,9 +105,6 @@ class Check(check.Check):
             (self.is_optional, "must be optional"),
         )
         self.outcome = check.Outcome.SKIPPED
-
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED
 
 
 class BoardState(StateEnum):
@@ -194,9 +187,6 @@ class BoardCheck(check.Check):
         self.is_optional = False
 
     def _handle_fiducial_done(self, fiducial_: fiducial.Check):
-        if fiducial_.is_cancelled:
-            self.cancel()
-
         if self.state == BoardState.CHECKING_FIDUCIALS and self.is_all_fiducials_done:
             self.finish_checking_fiducials()
 
@@ -237,10 +227,6 @@ class BoardCheck(check.Check):
         self.board.is_pose_confirmed = True
 
         self.outcome = check.Outcome.SKIPPED
-        self._notify_done()
-
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED
         self._notify_done()
 
     def _notify_done(self):

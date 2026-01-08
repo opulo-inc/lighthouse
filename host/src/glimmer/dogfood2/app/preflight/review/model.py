@@ -96,6 +96,3 @@ class Check(check.Check):
     def confirm(self):
         self.state = self.state.transition(State.READY, State.DONE)
         self.outcome = check.Outcome.COMPLETED
-
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED

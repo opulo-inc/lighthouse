@@ -5,8 +5,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, override
 
+from glimmer.common.change_notifier import ChangeNotifier
 from glimmer.dogfood2.app.preflight import fiducial
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
@@ -52,11 +53,6 @@ class Service:
         check.confirm()
         self.repository.save()
 
-    def cancel(self):
-        check = self.repository.get()
-        check.cancel()
-        self.repository.save()
-
 
 @dataclass(kw_only=True, slots=True)
 class BoardService:
@@ -75,13 +71,16 @@ class BoardService:
         if not check.is_checking_fiducials:
             return None
 
-        fid = check.current_fiducial
+        fiducial_ = check.current_fiducial
 
-        if fid is None:
+        if fiducial_ is None:
             return None
 
         service = fiducial.Service(
-            check=fid,
+            repository=_FiducialRepository(
+                self.repository,
+                fiducial_,
+            ),
             machine=self.machine,
         )
 
@@ -95,6 +94,17 @@ class BoardService:
         self.check.confirm()
         self.repository.save()
 
-    def cancel(self):
-        self.check.cancel()
-        self.repository.save()
+
+@dataclass
+class _FiducialRepository[T](ChangeNotifier, ICheckRepository):
+    _parent: Final[ICheckRepository[Check]]
+    _fiducial: Final[fiducial.Check]
+
+    @override
+    def get(self):
+        return self._fiducial
+
+    @override
+    def save(self) -> None:
+        self._parent.save()
+        self.notify_listeners()

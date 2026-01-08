@@ -217,6 +217,3 @@ class Check(check.Check):
     def skip(self):
         self.state = self.state.transition(State.PREPARED, State.DONE)
         self.outcome = check.Outcome.SKIPPED
-
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED

@@ -74,10 +74,4 @@ class Preflight:
         return None
 
     def cancel(self):
-        if self.was_cancelled:
-            return
-
         self.was_cancelled = True
-
-        for step in self.steps:
-            step.cancel()

@@ -14,7 +14,6 @@ class Outcome(StateEnum):
     NOT_DONE = enum.auto()
     COMPLETED = enum.auto()
     SKIPPED = enum.auto()
-    CANCELLED = enum.auto()
 
 
 @dataclass(kw_only=True)
@@ -28,7 +27,3 @@ class Check:
     @property
     def is_done(self) -> bool:
         return self.outcome != Outcome.NOT_DONE
-
-    @property
-    def is_cancelled(self) -> bool:
-        return self.outcome == Outcome.CANCELLED

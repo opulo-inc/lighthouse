@@ -165,6 +165,3 @@ class Check(check.Check):
         )
 
         self.outcome = check.Outcome.SKIPPED
-
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED

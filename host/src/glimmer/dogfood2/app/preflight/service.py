@@ -20,7 +20,7 @@ from glimmer.dogfood2.app.preflight import (
 )
 
 from .machine import Machine
-from .model import Preflight, Step
+from .model import Step
 from .repository import Repository
 
 type CheckService = (
@@ -43,12 +43,9 @@ class Service(ChangeNotifier):
     _last_step: Step | None = field(init=False, default=None, repr=False)
     _last_step_service: CheckService | None = field(init=False, default=None, repr=False)
 
-    @property
-    def preflight(self) -> Preflight:
-        return self.repository.get()
-
     def current_step(self) -> CheckService | None:
-        step = self.preflight.current_step
+        preflight = self.repository.get()
+        step = preflight.current_step
 
         if step is None:
             return None
@@ -128,4 +125,6 @@ class Service(ChangeNotifier):
 
     @notify_listeners
     def cancel(self):
-        self.preflight.cancel()
+        preflight = self.repository.get()
+        preflight.cancel()
+        self.repository.save()

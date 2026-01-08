@@ -181,10 +181,6 @@ class Check(check.Check):
         self.outcome = check.Outcome.SKIPPED
         self._notify_done()
 
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED
-        self._notify_done()
-
     def _notify_done(self):
         if self.on_done:
             self.on_done(self)

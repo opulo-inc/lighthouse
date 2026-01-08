@@ -90,8 +90,3 @@ class Service:
 
         review.confirm()
         self.repository.save()
-
-    def cancel(self):
-        review = self.repository.get()
-        review.cancel()
-        self.repository.save()

@@ -97,10 +97,6 @@ class Check(check.Check):
         self.is_optional = False
 
     def _handle_feeder_done(self, feeder: FeederCheck):
-        if feeder.is_cancelled:
-            self.outcome = check.Outcome.CANCELLED
-            return
-
         if self.state == State.CHECKING_FEEDERS and self.is_all_feeders_done:
             self.finish_checking_feeders()
 
@@ -125,9 +121,6 @@ class Check(check.Check):
             (self.is_optional, "must be optional"),
         )
         self.outcome = check.Outcome.SKIPPED
-
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED
 
 
 class FeederState(StateEnum):
@@ -256,10 +249,6 @@ class FeederCheck(check.Check):
         self.feeder.is_confirmed = True
 
         self.outcome = check.Outcome.SKIPPED
-        self._notify_done()
-
-    def cancel(self):
-        self.outcome = check.Outcome.CANCELLED
         self._notify_done()
 
     def _notify_done(self):
