@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from . import rpc_schema
+from . import rpc
 from .machine import Machine, create_machine_stub
 from .model import Preflight
 from .repository import Repository
@@ -16,5 +16,5 @@ __all__ = [
     "Repository",
     "Service",
     "create_machine_stub",
-    "rpc_schema",
+    "rpc",
 ]

@@ -8,7 +8,7 @@ from typing import Literal
 
 from glimmer.common.schema import Schema
 from glimmer.dogfood2.app.job import models as job_m
-from glimmer.dogfood2.app.job import rpc_schema as job_s
+from glimmer.dogfood2.app.job import rpc as job_s
 
 from . import model as m
 from .model import CalibrationInfo, ItemView, State, ViewableItemKey

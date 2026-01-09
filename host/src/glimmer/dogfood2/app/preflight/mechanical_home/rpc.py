@@ -8,9 +8,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
+from loglady import CapturedException
+
+from glimmer.common.result import Result, map_either
+from glimmer.common.schema import Schema
 from glimmer.dogfood2.common.rpc import controller, method
 
-from . import rpc_schema as s
+from . import model as m
 from .service import Service
 
 
@@ -24,9 +28,9 @@ class MechanicalHomeRPC:
         return self.create_service()
 
     @method
-    def get(self) -> s.Check:
+    def get(self) -> Check:
         check = self.service.repository.get()
-        return s.Check.from_model(check)
+        return Check.from_model(check)
 
     @method
     def start(self) -> None:
@@ -43,3 +47,23 @@ class MechanicalHomeRPC:
     @method
     def confirm(self) -> None:
         self.service.skip()
+
+
+class Check(Schema, frozen=True):
+    is_optional: bool
+    state: m.State
+    result: Result[None, CapturedException] | None
+    is_done: bool
+
+    @classmethod
+    def from_model(cls, check: m.Check):
+        return cls(
+            is_optional=check.is_optional,
+            state=check.state,
+            result=map_either(
+                check.result, lambda value: value, lambda error: CapturedException.create(error, stack_limit=5)
+            )
+            if check.result is not None
+            else None,
+            is_done=check.is_done,
+        )
