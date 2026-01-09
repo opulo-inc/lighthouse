@@ -12,6 +12,7 @@ from loglady import CapturedException
 
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
+from glimmer.dogfood2.app.preflight.check import Outcome
 from glimmer.dogfood2.common.rpc import controller, method
 
 from . import model as m
@@ -58,6 +59,7 @@ class Check(Schema, frozen=True):
     state: m.State
     result: Result[None, CapturedException] | None
     is_done: bool
+    outcome: Outcome
 
     @classmethod
     def from_model(cls, check: m.Check):
@@ -70,4 +72,5 @@ class Check(Schema, frozen=True):
             if check.result is not None
             else None,
             is_done=check.is_done,
+            outcome=check.outcome,
         )
