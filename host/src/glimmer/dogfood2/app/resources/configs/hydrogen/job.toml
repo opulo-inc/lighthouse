@@ -1,0 +1,323 @@
+# PARTS
+
+[[parts]]
+name = "R-0603-51R"
+light_sensitivity = 0.5
+size = [1.6, 0.8]
+thickness = 0.8
+
+[[parts]]
+name = "R-0603-1K5"
+light_sensitivity = 0.5
+size = [1.6, 0.8]
+thickness = 0.8
+
+[[parts]]
+name = "C-0805-10u"
+light_sensitivity = 0.5
+size = [2.0, 1.25]
+thickness = 1.25
+
+[[parts]]
+name = "C-0603-100n"
+light_sensitivity = 0.5
+size = [1.6, 0.8]
+thickness = 0.8
+
+[[parts]]
+name = "FB-0603"
+light_sensitivity = 0.5
+size = [1.6, 0.8]
+thickness = 0.8
+
+[[parts]]
+name = "D-SOD-123-30V"
+light_sensitivity = 0.5
+size = [3.8, 1.6]
+thickness = 1.25
+
+[[parts]]
+name = "OPA4991"
+light_sensitivity = 0.5
+size = [6.4, 5.0]
+thickness = 1.0
+
+[[parts]]
+name = "LM358PWR"
+light_sensitivity = 0.5
+size = [6.4, 3.0]
+thickness = 1.1
+
+# FEEDERS
+
+
+[[feeders]]
+name = "photon:1"
+photon_address = 1
+is_enabled = true
+pick_xyz = [50, 100, 5]
+part_name = "R-0603-51R"
+feed_distance_mm = 4.0
+
+[[feeders]]
+name = "photon:2"
+photon_address = 2
+is_enabled = true
+pick_xyz = [65, 100, 5]
+part_name = "R-0603-1K5"
+feed_distance_mm = 4.0
+
+[[feeders]]
+name = "photon:3"
+photon_address = 3
+is_enabled = true
+pick_xyz = [80, 100, 5]
+part_name = "C-0805-10u"
+feed_distance_mm = 4.0
+
+[[feeders]]
+name = "photon:4"
+photon_address = 4
+is_enabled = true
+pick_xyz = [95, 100, 5]
+part_name = "C-0603-100n"
+feed_distance_mm = 4.0
+
+[[feeders]]
+name = "photon:5"
+photon_address = 5
+is_enabled = true
+pick_xyz = [110, 100, 5]
+part_name = "FB-0603"
+feed_distance_mm = 4.0
+
+[[feeders]]
+name = "photon:6"
+photon_address = 6
+is_enabled = true
+pick_xyz = [125, 100, 5]
+part_name = "D-SOD-123-30V"
+feed_distance_mm = 4.0
+
+[[feeders]]
+name = "photon:7"
+photon_address = 7
+is_enabled = true
+pick_xyz = [140, 100, 5]
+part_name = "OPA4991"
+feed_distance_mm = 16.0
+
+[[feeders]]
+name = "photon:8"
+photon_address = 8
+is_enabled = true
+pick_xyz = [155, 100, 5]
+part_name = "LM358PWR"
+feed_distance_mm = 8.0
+
+
+# BOARDS AND PLACEMENTS
+
+[[boards]]
+name = "hydrogen"
+rough_position = [300, 200]
+rough_rotation = 0
+
+[[boards.fiducials]]
+reference = "FID1"
+position = [-2.050, -4.6000]
+diameter = 1.0000
+
+[[boards.fiducials]]
+reference = "FID2"
+position = [-2.050, -17.9000]
+diameter = 1.0000
+
+[[boards.fiducials]]
+reference = "FID3"
+position = [-68.300, -4.6000]
+diameter = 1.0000
+
+[[boards.placements]]
+reference = "C1"
+value = "10u"
+part = "C-0805-10u"
+package = "C_0805_HandSolder"
+position = [-17.1500, -3.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "C2"
+value = "10u"
+part = "C-0805-10u"
+package = "C_0805_HandSolder"
+position = [-17.1500, -19.8000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "C3"
+value = "100n"
+part = "C-0603-100n"
+package = "C_0603_HandSolder"
+position = [-34.8500, -11.2000]
+rotation = -90.0000
+
+[[boards.placements]]
+reference = "C4"
+value = "100n"
+part = "C-0603-100n"
+package = "C_0603_HandSolder"
+position = [-44.1500, -11.2000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "C5"
+value = "100n"
+part = "C-0603-100n"
+package = "C_0603_HandSolder"
+position = [-59.3500, -11.2000]
+rotation = -90.0000
+
+[[boards.placements]]
+reference = "C6"
+value = "100n"
+part = "C-0603-100n"
+package = "C_0603_HandSolder"
+position = [-68.2500, -11.2000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D1"
+value = "30V"
+part = "D-SOD-123-30V"
+package = "D_SOD-123+SOD-123F"
+position = [-6.5500, -19.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D2"
+value = "30V"
+part = "D-SOD-123-30V"
+package = "D_SOD-123+SOD-123F"
+position = [-6.5500, -3.5000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "FB1"
+value = "1k_@_100MHz"
+part = "FB-0603"
+package = "  L_0603_HandSolder"
+position = [-6.4500, -16.7000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "FB2"
+value = "1k_@_100MHz"
+part = "FB-0603"
+package = "  L_0603_HandSolder"
+position = [-6.4500, -5.8000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R1"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-26.5500, -4.6000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R2"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-39.5500, -4.6000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R3"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-50.5500, -4.6000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R4"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-64.3375, -4.6000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R5"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-26.5375, -17.9000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R6"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-39.5500, -17.9000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R7"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-50.5500, -17.9000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R8"
+value = "51R"
+part = "R-0603-51R"
+package = "R_0603_HandSolder"
+position = [-64.3500, -17.9000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R9"
+value = "1k5"
+part = "R-0603-1K5"
+package = "R_0603_HandSolder"
+position = [-16.9500, -5.4000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R10"
+value = "1k5"
+part = "R-0603-1K5"
+package = "R_0603_HandSolder"
+position = [-16.9500, -17.4000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "U1"
+value = "OPA4991"
+part = "OPA4991"
+package = "TSSOP-14_4.4x5mm_P0.65mm"
+position = [-39.4500, -11.1000]
+rotation = -90.0000
+
+[[boards.placements]]
+reference = "U2"
+value = "OPA4991"
+part = "OPA4991"
+package = "TSSOP-14_4.4x5mm_P0.65mm"
+position = [-63.9500, -11.2000]
+rotation = -90.0000
+
+[[boards.placements]]
+reference = "U3"
+value = "LM358PWR"
+part = "LM358PWR"
+package = "TSSOP-8_4.4x3mm_P0.65mm"
+position = [-25.6500, -11.2000]
+rotation = 90.0000
