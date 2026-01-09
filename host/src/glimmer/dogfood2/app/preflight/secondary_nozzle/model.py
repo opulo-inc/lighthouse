@@ -80,7 +80,7 @@ class Check(check.Check):
         return self.reference_position - self.initial_offset
 
     def start(self, *, name: str, reference_position: Vec3, initial_offset: Vec3):
-        self.state.transition(State.INITIAL, State.STARTED)
+        self.state = self.state.transition(State.INITIAL, State.STARTED)
         self.name = name
         self.initial_offset = initial_offset
         self.reference_position = reference_position
