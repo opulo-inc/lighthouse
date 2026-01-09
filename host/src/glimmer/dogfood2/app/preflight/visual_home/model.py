@@ -71,7 +71,7 @@ class Check(check.Check):
         return self.result.value.value
 
     def start(self, *, rough_position: Vec2, was_previously_homed: bool = False):
-        self.state.transition(State.INITIAL, State.STARTED)
+        self.state = self.state.transition(State.INITIAL, State.STARTED)
         self.is_optional = was_previously_homed
         self.initial_position = rough_position
         self.position = rough_position
