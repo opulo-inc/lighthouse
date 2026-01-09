@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from types import MethodType
+
 from glimmer.common.jsonrpc import Router
 
 from .marks import controller_marker, method_marker
@@ -16,7 +18,8 @@ def register_controller(controller: object, router: Router):
     else:
         prefix = None
 
-    for name, method, mark in method_marker.methods(controller):
-        rpc_method_name = mark.kwargs.get("name", name)
-        full_rpc_name = ".".join(filter(None, (prefix, rpc_method_name)))
-        router.register_function(method, full_rpc_name)
+    for name, fn, mark in method_marker.methods(type(controller)):
+        method = MethodType(fn, controller)
+        name_ = mark.kwargs.get("name", name)
+        prefixed_name = ".".join(filter(None, (prefix, name_)))
+        router.register_function(method, prefixed_name)

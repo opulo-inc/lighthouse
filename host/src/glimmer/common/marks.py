@@ -63,8 +63,8 @@ def get_marks(target: HasMarks) -> MarkMap:
     return _REGISTRY.get_marks(target)
 
 
-def get_marked_methods(type_: object, name: str) -> Generator[tuple[str, MethodType, Mark]]:
-    for method_name, method in inspect.getmembers(type_, inspect.ismethod):
+def get_marked_methods(type_: type, name: str) -> Generator[tuple[str, FunctionType, Mark]]:
+    for method_name, method in inspect.getmembers(type_, inspect.isfunction):
         mark = get_mark(method, name)
         if not mark:
             continue
@@ -125,7 +125,7 @@ class MarkDecorator:
     def get(self, target: HasMarks) -> Mark | None:
         return get_mark(target, self.mark.name)
 
-    def methods(self, type_: object):
+    def methods(self, type_: type):
         return get_marked_methods(type_, self.mark.name)
 
     def with_args(self, *args, **kwargs):

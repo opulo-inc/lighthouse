@@ -8,10 +8,10 @@ from glimmer.common import system_info
 from glimmer.common.jsonrpc.messages import Notification
 from glimmer.dogfood2.common.rpc import RPCServerService
 
+from . import preflight
 from .app import App
-from .job import rpc_schema as job_schema
-from .preflight import rpc_schema as preflight_schema
-from .preflight.mechanical_home.rpc import MechanicalHomeRPC
+from .job import rpc as job_schema
+from .preflight import mechanical_home
 from .preflight.rpc import PreflightRPC
 from .setup_job.rpc import SetupJobRPC
 
@@ -43,7 +43,7 @@ def _setup_controllers(app: App, rpc: RPCServerService):
         ),
     )
     rpc.register_controller(
-        controller=MechanicalHomeRPC(
+        controller=mechanical_home.rpc.MechanicalHomeRPC(
             create_service=app.preflight.mechanical_home,
         ),
     )
@@ -73,7 +73,7 @@ def _setup_channels(app: App, rpc: RPCServerService):
             Notification(
                 method="datastore.preflight",
                 params=dict(
-                    preflight=preflight_schema.Preflight.from_model(app.datastore.preflight.get()),
+                    preflight=preflight.rpc.Preflight.from_model(app.datastore.preflight.get()),
                 ),
             )
         )
