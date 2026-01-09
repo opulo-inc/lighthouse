@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from . import schema
+from . import rpc
 from .machine import IMachine, create_machine_stub
 from .model import Check, FeederCheck, FeederState, State
 from .service import FeederService, Service
@@ -18,5 +18,5 @@ __all__ = [
     "Service",
     "State",
     "create_machine_stub",
-    "schema",
+    "rpc",
 ]
