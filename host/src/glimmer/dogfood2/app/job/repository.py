@@ -32,6 +32,10 @@ class RepositoryStub(ChangeNotifier, IRepository):
         return cls(job_=other.get())
 
     @override
+    def load(self):
+        pass
+
+    @override
     def get(self) -> Job:
         return self.job_
 
