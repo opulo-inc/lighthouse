@@ -6,11 +6,13 @@ from __future__ import annotations
 
 from glimmer.common import system_info
 from glimmer.common.jsonrpc.messages import Notification
-from glimmer.dogfood2.app.setup_job.rpc import SetupJobRPC
 from glimmer.dogfood2.common.rpc import RPCServerService
 
 from .app import App
 from .job import rpc_schema as job_schema
+from .preflight import rpc_schema as preflight_schema
+from .preflight.rpc import PreflightRPC
+from .setup_job.rpc import SetupJobRPC
 
 
 def setup_rpc(app: App, rpc: RPCServerService):
@@ -32,12 +34,17 @@ def _setup_controllers(app: App, rpc: RPCServerService):
     controller = SetupJobRPC(repository=app.datastore.job)
     rpc.register_controller(controller)
 
+    controller = PreflightRPC(repository=app.datastore.preflight)
+    rpc.register_controller(controller)
+
 
 def _handle_system_info() -> system_info.SystemInfo:
     return system_info.system_info()
 
 
 def _setup_channels(app: App, rpc: RPCServerService):
+    # TODO: This is a bit messy
+
     def handle_job_changed():
         rpc.notify(
             Notification(
@@ -49,3 +56,15 @@ def _setup_channels(app: App, rpc: RPCServerService):
         )
 
     app.datastore.job.add_listener(handle_job_changed)
+
+    def handle_preflight_changed():
+        rpc.notify(
+            Notification(
+                method="datastore.preflight",
+                params=dict(
+                    preflight=preflight_schema.Preflight.from_model(app.datastore.preflight.get()),
+                ),
+            )
+        )
+
+    app.datastore.preflight.add_listener(handle_preflight_changed)
