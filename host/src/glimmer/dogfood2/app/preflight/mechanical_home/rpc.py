@@ -46,6 +46,10 @@ class MechanicalHomeRPC:
 
     @method
     def confirm(self) -> None:
+        self.service.confirm()
+
+    @method
+    def skip(self) -> None:
         self.service.skip()
 
 
