@@ -39,6 +39,70 @@ class Service(ChangeNotifier):
     repository: Final[Repository]
     machine: Final[Machine]
 
+    def mechanical_home(self) -> mechanical_home.Service:
+        self._check_current_step(mechanical_home.Check)
+        return mechanical_home.Service(
+            repository=self.repository.mechanical_home,
+            machine=self.machine.mechanical_home,
+        )
+
+    def visual_home(self) -> visual_home.Service:
+        self._check_current_step(visual_home.Check)
+        return visual_home.Service(
+            repository=self.repository.visual_home,
+            machine=self.machine.visual_home,
+        )
+
+    def primary_nozzle(self) -> primary_nozzle.Service:
+        self._check_current_step(primary_nozzle.Check)
+        return primary_nozzle.Service(
+            repository=self.repository.primary_nozzle,
+            machine=self.machine.primary_nozzle,
+        )
+
+    def bottom_camera(self) -> bottom_camera.Service:
+        self._check_current_step(bottom_camera.Check)
+        return bottom_camera.Service(
+            repository=self.repository.bottom_camera,
+            machine=self.machine.bottom_camera,
+        )
+
+    def secondary_nozzle(self) -> secondary_nozzle.Service:
+        self._check_current_step(secondary_nozzle.Check)
+        return secondary_nozzle.Service(
+            repository=self.repository.secondary_nozzle,
+            machine=self.machine.secondary_nozzle,
+        )
+
+    def feeders(self) -> feeders.Service:
+        self._check_current_step(feeders.Check)
+        return feeders.Service(
+            repository=self.repository.feeders,
+            job=self.repository.job,
+            machine=self.machine.feeders,
+        )
+
+    def boards(self) -> boards.Service:
+        self._check_current_step(boards.Check)
+        return boards.Service(
+            repository=self.repository.boards,
+            job=self.repository.job,
+            machine=self.machine.boards,
+        )
+
+    def review(self) -> review.Service:
+        self._check_current_step(review.Check)
+        return review.Service(
+            repository=self.repository.review,
+            machine=self.machine.review,
+        )
+
+    def _check_current_step(self, step_type: type):
+        preflight = self.repository.get()
+        step = preflight.current_step
+        if not isinstance(step, step_type):
+            raise StepNotCurrentError()
+
     def current_step(self) -> CheckService | None:
         preflight = self.repository.get()
         step = preflight.current_step
@@ -48,65 +112,35 @@ class Service(ChangeNotifier):
 
         match step:
             case mechanical_home.Check():
-                service = mechanical_home.Service(
-                    repository=self.repository.mechanical_home,
-                    machine=self.machine.mechanical_home,
-                )
-                return service
+                return self.mechanical_home()
 
             case visual_home.Check():
-                service = visual_home.Service(
-                    repository=self.repository.visual_home,
-                    machine=self.machine.visual_home,
-                )
-                return service
+                return self.visual_home()
 
             case primary_nozzle.Check():
-                service = primary_nozzle.Service(
-                    repository=self.repository.primary_nozzle,
-                    machine=self.machine.primary_nozzle,
-                )
-                return service
+                return self.primary_nozzle()
 
             case bottom_camera.Check():
-                service = bottom_camera.Service(
-                    repository=self.repository.bottom_camera,
-                    machine=self.machine.bottom_camera,
-                )
-                return service
+                return self.bottom_camera()
 
             case secondary_nozzle.Check():
-                service = secondary_nozzle.Service(
-                    repository=self.repository.secondary_nozzle,
-                    machine=self.machine.secondary_nozzle,
-                )
-                return service
+                return self.secondary_nozzle()
 
             case feeders.Check():
-                service = feeders.Service(
-                    repository=self.repository.feeders,
-                    job=self.repository.job,
-                    machine=self.machine.feeders,
-                )
-                return service
+                return self.feeders()
 
             case boards.Check():
-                service = boards.Service(
-                    repository=self.repository.boards,
-                    job=self.repository.job,
-                    machine=self.machine.boards,
-                )
-                return service
+                return self.boards()
 
             case review.Check():
-                service = review.Service(
-                    repository=self.repository.review,
-                    machine=self.machine.review,
-                )
-                return service
+                return self.review()
 
     @notify_listeners
     def cancel(self):
         preflight = self.repository.get()
         preflight.cancel()
         self.repository.save()
+
+
+class StepNotCurrentError(RuntimeError):
+    pass

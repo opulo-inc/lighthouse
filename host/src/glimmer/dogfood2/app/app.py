@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
@@ -33,6 +35,8 @@ class App:
     schedulers: Final[Schedulers]
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
+
+    preflight: preflight.Service = field(init=False)
 
     @classmethod
     def create(cls, config_dir: Path | None = None):
@@ -81,6 +85,15 @@ class App:
             schedulers=schedulers,
         )
 
+    def __post_init__(self):
+        self.preflight = preflight.Service(
+            repository=self.datastore.preflight,
+            machine=preflight_machine.create_machine(
+                pnp=self.pnp,
+                feeders=self.feeders,
+            ),
+        )
+
     def lifespan(self):
         self.log.info("starting...")
 
@@ -120,10 +133,4 @@ class App:
 
     def start_preflight(self) -> preflight.Service:
         self.datastore.preflight.new()
-        return preflight.Service(
-            repository=self.datastore.preflight,
-            machine=preflight_machine.create_machine(
-                pnp=self.pnp,
-                feeders=self.feeders,
-            ),
-        )
+        return self.preflight

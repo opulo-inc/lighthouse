@@ -11,6 +11,7 @@ from glimmer.dogfood2.common.rpc import RPCServerService
 from .app import App
 from .job import rpc_schema as job_schema
 from .preflight import rpc_schema as preflight_schema
+from .preflight.mechanical_home.rpc import MechanicalHomeRPC
 from .preflight.rpc import PreflightRPC
 from .setup_job.rpc import SetupJobRPC
 
@@ -31,11 +32,21 @@ def _setup_controllers(app: App, rpc: RPCServerService):
     router = rpc.jsonrpc.router
     router.register_function(_handle_system_info, "host.system_info")
 
-    controller = SetupJobRPC(repository=app.datastore.job)
-    rpc.register_controller(controller)
-
-    controller = PreflightRPC(repository=app.datastore.preflight)
-    rpc.register_controller(controller)
+    rpc.register_controller(
+        SetupJobRPC(
+            repository=app.datastore.job,
+        ),
+    )
+    rpc.register_controller(
+        controller=PreflightRPC(
+            repository=app.datastore.preflight,
+        ),
+    )
+    rpc.register_controller(
+        controller=MechanicalHomeRPC(
+            create_service=app.preflight.mechanical_home,
+        ),
+    )
 
 
 def _handle_system_info() -> system_info.SystemInfo:
