@@ -37,7 +37,7 @@ class State(StateEnum):
     POSITION_MEASURED = enum.auto()
     """Measured and pending operator confirmation"""
 
-    POSITION_FAILED = enum.auto()
+    POSITION_ERRORED = enum.auto()
     """Measurement failed, awaiting operator action"""
 
     POSITION_MODIFIED = enum.auto()
@@ -52,7 +52,7 @@ class State(StateEnum):
     PIXELS_PER_MM_MEASURED = enum.auto()
     """Measured pixels/mm and pending operator action"""
 
-    PIXELS_PER_MM_FAILED = enum.auto()
+    PIXELS_PER_MM_ERRORED = enum.auto()
     """pixels/mm could not be measured, pending operator action"""
 
     # TODO: Add additional steps to calibrate the workplane z / focal z difference.
@@ -64,7 +64,7 @@ class State(StateEnum):
 _POSITION_ADJUSTABLE_STATES = (
     State.POSITION_MEASURED,
     State.POSITION_MODIFIED,
-    State.POSITION_FAILED,
+    State.POSITION_ERRORED,
 )
 
 
@@ -130,7 +130,7 @@ class Check(check.Check):
                 self.position = Vec3(measurement.value, self.position.z)
                 return True, self.position, measurement.image
             case Err(err):
-                self.state = State.POSITION_FAILED
+                self.state = State.POSITION_ERRORED
                 return False, self.position, err.image
 
     @property
@@ -168,14 +168,14 @@ class Check(check.Check):
 
     def confirm_manual_position(self) -> Vec3:
         self.state = self.state.transition(
-            (State.POSITION_FAILED, State.POSITION_MODIFIED),
+            (State.POSITION_ERRORED, State.POSITION_MODIFIED),
             State.POSITION_CONFIRMED,
         )
         return self.position
 
     def start_measuring_pixels_per_mm(self):
         self.state = self.state.transition(
-            (State.POSITION_CONFIRMED, State.PIXELS_PER_MM_MEASURED, State.PIXELS_PER_MM_FAILED),
+            (State.POSITION_CONFIRMED, State.PIXELS_PER_MM_MEASURED, State.PIXELS_PER_MM_ERRORED),
             State.MEASURING_PIXELS_PER_MM,
         )
         self.pixels_per_mm_result = None
@@ -190,7 +190,7 @@ class Check(check.Check):
                 self.state = State.PIXELS_PER_MM_MEASURED
                 return True, measurement.image
             case Err(err):
-                self.state = State.PIXELS_PER_MM_FAILED
+                self.state = State.PIXELS_PER_MM_ERRORED
                 return False, err.image
 
     def confirm_measured_pixels_per_mm(self) -> float:
@@ -209,7 +209,7 @@ class Check(check.Check):
 
     def confirm_manual_pixels_per_mm(self) -> float:
         self.state = self.state.transition(
-            State.PIXELS_PER_MM_FAILED,
+            State.PIXELS_PER_MM_ERRORED,
             State.DONE,
         )
 
