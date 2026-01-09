@@ -34,7 +34,7 @@ def create_machine_stub() -> Machine:
     return Machine(
         mechanical_home=mechanical_home.create_machine_stub(),
         visual_home=visual_home.create_machine_stub(),
-        primary_nozzle=primary_nozzle.create_stub(),
+        primary_nozzle=primary_nozzle.create_machine_stub(),
         bottom_camera=bottom_camera.create_machine_stub(),
         secondary_nozzle=secondary_nozzle.create_machine_stub(),
         feeders=feeders.create_machine_stub(),

@@ -20,7 +20,7 @@ class IMachine(Protocol):
         """NOTE: XY should be head coordinates, not nozzle coordinates. Z should be the nozzle's Z."""
 
 
-def create_stub():
+def create_machine_stub():
     stub = pstub.create(IMachine)
     pstub.method(stub.get_primary_nozzle_name).return_value = "primary"
     pstub.method(stub.get_primary_nozzle_reference_position).return_value = Vec3()
