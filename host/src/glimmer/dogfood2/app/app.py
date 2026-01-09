@@ -133,4 +133,5 @@ class App:
 
     def start_preflight(self) -> preflight.Service:
         self.datastore.preflight.new()
+        self.preflight.start()
         return self.preflight
