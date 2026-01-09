@@ -65,6 +65,8 @@ class Check(check.Check):
         return self.state == State.VIEWING_ITEM
 
     def start(self, calibration_info: CalibrationInfo | None):
+        self.state.assert_in(State.INITIAL)
+
         if calibration_info:
             self.calibration_info = calibration_info
 

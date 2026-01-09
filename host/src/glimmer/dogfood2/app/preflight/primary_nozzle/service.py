@@ -19,7 +19,7 @@ class Service:
     repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
 
-    def prepare(self):
+    def start(self):
         check = self.repository.get()
         machine = self.machine
 
@@ -27,7 +27,7 @@ class Service:
         reference = machine.get_primary_nozzle_reference_position()
         offset = machine.get_primary_nozzle_offset()
 
-        check.prepare(
+        check.start(
             name=name,
             reference_position=reference,
             initial_offset=offset,

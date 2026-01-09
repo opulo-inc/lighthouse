@@ -19,16 +19,16 @@ class State(StateEnum):
     INITIAL = enum.auto()
     """Not yet started"""
 
-    PREPARED = enum.auto()
+    STARTED = enum.auto()
     """Waiting on operator to either:
         - skip altogether, if optional
         - move to start location, if not
     """
 
-    MOVING_TO_START = enum.auto()
+    MOVING_TO_INITIAL = enum.auto()
     """Moving the nozzle to the start position"""
 
-    MOVED_TO_START = enum.auto()
+    MOVED_TO_INITIAL = enum.auto()
     """Finished moving to the start position, ready to measure"""
 
     MEASURING_POSITION = enum.auto()
@@ -91,26 +91,26 @@ class Check(check.Check):
             return None
         return Vec3(self.position_result.value.value, self.position.z)
 
-    def prepare(self, *, position: Vec3, pixels_per_mm: float):
+    def start(self, *, position: Vec3, pixels_per_mm: float):
+        self.state = self.state.transition(State.INITIAL, State.STARTED)
         self.initial_position = self.position = position
         self.initial_pixels_per_mm = self.pixels_per_mm = pixels_per_mm
-        self.state = State.PREPARED
 
-    def start_moving_to_start(self) -> Vec3:
-        self.state = State.MOVING_TO_START
+    def start_moving_to_initial(self) -> Vec3:
+        self.state = State.MOVING_TO_INITIAL
         return self.position
 
-    def finish_moving_to_start(self):
+    def finish_moving_to_initial(self):
         self.state = self.state.transition(
-            State.MOVING_TO_START,
-            State.MOVED_TO_START,
+            State.MOVING_TO_INITIAL,
+            State.MOVED_TO_INITIAL,
         )
         self.position = self.position
 
     def start_measuring_position(self) -> Vec3:
         self.state = self.state.transition(
             (
-                State.MOVED_TO_START,
+                State.MOVED_TO_INITIAL,
                 *_POSITION_ADJUSTABLE_STATES,
             ),
             State.MEASURING_POSITION,
@@ -218,5 +218,5 @@ class Check(check.Check):
         return self.pixels_per_mm
 
     def skip(self):
-        self.state = self.state.transition(State.PREPARED, State.DONE)
+        self.state = self.state.transition(State.STARTED, State.DONE)
         self.outcome = check.Outcome.SKIPPED

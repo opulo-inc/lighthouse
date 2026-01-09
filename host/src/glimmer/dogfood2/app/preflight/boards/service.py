@@ -22,6 +22,9 @@ class Service:
     machine: Final[fiducial.IMachine]
 
     def start(self):
+        pass
+
+    def start_checking(self):
         check = self.repository.get()
         check.start_checking_boards()
         self.repository.save()

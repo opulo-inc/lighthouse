@@ -20,36 +20,36 @@ class Service:
     repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
 
-    def prepare(self):
+    def start(self):
         check = self.repository.get()
 
         rough_position = self.machine.get_visual_home_position()
         was_previously_homed = self.machine.is_visually_homed()
 
-        check.prepare(
+        check.start(
             rough_position=rough_position,
             was_previously_homed=was_previously_homed,
         )
 
         self.repository.save()
 
-    def move_to_start(self):
+    def move_to_initial(self):
         check = self.repository.get()
 
-        initial_position = check.start_moving_to_start()
+        initial_position = check.start_moving_to_initial()
         self.repository.save()
 
         self.machine.move_head_uncalibrated(initial_position)
 
-        check.finish_moving_to_start()
+        check.finish_moving_to_initial()
         self.repository.save()
 
     def measure(self):
         check = self.repository.get()
         machine = self.machine
 
-        if check.state == State.PREPARED:
-            self.move_to_start()
+        if check.state == State.STARTED:
+            self.move_to_initial()
 
         position = check.start_measuring()
         self.repository.save()

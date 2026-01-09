@@ -19,7 +19,7 @@ class State(StateEnum):
     INITIAL = enum.auto()
     """Step hasn't started and hasn't populated any useful information yet"""
 
-    PREPARING = enum.auto()
+    CHECKING_PRESENCE = enum.auto()
     """Checking for feeder presence and populating initial state of feeders"""
 
     CHECKING_FEEDERS = enum.auto()
@@ -74,13 +74,13 @@ class Check(check.Check):
 
         return None
 
-    def start_preparing(self):
+    def start_checking_presence(self):
         for feeder in self.feeders:
             feeder.feeder.is_initialized = False
 
-        self.state = State.PREPARING
+        self.state = State.CHECKING_PRESENCE
 
-    def finish_preparing(self, present_feeders: Sequence[str]):
+    def finish_checking_presence(self, present_feeders: Sequence[str]):
         present_feeders_set = set(present_feeders)
         for feeder in self.feeders:
             if feeder.name in present_feeders_set:

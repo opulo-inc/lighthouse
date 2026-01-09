@@ -21,14 +21,14 @@ class Service:
     job: Final[job.IRepository]
     machine: Final[IMachine]
 
-    def prepare(self):
+    def start(self):
         check = self.repository.get()
-        check.start_preparing()
+        check.start_checking_presence()
         self.repository.save()
 
         present_feeders = self.machine.initialize_feeders()
 
-        check.finish_preparing(present_feeders=present_feeders)
+        check.finish_checking_presence(present_feeders=present_feeders)
         self.repository.save()
 
     def start_checking(self):
@@ -73,6 +73,9 @@ class FeederService:
     job: Final[job.IRepository]
     feeder: Final[FeederCheck]
     machine: Final[IMachine]
+
+    def start(self):
+        self.check_presence()
 
     def check_presence(self):
         check = self.feeder

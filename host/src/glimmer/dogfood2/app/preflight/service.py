@@ -7,7 +7,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood2.app.preflight import (
     boards,
     bottom_camera,
@@ -35,7 +34,7 @@ type CheckService = (
 
 
 @dataclass(kw_only=True)
-class Service(ChangeNotifier):
+class Service:
     repository: Final[Repository]
     machine: Final[Machine]
 
@@ -135,11 +134,40 @@ class Service(ChangeNotifier):
             case review.Check():
                 return self.review()
 
-    @notify_listeners
+    def start(self) -> CheckService:
+        preflight = self.repository.get()
+        current_step = preflight.current_step
+
+        if not isinstance(current_step, mechanical_home.Check):
+            raise AlreadyStartedError()
+
+        if current_step.state != mechanical_home.State.INITIAL:
+            raise AlreadyStartedError()
+
+        service = self.advance()
+        if service is None:
+            raise AlreadyStartedError()
+
+        return service
+
+    def advance(self) -> CheckService | None:
+        current_step = self.current_step()
+
+        if current_step is None:
+            return None
+
+        current_step.start()
+
+        return current_step
+
     def cancel(self):
         preflight = self.repository.get()
         preflight.cancel()
         self.repository.save()
+
+
+class AlreadyStartedError(RuntimeError):
+    pass
 
 
 class StepNotCurrentError(RuntimeError):

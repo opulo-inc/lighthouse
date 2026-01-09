@@ -48,6 +48,8 @@ class Check(check.Check):
     result: HomeResult | None = field(default=None, init=False, repr=False)
 
     def start(self, *, was_previously_homed: bool = False):
+        self.state.assert_in(State.INITIAL)
+
         self.is_optional = was_previously_homed
 
         if was_previously_homed:

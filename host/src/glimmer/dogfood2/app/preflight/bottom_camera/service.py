@@ -20,35 +20,35 @@ class Service:
     repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
 
-    def prepare(self):
+    def start(self):
         check = self.repository.get()
         machine = self.machine
 
         position = machine.get_bottom_camera_position()
         pixels_per_mm = machine.get_bottom_camera_pixels_per_mm()
 
-        check.prepare(
+        check.start(
             position=position,
             pixels_per_mm=pixels_per_mm,
         )
         self.repository.save()
 
-    def move_to_start(self):
+    def move_to_initial(self):
         check = self.repository.get()
-        start_position = check.start_moving_to_start()
+        start_position = check.start_moving_to_initial()
         self.repository.save()
 
         self.machine.move_bottom_camera_nozzle(start_position)
 
-        check.finish_moving_to_start()
+        check.finish_moving_to_initial()
         self.repository.save()
 
     def measure_position(self):
         check = self.repository.get()
         machine = self.machine
 
-        if check.state == State.PREPARED:
-            self.move_to_start()
+        if check.state == State.STARTED:
+            self.move_to_initial()
 
         start_position = check.start_measuring_position()
         self.repository.save()

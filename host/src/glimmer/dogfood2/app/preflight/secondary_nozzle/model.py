@@ -20,7 +20,7 @@ class State(StateEnum):
     INITIAL = enum.auto()
     """Not yet started"""
 
-    PREPARED = enum.auto()
+    STARTED = enum.auto()
     """Waiting on operator to either:
         - skip altogether, if optional
         - move to start location, if not
@@ -79,12 +79,12 @@ class Check(check.Check):
     def initial_position(self) -> Vec3:
         return self.reference_position - self.initial_offset
 
-    def prepare(self, *, name: str, reference_position: Vec3, initial_offset: Vec3):
+    def start(self, *, name: str, reference_position: Vec3, initial_offset: Vec3):
+        self.state.transition(State.INITIAL, State.STARTED)
         self.name = name
         self.initial_offset = initial_offset
         self.reference_position = reference_position
         self.position = reference_position - initial_offset
-        self.state = State.PREPARED
 
     def start_moving_to_reference(self) -> Vec3:
         self.state = State.MOVING_TO_REFERENCE
@@ -155,5 +155,5 @@ class Check(check.Check):
         return self.offset
 
     def skip(self):
-        self.state = self.state.transition(State.PREPARED, State.DONE)
+        self.state = self.state.transition(State.STARTED, State.DONE)
         self.outcome = check.Outcome.SKIPPED

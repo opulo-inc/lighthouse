@@ -19,16 +19,16 @@ class State(StateEnum):
     INITIAL = enum.auto()
     """Not yet started"""
 
-    PREPARED = enum.auto()
+    STARTED = enum.auto()
     """Waiting on operator to either:
         - skip altogether, if optional
         - begin measurement, if not
     """
 
-    MOVING_TO_START = enum.auto()
+    MOVING_TO_INITIAL = enum.auto()
     """Moving the head to the rough visual home position"""
 
-    MOVED_TO_START = enum.auto()
+    MOVED_TO_INITIAL = enum.auto()
     """Moved to start position, ready to start measuring"""
 
     MEASURING = enum.auto()
@@ -70,31 +70,31 @@ class Check(check.Check):
             return None
         return self.result.value.value
 
-    def prepare(self, *, rough_position: Vec2, was_previously_homed: bool = False):
+    def start(self, *, rough_position: Vec2, was_previously_homed: bool = False):
+        self.state.transition(State.INITIAL, State.STARTED)
         self.is_optional = was_previously_homed
         self.initial_position = rough_position
         self.position = rough_position
-        self.state = State.PREPARED
 
-    def start_moving_to_start(self) -> Vec2:
+    def start_moving_to_initial(self) -> Vec2:
         self.state = self.state.transition(
             ...,
-            State.MOVING_TO_START,
+            State.MOVING_TO_INITIAL,
         )
         self.position = self.initial_position
         assert self.position is not None
         return self.position
 
-    def finish_moving_to_start(self):
+    def finish_moving_to_initial(self):
         self.state = self.state.transition(
-            State.MOVING_TO_START,
-            State.MOVED_TO_START,
+            State.MOVING_TO_INITIAL,
+            State.MOVED_TO_INITIAL,
         )
 
     def start_measuring(self) -> Vec2:
         self.is_optional = False
         self.state = self.state.transition(
-            (State.MOVED_TO_START, *_ADJUSTABLE_STATES),
+            (State.MOVED_TO_INITIAL, *_ADJUSTABLE_STATES),
             State.MEASURING,
         )
         self.result = None
@@ -162,7 +162,7 @@ class Check(check.Check):
 
     def skip(self):
         self.state = self.state.transition(
-            State.PREPARED,
+            State.STARTED,
             State.DONE,
             (self.is_optional, "must be optional"),
         )
