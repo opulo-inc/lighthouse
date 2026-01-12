@@ -39,13 +39,25 @@ class App:
     preflight: preflight.Service = field(init=False)
 
     @classmethod
-    def create(cls, config_dir: Path | None = None):
+    def create_with_config_path(
+        cls,
+        config_path: Path | None = None,
+    ):
         log = logging.prefix("app.create")
 
         log.info("loading settings...")
-        settings = load_settings(config_dir)
+        settings = load_settings(config_path)
 
+        return cls.create_with_settings(settings=settings)
+
+    @classmethod
+    def create_with_settings(
+        cls,
+        settings: Settings,
+    ):
+        log = logging.prefix("app.create")
         log.info("creating services...")
+
         machineio = LumenMachineIO(settings=settings.machineio)
         cameraio = CameraIO(settings=settings.cameraio)
         pnp = PickAndPlace(
@@ -54,6 +66,21 @@ class App:
             settings=settings.pnp,
         )
 
+        return cls.create_with_services(
+            settings=settings,
+            machineio=machineio,
+            cameraio=cameraio,
+            pnp=pnp,
+        )
+
+    @classmethod
+    def create_with_services(
+        cls,
+        settings: Settings,
+        machineio: IMachineIO,
+        cameraio: ICameraIO,
+        pnp: PickAndPlace,
+    ):
         schedulers = Schedulers()
         schedulers.add(
             Scheduler(
@@ -63,7 +90,7 @@ class App:
         )
 
         datastore = Datastore.create(
-            settings.config_dir,
+            settings.config_path,
             scheduler=schedulers.get("fileio"),
         )
 

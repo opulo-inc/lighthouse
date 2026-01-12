@@ -12,26 +12,26 @@ from glimmer.common.settings_file import SettingsFile
 from glimmer.machineio.lumen_machineio import LumenMachineIOSettings
 from glimmer.pnp.types import PickAndPlaceSettings
 
-_DEFAULT_CONFIG_DIR = app_paths.config() / "dogfood"
+_DEFAULT_CONFIG_PATH = app_paths.config() / "dogfood"
 _DEFAULT_SETTINGS_FILE = "settings.toml"
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
 class Settings:
-    config_dir: Path = field(default=_DEFAULT_CONFIG_DIR)
-    settings_file: Path = field(default=_DEFAULT_CONFIG_DIR / _DEFAULT_SETTINGS_FILE)
+    config_path: Path = field(default=_DEFAULT_CONFIG_PATH)
+    settings_file: Path = field(default=_DEFAULT_CONFIG_PATH / _DEFAULT_SETTINGS_FILE)
     cameraio: CameraIOSettings = field(default_factory=CameraIOSettings)
     pnp: PickAndPlaceSettings = field(default_factory=PickAndPlaceSettings)
     machineio: LumenMachineIOSettings = field(default_factory=LumenMachineIOSettings)
 
 
-def load_settings(config_dir: Path | None = None) -> Settings:
-    if config_dir is None:
-        config_dir = _DEFAULT_CONFIG_DIR
+def load_settings(config_path: Path | None = None) -> Settings:
+    if config_path is None:
+        config_path = _DEFAULT_CONFIG_PATH
 
     log = logging.bind(prefix="settings")
 
-    settings_file = config_dir / _DEFAULT_SETTINGS_FILE
+    settings_file = config_path / _DEFAULT_SETTINGS_FILE
 
     if not settings_file.exists():
         msg = f"settings file does not exist: {settings_file}"
@@ -59,7 +59,7 @@ def load_settings(config_dir: Path | None = None) -> Settings:
     log.success("finished loading settings")
 
     return Settings(
-        config_dir=config_dir,
+        config_path=config_path,
         settings_file=settings_file,
         cameraio=cameraio,
         pnp=pnp,
