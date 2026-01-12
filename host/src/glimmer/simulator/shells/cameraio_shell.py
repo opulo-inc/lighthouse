@@ -26,6 +26,14 @@ class CameraIOShell(ICameraIO):
         return self.state_
 
     @override
+    def startup(self):
+        pass
+
+    @override
+    def shutdown(self):
+        pass
+
+    @override
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
         raise NotImplementedError
 
