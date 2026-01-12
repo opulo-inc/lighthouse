@@ -40,7 +40,7 @@ class Service:
     def home(self):
         check = self.repository.get()
 
-        if check.state == State.ERRORED:
+        if check.state == State.FAILED:
             self.prepare()
 
         check.start_homing()

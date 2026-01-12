@@ -26,7 +26,7 @@ class State(StateEnum):
     HOMING = enum.auto()
     """Homing in progress"""
 
-    ERRORED = enum.auto()
+    FAILED = enum.auto()
     """An error occurred while homing"""
 
     HOMED = enum.auto()
@@ -81,7 +81,7 @@ class Check(check.Check):
             case Ok():
                 self.state = State.HOMED
             case Err():
-                self.state = State.ERRORED
+                self.state = State.FAILED
 
     def confirm(self):
         self.state = self.state.transition(

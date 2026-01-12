@@ -116,7 +116,7 @@ def test_home_error_flow(controller: MechanicalHomeRPC, machine: IMachine):
     controller.home()
 
     check = controller.get()
-    assert check.state == "errored"
+    assert check.state == "failed"
     assert isinstance(check.result, Err)
     assert check.result.error.string == "homing failed"
 

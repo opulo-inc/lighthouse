@@ -156,7 +156,7 @@ def test_measure_fail_and_retry_flow(controller: VisualHomeRPC, machine: IMachin
     controller.measure()
 
     check = controller.get()
-    assert check.state == "errored", "should be in errored state after failed measurement"
+    assert check.state == "failed", "should be in failed state after failed measurement"
     assert is_err(check.result), "should have an error result"
 
     # Retry with a successful measurement
@@ -196,7 +196,7 @@ def test_measure_and_fail_manual_flow(controller: VisualHomeRPC, machine: IMachi
     controller.measure()
 
     check = controller.get()
-    assert check.state == "errored"
+    assert check.state == "failed"
     assert not is_ok(check.result)
 
     controller.confirm_manual()
@@ -219,7 +219,7 @@ def test_adjust_position_behavior(controller: VisualHomeRPC, machine: IMachine):
     controller.measure()
 
     check = controller.get()
-    assert check.state == "errored"
+    assert check.state == "failed"
     assert check.initial_position == (42, 24), "should be set from the machine"
     assert check.position == check.initial_position, "position should be restored after failed measurement"
 
@@ -237,7 +237,7 @@ def test_adjust_position_behavior(controller: VisualHomeRPC, machine: IMachine):
     controller.measure()
 
     check = controller.get()
-    assert check.state == "errored", "should still be errored since the measurement failed again"
+    assert check.state == "failed", "should still be failed since the measurement failed again"
     assert check.position == (50, 50), "position should be restored to the adjusted position after failed measurement"
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(50, 50)), (
         "the last move should have been to return to the adjusted position"

@@ -144,7 +144,7 @@ def test_manual_flow(controller: BottomCameraRPC, machine: IMachine):
     controller.measure_position()
 
     check = controller.get()
-    assert check.state == "position_errored"
+    assert check.state == "position_failed"
     assert is_err(check.position_result)
     assert check.position == INITIAL_POSITION, "position should remain at the initial position after failed measurement"
 
@@ -165,7 +165,7 @@ def test_manual_flow(controller: BottomCameraRPC, machine: IMachine):
     controller.measure_pixels_per_mm()
 
     check = controller.get()
-    assert check.state == "pixels_per_mm_errored"
+    assert check.state == "pixels_per_mm_failed"
     assert is_err(check.pixels_per_mm_result)
     assert check.pixels_per_mm == INITIAL_PIXELS_PER_MM, (
         "pixels_per_mm should remain at the initial value after failed measurement"

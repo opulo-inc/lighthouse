@@ -37,7 +37,7 @@ class State(StateEnum):
     MEASURED = enum.auto()
     """Measured and pending operator confirmation"""
 
-    ERRORED = enum.auto()
+    FAILED = enum.auto()
     """Measurement failed"""
 
     MODIFIED = enum.auto()
@@ -47,7 +47,7 @@ class State(StateEnum):
     """Confirmed or skipped, if optional"""
 
 
-_ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.ERRORED)
+_ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True, slots=True)
@@ -114,7 +114,7 @@ class Check(check.Check):
                 return True, self.position, measurement.image
 
             case Err(err):
-                self.state = State.ERRORED
+                self.state = State.FAILED
                 return False, self.position, err.image
 
     def adjust_position(self, position: Vec2) -> Vec2:
