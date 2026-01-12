@@ -13,11 +13,13 @@ from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 from .machine import IMachine
 from .model import Check, State
 
+type Repository = ICheckRepository[Check]
+
 
 @dataclass(kw_only=True, slots=True)
 class Service:
     machine: Final[IMachine]
-    check: Final[ICheckRepository[Check]]
+    check: Final[Repository]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):

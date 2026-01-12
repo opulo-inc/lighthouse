@@ -15,7 +15,6 @@ from . import (
     boards,
     bottom_camera,
     feeders,
-    fiducial,
     mechanical_home,
     primary_nozzle,
     review,
@@ -23,72 +22,69 @@ from . import (
     visual_home,
 )
 from . import model as m
+from .repository import Repository
 from .service import Service
 
 
-def register_controllers(
+def setup(
+    *,
     rpc: rpc.Service,
-    service: Service,
+    repository: Repository,
+    create_service: Callable[[], Service],
 ):
     rpc.register_controller(
         controller=Controller(
-            create_service=lambda: service,
+            create_service=create_service,
         ),
     )
-    rpc.register_controller(
-        controller=mechanical_home.rpc.Controller(
-            create_service=service.mechanical_home,
-        ),
+
+    def handle_changed():
+        rpc.notify(
+            "preflight",
+            dict(preflight=Preflight.from_model(repository.get())),
+        )
+
+    repository.add_listener(handle_changed)
+
+    mechanical_home.rpc.setup(
+        rpc=rpc,
+        repository=repository.mechanical_home,
+        create_service=lambda: create_service().mechanical_home(),
     )
-    rpc.register_controller(
-        controller=visual_home.rpc.Controller(
-            create_service=service.visual_home,
-        ),
+    visual_home.rpc.setup(
+        rpc=rpc,
+        repository=repository.visual_home,
+        create_service=lambda: create_service().visual_home(),
     )
-    rpc.register_controller(
-        controller=primary_nozzle.rpc.Controller(
-            create_service=service.primary_nozzle,
-        ),
+    primary_nozzle.rpc.setup(
+        rpc=rpc,
+        repository=repository.primary_nozzle,
+        create_service=lambda: create_service().primary_nozzle(),
     )
-    rpc.register_controller(
-        controller=bottom_camera.rpc.Controller(
-            create_service=service.bottom_camera,
-        ),
+    bottom_camera.rpc.setup(
+        rpc=rpc,
+        repository=repository.bottom_camera,
+        create_service=lambda: create_service().bottom_camera(),
     )
-    rpc.register_controller(
-        controller=secondary_nozzle.rpc.Controller(
-            create_service=service.secondary_nozzle,
-        ),
+    secondary_nozzle.rpc.setup(
+        rpc=rpc,
+        repository=repository.secondary_nozzle,
+        create_service=lambda: create_service().secondary_nozzle(),
     )
-    rpc.register_controller(
-        controller=feeders.rpc.Controller(
-            create_service=service.feeders,
-        ),
+    feeders.rpc.setup(
+        rpc=rpc,
+        repository=repository.feeders,
+        create_service=lambda: create_service().feeders(),
     )
-    rpc.register_controller(
-        controller=feeders.rpc.FeederController(
-            create_service=service.feeders,
-        ),
+    boards.rpc.setup(
+        rpc=rpc,
+        repository=repository.boards,
+        create_service=lambda: create_service().boards(),
     )
-    rpc.register_controller(
-        controller=boards.rpc.Controller(
-            create_service=service.boards,
-        ),
-    )
-    rpc.register_controller(
-        controller=boards.rpc.BoardController(
-            create_service=service.boards,
-        ),
-    )
-    rpc.register_controller(
-        controller=fiducial.rpc.Controller(
-            create_service=service.fiducial,
-        ),
-    )
-    rpc.register_controller(
-        controller=review.rpc.Controller(
-            create_service=service.review,
-        ),
+    review.rpc.setup(
+        rpc=rpc,
+        repository=repository.review,
+        create_service=lambda: create_service().review(),
     )
 
 

@@ -13,10 +13,74 @@ from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood2.app.preflight import fiducial
 from glimmer.dogfood2.app.preflight.check import Outcome
+from glimmer.dogfood2.common.rpc import Service as RPCService
 from glimmer.dogfood2.common.rpc import controller, method
 
 from . import model as m
-from .service import BoardService, Service
+from .service import BoardService, Repository, Service
+
+
+def setup(
+    *,
+    rpc: RPCService,
+    repository: Repository,
+    create_service: Callable[[], Service],
+):
+    rpc.register_controller(
+        controller=Controller(
+            create_service=create_service,
+        ),
+    )
+    rpc.register_controller(
+        controller=BoardController(
+            create_service=create_service,
+        ),
+    )
+
+    def create_fiducial_service() -> fiducial.Service:
+        service = create_service().current_fiducial
+        if service is None:
+            msg = "No current fiducial"
+            raise RuntimeError(msg)
+        return service
+
+    rpc.register_controller(
+        controller=fiducial.rpc.Controller(
+            create_service=create_fiducial_service,
+        ),
+    )
+
+    def handle_changed():
+        check = repository.get()
+
+        rpc.notify(
+            "preflight.boards",
+            dict(
+                boards=Check.from_model(check),
+            ),
+        )
+
+        if not (board := check.current_board):
+            return
+
+        rpc.notify(
+            "preflight.board",
+            dict(
+                board=BoardCheck.from_model(board),
+            ),
+        )
+
+        if not (fiducial_ := check.current_board.current_fiducial):
+            return
+
+        rpc.notify(
+            "preflight.fiducial",
+            dict(
+                fiducial=fiducial.rpc.Check.from_model(fiducial_),
+            ),
+        )
+
+    repository.add_listener(handle_changed)
 
 
 @controller(prefix="preflight.boards")

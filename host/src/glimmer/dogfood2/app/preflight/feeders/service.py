@@ -15,10 +15,12 @@ from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 from .machine import IMachine
 from .model import Check, FeederCheck
 
+type Repository = ICheckRepository[Check]
+
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    check: Final[ICheckRepository[Check]]
+    check: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
@@ -78,7 +80,7 @@ class Service:
 @dataclass(kw_only=True, slots=True)
 class FeederService:
     feeder: Final[FeederCheck]
-    feeders: Final[ICheckRepository[Check]]
+    feeders: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[IMachine]
 

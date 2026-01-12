@@ -14,23 +14,29 @@ from glimmer.common.schema import Schema
 from glimmer.dogfood2.common import rpc
 
 from . import models as m
+from .repository import IRepository
 from .service import Service
 
 
-def register_controllers(
+def setup(
+    *,
     rpc: rpc.Service,
-    service: Service,
+    repository: IRepository,
+    create_service: Callable[[], Service],
 ):
     rpc.register_controller(
-        controller=JobRPC(
-            create_service=lambda: service,
-        ),
+        controller=Controller(create_service=create_service),
     )
+
+    def handle_changed():
+        rpc.notify("job", dict(job=Job.from_model(repository.get())))
+
+    repository.add_listener(handle_changed)
 
 
 @rpc.controller(prefix="job")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class JobRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property

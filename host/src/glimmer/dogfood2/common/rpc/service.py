@@ -13,6 +13,7 @@ from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.jsonrpc.messages import Notification
 from glimmer.common.jsonrpc.method import MethodFn
+from glimmer.common.jsonrpc.types import ParameterValues
 from glimmer.common.jsonrpc.websocket import WSJSONRPCPlugin, setup_ws_jsonrpc
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.dogfood2.common.lifespan import SupportsLifespan
@@ -54,9 +55,9 @@ class Service(SupportsLifespan):
     def register_controller(self, controller: object):
         register_controller(controller=controller, router=self.jsonrpc.router)
 
-    def notify(self, notification: Notification):
+    def notify(self, method: str, params: ParameterValues):
         if not self.thread.was_started:
-            return
+            return False
 
         if not self.thread.is_alive:
             msg = "attempted notify() after thread is dead"
@@ -64,9 +65,14 @@ class Service(SupportsLifespan):
 
         self.thread.run_in_loop_future(
             self.jsonrpc.notify(
-                notification,
+                Notification(
+                    method=method,
+                    params=params,
+                ),
             )
         )
+
+        return True
 
     async def hello(self, request: web.Request):
         return web.Response(text="Hello")

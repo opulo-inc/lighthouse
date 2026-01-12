@@ -12,10 +12,34 @@ from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check import Outcome
+from glimmer.dogfood2.common.rpc import Service as RPCService
 from glimmer.dogfood2.common.rpc import controller, method
 
 from . import model as m
-from .service import Service
+from .service import Repository, Service
+
+
+def setup(
+    *,
+    rpc: RPCService,
+    repository: Repository,
+    create_service: Callable[[], Service],
+):
+    rpc.register_controller(
+        controller=Controller(
+            create_service=create_service,
+        ),
+    )
+
+    def handle_changed():
+        rpc.notify(
+            "preflight.secondary_nozzle",
+            dict(
+                secondary_nozzle=Check.from_model(repository.get()),
+            ),
+        )
+
+    repository.add_listener(handle_changed)
 
 
 @controller(prefix="preflight.secondary_nozzle")

@@ -11,10 +11,49 @@ from typing import Final
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood2.app.preflight.check import Outcome
+from glimmer.dogfood2.common.rpc import Service as RPCService
 from glimmer.dogfood2.common.rpc import controller, method
 
 from . import model as m
-from .service import FeederService, Service
+from .service import FeederService, Repository, Service
+
+
+def setup(
+    *,
+    rpc: RPCService,
+    repository: Repository,
+    create_service: Callable[[], Service],
+):
+    rpc.register_controller(
+        controller=Controller(
+            create_service=create_service,
+        ),
+    )
+    rpc.register_controller(
+        controller=FeederController(
+            create_service=create_service,
+        ),
+    )
+
+    def handle_changed():
+        check = repository.get()
+
+        rpc.notify(
+            "preflight.feeders",
+            dict(
+                feeders=Check.from_model(check),
+            ),
+        )
+
+        if check.current_feeder:
+            rpc.notify(
+                "preflight.feeder",
+                dict(
+                    feeder=FeederCheck.from_model(check.current_feeder),
+                ),
+            )
+
+    repository.add_listener(handle_changed)
 
 
 @controller(prefix="preflight.feeders")

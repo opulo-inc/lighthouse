@@ -15,10 +15,12 @@ from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .model import BoardCheck, BoardState, Check, State
 
+type Repository = ICheckRepository[Check]
+
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    check: Final[ICheckRepository[Check]]
+    check: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
     on_done: Final[Callable[[], None]] | None = None
@@ -98,7 +100,7 @@ class Service:
 @dataclass(kw_only=True, slots=True)
 class BoardService:
     board: Final[BoardCheck]
-    boards: Final[ICheckRepository[Check]]
+    boards: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
     on_done: Final[Callable[[], None]] | None = None

@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common import system_info
-from glimmer.common.jsonrpc.messages import Notification
 from glimmer.dogfood2.common import rpc
 
 from . import job, preflight
@@ -17,57 +16,28 @@ from .app import App
 
 def setup(app: App, rpc: rpc.Service):
     log = rpc.log
-    router = rpc.jsonrpc.router
 
-    register_controllers(app, rpc)
-    _setup_channels(app, rpc)
-
-    log.debug("rpc setup, available methods: ")
-    for k, _ in sorted(router.method_schemas.items()):
-        log.debug(f" - {k}")
-
-
-def register_controllers(app: App, rpc: rpc.Service):
     rpc.register_controller(
         HostController(),
     )
-
     rpc.register_controller(
-        AppController(
-            app=app,
-        ),
+        AppController(app=app),
+    )
+    job.rpc.setup(
+        rpc=rpc,
+        repository=app.datastore.job,
+        create_service=lambda: app.job,
+    )
+    preflight.rpc.setup(
+        rpc=rpc,
+        repository=app.datastore.preflight,
+        create_service=lambda: app.preflight,
     )
 
-    job.rpc.register_controllers(rpc, app.job)
-    preflight.rpc.register_controllers(rpc, app.preflight)
-
-
-def _setup_channels(app: App, rpc: rpc.Service):
-    # TODO: This is a bit messy
-
-    def handle_job_changed():
-        rpc.notify(
-            Notification(
-                method="datastore.job",
-                params=dict(
-                    job=job.rpc.Job.from_model(app.datastore.job.get()),
-                ),
-            )
-        )
-
-    app.datastore.job.add_listener(handle_job_changed)
-
-    def handle_preflight_changed():
-        rpc.notify(
-            Notification(
-                method="datastore.preflight",
-                params=dict(
-                    preflight=preflight.rpc.Preflight.from_model(app.datastore.preflight.get()),
-                ),
-            )
-        )
-
-    app.datastore.preflight.add_listener(handle_preflight_changed)
+    log.debug("rpc setup, available methods: ")
+    router = rpc.jsonrpc.router
+    for k, _ in sorted(router.method_schemas.items()):
+        log.debug(f" - {k}")
 
 
 @rpc.controller(prefix="app")
