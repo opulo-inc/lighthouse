@@ -107,16 +107,10 @@ def test_check_all_flow(
 
     for n, board_name in enumerate(board_names):
         board_controller = app.current_board_controller()
-        board_controller.start()
 
         board = board_controller.get()
         assert board.name == board_name
-        assert board.state == "initial"
-
-        board_controller.start_checking()
-
-        board = board_controller.get()
-        assert board.state == "checking_fiducials"
+        assert board.state == "checking_fiducials", "should advance to checking fiducials automatically"
         assert board.current_fiducial == "FID1"
         assert board.is_all_fiducials_done is False
         assert board.has_calculated_pose is False
