@@ -8,12 +8,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.geometry import Vec3
-from glimmer.dogfood2.app.job import Feeder, Fiducial, Placement
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
 from .machine import IMachine
-from .model import CalibrationInfo, Check, ItemView, ViewableItem, ViewableItemKey
+from .model import CalibrationInfo, Check, ViewableItemAndView, ViewableItemKey
 
 
 @dataclass(kw_only=True, slots=True)
@@ -24,6 +22,7 @@ class Service:
 
     @property
     def calibration_info(self) -> CalibrationInfo:
+        # TODO: Maybe move this into IMachine?
         return CalibrationInfo(
             visual_home_position=self.machine.get_visual_home_position(),
             bottom_camera_position=self.machine.get_bottom_camera_position(),
@@ -34,62 +33,44 @@ class Service:
         )
 
     def start(self):
-        review = self.repository.get()
-        review.start(calibration_info=self.calibration_info)
+        check = self.repository.get()
+        check.start(calibration_info=self.calibration_info)
         self.repository.save()
 
     def move_to_park(self):
-        review = self.repository.get()
-        review.stop_viewing_item()
+        check = self.repository.get()
+        check.stop_viewing()
         self.repository.save()
         self.machine.move_to_park()
 
-    def view_item(self, item: ViewableItem | ViewableItemKey, view: ItemView):
-        review = self.repository.get()
-        item, view = review.start_viewing_item(item, view)
-        self.repository.save()
+    def view_item(self, key: ViewableItemAndView | ViewableItemKey):
+        check = self.repository.get()
 
-        position = self.get_item_position(item)
+        item, view, position = check.start_viewing(key)
+
+        self.repository.save()
 
         if position is None:
             self.move_to_park()
             return
 
-        self.move_to_view(view, position)
+        default_nozzle = check.item_default_nozzle(item)
 
-    def get_item_position(self, item: ViewableItem) -> Vec3 | None:
-        cal_info = self.calibration_info
-
-        match item:
-            case "visual_home":
-                return Vec3(cal_info.visual_home_position, cal_info.workplane_z)
-            case "bottom_camera":
-                return cal_info.bottom_camera_position
-            case Feeder() as feeder:
-                return feeder.pick_position
-            case Fiducial() as fiducial:
-                xy = fiducial.confirmed_position or fiducial.pose.world_position
-                z = cal_info.workplane_z
-                return Vec3(xy, z)
-            case Placement() as placement:
-                xy = placement.pose.world_position
-                z = cal_info.workplane_z + 0.2
-                return Vec3(xy, z)
-
-    def move_to_view(self, view: ItemView, position: Vec3):
         match view:
             case "head":
                 self.machine.move_head(position.xy)
-            case ["nozzle", nozzle]:
-                self.machine.move_nozzle(nozzle, position)
+            case "left" | "right":
+                self.machine.move_nozzle(view, position)
+            case "nozzle":
+                self.machine.move_nozzle(default_nozzle, position)
 
     def confirm(self):
-        review = self.repository.get()
+        check = self.repository.get()
 
-        if review.is_viewing_item:
+        if check.is_viewing:
             self.move_to_park()
 
-        review.confirm()
+        check.confirm()
         self.repository.save()
 
         if self.on_done:

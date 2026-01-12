@@ -113,11 +113,11 @@ def _setup_controllers(app: App, rpc: RPCServerService):
             create_service=app.preflight.fiducial,
         ),
     )
-    # rpc.register_controller(
-    #     controller=review.rpc.ReviewRPC(
-    #         create_service=app.preflight.review,
-    #     ),
-    # )
+    rpc.register_controller(
+        controller=review.rpc.ReviewRPC(
+            create_service=app.preflight.review,
+        ),
+    )
 
 
 def _handle_system_info() -> system_info.SystemInfo:

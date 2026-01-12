@@ -28,15 +28,16 @@ class State(StateEnum):
 
 
 type ViewableItem = Feeder | Fiducial | Placement | Literal["visual_home"] | Literal["bottom_camera"]
-type ViewableItemKey = (
-    Literal["visual_home"]
-    | Literal["bottom_camera"]
-    | tuple[Literal["feeder"], str]
-    | tuple[Literal["fiducial"], str, str]
-    | tuple[Literal["placement"], str, str]
-)
+type View = Literal["head", "nozzle", "left", "right"]
 
-type ItemView = Literal["head"] | tuple[Literal["nozzle"], str]
+type ViewableItemAndView = tuple[ViewableItem, View]
+type ViewableItemKey = (
+    tuple[Literal["visual_home"], View]
+    | tuple[Literal["bottom_camera"], View]
+    | tuple[Literal["feeder"], str, View]
+    | tuple[Literal["fiducial"], str, str, View]
+    | tuple[Literal["placement"], str, str, View]
+)
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -58,10 +59,11 @@ class Check(check.Check):
 
     state: State = field(init=False, default=State.INITIAL)
     current_item: ViewableItem | None = field(init=False, default=None)
-    current_view: ItemView | None = field(init=False, default=None)
+    current_view: View | None = field(init=False, default=None)
+    current_position: Vec3 | None = field(init=False, default=None)
 
     @property
-    def is_viewing_item(self) -> bool:
+    def is_viewing(self) -> bool:
         return self.state == State.VIEWING_ITEM
 
     def start(self, calibration_info: CalibrationInfo | None):
@@ -72,36 +74,77 @@ class Check(check.Check):
 
         self.state = State.READY
 
-    def start_viewing_item(self, item: ViewableItem | ViewableItemKey, view: ItemView) -> tuple[ViewableItem, ItemView]:
+    def start_viewing(self, key: ViewableItemKey | ViewableItemAndView) -> tuple[ViewableItem, View, Vec3 | None]:
+        item, view = self.resolve_key(key)
         self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.VIEWING_ITEM)
-        self.current_item = self.resolve_item(item)
+        self.current_item = item
         self.current_view = view
-        return (self.current_item, self.current_view)
+        self.current_position = self.item_position(item)
+        return self.current_item, self.current_view, self.current_position
+
+    def resolve_key(self, key: ViewableItemKey | ViewableItemAndView) -> ViewableItemAndView:
+        match key:
+            case ("visual_home" as item, view):
+                pass
+            case ("bottom_camera" as item, view):
+                pass
+            case ("feeder", feeder_name, view):
+                item = self.job.feeders[feeder_name]
+            case ("fiducial", board_name, fiducial_name, view):
+                item = self.job.boards[board_name].fiducials[fiducial_name]
+            case ("placement", board_name, placement_name, view):
+                item = self.job.boards[board_name].placements[placement_name]
+            case (item, view):
+                pass
+
+        return item, view
 
     @property
-    def current_item_key(self) -> ViewableItemKey | None:
-        match self.current_item:
-            case Feeder() as feeder:
-                return ("feeder", feeder.name)
-            case Fiducial() as fiducial:
-                return ("fiducial", fiducial.board.name, fiducial.name)
-            case Placement() as placement:
-                return ("placement", placement.board.name, placement.name)
-            case _ as key:
-                return key
+    def current_key(self) -> ViewableItemKey | None:
+        match (self.current_item, self.current_view):
+            case (_, None):
+                return None
+            case (None, _):
+                return None
+            case ("visual_home" as item, view):
+                return (item, view)
+            case ("bottom_camera" as item, view):
+                return (item, view)
+            case (Feeder() as feeder, view):
+                return ("feeder", feeder.name, view)
+            case (Fiducial() as fiducial, view):
+                return ("fiducial", fiducial.board.name, fiducial.name, view)
+            case (Placement() as placement, view):
+                return ("placement", placement.board.name, placement.name, view)
 
-    def resolve_item(self, item: ViewableItem | ViewableItemKey):
+    def item_position(self, item: ViewableItem) -> Vec3 | None:
+        cal_info = self.calibration_info
         match item:
-            case ["feeder", feeder_name]:
-                return self.job.feeders[feeder_name]
-            case ["fiducial", board_name, fiducial_name]:
-                return self.job.boards[board_name].fiducials[fiducial_name]
-            case ["placement", board_name, placement_name]:
-                return self.job.boards[board_name].placements[placement_name]
-            case _:
-                return item
+            case "visual_home":
+                return Vec3(cal_info.visual_home_position, cal_info.workplane_z)
+            case "bottom_camera":
+                return cal_info.bottom_camera_position
+            case Feeder() as feeder:
+                return feeder.pick_position
+            case Fiducial() as fiducial:
+                xy = fiducial.confirmed_position or fiducial.pose.world_position
+                z = cal_info.workplane_z
+                return Vec3(xy, z)
+            case Placement() as placement:
+                xy = placement.pose.world_position
+                z = cal_info.workplane_z + 0.2
+                return Vec3(xy, z)
 
-    def stop_viewing_item(self):
+    def item_default_nozzle(self, item: ViewableItem) -> str:
+        match item:
+            case Feeder() as feeder:
+                return feeder.nozzle
+            case Placement() as placement:
+                return placement.nozzle or "left"
+            case _:
+                return "left"
+
+    def stop_viewing(self):
         self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.READY)
         self.current_item = None
         self.current_view = None
