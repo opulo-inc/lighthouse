@@ -21,12 +21,6 @@ class State(StateEnum):
     INITIAL = enum.auto()
     """Not yet started"""
 
-    PREPARED = enum.auto()
-    """Waiting on operator to either:
-        - skip altogether, if optional
-        - begin measurement, if not
-    """
-
     MOVING_TO_START = enum.auto()
     """Moving to the rough position"""
 
@@ -87,10 +81,6 @@ class Check(check.Check):
             diameter=self.fiducial.diameter,
             margin=self.fiducial.margin,
         )
-
-    # TODO: Prepare/PREPARED might not actually be useful here?
-    def prepare(self):
-        self.state = State.PREPARED
 
     def start_moving_to_start(self) -> Vec2:
         self.state = State.MOVING_TO_START
@@ -159,7 +149,7 @@ class Check(check.Check):
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
-            _ADJUSTABLE_STATES,
+            (State.MOVED_TO_START, *_ADJUSTABLE_STATES),
             State.DONE,
         )
 
@@ -176,7 +166,7 @@ class Check(check.Check):
 
     def skip(self):
         self.state = self.state.transition(
-            State.PREPARED,
+            State.INITIAL,
             State.DONE,
             (self.is_optional, "must be optional"),
         )

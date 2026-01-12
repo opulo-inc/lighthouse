@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from . import schema
+from . import rpc
 from .model import BoardCheck, BoardState, Check, State
 from .service import BoardService, Service
 
@@ -15,5 +15,5 @@ __all__ = [
     "Check",
     "Service",
     "State",
-    "schema",
+    "rpc",
 ]

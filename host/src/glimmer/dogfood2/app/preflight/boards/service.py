@@ -68,6 +68,9 @@ class BoardService:
     machine: Final[fiducial.IMachine]
 
     def start(self):
+        pass
+
+    def start_checking(self):
         self.board.start_checking_fiducials()
         self.repository.save()
 

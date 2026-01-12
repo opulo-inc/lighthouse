@@ -30,10 +30,10 @@ def feeders(example_job_repository: job.RepositoryStub) -> list[job.Feeder]:
 
 
 @pytest.fixture
-def repository(example_job_repository: job.RepositoryStub) -> CheckRepositoryStub:
+def repository(feeders: list[job.Feeder]) -> CheckRepositoryStub:
     return CheckRepositoryStub(
         value=model.Check.create(
-            feeders=example_job_repository.get().feeders_for_preflight,
+            feeders=feeders,
         )
     )
 

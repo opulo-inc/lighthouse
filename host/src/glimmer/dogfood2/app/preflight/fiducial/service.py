@@ -20,10 +20,8 @@ class Service:
     repository: ICheckRepository[Check]
     machine: Final[IMachine]
 
-    def prepare(self):
-        check = self.repository.get()
-        check.prepare()
-        self.repository.save()
+    def start(self):
+        pass
 
     def move_to_start(self):
         check = self.repository.get()
@@ -39,7 +37,7 @@ class Service:
         check = self.repository.get()
         machine = self.machine
 
-        if check.state == State.PREPARED:
+        if check.state == State.INITIAL:
             self.move_to_start()
 
         position = check.start_measuring()

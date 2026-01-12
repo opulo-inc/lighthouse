@@ -4,13 +4,85 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from typing import Final
+
+from attr import dataclass
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood2.app.preflight import fiducial
+from glimmer.dogfood2.app.preflight.check import Outcome
+from glimmer.dogfood2.common.rpc import controller, method
 
 from . import model as m
+from .service import BoardService, Service
+
+
+@controller(prefix="preflight.boards")
+@dataclass(kw_only=True, slots=True, frozen=True)
+class BoardsRPC:
+    create_service: Final[Callable[[], Service]]
+
+    @property
+    def service(self) -> Service:
+        return self.create_service()
+
+    @method
+    def get(self) -> Check:
+        check = self.service.repository.get()
+        return Check.from_model(check)
+
+    @method
+    def start(self) -> None:
+        self.service.start()
+
+    @method
+    def start_checking(self) -> None:
+        self.service.start_checking()
+
+    @method
+    def skip(self) -> None:
+        self.service.skip()
+
+    @method
+    def confirm(self) -> None:
+        self.service.confirm()
+
+
+@controller(prefix="preflight.boards.current")
+@dataclass(kw_only=True, slots=True, frozen=True)
+class CurrentBoardRPC:
+    create_service: Final[Callable[[], Service]]
+
+    @property
+    def service(self) -> BoardService:
+        board = self.create_service().current_board
+        if not board:
+            msg = "No current board"
+            raise RuntimeError(msg)
+        return board
+
+    @method
+    def get(self) -> BoardCheck:
+        board = self.service.board
+        return BoardCheck.from_model(board)
+
+    @method
+    def start(self) -> None:
+        self.service.start()
+
+    @method
+    def start_checking(self) -> None:
+        self.service.start_checking()
+
+    @method
+    def skip(self) -> None:
+        self.service.skip()
+
+    @method
+    def confirm(self) -> None:
+        self.service.confirm()
 
 
 class Check(Schema, frozen=True):
@@ -23,6 +95,8 @@ class Check(Schema, frozen=True):
     is_all_boards_done: bool
     is_done: bool
 
+    outcome: Outcome
+
     @classmethod
     def from_model(cls, check: m.Check):
         return cls(
@@ -32,6 +106,7 @@ class Check(Schema, frozen=True):
             is_optional=check.is_optional,
             is_all_boards_done=check.is_all_boards_done,
             is_done=check.is_done,
+            outcome=check.outcome,
         )
 
 
@@ -49,6 +124,8 @@ class BoardCheckWithoutFiducials(Schema, frozen=True):
     has_calculated_pose: bool
     is_done: bool
 
+    outcome: Outcome
+
     @classmethod
     def from_model(cls, check: m.BoardCheck):
         return cls(
@@ -62,6 +139,7 @@ class BoardCheckWithoutFiducials(Schema, frozen=True):
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
             is_done=check.is_done,
+            outcome=check.outcome,
         )
 
 
@@ -80,6 +158,8 @@ class BoardCheck(Schema, frozen=True):
     has_calculated_pose: bool
     is_done: bool
 
+    outcome: Outcome
+
     @classmethod
     def from_model(cls, check: m.BoardCheck):
         return cls(
@@ -94,6 +174,7 @@ class BoardCheck(Schema, frozen=True):
             is_ready_for_flight=check.is_ready_for_flight,
             has_calculated_pose=check.calculated_pose is not None,
             is_done=check.is_done,
+            outcome=check.outcome,
         )
 
 
