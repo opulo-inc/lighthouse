@@ -4,14 +4,17 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import Final
+
 from glimmer.common import system_info
 from glimmer.common.jsonrpc.messages import Notification
-from glimmer.dogfood2.common.rpc import RPCServerService
+from glimmer.dogfood2.common.rpc import RPCServerService, controller, method
 
 from . import preflight
 from .app import App
 from .job import rpc as job_schema
-from .preflight import mechanical_home
+from .preflight import mechanical_home, visual_home
 from .preflight.rpc import PreflightRPC
 from .setup_job.rpc import SetupJobRPC
 
@@ -28,15 +31,32 @@ def setup_rpc(app: App, rpc: RPCServerService):
         log.debug(f" - {k}")
 
 
+@controller(prefix="app")
+@dataclass(kw_only=True, repr=False, slots=True)
+class AppRPC:
+    app: Final[App]
+
+    @method
+    def start_preflight(self) -> None:
+        self.app.start_preflight()
+
+
 def _setup_controllers(app: App, rpc: RPCServerService):
     router = rpc.jsonrpc.router
     router.register_function(_handle_system_info, "host.system_info")
 
     rpc.register_controller(
+        AppRPC(
+            app=app,
+        ),
+    )
+    rpc.register_controller(
         SetupJobRPC(
             repository=app.datastore.job,
         ),
     )
+
+    # TODO: Should I have preflight register its controllers?
     rpc.register_controller(
         controller=PreflightRPC(
             repository=app.datastore.preflight,
@@ -45,6 +65,11 @@ def _setup_controllers(app: App, rpc: RPCServerService):
     rpc.register_controller(
         controller=mechanical_home.rpc.MechanicalHomeRPC(
             create_service=app.preflight.mechanical_home,
+        ),
+    )
+    rpc.register_controller(
+        controller=visual_home.rpc.VisualHomeRPC(
+            create_service=app.preflight.visual_home,
         ),
     )
 
