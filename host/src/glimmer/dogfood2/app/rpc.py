@@ -9,13 +9,13 @@ from typing import Final
 
 from glimmer.common import system_info
 from glimmer.common.jsonrpc.messages import Notification
-from glimmer.dogfood2.common.rpc import RPCServerService, controller, method
+from glimmer.dogfood2.common import rpc
 
 from . import job, preflight
 from .app import App
 
 
-def setup(app: App, rpc: RPCServerService):
+def setup(app: App, rpc: rpc.Service):
     log = rpc.log
     router = rpc.jsonrpc.router
 
@@ -27,13 +27,13 @@ def setup(app: App, rpc: RPCServerService):
         log.debug(f" - {k}")
 
 
-def register_controllers(app: App, rpc: RPCServerService):
+def register_controllers(app: App, rpc: rpc.Service):
     rpc.register_controller(
-        HostRPC(),
+        HostController(),
     )
 
     rpc.register_controller(
-        AppRPC(
+        AppController(
             app=app,
         ),
     )
@@ -42,7 +42,7 @@ def register_controllers(app: App, rpc: RPCServerService):
     preflight.rpc.register_controllers(rpc, app.preflight)
 
 
-def _setup_channels(app: App, rpc: RPCServerService):
+def _setup_channels(app: App, rpc: rpc.Service):
     # TODO: This is a bit messy
 
     def handle_job_changed():
@@ -70,19 +70,19 @@ def _setup_channels(app: App, rpc: RPCServerService):
     app.datastore.preflight.add_listener(handle_preflight_changed)
 
 
-@controller(prefix="app")
+@rpc.controller(prefix="app")
 @dataclass(kw_only=True, repr=False, slots=True)
-class AppRPC:
+class AppController:
     app: Final[App]
 
-    @method
+    @rpc.method
     def start_preflight(self) -> None:
         self.app.start_preflight()
 
 
-@controller(prefix="host")
+@rpc.controller(prefix="host")
 @dataclass(kw_only=True, repr=False, slots=True)
-class HostRPC:
-    @method
+class HostController:
+    @rpc.method
     def system_info(self) -> system_info.SystemInfo:
         return system_info.system_info()

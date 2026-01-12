@@ -3,10 +3,12 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .marks import controller, method
-from .service import RPCServerService
+from .service import Service
+from .test_client import TestClient
 
 __all__ = [
-    "RPCServerService",
+    "Service",
+    "TestClient",
     "controller",
     "method",
 ]

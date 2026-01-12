@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.common.rpc import RPCServerService, controller, method
+from glimmer.dogfood2.common import rpc
 
 from . import (
     boards,
@@ -27,7 +27,7 @@ from .service import Service
 
 
 def register_controllers(
-    rpc: RPCServerService,
+    rpc: rpc.Service,
     service: Service,
 ):
     rpc.register_controller(
@@ -92,7 +92,7 @@ def register_controllers(
     )
 
 
-@controller(prefix="preflight")
+@rpc.controller(prefix="preflight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     create_service: Final[Callable[[], Service]]
@@ -101,12 +101,12 @@ class Controller:
     def service(self) -> Service:
         return self.create_service()
 
-    @method
+    @rpc.method
     def get(self) -> Preflight:
         preflight = self.service.preflight.get()
         return Preflight.from_model(preflight)
 
-    @method
+    @rpc.method
     def cancel(self) -> None:
         self.service.cancel()
 

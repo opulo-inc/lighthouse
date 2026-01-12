@@ -11,14 +11,14 @@ from typing import Final
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.pydantic_ext import pluck_matching_attributes
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.common.rpc import RPCServerService, controller, method
+from glimmer.dogfood2.common import rpc
 
 from . import models as m
 from .service import Service
 
 
 def register_controllers(
-    rpc: RPCServerService,
+    rpc: rpc.Service,
     service: Service,
 ):
     rpc.register_controller(
@@ -28,7 +28,7 @@ def register_controllers(
     )
 
 
-@controller(prefix="job")
+@rpc.controller(prefix="job")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class JobRPC:
     create_service: Final[Callable[[], Service]]
@@ -37,16 +37,16 @@ class JobRPC:
     def service(self) -> Service:
         return self.create_service()
 
-    @method
+    @rpc.method
     def get(self) -> Job:
         job = self.service.job.get()
         return Job.from_model(job)
 
-    @method
+    @rpc.method
     def set_board_enabled(self, *, board_name: str, enabled: bool):
         self.service.set_board_enabled(board_name=board_name, is_enabled=enabled)
 
-    @method
+    @rpc.method
     def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool):
         self.service.set_fiducial_enabled(
             board_name=board_name,
@@ -54,7 +54,7 @@ class JobRPC:
             is_enabled=enabled,
         )
 
-    @method
+    @rpc.method
     def set_placement_enabled(self, *, board_name: str, placement_name: str, enabled: bool):
         self.service.set_placement_enabled(
             board_name=board_name,
@@ -62,15 +62,15 @@ class JobRPC:
             is_enabled=enabled,
         )
 
-    @method
+    @rpc.method
     def set_feeder_enabled(self, *, feeder_name: str, enabled: bool):
         self.service.set_feeder_enabled(feeder_name=feeder_name, is_enabled=enabled)
 
-    @method
+    @rpc.method
     def set_feeder_part(self, *, feeder_name: str, part_name: str):
         self.service.set_feeder_part(feeder_name=feeder_name, part_name=part_name)
 
-    @method
+    @rpc.method
     def set_feeder_pick_position(self, *, feeder_name: str, pick_position: Vec3):
         self.service.set_feeder_pick_position(feeder_name=feeder_name, pick_position=pick_position)
 

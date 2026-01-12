@@ -41,14 +41,14 @@ def main():
     # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
     log.info("creating rpc...")
 
-    rpc_ = rpc.RPCServerService()
+    rpc_service = rpc.Service()
 
     log.info("starting app...")
 
-    with lifespan(app_, rpc_):
+    with lifespan(app_, rpc_service):
         log.success("app is alive :)")
 
-        app.rpc.setup(app_, rpc_)
+        app.rpc.setup(app_, rpc_service)
 
         log.success("rpc is available")
 
