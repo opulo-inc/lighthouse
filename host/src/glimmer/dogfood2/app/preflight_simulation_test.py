@@ -33,7 +33,7 @@ from glimmer.simulator.shells.machineio_shell import MachineIOShell
 
 from . import preflight
 from .app import App
-from .rpc import setup_rpc
+from .rpc import setup
 from .settings import Settings
 
 
@@ -93,7 +93,7 @@ def rpc(app: App) -> Generator[RPCTestClient]:
     rpc = RPCServerService()
 
     with lifespan(rpc):
-        setup_rpc(app, rpc)
+        setup(app, rpc)
         yield RPCTestClient(rpc)
 
 

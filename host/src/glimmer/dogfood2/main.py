@@ -6,11 +6,10 @@ import code
 
 from glimmer.common import app_paths, logging
 from glimmer.common.system_info import system_info
+from glimmer.dogfood2.common import rpc
 from glimmer.dogfood2.common.lifespan import lifespan
-from glimmer.dogfood2.common.rpc import RPCServerService
 
-from .app.app import App
-from .app.rpc import setup_rpc
+from . import app
 
 log = logging.bind(prefix="main")
 
@@ -36,26 +35,30 @@ def main():
     logging.flush()
 
     log.info("creating app...")
-    app = App.create_with_config_path()
+
+    app_ = app.App.create_with_config_path()
 
     # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
     log.info("creating rpc...")
-    rpc = RPCServerService()
+
+    rpc_ = rpc.RPCServerService()
 
     log.info("starting app...")
 
-    with lifespan(app, rpc):
+    with lifespan(app_, rpc_):
         log.success("app is alive :)")
 
-        setup_rpc(app, rpc)
+        app.rpc.setup(app_, rpc_)
+
         log.success("rpc is available")
+
         logging.flush()
 
         try:
             code.interact(
                 banner="Interactive console",
                 local=dict(
-                    app=app,
+                    app=app_,
                     log=log,
                 ),
                 local_exit=True,

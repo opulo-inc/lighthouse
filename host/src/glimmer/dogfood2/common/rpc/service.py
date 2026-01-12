@@ -14,6 +14,7 @@ from aiohttp import web
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.jsonrpc.messages import Notification, Request, Response
+from glimmer.common.jsonrpc.method import MethodFn
 from glimmer.common.jsonrpc.types import ParameterValues
 from glimmer.common.jsonrpc.websocket import WSJSONRPCPlugin, setup_ws_jsonrpc
 from glimmer.common.web.runner import WebAppRunner
@@ -49,6 +50,9 @@ class RPCServerService(SupportsLifespan):
             yield self
         finally:
             self.thread.stop(timeout=self.shutdown_timeout)
+
+    def register_method(self, fn: MethodFn, name: str | None = None):
+        self.jsonrpc.router.register_function(fn=fn, name=name)
 
     def register_controller(self, controller: object):
         register_controller(controller=controller, router=self.jsonrpc.router)

@@ -9,10 +9,88 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from glimmer.common.schema import Schema
-from glimmer.dogfood2.common.rpc import controller, method
+from glimmer.dogfood2.common.rpc import RPCServerService, controller, method
 
+from . import (
+    boards,
+    bottom_camera,
+    feeders,
+    fiducial,
+    mechanical_home,
+    primary_nozzle,
+    review,
+    secondary_nozzle,
+    visual_home,
+)
 from . import model as m
 from .repository import Repository
+from .service import Service
+
+
+def register_controllers(
+    rpc: RPCServerService,
+    service: Service,
+):
+    rpc.register_controller(
+        controller=PreflightRPC(
+            repository=service.repository,
+        ),
+    )
+    rpc.register_controller(
+        controller=mechanical_home.rpc.MechanicalHomeRPC(
+            create_service=service.mechanical_home,
+        ),
+    )
+    rpc.register_controller(
+        controller=visual_home.rpc.VisualHomeRPC(
+            create_service=service.visual_home,
+        ),
+    )
+    rpc.register_controller(
+        controller=primary_nozzle.rpc.PrimaryNozzleRPC(
+            create_service=service.primary_nozzle,
+        ),
+    )
+    rpc.register_controller(
+        controller=bottom_camera.rpc.BottomCameraRPC(
+            create_service=service.bottom_camera,
+        ),
+    )
+    rpc.register_controller(
+        controller=secondary_nozzle.rpc.SecondaryNozzleRPC(
+            create_service=service.secondary_nozzle,
+        ),
+    )
+    rpc.register_controller(
+        controller=feeders.rpc.FeedersRPC(
+            create_service=service.feeders,
+        ),
+    )
+    rpc.register_controller(
+        controller=feeders.rpc.CurrentFeederRPC(
+            create_service=service.feeders,
+        ),
+    )
+    rpc.register_controller(
+        controller=boards.rpc.BoardsRPC(
+            create_service=service.boards,
+        ),
+    )
+    rpc.register_controller(
+        controller=boards.rpc.CurrentBoardRPC(
+            create_service=service.boards,
+        ),
+    )
+    rpc.register_controller(
+        controller=fiducial.rpc.FiducialRPC(
+            create_service=service.fiducial,
+        ),
+    )
+    rpc.register_controller(
+        controller=review.rpc.ReviewRPC(
+            create_service=service.review,
+        ),
+    )
 
 
 @controller(prefix="preflight")
