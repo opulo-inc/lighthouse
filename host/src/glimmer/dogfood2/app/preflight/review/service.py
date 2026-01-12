@@ -16,7 +16,7 @@ from .model import CalibrationInfo, Check, ViewableItemAndView, ViewableItemKey
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
@@ -33,22 +33,22 @@ class Service:
         )
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.start(calibration_info=self.calibration_info)
-        self.repository.save()
+        self.check.save()
 
     def move_to_park(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.stop_viewing()
-        self.repository.save()
+        self.check.save()
         self.machine.move_to_park()
 
     def view_item(self, key: ViewableItemAndView | ViewableItemKey):
-        check = self.repository.get()
+        check = self.check.get()
 
         item, view, position = check.start_viewing(key)
 
-        self.repository.save()
+        self.check.save()
 
         if position is None:
             self.move_to_park()
@@ -65,13 +65,13 @@ class Service:
                 self.machine.move_nozzle(default_nozzle, position)
 
     def confirm(self):
-        check = self.repository.get()
+        check = self.check.get()
 
         if check.is_viewing:
             self.move_to_park()
 
         check.confirm()
-        self.repository.save()
+        self.check.save()
 
         if self.on_done:
             self.on_done()

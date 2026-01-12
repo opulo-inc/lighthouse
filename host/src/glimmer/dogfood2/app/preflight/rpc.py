@@ -103,7 +103,7 @@ class PreflightRPC:
 
     @method
     def get(self) -> Preflight:
-        preflight = self.service.repository.get()
+        preflight = self.service.preflight.get()
         return Preflight.from_model(preflight)
 
     @method

@@ -17,12 +17,12 @@ from .model import Check
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         name = machine.get_primary_nozzle_name()
@@ -34,36 +34,36 @@ class Service:
             reference_position=reference,
             initial_offset=offset,
         )
-        self.repository.save()
+        self.check.save()
 
     def move_to_reference(self):
-        check = self.repository.get()
+        check = self.check.get()
         position = check.start_moving_to_reference()
-        self.repository.save()
+        self.check.save()
 
         self.machine.clear_primary_nozzle_rotation()
         self.machine.move_primary_nozzle_uncalibrated(position)
 
         check.finish_moving_to_reference()
-        self.repository.save()
+        self.check.save()
 
     def adjust_position(self, position: Vec3):
-        check = self.repository.get()
+        check = self.check.get()
         check.adjust_position(position)
         self.machine.move_primary_nozzle_uncalibrated(position)
-        self.repository.save()
+        self.check.save()
 
     def confirm(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.confirm()
         self.machine.confirm_primary_nozzle_offset(check.offset)
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def _notify_done(self):

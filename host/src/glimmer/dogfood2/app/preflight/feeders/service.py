@@ -18,29 +18,29 @@ from .model import Check, FeederCheck
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     job: Final[job.IRepository]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.start_checking_presence()
-        self.repository.save()
+        self.check.save()
 
         present_feeders = self.machine.initialize_feeders()
 
         check.finish_checking_presence(present_feeders=present_feeders)
-        self.repository.save()
+        self.check.save()
 
     def start_checking(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.start_checking_feeders()
-        self.repository.save()
+        self.check.save()
 
     @property
     def current_feeder(self) -> FeederService | None:
-        check = self.repository.get()
+        check = self.check.get()
         if not check.is_checking:
             return None
 
@@ -50,7 +50,7 @@ class Service:
             return None
 
         service = FeederService(
-            repository=self.repository,
+            feeders=self.check,
             job=self.job,
             feeder=feeder_,
             machine=self.machine,
@@ -59,15 +59,15 @@ class Service:
         return service
 
     def confirm(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.confirm()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def _notify_done(self):
@@ -77,9 +77,9 @@ class Service:
 
 @dataclass(kw_only=True, slots=True)
 class FeederService:
-    repository: Final[ICheckRepository[Check]]
-    job: Final[job.IRepository]
     feeder: Final[FeederCheck]
+    feeders: Final[ICheckRepository[Check]]
+    job: Final[job.IRepository]
     machine: Final[IMachine]
 
     def start(self):
@@ -89,7 +89,7 @@ class FeederService:
         check = self.feeder
 
         check.start_checking_presence()
-        self.repository.save()
+        self.feeders.save()
 
         is_present = self.machine.check_feeder_presence(feeder=check.feeder.name)
 
@@ -101,7 +101,7 @@ class FeederService:
         check.set_default_pick_position(self.machine.get_default_pick_position())
 
         nozzle, position = check.start_moving_to_pick_position()
-        self.repository.save()
+        self.feeders.save()
 
         self.machine.move_nozzle(nozzle, position)
 
@@ -110,13 +110,13 @@ class FeederService:
     def adjust_pick_position(self, position: Vec3):
         nozzle, position = self.feeder.adjust_pick_position(position)
         self.machine.move_nozzle(nozzle, position)
-        self.repository.save()
+        self.feeders.save()
 
     def confirm_pick_position(self):
         self.feeder.confirm()
-        self.repository.save()
+        self.feeders.save()
         self.job.save()
 
     def skip(self):
         self.feeder.skip()
-        self.repository.save()
+        self.feeders.save()

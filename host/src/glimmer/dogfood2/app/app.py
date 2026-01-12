@@ -41,7 +41,7 @@ class App:
     def __post_init__(self):
         self.job = job.Service(job=self.datastore.job)
         self.preflight = preflight.Service(
-            repository=self.datastore.preflight,
+            preflight=self.datastore.preflight,
             machine=preflight_machine.create_machine(
                 pnp=self.pnp,
                 feeders=self.feeders,

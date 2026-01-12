@@ -24,14 +24,14 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def repository() -> CheckRepositoryStub:
+def check() -> CheckRepositoryStub:
     return CheckRepositoryStub(value=model.Check())
 
 
 @pytest.fixture
-def create_service(machine: IMachine, repository: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
     def factory():
-        return Service(machine=machine, repository=repository)
+        return Service(machine=machine, check=check)
 
     return factory
 

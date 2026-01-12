@@ -25,8 +25,8 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def ready_job(example_job_repository: job.RepositoryStub) -> job.Job:
-    job = example_job_repository.get()
+def ready_job(example_job: job.RepositoryStub) -> job.Job:
+    job = example_job.get()
 
     for feeder in job.feeders.values():
         feeder.is_initialized = True
@@ -46,7 +46,7 @@ def ready_job(example_job_repository: job.RepositoryStub) -> job.Job:
 
 
 @pytest.fixture
-def repository(ready_job) -> CheckRepositoryStub:
+def check(ready_job) -> CheckRepositoryStub:
     return CheckRepositoryStub(
         value=model.Check(
             job=ready_job,
@@ -55,11 +55,11 @@ def repository(ready_job) -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, repository: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
-            repository=repository,
+            check=check,
         )
 
     return factory

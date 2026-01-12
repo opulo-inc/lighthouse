@@ -22,7 +22,7 @@ def generated_output_path(request: pytest.FixtureRequest):
 
 
 @pytest.fixture
-def example_job_repository() -> job.RepositoryStub:
+def example_job() -> job.RepositoryStub:
     source = job.Repository(resources.path("configs/ring-light-two"))
     source.load()
 

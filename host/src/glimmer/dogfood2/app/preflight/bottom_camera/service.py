@@ -18,12 +18,12 @@ from .model import Check, State
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         position = machine.get_bottom_camera_position()
@@ -33,27 +33,27 @@ class Service:
             position=position,
             pixels_per_mm=pixels_per_mm,
         )
-        self.repository.save()
+        self.check.save()
 
     def move_to_initial(self):
-        check = self.repository.get()
+        check = self.check.get()
         start_position = check.start_moving_to_initial()
-        self.repository.save()
+        self.check.save()
 
         self.machine.move_bottom_camera_nozzle(start_position)
 
         check.finish_moving_to_initial()
-        self.repository.save()
+        self.check.save()
 
     def measure_position(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         if check.state == State.STARTED:
             self.move_to_initial()
 
         start_position = check.start_measuring_position()
-        self.repository.save()
+        self.check.save()
 
         result = machine.measure_bottom_camera_position(
             starting_position=start_position.xy,
@@ -61,39 +61,39 @@ class Service:
         )
 
         _, position, _ = check.finish_measuring_position(result)
-        self.repository.save()
+        self.check.save()
 
         self.machine.move_bottom_camera_nozzle(position)
 
     def adjust_position(self, position: Vec2 | Vec3):
-        check = self.repository.get()
+        check = self.check.get()
         position = check.adjust_position(position)
         self.machine.move_bottom_camera_nozzle(position)
-        self.repository.save()
+        self.check.save()
 
     def adjust_options(self, options: measurement.NozzleOptions):
-        check = self.repository.get()
+        check = self.check.get()
         check.adjust_options(options=options)
-        self.repository.save()
+        self.check.save()
 
     def confirm_measured_position(self):
-        check = self.repository.get()
+        check = self.check.get()
         confirmed_position = check.confirm_measured_position()
         self.machine.confirm_bottom_camera_position(confirmed_position)
-        self.repository.save()
+        self.check.save()
 
     def confirm_manual_position(self):
-        check = self.repository.get()
+        check = self.check.get()
         confirmed_position = check.confirm_manual_position()
         self.machine.confirm_bottom_camera_position(confirmed_position)
-        self.repository.save()
+        self.check.save()
 
     def measure_pixels_per_mm(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         check.start_measuring_pixels_per_mm()
-        self.repository.save()
+        self.check.save()
 
         result = machine.measure_bottom_camera_pixels_per_mm(
             starting_position=check.position.xy,
@@ -101,29 +101,29 @@ class Service:
         )
 
         check.finish_measuring_pixels_per_mm(result)
-        self.repository.save()
+        self.check.save()
 
         # Move back to the central position after measuring.
         machine.move_bottom_camera_nozzle(check.position)
 
     def confirm_measured_pixels_per_mm(self):
-        check = self.repository.get()
+        check = self.check.get()
         pixels_per_mm = check.confirm_measured_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def confirm_manual_pixels_per_mm(self):
-        check = self.repository.get()
+        check = self.check.get()
         pixels_per_mm = check.confirm_manual_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def _notify_done(self):

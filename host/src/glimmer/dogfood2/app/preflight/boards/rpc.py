@@ -30,7 +30,7 @@ class BoardsRPC:
 
     @method
     def get(self) -> Check:
-        check = self.service.repository.get()
+        check = self.service.check.get()
         return Check.from_model(check)
 
     @method

@@ -18,12 +18,12 @@ from .model import Check, State
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         name = machine.get_secondary_nozzle_name()
@@ -37,25 +37,25 @@ class Service:
         )
 
     def move_to_reference(self):
-        check = self.repository.get()
+        check = self.check.get()
         reference_position = check.start_moving_to_reference()
-        self.repository.save()
+        self.check.save()
 
         self.machine.clear_secondary_nozzle_rotation()
         self.machine.move_secondary_nozzle_uncalibrated(reference_position)
 
         check.finish_moving_to_reference()
-        self.repository.save()
+        self.check.save()
 
     def measure(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         if check.state == State.STARTED:
             self.move_to_reference()
 
         position = check.start_measuring()
-        self.repository.save()
+        self.check.save()
 
         result = machine.measure_secondary_nozzle_position(
             starting_position=position,
@@ -63,41 +63,41 @@ class Service:
         )
 
         _, position, _ = check.finish_measuring(result)
-        self.repository.save()
+        self.check.save()
 
         # move back to the starting position if needed
         self.machine.move_secondary_nozzle_uncalibrated(position)
 
     def adjust_position(self, position: Vec2 | Vec3):
-        check = self.repository.get()
+        check = self.check.get()
         position = check.adjust_position(position)
         self.machine.move_secondary_nozzle_uncalibrated(position)
-        self.repository.save()
+        self.check.save()
 
     def adjust_options(self, options: measurement.NozzleOptions):
-        check = self.repository.get()
+        check = self.check.get()
         check.adjust_options(options=options)
-        self.repository.save()
+        self.check.save()
 
     def confirm_measured(self):
-        check = self.repository.get()
+        check = self.check.get()
         confirmed_offset = check.confirm_measured()
         self._confirm(confirmed_offset)
 
     def confirm_manual(self):
-        check = self.repository.get()
+        check = self.check.get()
         confirmed_offset = check.confirm_manual()
         self._confirm(confirmed_offset)
 
     def _confirm(self, offset: Vec3):
         self.machine.confirm_secondary_nozzle_offset(offset)
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def _notify_done(self):

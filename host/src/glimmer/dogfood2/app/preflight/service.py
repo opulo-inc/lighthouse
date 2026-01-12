@@ -36,13 +36,13 @@ type CheckService = (
 
 @dataclass(kw_only=True)
 class Service:
-    repository: Final[Repository]
+    preflight: Final[Repository]
     machine: Final[Machine]
 
     def mechanical_home(self) -> mechanical_home.Service:
         self._check_current_step(mechanical_home.Check)
         return mechanical_home.Service(
-            repository=self.repository.mechanical_home,
+            check=self.preflight.mechanical_home,
             machine=self.machine.mechanical_home,
             on_done=self._handle_step_done,
         )
@@ -50,7 +50,7 @@ class Service:
     def visual_home(self) -> visual_home.Service:
         self._check_current_step(visual_home.Check)
         return visual_home.Service(
-            repository=self.repository.visual_home,
+            check=self.preflight.visual_home,
             machine=self.machine.visual_home,
             on_done=self._handle_step_done,
         )
@@ -58,7 +58,7 @@ class Service:
     def primary_nozzle(self) -> primary_nozzle.Service:
         self._check_current_step(primary_nozzle.Check)
         return primary_nozzle.Service(
-            repository=self.repository.primary_nozzle,
+            check=self.preflight.primary_nozzle,
             machine=self.machine.primary_nozzle,
             on_done=self._handle_step_done,
         )
@@ -66,7 +66,7 @@ class Service:
     def bottom_camera(self) -> bottom_camera.Service:
         self._check_current_step(bottom_camera.Check)
         return bottom_camera.Service(
-            repository=self.repository.bottom_camera,
+            check=self.preflight.bottom_camera,
             machine=self.machine.bottom_camera,
             on_done=self._handle_step_done,
         )
@@ -74,7 +74,7 @@ class Service:
     def secondary_nozzle(self) -> secondary_nozzle.Service:
         self._check_current_step(secondary_nozzle.Check)
         return secondary_nozzle.Service(
-            repository=self.repository.secondary_nozzle,
+            check=self.preflight.secondary_nozzle,
             machine=self.machine.secondary_nozzle,
             on_done=self._handle_step_done,
         )
@@ -82,8 +82,8 @@ class Service:
     def feeders(self) -> feeders.Service:
         self._check_current_step(feeders.Check)
         return feeders.Service(
-            repository=self.repository.feeders,
-            job=self.repository.job,
+            check=self.preflight.feeders,
+            job=self.preflight.job,
             machine=self.machine.feeders,
             on_done=self._handle_step_done,
         )
@@ -91,8 +91,8 @@ class Service:
     def boards(self) -> boards.Service:
         self._check_current_step(boards.Check)
         return boards.Service(
-            repository=self.repository.boards,
-            job=self.repository.job,
+            check=self.preflight.boards,
+            job=self.preflight.job,
             machine=self.machine.boards,
             on_done=self._handle_step_done,
         )
@@ -106,7 +106,7 @@ class Service:
     def review(self) -> review.Service:
         self._check_current_step(review.Check)
         return review.Service(
-            repository=self.repository.review,
+            check=self.preflight.review,
             machine=self.machine.review,
             on_done=self._handle_step_done,
         )
@@ -115,13 +115,13 @@ class Service:
         self.advance()
 
     def _check_current_step(self, step_type: type):
-        preflight = self.repository.get()
+        preflight = self.preflight.get()
         step = preflight.current_step
         if not isinstance(step, step_type):
             raise StepNotCurrentError()
 
     def current_step(self) -> CheckService | None:
-        preflight = self.repository.get()
+        preflight = self.preflight.get()
         step = preflight.current_step
 
         if step is None:
@@ -153,7 +153,7 @@ class Service:
                 return self.review()
 
     def start(self) -> CheckService:
-        preflight = self.repository.get()
+        preflight = self.preflight.get()
         current_step = preflight.current_step
 
         if not isinstance(current_step, mechanical_home.Check):
@@ -169,10 +169,10 @@ class Service:
         return service
 
     def advance(self) -> CheckService | None:
-        preflight = self.repository.get()
+        preflight = self.preflight.get()
 
         if preflight.try_complete():
-            self.repository.save()
+            self.preflight.save()
             return None
 
         current_step = self.current_step()
@@ -185,9 +185,9 @@ class Service:
         return current_step
 
     def cancel(self):
-        preflight = self.repository.get()
+        preflight = self.preflight.get()
         preflight.cancel()
-        self.repository.save()
+        self.preflight.save()
 
 
 class AlreadyStartedError(RuntimeError):

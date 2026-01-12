@@ -25,12 +25,12 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def feeders(example_job_repository: job.RepositoryStub) -> list[job.Feeder]:
-    return list(example_job_repository.get().feeders_for_preflight)
+def feeders(example_job: job.RepositoryStub) -> list[job.Feeder]:
+    return list(example_job.get().feeders_for_preflight)
 
 
 @pytest.fixture
-def repository(feeders: list[job.Feeder]) -> CheckRepositoryStub:
+def check(feeders: list[job.Feeder]) -> CheckRepositoryStub:
     return CheckRepositoryStub(
         value=model.Check.create(
             feeders=feeders,
@@ -39,12 +39,12 @@ def repository(feeders: list[job.Feeder]) -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, repository: CheckRepositoryStub, example_job_repository) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub, example_job) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
-            repository=repository,
-            job=example_job_repository,
+            check=check,
+            job=example_job,
         )
 
     return factory
@@ -74,7 +74,7 @@ def test_check_all_flow(
     controller: FeedersRPC,
     feeder_controller: CurrentFeederRPC,
     machine: IMachine,
-    example_job_repository: job.RepositoryStub,
+    example_job: job.RepositoryStub,
 ):
     # Start presence check
     controller.start()
@@ -115,9 +115,7 @@ def test_check_all_flow(
 
         # NOTE: Can't check the done state since current_feeder will have advanced.
 
-        assert example_job_repository.save_count_ == n + 1, (
-            "job repository should be saved after each feeder confirmation"
-        )
+        assert example_job.save_count_ == n + 1, "job should be saved after each feeder confirmation"
 
     # All feeders should now be done.
     check = controller.get()

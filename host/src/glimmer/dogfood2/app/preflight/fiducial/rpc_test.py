@@ -28,14 +28,14 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def fiducial(example_job_repository: job.RepositoryStub) -> job.Fiducial:
-    board = example_job_repository.get().boards["ring-light"]
+def fiducial(example_job: job.RepositoryStub) -> job.Fiducial:
+    board = example_job.get().boards["ring-light"]
     fiducial = board.fiducials["FID1"]
     return fiducial
 
 
 @pytest.fixture
-def repository(fiducial: job.Fiducial) -> CheckRepositoryStub:
+def check(fiducial: job.Fiducial) -> CheckRepositoryStub:
     return CheckRepositoryStub(
         value=model.Check(
             fiducial=fiducial,
@@ -44,9 +44,9 @@ def repository(fiducial: job.Fiducial) -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, repository: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
     def factory():
-        return Service(machine=machine, repository=repository)
+        return Service(machine=machine, check=check)
 
     return factory
 

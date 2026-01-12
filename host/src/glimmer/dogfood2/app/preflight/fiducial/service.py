@@ -17,31 +17,31 @@ from .model import Check, State
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: ICheckRepository[Check]
+    check: ICheckRepository[Check]
     machine: Final[IMachine]
 
     def start(self):
         pass
 
     def move_to_start(self):
-        check = self.repository.get()
+        check = self.check.get()
         start_position = check.start_moving_to_start()
-        self.repository.save()
+        self.check.save()
 
         self.machine.move_head(start_position)
 
         check.finish_moving_to_start()
-        self.repository.save()
+        self.check.save()
 
     def measure(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         if check.state == State.INITIAL:
             self.move_to_start()
 
         position = check.start_measuring()
-        self.repository.save()
+        self.check.save()
 
         result = machine.measure_fiducial_position(
             starting_position=position,
@@ -49,33 +49,33 @@ class Service:
         )
 
         _, position, _ = check.finish_measuring(result)
-        self.repository.save()
+        self.check.save()
 
         # move back to starting position if needed
         self.machine.move_head(position)
 
     def adjust_position(self, position: Vec2):
-        check = self.repository.get()
+        check = self.check.get()
         position = check.adjust_position(position)
-        self.repository.save()
+        self.check.save()
         self.machine.move_head(position)
 
     def adjust_options(self, options: measurement.FiducialOptions):
-        check = self.repository.get()
+        check = self.check.get()
         check.adjust_options(options=options)
-        self.repository.save()
+        self.check.save()
 
     def confirm_measured(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.confirm_measured()
-        self.repository.save()
+        self.check.save()
 
     def confirm_manual(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.confirm_manual()
-        self.repository.save()
+        self.check.save()
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()

@@ -18,12 +18,12 @@ from .model import Check, State
 
 @dataclass(kw_only=True, slots=True, repr=False, frozen=True)
 class Service:
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
 
         rough_position = self.machine.get_visual_home_position()
         was_previously_homed = self.machine.is_visually_homed()
@@ -33,28 +33,28 @@ class Service:
             was_previously_homed=was_previously_homed,
         )
 
-        self.repository.save()
+        self.check.save()
 
     def move_to_initial(self):
-        check = self.repository.get()
+        check = self.check.get()
 
         initial_position = check.start_moving_to_initial()
-        self.repository.save()
+        self.check.save()
 
         self.machine.move_head_uncalibrated(initial_position)
 
         check.finish_moving_to_initial()
-        self.repository.save()
+        self.check.save()
 
     def measure(self):
-        check = self.repository.get()
+        check = self.check.get()
         machine = self.machine
 
         if check.state == State.STARTED:
             self.move_to_initial()
 
         position = check.start_measuring()
-        self.repository.save()
+        self.check.save()
 
         result = machine.measure_visual_home_position(
             starting_position=position,
@@ -62,42 +62,42 @@ class Service:
         )
 
         _, position, _ = check.finish_measuring(result)
-        self.repository.save()
+        self.check.save()
 
         # move back to the starting position if needed
         self.machine.move_head_uncalibrated(position)
 
     def adjust_position(self, position: Vec2):
-        check = self.repository.get()
+        check = self.check.get()
         check.adjust_position(position)
         self.machine.move_head_uncalibrated(position)
-        self.repository.save()
+        self.check.save()
 
     def adjust_options(self, options: measurement.FiducialOptions):
-        check = self.repository.get()
+        check = self.check.get()
         check.adjust_options(options=options)
-        self.repository.save()
+        self.check.save()
 
     def confirm_measured(self):
-        check = self.repository.get()
+        check = self.check.get()
         confirmed_position = check.confirm_measured()
 
         self.machine.confirm_visual_home_position(confirmed_position)
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def confirm_manual(self):
-        check = self.repository.get()
+        check = self.check.get()
         confirmed_position = check.confirm_manual()
 
         self.machine.confirm_visual_home_position(confirmed_position)
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def _notify_done(self):

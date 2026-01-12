@@ -59,7 +59,7 @@ class App:
     def service(self) -> Service:
         return Service(
             machine=self.machine,
-            repository=self.check,
+            check=self.check,
             job=self.job,
         )
 
@@ -71,10 +71,10 @@ class App:
 
 
 @pytest.fixture
-def app(machine: IMachine, example_job_repository: job.RepositoryStub) -> App:
+def app(machine: IMachine, example_job: job.RepositoryStub) -> App:
     return App(
         machine=machine,
-        job=example_job_repository,
+        job=example_job,
     )
 
 
@@ -141,7 +141,7 @@ def test_check_all_flow(
 
         # NOTE: Can't check the  board controller's done state directly since current_board will have advanced.
 
-        assert app.job.save_count_ == n + 1, "job repository should be saved after each board confirmation"
+        assert app.job.save_count_ == n + 1, "job should be saved after each board confirmation"
 
     # All boards should now be done.
     check = controller.get()
@@ -174,7 +174,7 @@ def test_skip_all_flow(app: App):
     assert check.state == "done", "check should be done after skipping"
     assert check.outcome == "skipped"
 
-    assert app.job.save_count_ == 0, "job repository should not be saved when skipping"
+    assert app.job.save_count_ == 0, "job should not be saved when skipping"
 
 
 def test_optional_skip_individual_flow(app: App):
@@ -214,4 +214,4 @@ def test_optional_skip_individual_flow(app: App):
     assert check.state == "done"
     assert check.outcome == "completed", "should still be completed as long as the whole check wasn't skipped"
 
-    assert app.job.save_count_ == 0, "job repository should not be saved when skipping individual boards"
+    assert app.job.save_count_ == 0, "job should not be saved when skipping individual boards"

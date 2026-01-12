@@ -18,26 +18,26 @@ from .model import BoardCheck, BoardState, Check, State
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
 
         if check.state == State.INITIAL:
             self.start_checking()
 
     def start_checking(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.start_checking_boards()
-        self.repository.save()
+        self.check.save()
         self.advance()
 
     @property
     def current_board(self) -> BoardService | None:
-        check = self.repository.get()
+        check = self.check.get()
         if not check.is_checking_boards:
             return None
 
@@ -47,7 +47,7 @@ class Service:
             return None
 
         service = BoardService(
-            repository=self.repository,
+            boards=self.check,
             job=self.job,
             board=board_check,
             machine=self.machine,
@@ -79,15 +79,15 @@ class Service:
         return current_board
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def confirm(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.confirm()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def _notify_done(self):
@@ -97,9 +97,9 @@ class Service:
 
 @dataclass(kw_only=True, slots=True)
 class BoardService:
-    repository: Final[ICheckRepository[Check]]
-    job: Final[job.IRepository]
     board: Final[BoardCheck]
+    boards: Final[ICheckRepository[Check]]
+    job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
@@ -109,7 +109,7 @@ class BoardService:
 
     def start_checking(self):
         self.board.start_checking_fiducials()
-        self.repository.save()
+        self.boards.save()
 
     @property
     def current_fiducial(self) -> fiducial.Service | None:
@@ -124,8 +124,8 @@ class BoardService:
             return None
 
         service = fiducial.Service(
-            repository=_FiducialRepository(
-                self.repository,
+            check=_FiducialRepository(
+                self.boards,
                 fiducial_,
             ),
             machine=self.machine,
@@ -135,12 +135,12 @@ class BoardService:
 
     def skip(self):
         self.board.skip()
-        self.repository.save()
+        self.boards.save()
         self._notify_done()
 
     def confirm(self):
         self.board.confirm()
-        self.repository.save()
+        self.boards.save()
         self.job.save()
         self._notify_done()
 
@@ -150,7 +150,7 @@ class BoardService:
 
 
 @dataclass
-class _FiducialRepository[T](ChangeNotifier, ICheckRepository):
+class _FiducialRepository(ChangeNotifier, ICheckRepository):
     _parent: Final[ICheckRepository[Check]]
     _fiducial: Final[fiducial.Check]
 

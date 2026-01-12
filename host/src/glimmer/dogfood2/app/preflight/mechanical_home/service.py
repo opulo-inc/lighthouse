@@ -17,52 +17,52 @@ from .model import Check, State
 @dataclass(kw_only=True, slots=True)
 class Service:
     machine: Final[IMachine]
-    repository: Final[ICheckRepository[Check]]
+    check: Final[ICheckRepository[Check]]
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
-        check = self.repository.get()
+        check = self.check.get()
         was_previously_homed = self.machine.is_mechanically_homed()
 
         check.start(was_previously_homed=was_previously_homed)
-        self.repository.save()
+        self.check.save()
 
         if check.state == State.PREPARING:
             self.prepare()
 
     def prepare(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.start_preparing()
-        self.repository.save()
+        self.check.save()
 
         self.machine.prepare_for_mechanical_home()
         check.finish_preparing()
-        self.repository.save()
+        self.check.save()
 
     def home(self):
-        check = self.repository.get()
+        check = self.check.get()
 
         if check.state == State.FAILED:
             self.prepare()
 
         check.start_homing()
-        self.repository.save()
+        self.check.save()
 
         result = self.machine.mechanical_home()
 
         check.finish_homing(result=result)
-        self.repository.save()
+        self.check.save()
 
     def confirm(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.confirm()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def skip(self):
-        check = self.repository.get()
+        check = self.check.get()
         check.skip()
-        self.repository.save()
+        self.check.save()
         self._notify_done()
 
     def _notify_done(self):
