@@ -11,6 +11,7 @@ from glimmer.dogfood2.app.preflight import (
     boards,
     bottom_camera,
     feeders,
+    fiducial,
     mechanical_home,
     primary_nozzle,
     review,
@@ -95,6 +96,12 @@ class Service:
             machine=self.machine.boards,
             on_done=self._handle_step_done,
         )
+
+    def fiducial(self) -> fiducial.Service:
+        fid = self.boards().current_fiducial
+        if not fid:
+            raise StepNotCurrentError()
+        return fid
 
     def review(self) -> review.Service:
         self._check_current_step(review.Check)
