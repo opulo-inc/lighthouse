@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
@@ -19,6 +20,7 @@ from .model import CalibrationInfo, Check, ItemView, ViewableItem, ViewableItemK
 class Service:
     repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
+    on_done: Final[Callable[[], None]] | None = None
 
     @property
     def calibration_info(self) -> CalibrationInfo:
@@ -89,3 +91,6 @@ class Service:
 
         review.confirm()
         self.repository.save()
+
+        if self.on_done:
+            self.on_done()

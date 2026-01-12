@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
@@ -19,6 +20,7 @@ from .model import Check, State
 class Service:
     repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
+    on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
         check = self.repository.get()
@@ -79,16 +81,25 @@ class Service:
     def confirm_measured(self):
         check = self.repository.get()
         confirmed_position = check.confirm_measured()
+
         self.machine.confirm_visual_home_position(confirmed_position)
         self.repository.save()
+        self._notify_done()
 
     def confirm_manual(self):
         check = self.repository.get()
         confirmed_position = check.confirm_manual()
+
         self.machine.confirm_visual_home_position(confirmed_position)
         self.repository.save()
+        self._notify_done()
 
     def skip(self):
         check = self.repository.get()
         check.skip()
         self.repository.save()
+        self._notify_done()
+
+    def _notify_done(self):
+        if self.on_done:
+            self.on_done()

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final, override
 
@@ -20,6 +21,7 @@ class Service:
     repository: Final[ICheckRepository[Check]]
     job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
+    on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
         pass
@@ -53,11 +55,17 @@ class Service:
         check = self.repository.get()
         check.skip()
         self.repository.save()
+        self._notify_done()
 
     def confirm(self):
         check = self.repository.get()
         check.confirm()
         self.repository.save()
+        self._notify_done()
+
+    def _notify_done(self):
+        if self.on_done is not None:
+            self.on_done()
 
 
 @dataclass(kw_only=True, slots=True)

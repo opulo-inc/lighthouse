@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
@@ -19,6 +20,7 @@ from .model import Check, State
 class Service:
     repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
+    on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
         check = self.repository.get()
@@ -109,14 +111,21 @@ class Service:
         pixels_per_mm = check.confirm_measured_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
         self.repository.save()
+        self._notify_done()
 
     def confirm_manual_pixels_per_mm(self):
         check = self.repository.get()
         pixels_per_mm = check.confirm_manual_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
         self.repository.save()
+        self._notify_done()
 
     def skip(self):
         check = self.repository.get()
         check.skip()
         self.repository.save()
+        self._notify_done()
+
+    def _notify_done(self):
+        if self.on_done:
+            self.on_done()

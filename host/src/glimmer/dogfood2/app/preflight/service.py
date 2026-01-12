@@ -43,6 +43,7 @@ class Service:
         return mechanical_home.Service(
             repository=self.repository.mechanical_home,
             machine=self.machine.mechanical_home,
+            on_done=self._handle_step_done,
         )
 
     def visual_home(self) -> visual_home.Service:
@@ -50,6 +51,7 @@ class Service:
         return visual_home.Service(
             repository=self.repository.visual_home,
             machine=self.machine.visual_home,
+            on_done=self._handle_step_done,
         )
 
     def primary_nozzle(self) -> primary_nozzle.Service:
@@ -57,6 +59,7 @@ class Service:
         return primary_nozzle.Service(
             repository=self.repository.primary_nozzle,
             machine=self.machine.primary_nozzle,
+            on_done=self._handle_step_done,
         )
 
     def bottom_camera(self) -> bottom_camera.Service:
@@ -64,6 +67,7 @@ class Service:
         return bottom_camera.Service(
             repository=self.repository.bottom_camera,
             machine=self.machine.bottom_camera,
+            on_done=self._handle_step_done,
         )
 
     def secondary_nozzle(self) -> secondary_nozzle.Service:
@@ -71,6 +75,7 @@ class Service:
         return secondary_nozzle.Service(
             repository=self.repository.secondary_nozzle,
             machine=self.machine.secondary_nozzle,
+            on_done=self._handle_step_done,
         )
 
     def feeders(self) -> feeders.Service:
@@ -79,6 +84,7 @@ class Service:
             repository=self.repository.feeders,
             job=self.repository.job,
             machine=self.machine.feeders,
+            on_done=self._handle_step_done,
         )
 
     def boards(self) -> boards.Service:
@@ -87,6 +93,7 @@ class Service:
             repository=self.repository.boards,
             job=self.repository.job,
             machine=self.machine.boards,
+            on_done=self._handle_step_done,
         )
 
     def review(self) -> review.Service:
@@ -94,7 +101,11 @@ class Service:
         return review.Service(
             repository=self.repository.review,
             machine=self.machine.review,
+            on_done=self._handle_step_done,
         )
+
+    def _handle_step_done(self):
+        self.advance()
 
     def _check_current_step(self, step_type: type):
         preflight = self.repository.get()

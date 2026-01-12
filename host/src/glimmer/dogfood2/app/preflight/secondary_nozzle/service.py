@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
@@ -19,6 +20,7 @@ from .model import Check, State
 class Service:
     repository: Final[ICheckRepository[Check]]
     machine: Final[IMachine]
+    on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
         check = self.repository.get()
@@ -90,8 +92,14 @@ class Service:
     def _confirm(self, offset: Vec3):
         self.machine.confirm_secondary_nozzle_offset(offset)
         self.repository.save()
+        self._notify_done()
 
     def skip(self):
         check = self.repository.get()
         check.skip()
         self.repository.save()
+        self._notify_done()
+
+    def _notify_done(self):
+        if self.on_done is not None:
+            self.on_done()
