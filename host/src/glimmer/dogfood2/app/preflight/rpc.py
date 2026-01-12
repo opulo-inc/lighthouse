@@ -35,7 +35,10 @@ class PreflightRPC:
 class Preflight(Schema, frozen=True):
     current_step: str | None
     steps: Sequence[Step]
-    was_cancelled: bool
+    outcome: m.Outcome
+    is_cancelled: bool
+    is_completed: bool
+    is_done: bool
 
     @classmethod
     def from_model(cls, model: m.Preflight):
@@ -50,7 +53,10 @@ class Preflight(Schema, frozen=True):
                 )
                 for step in model.steps
             ],
-            was_cancelled=model.is_cancelled,
+            outcome=model.outcome,
+            is_cancelled=model.is_cancelled,
+            is_completed=model.is_completed,
+            is_done=model.is_done,
         )
 
 

@@ -169,6 +169,12 @@ class Service:
         return service
 
     def advance(self) -> CheckService | None:
+        preflight = self.repository.get()
+
+        if preflight.try_complete():
+            self.repository.save()
+            return None
+
         current_step = self.current_step()
 
         if current_step is None:

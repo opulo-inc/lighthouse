@@ -17,6 +17,7 @@ from glimmer.dogfood2.app.preflight import (
     fiducial,
     mechanical_home,
     primary_nozzle,
+    review,
     secondary_nozzle,
     visual_home,
 )
@@ -323,3 +324,17 @@ def test_preflight_workflow(app: App, rpc: RPCTestClient, pnp: PickAndPlace, sim
     #
     # REVIEW
     #
+
+    result = rpc.call(preflight.rpc.Preflight, "preflight.get")
+    assert result.current_step == "review", "should have moved on to review step"
+
+    result = rpc.call(review.rpc.Check, "preflight.review.get")
+    assert result.state == "ready", "review should start in ready state"
+
+    rpc.call("preflight.review.confirm")
+
+    result = rpc.call(preflight.rpc.Preflight, "preflight.get")
+    assert result.current_step is None, "preflight should be complete"
+    assert result.is_cancelled is False, "preflight should not have been cancelled"
+    assert result.is_done is True, "preflight should be done"
+    assert result.outcome == "completed", "preflight should be completed"
