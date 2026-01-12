@@ -17,10 +17,9 @@ from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
-from . import feeders, preflight, preflight_machine
+from . import feeders, job, preflight, preflight_machine
 from .datastore import Datastore
 from .settings import Settings, load_settings
-from .setup_job.service import SetupJobService
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
@@ -36,7 +35,18 @@ class App:
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
 
+    job: job.Service = field(init=False)
     preflight: preflight.Service = field(init=False)
+
+    def __post_init__(self):
+        self.job = job.Service(job=self.datastore.job)
+        self.preflight = preflight.Service(
+            repository=self.datastore.preflight,
+            machine=preflight_machine.create_machine(
+                pnp=self.pnp,
+                feeders=self.feeders,
+            ),
+        )
 
     @classmethod
     def create_with_config_path(
@@ -112,15 +122,6 @@ class App:
             schedulers=schedulers,
         )
 
-    def __post_init__(self):
-        self.preflight = preflight.Service(
-            repository=self.datastore.preflight,
-            machine=preflight_machine.create_machine(
-                pnp=self.pnp,
-                feeders=self.feeders,
-            ),
-        )
-
     def lifespan(self):
         self.log.info("starting...")
 
@@ -154,9 +155,6 @@ class App:
         self.feeders.initialize()
 
         yield
-
-    def setup_job(self) -> SetupJobService:
-        return SetupJobService(repo=self.datastore.job)
 
     def start_preflight(self) -> preflight.Service:
         self.datastore.preflight.new()

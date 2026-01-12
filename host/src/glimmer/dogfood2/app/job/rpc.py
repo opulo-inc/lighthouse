@@ -4,13 +4,76 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Final
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.pydantic_ext import pluck_matching_attributes
 from glimmer.common.schema import Schema
+from glimmer.dogfood2.common.rpc import RPCServerService, controller, method
 
 from . import models as m
+from .service import Service
+
+
+def register_controllers(
+    rpc: RPCServerService,
+    service: Service,
+):
+    rpc.register_controller(
+        controller=JobRPC(
+            create_service=lambda: service,
+        ),
+    )
+
+
+@controller(prefix="job")
+@dataclass(kw_only=True, slots=True, frozen=True)
+class JobRPC:
+    create_service: Final[Callable[[], Service]]
+
+    @property
+    def service(self) -> Service:
+        return self.create_service()
+
+    @method
+    def get(self) -> Job:
+        job = self.service.job.get()
+        return Job.from_model(job)
+
+    @method
+    def set_board_enabled(self, *, board_name: str, enabled: bool):
+        self.service.set_board_enabled(board_name=board_name, is_enabled=enabled)
+
+    @method
+    def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool):
+        self.service.set_fiducial_enabled(
+            board_name=board_name,
+            fiducial_name=fiducial_name,
+            is_enabled=enabled,
+        )
+
+    @method
+    def set_placement_enabled(self, *, board_name: str, placement_name: str, enabled: bool):
+        self.service.set_placement_enabled(
+            board_name=board_name,
+            placement_name=placement_name,
+            is_enabled=enabled,
+        )
+
+    @method
+    def set_feeder_enabled(self, *, feeder_name: str, enabled: bool):
+        self.service.set_feeder_enabled(feeder_name=feeder_name, is_enabled=enabled)
+
+    @method
+    def set_feeder_part(self, *, feeder_name: str, part_name: str):
+        self.service.set_feeder_part(feeder_name=feeder_name, part_name=part_name)
+
+    @method
+    def set_feeder_pick_position(self, *, feeder_name: str, pick_position: Vec3):
+        self.service.set_feeder_pick_position(feeder_name=feeder_name, pick_position=pick_position)
+
 
 # NOTE: Sequence is used over Mapping to preserve order, the client can reconstruct a mapping if needed.
 # NOTE: model_construct is used over model_validate to avoid overhead with validating known-good data.
@@ -41,7 +104,7 @@ class Part(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, part: m.Part):
-        return cls.model_construct(
+        return cls(
             **pluck_matching_attributes(cls, part),
         )
 
@@ -64,7 +127,7 @@ class Feeder(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, feeder: m.Feeder):
-        return cls.model_construct(
+        return cls(
             **pluck_matching_attributes(cls, feeder),
         )
 
@@ -89,7 +152,7 @@ class Board(Schema, frozen=True):
             },
         )
 
-        return cls.model_construct(
+        return cls(
             **values,
             fiducials=[Fiducial.from_model(f) for f in board.fiducials.values()],
             placements=[Placement.from_model(p) for p in board.placements.values()],
@@ -107,7 +170,7 @@ class Fiducial(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, fiducial: m.Fiducial):
-        return cls.model_construct(
+        return cls(
             **pluck_matching_attributes(cls, fiducial),
             board_name=fiducial.board.name,
             world_position=fiducial.pose.world_position,
@@ -130,7 +193,7 @@ class Placement(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, placement: m.Placement):
-        return cls.model_construct(
+        return cls(
             **pluck_matching_attributes(cls, placement),
             board_name=placement.board.name,
             world_position=placement.pose.world_position,

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -23,7 +23,6 @@ from . import (
     visual_home,
 )
 from . import model as m
-from .repository import Repository
 from .service import Service
 
 
@@ -33,7 +32,7 @@ def register_controllers(
 ):
     rpc.register_controller(
         controller=PreflightRPC(
-            repository=service.repository,
+            create_service=lambda: service,
         ),
     )
     rpc.register_controller(
@@ -96,18 +95,20 @@ def register_controllers(
 @controller(prefix="preflight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class PreflightRPC:
-    repository: Final[Repository]
+    create_service: Final[Callable[[], Service]]
+
+    @property
+    def service(self) -> Service:
+        return self.create_service()
 
     @method
     def get(self) -> Preflight:
-        preflight = self.repository.get()
+        preflight = self.service.repository.get()
         return Preflight.from_model(preflight)
 
     @method
     def cancel(self) -> None:
-        preflight = self.repository.get()
-        preflight.cancel()
-        self.repository.save()
+        self.service.cancel()
 
 
 class Preflight(Schema, frozen=True):

@@ -11,10 +11,8 @@ from glimmer.common import system_info
 from glimmer.common.jsonrpc.messages import Notification
 from glimmer.dogfood2.common.rpc import RPCServerService, controller, method
 
-from . import preflight
+from . import job, preflight
 from .app import App
-from .job import rpc as job_schema
-from .setup_job.rpc import SetupJobRPC
 
 
 def setup(app: App, rpc: RPCServerService):
@@ -40,12 +38,7 @@ def register_controllers(app: App, rpc: RPCServerService):
         ),
     )
 
-    rpc.register_controller(
-        SetupJobRPC(
-            repository=app.datastore.job,
-        ),
-    )
-
+    job.rpc.register_controllers(rpc, app.job)
     preflight.rpc.register_controllers(rpc, app.preflight)
 
 
@@ -57,7 +50,7 @@ def _setup_channels(app: App, rpc: RPCServerService):
             Notification(
                 method="datastore.job",
                 params=dict(
-                    job=job_schema.Job.from_model(app.datastore.job.get()),
+                    job=job.rpc.Job.from_model(app.datastore.job.get()),
                 ),
             )
         )

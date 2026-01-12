@@ -7,6 +7,7 @@ from __future__ import annotations
 from . import rpc
 from .models import Board, Feeder, Fiducial, Job, Part, Placement
 from .repository import IRepository, RepositoryStub
+from .service import Service
 from .toml import Repository
 
 __all__ = [
@@ -19,5 +20,6 @@ __all__ = [
     "Placement",
     "Repository",
     "RepositoryStub",
+    "Service",
     "rpc",
 ]
