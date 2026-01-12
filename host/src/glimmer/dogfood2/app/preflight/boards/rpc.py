@@ -150,7 +150,7 @@ class BoardCheck(Schema, frozen=True):
 
     state: m.BoardState
     current_fiducial: str | None
-    fiducials: Sequence[fiducial.schema.Check]
+    fiducials: Sequence[fiducial.rpc.Check]
 
     is_optional: bool
     is_all_fiducials_done: bool
@@ -168,7 +168,7 @@ class BoardCheck(Schema, frozen=True):
             rotation=check.rotation,
             state=check.state,
             current_fiducial=check.current_fiducial.name if check.current_fiducial else None,
-            fiducials=[fiducial.schema.Check.from_model(fiducial_) for fiducial_ in check.fiducials],
+            fiducials=[fiducial.rpc.Check.from_model(fiducial_) for fiducial_ in check.fiducials],
             is_optional=check.is_optional,
             is_all_fiducials_done=check.is_all_fiducials_done,
             is_ready_for_flight=check.is_ready_for_flight,

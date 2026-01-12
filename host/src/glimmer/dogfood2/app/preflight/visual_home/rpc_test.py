@@ -10,9 +10,8 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry.vec2 import Vec2
-from glimmer.common.result import Err, Ok, is_ok
+from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood2.app.preflight import measurement
-from glimmer.dogfood2.app.preflight.check import Outcome
 from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
 from glimmer.vision.image import VisionImage
 
@@ -87,7 +86,7 @@ def test_basic_flow(controller: VisualHomeRPC, machine: IMachine):
     assert check.state == "done", "should be done after confirming measured"
     assert check.was_manual is False
     assert check.is_done is True
-    assert check.outcome == Outcome.COMPLETED
+    assert check.outcome == "completed"
 
 
 @pytest.fixture
@@ -108,7 +107,7 @@ def test_optional_skip_flow(controller: VisualHomeRPC, homed_machine: IMachine):
 
     check = controller.get()
     assert check.state == "done"
-    assert check.outcome == Outcome.SKIPPED
+    assert check.outcome == "skipped"
 
 
 def test_optional_recheck_flow(controller: VisualHomeRPC, homed_machine: IMachine):
@@ -138,7 +137,7 @@ def test_optional_recheck_flow(controller: VisualHomeRPC, homed_machine: IMachin
     assert check.state == "done"
     assert check.was_manual is False
     assert check.is_done is True
-    assert check.outcome == Outcome.COMPLETED
+    assert check.outcome == "completed"
 
 
 def test_measure_fail_and_retry_flow(controller: VisualHomeRPC, machine: IMachine):
@@ -158,7 +157,7 @@ def test_measure_fail_and_retry_flow(controller: VisualHomeRPC, machine: IMachin
 
     check = controller.get()
     assert check.state == "errored", "should be in errored state after failed measurement"
-    assert not is_ok(check.result), "should have an error result"
+    assert is_err(check.result), "should have an error result"
 
     # Retry with a successful measurement
     pstub.method(machine.measure_visual_home_position).return_value = Ok(
@@ -178,10 +177,10 @@ def test_measure_fail_and_retry_flow(controller: VisualHomeRPC, machine: IMachin
 
     check = controller.get()
     assert check.state == "done"
-    assert check.outcome == Outcome.COMPLETED
+    assert check.outcome == "completed"
 
 
-def test_measure_and_fail_manual(controller: VisualHomeRPC, machine: IMachine):
+def test_measure_and_fail_manual_flow(controller: VisualHomeRPC, machine: IMachine):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
     controller.start()
 
@@ -204,7 +203,7 @@ def test_measure_and_fail_manual(controller: VisualHomeRPC, machine: IMachine):
 
     check = controller.get()
     assert check.state == "done"
-    assert check.outcome == Outcome.COMPLETED
+    assert check.outcome == "completed"
     assert check.was_manual is True
 
 
