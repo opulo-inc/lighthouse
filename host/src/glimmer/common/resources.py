@@ -22,6 +22,7 @@ import functools
 import importlib
 import itertools
 import json
+import shutil
 import tomllib
 import types
 from collections.abc import Sequence
@@ -186,3 +187,18 @@ def _find_git_root() -> Path:
 
     msg = "Could not locate git root"
     raise FileNotFoundError(msg)
+
+
+def copy(src: Path, dst: Path) -> Path:
+    # TODO: In Python 3.14+, we can use Path.copy/copyinto
+    # https://github.com/python/cpython/blob/66e1399311c17684c6e26f5d9d9603fbd0717d0d/Lib/pathlib/types.py#L453
+    # https://github.com/python/cpython/blob/ef24f552fbaf6f77d6d0d16eb145cb4a71236c7f/Lib/pathlib/types.py#L335
+
+    if src.is_dir():
+        shutil.copytree(src, dst, dirs_exist_ok=True)
+
+    if src.is_file():
+        dst = dst / src.name
+        shutil.copy2(src, dst)
+
+    return dst

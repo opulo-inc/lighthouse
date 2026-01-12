@@ -17,10 +17,10 @@ from glimmer.dogfood2.common.background import Scheduler
 from . import serialization
 
 
-@dataclass
+@dataclass(repr=False)
 class Repository(ChangeNotifier, IRepository):
     root_path: Final[Path]
-    scheduler: Scheduler | None = None
+    scheduler: Final[Scheduler | None] = field(default=None, kw_only=True)
 
     _current_path: Path | None = None
 

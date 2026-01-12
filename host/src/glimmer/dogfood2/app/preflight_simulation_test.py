@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 
@@ -65,9 +66,15 @@ def pnp(simulator: Simulator, machineio: MachineIOShell) -> PickAndPlace:
 
 
 @pytest.fixture
-def app(simulator: Simulator, machineio: MachineIOShell, pnp: PickAndPlace) -> Generator[App]:
-    config_path = resources.path("configs/ring-light-two")
+def config_path(tmp_path: Path) -> Path:
+    return resources.copy(
+        resources.path("configs/ring-light-two"),
+        tmp_path,
+    )
 
+
+@pytest.fixture
+def app(simulator: Simulator, machineio: MachineIOShell, pnp: PickAndPlace, config_path: Path) -> Generator[App]:
     app = App.create_with_services(
         settings=Settings(
             config_path=config_path,
