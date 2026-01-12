@@ -20,7 +20,7 @@ from .service import Service
 
 @controller(prefix="preflight.secondary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class SecondaryNozzleRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property
@@ -73,7 +73,7 @@ class Check(Schema, frozen=True):
     position: Vec3
     initial_position: Vec3
     options: measurement.NozzleOptions
-    result: measurement.schema.XYResult | None
+    result: measurement.rpc.XYResult | None
     result_image_url: str | None
     offset: Vec3
     was_manual: bool
@@ -92,7 +92,7 @@ class Check(Schema, frozen=True):
             offset=check.offset,
             options=check.options,
             was_manual=check.was_manual,
-            result=measurement.schema.to_schema(check.result),
+            result=measurement.rpc.to_schema(check.result),
             result_image_url=result_image_url,
             is_done=check.is_done,
             outcome=check.outcome,

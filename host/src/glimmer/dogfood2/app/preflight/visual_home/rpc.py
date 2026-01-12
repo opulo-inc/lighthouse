@@ -20,7 +20,7 @@ from .service import Service
 
 @controller(prefix="preflight.visual_home")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class VisualHomeRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property
@@ -71,7 +71,7 @@ class Check(Schema, frozen=True):
     measured_position: Vec2 | None
     position: Vec2 | None
     options: measurement.FiducialOptions
-    result: measurement.schema.XYResult | None
+    result: measurement.rpc.XYResult | None
     result_image_url: str | None
     is_optional: bool
     was_manual: bool
@@ -86,7 +86,7 @@ class Check(Schema, frozen=True):
             measured_position=check.measured_position,
             position=check.position,
             options=check.options,
-            result=measurement.schema.to_schema(check.result),
+            result=measurement.rpc.to_schema(check.result),
             result_image_url=result_image_url,
             is_optional=check.is_optional,
             was_manual=check.was_manual,

@@ -19,7 +19,7 @@ from .service import Service
 
 @controller(prefix="preflight.review")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class ReviewRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property

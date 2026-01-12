@@ -21,7 +21,7 @@ from .service import Service
 
 @controller(prefix="preflight.mechanical_home")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class MechanicalHomeRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property

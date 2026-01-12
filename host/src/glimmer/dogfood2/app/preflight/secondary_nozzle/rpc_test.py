@@ -19,7 +19,7 @@ from glimmer.vision.image import VisionImage
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, SecondaryNozzleRPC
+from .rpc import Check, Controller
 from .service import Service
 
 REFERENCE_POSITION = Vec3(10, 20, 5)
@@ -56,17 +56,17 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> SecondaryNozzleRPC:
-    return SecondaryNozzleRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
-def test_get(controller: SecondaryNozzleRPC):
+def test_get(controller: Controller):
     response = controller.get()
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_basic_flow(controller: SecondaryNozzleRPC, machine: IMachine):
+def test_basic_flow(controller: Controller, machine: IMachine):
     # Runs through the typical workflow where secondary nozzle adjustment is required and just requires a single,
     # successful measurement to finish
 
@@ -101,7 +101,7 @@ def test_basic_flow(controller: SecondaryNozzleRPC, machine: IMachine):
     )
 
 
-def test_measure_fail_and_manual_flow(controller: SecondaryNozzleRPC, machine: IMachine):
+def test_measure_fail_and_manual_flow(controller: Controller, machine: IMachine):
     # Runs through a workflow where the measurement fails and the operator has to confirm manually
     controller.start()
     controller.move_to_reference()

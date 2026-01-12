@@ -20,7 +20,7 @@ from .service import Service
 
 @controller(prefix="preflight.bottom_camera")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class BottomCameraRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property
@@ -87,9 +87,9 @@ class Check(Schema, frozen=True):
     pixels_per_mm: float
 
     options: measurement.NozzleOptions
-    position_result: measurement.schema.XYResult | None
+    position_result: measurement.rpc.XYResult | None
     position_result_image_url: str | None
-    pixels_per_mm_result: measurement.schema.ScalarResult | None
+    pixels_per_mm_result: measurement.rpc.ScalarResult | None
     pixels_per_mm_result_image_url: str | None
 
     is_done: bool
@@ -110,9 +110,9 @@ class Check(Schema, frozen=True):
             position=check.position,
             pixels_per_mm=check.pixels_per_mm,
             options=check.options,
-            position_result=measurement.schema.to_schema(check.position_result),
+            position_result=measurement.rpc.to_schema(check.position_result),
             position_result_image_url=position_result_image_url,
-            pixels_per_mm_result=measurement.schema.to_schema(check.pixels_per_mm_result),
+            pixels_per_mm_result=measurement.rpc.to_schema(check.pixels_per_mm_result),
             pixels_per_mm_result_image_url=pixels_per_mm_result_image_url,
             is_done=check.is_done,
             outcome=check.outcome,

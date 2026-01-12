@@ -14,7 +14,7 @@ from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, MechanicalHomeRPC
+from .rpc import Check, Controller
 from .service import Service
 
 
@@ -37,17 +37,17 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> MechanicalHomeRPC:
-    return MechanicalHomeRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
-def test_get(controller: MechanicalHomeRPC):
+def test_get(controller: Controller):
     response = controller.get()
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_not_homed_flow(controller: MechanicalHomeRPC):
+def test_not_homed_flow(controller: Controller):
     # Tests the flow where the machine hasn't been homed before.
     check = controller.get()
     assert check.state == "initial", "should be at the initial state, since it hasn't been started"
@@ -71,7 +71,7 @@ def test_not_homed_flow(controller: MechanicalHomeRPC):
     assert check.outcome == "completed"
 
 
-def test_already_homed_skip_flow(controller: MechanicalHomeRPC, machine: IMachine):
+def test_already_homed_skip_flow(controller: Controller, machine: IMachine):
     pstub.method(machine.is_mechanically_homed).return_value = True
 
     controller.start()
@@ -87,7 +87,7 @@ def test_already_homed_skip_flow(controller: MechanicalHomeRPC, machine: IMachin
     assert check.outcome == "skipped"
 
 
-def test_already_homed_recheck_flow(controller: MechanicalHomeRPC, machine: IMachine):
+def test_already_homed_recheck_flow(controller: Controller, machine: IMachine):
     pstub.method(machine.is_mechanically_homed).return_value = True
 
     controller.start()
@@ -109,7 +109,7 @@ def test_already_homed_recheck_flow(controller: MechanicalHomeRPC, machine: IMac
     assert check.outcome == "completed"
 
 
-def test_home_error_flow(controller: MechanicalHomeRPC, machine: IMachine):
+def test_home_error_flow(controller: Controller, machine: IMachine):
     pstub.method(machine.mechanical_home).return_value = Err(RuntimeError("homing failed"))
 
     controller.start()

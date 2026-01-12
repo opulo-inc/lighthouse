@@ -21,7 +21,7 @@ from .service import BoardService, Service
 
 @controller(prefix="preflight.boards")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class BoardsRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property
@@ -50,9 +50,9 @@ class BoardsRPC:
         self.service.confirm()
 
 
-@controller(prefix="preflight.boards.current")
+@controller(prefix="preflight.board")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CurrentBoardRPC:
+class BoardController:
     create_service: Final[Callable[[], Service]]
 
     @property

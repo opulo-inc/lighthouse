@@ -31,62 +31,62 @@ def register_controllers(
     service: Service,
 ):
     rpc.register_controller(
-        controller=PreflightRPC(
+        controller=Controller(
             create_service=lambda: service,
         ),
     )
     rpc.register_controller(
-        controller=mechanical_home.rpc.MechanicalHomeRPC(
+        controller=mechanical_home.rpc.Controller(
             create_service=service.mechanical_home,
         ),
     )
     rpc.register_controller(
-        controller=visual_home.rpc.VisualHomeRPC(
+        controller=visual_home.rpc.Controller(
             create_service=service.visual_home,
         ),
     )
     rpc.register_controller(
-        controller=primary_nozzle.rpc.PrimaryNozzleRPC(
+        controller=primary_nozzle.rpc.Controller(
             create_service=service.primary_nozzle,
         ),
     )
     rpc.register_controller(
-        controller=bottom_camera.rpc.BottomCameraRPC(
+        controller=bottom_camera.rpc.Controller(
             create_service=service.bottom_camera,
         ),
     )
     rpc.register_controller(
-        controller=secondary_nozzle.rpc.SecondaryNozzleRPC(
+        controller=secondary_nozzle.rpc.Controller(
             create_service=service.secondary_nozzle,
         ),
     )
     rpc.register_controller(
-        controller=feeders.rpc.FeedersRPC(
+        controller=feeders.rpc.Controller(
             create_service=service.feeders,
         ),
     )
     rpc.register_controller(
-        controller=feeders.rpc.CurrentFeederRPC(
+        controller=feeders.rpc.FeederController(
             create_service=service.feeders,
         ),
     )
     rpc.register_controller(
-        controller=boards.rpc.BoardsRPC(
+        controller=boards.rpc.Controller(
             create_service=service.boards,
         ),
     )
     rpc.register_controller(
-        controller=boards.rpc.CurrentBoardRPC(
+        controller=boards.rpc.BoardController(
             create_service=service.boards,
         ),
     )
     rpc.register_controller(
-        controller=fiducial.rpc.FiducialRPC(
+        controller=fiducial.rpc.Controller(
             create_service=service.fiducial,
         ),
     )
     rpc.register_controller(
-        controller=review.rpc.ReviewRPC(
+        controller=review.rpc.Controller(
             create_service=service.review,
         ),
     )
@@ -94,7 +94,7 @@ def register_controllers(
 
 @controller(prefix="preflight")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class PreflightRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property

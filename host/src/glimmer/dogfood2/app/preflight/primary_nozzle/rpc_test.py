@@ -15,7 +15,7 @@ from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, PrimaryNozzleRPC
+from .rpc import Check, Controller
 from .service import Service
 
 REFERENCE_POSITION = Vec3(10, 20, 5)
@@ -45,17 +45,17 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> PrimaryNozzleRPC:
-    return PrimaryNozzleRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
-def test_get(controller: PrimaryNozzleRPC):
+def test_get(controller: Controller):
     response = controller.get()
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_basic_flow(controller: PrimaryNozzleRPC, machine: IMachine):
+def test_basic_flow(controller: Controller, machine: IMachine):
     controller.start()
     controller.move_to_reference()
 

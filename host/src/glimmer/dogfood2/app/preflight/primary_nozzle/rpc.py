@@ -19,7 +19,7 @@ from .service import Service
 
 @controller(prefix="preflight.primary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class PrimaryNozzleRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property

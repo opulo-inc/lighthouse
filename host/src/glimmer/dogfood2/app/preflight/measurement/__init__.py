@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from . import schema
+from . import rpc
 from .fiducial_options import FiducialOptions
 from .nozzle_options import NozzleOptions
 from .types import (
@@ -27,5 +27,5 @@ __all__ = [
     "XYResult",
     "XYZMeasurement",
     "XYZResult",
-    "schema",
+    "rpc",
 ]

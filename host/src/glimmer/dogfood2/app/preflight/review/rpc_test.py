@@ -15,7 +15,7 @@ from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, ReviewRPC
+from .rpc import Check, Controller
 from .service import Service
 
 
@@ -66,18 +66,18 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> ReviewRPC:
-    return ReviewRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
-def test_get(controller: ReviewRPC):
+def test_get(controller: Controller):
     response = controller.get()
 
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_basic_flow(controller: ReviewRPC):
+def test_basic_flow(controller: Controller):
     controller.start()
 
     check = controller.get()

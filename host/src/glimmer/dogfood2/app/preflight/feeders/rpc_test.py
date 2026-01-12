@@ -15,7 +15,7 @@ from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, CurrentFeederRPC, FeedersRPC
+from .rpc import Check, Controller, FeederController
 from .service import Service
 
 
@@ -51,16 +51,16 @@ def create_service(machine: IMachine, check: CheckRepositoryStub, example_job) -
 
 
 @pytest.fixture
-def controller(create_service) -> FeedersRPC:
-    return FeedersRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
 @pytest.fixture
-def feeder_controller(create_service) -> CurrentFeederRPC:
-    return CurrentFeederRPC(create_service=create_service)
+def feeder_controller(create_service) -> FeederController:
+    return FeederController(create_service=create_service)
 
 
-def test_get(controller: FeedersRPC):
+def test_get(controller: Controller):
     response = controller.get()
 
     assert isinstance(response, Check)
@@ -71,8 +71,8 @@ def test_get(controller: FeedersRPC):
 
 
 def test_check_all_flow(
-    controller: FeedersRPC,
-    feeder_controller: CurrentFeederRPC,
+    controller: Controller,
+    feeder_controller: FeederController,
     machine: IMachine,
     example_job: job.RepositoryStub,
 ):
@@ -150,7 +150,7 @@ def confirmed_feeders(
 
 
 def test_skip_all_flow(
-    controller: FeedersRPC,
+    controller: Controller,
     confirmed_feeders: list[job.Feeder],
 ):
     controller.start()
@@ -170,8 +170,8 @@ def test_skip_all_flow(
 
 
 def test_optional_skip_individual_flow(
-    controller: FeedersRPC,
-    feeder_controller: CurrentFeederRPC,
+    controller: Controller,
+    feeder_controller: FeederController,
     confirmed_feeders: list[job.Feeder],
 ):
     controller.start()

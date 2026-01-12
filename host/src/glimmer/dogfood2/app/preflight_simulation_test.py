@@ -264,14 +264,14 @@ def test_preflight_workflow(app: App, rpc: RPCTestClient, pnp: PickAndPlace, sim
     feeder_names = [feeder.name for feeder in result.feeders]
 
     for name in feeder_names:
-        result = rpc.call(feeders.rpc.FeederCheck, "preflight.feeders.current.get")
+        result = rpc.call(feeders.rpc.FeederCheck, "preflight.feeder.get")
         assert result.name == name, "should be at the correct feeder"
         assert result.state == "present", (
             "should have already checked presence and all feeders are present in the simulator"
         )
 
-        rpc.call("preflight.feeders.current.check_pick_position")
-        rpc.call("preflight.feeders.current.confirm_pick_position")
+        rpc.call("preflight.feeder.check_pick_position")
+        rpc.call("preflight.feeder.confirm_pick_position")
 
     result = rpc.call(feeders.rpc.Check, "preflight.feeders.get")
     assert result.state == "ready", "should now be ready after checking all feeders"
@@ -297,24 +297,24 @@ def test_preflight_workflow(app: App, rpc: RPCTestClient, pnp: PickAndPlace, sim
     board_names = [board.name for board in result.boards]
 
     for board_name in board_names:
-        result = rpc.call(boards.rpc.BoardCheck, "preflight.boards.current.get")
+        result = rpc.call(boards.rpc.BoardCheck, "preflight.board.get")
         assert result.name == board_name, "should be at the correct board"
         assert result.state == "checking_fiducials", "should have advanced to checking fiducials"
 
         fiducial_names = [fiducial.name for fiducial in result.fiducials]
 
         for fiducial_name in fiducial_names:
-            result = rpc.call(fiducial.rpc.Check, "preflight.fiducial.current.get")
+            result = rpc.call(fiducial.rpc.Check, "preflight.fiducial.get")
             assert result.name == fiducial_name, "should be at the correct fiducial"
             assert result.state == "initial"
 
-            rpc.call("preflight.fiducial.current.measure")
-            rpc.call("preflight.fiducial.current.confirm_measured")
+            rpc.call("preflight.fiducial.measure")
+            rpc.call("preflight.fiducial.confirm_measured")
 
-        result = rpc.call(boards.rpc.BoardCheck, "preflight.boards.current.get")
+        result = rpc.call(boards.rpc.BoardCheck, "preflight.board.get")
         assert result.state == "ready", "should be ready after measuring all fiducials"
 
-        rpc.call("preflight.boards.current.confirm")
+        rpc.call("preflight.board.confirm")
 
         result = rpc.call(boards.rpc.Check, "preflight.boards.get")
         assert result.current_board != board_name, "should have advanced to the next board"

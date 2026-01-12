@@ -19,7 +19,7 @@ from .service import FeederService, Service
 
 @controller(prefix="preflight.feeders")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class FeedersRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property
@@ -48,9 +48,9 @@ class FeedersRPC:
         self.service.skip()
 
 
-@controller(prefix="preflight.feeders.current")
+@controller(prefix="preflight.feeder")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class CurrentFeederRPC:
+class FeederController:
     create_service: Final[Callable[[], Service]]
 
     @property

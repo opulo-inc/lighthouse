@@ -13,7 +13,7 @@ from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
 from glimmer.dogfood2.app.preflight.fiducial.machine import IMachine, create_machine_stub
 
 from . import model
-from .rpc import BoardsRPC, Check, CurrentBoardRPC
+from .rpc import BoardController, Check, Controller
 from .service import Service
 
 
@@ -63,11 +63,11 @@ class App:
             job=self.job,
         )
 
-    def controller(self) -> BoardsRPC:
-        return BoardsRPC(create_service=self.service)
+    def controller(self) -> Controller:
+        return Controller(create_service=self.service)
 
-    def current_board_controller(self) -> CurrentBoardRPC:
-        return CurrentBoardRPC(create_service=self.service)
+    def current_board_controller(self) -> BoardController:
+        return BoardController(create_service=self.service)
 
 
 @pytest.fixture

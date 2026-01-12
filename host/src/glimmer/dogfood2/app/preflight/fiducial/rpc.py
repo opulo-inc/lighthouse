@@ -18,9 +18,9 @@ from . import model as m
 from .service import Service
 
 
-@controller(prefix="preflight.fiducial.current")
+@controller(prefix="preflight.fiducial")
 @dataclass(kw_only=True, slots=True, frozen=True)
-class FiducialRPC:
+class Controller:
     create_service: Final[Callable[[], Service]]
 
     @property
@@ -74,7 +74,7 @@ class Check(Schema, frozen=True):
     initial_position: Vec2 | None
     position: Vec2 | None
     options: measurement.FiducialOptions
-    result: measurement.schema.XYResult | None
+    result: measurement.rpc.XYResult | None
     result_image_url: str | None
     is_optional: bool
     was_manual: bool
@@ -92,7 +92,7 @@ class Check(Schema, frozen=True):
             initial_position=check.initial_position,
             position=check.position,
             options=check.options,
-            result=measurement.schema.to_schema(check.result),
+            result=measurement.rpc.to_schema(check.result),
             result_image_url=result_image_url,
             is_optional=check.is_optional,
             was_manual=check.was_manual,

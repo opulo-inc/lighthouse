@@ -18,7 +18,7 @@ from glimmer.vision.image import VisionImage
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import BottomCameraRPC, Check
+from .rpc import Check, Controller
 from .service import Service
 
 INITIAL_POSITION = Vec3(10, 20, 5)
@@ -47,17 +47,17 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> BottomCameraRPC:
-    return BottomCameraRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
-def test_get(controller: BottomCameraRPC):
+def test_get(controller: Controller):
     response = controller.get()
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_basic_flow(controller: BottomCameraRPC, machine: IMachine):
+def test_basic_flow(controller: Controller, machine: IMachine):
     check = controller.get()
     assert check.state == "initial"
 
@@ -130,7 +130,7 @@ def test_basic_flow(controller: BottomCameraRPC, machine: IMachine):
     assert check.outcome == Outcome.COMPLETED
 
 
-def test_manual_flow(controller: BottomCameraRPC, machine: IMachine):
+def test_manual_flow(controller: Controller, machine: IMachine):
     controller.start()
     controller.move_to_initial()
 

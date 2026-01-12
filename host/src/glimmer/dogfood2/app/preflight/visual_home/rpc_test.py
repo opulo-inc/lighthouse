@@ -17,7 +17,7 @@ from glimmer.vision.image import VisionImage
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, VisualHomeRPC
+from .rpc import Check, Controller
 from .service import Service
 
 
@@ -40,17 +40,17 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> VisualHomeRPC:
-    return VisualHomeRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
-def test_get(controller: VisualHomeRPC):
+def test_get(controller: Controller):
     response = controller.get()
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_basic_flow(controller: VisualHomeRPC, machine: IMachine):
+def test_basic_flow(controller: Controller, machine: IMachine):
     # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
     # to finish
 
@@ -95,7 +95,7 @@ def homed_machine(machine: IMachine) -> IMachine:
     return machine
 
 
-def test_optional_skip_flow(controller: VisualHomeRPC, homed_machine: IMachine):
+def test_optional_skip_flow(controller: Controller, homed_machine: IMachine):
     # Tests the flow where the machine has already been visually homed before, so the check is optional and can be skipped
     controller.start()
 
@@ -110,7 +110,7 @@ def test_optional_skip_flow(controller: VisualHomeRPC, homed_machine: IMachine):
     assert check.outcome == "skipped"
 
 
-def test_optional_recheck_flow(controller: VisualHomeRPC, homed_machine: IMachine):
+def test_optional_recheck_flow(controller: Controller, homed_machine: IMachine):
     # Tests the flow where the machine has already been visually homed before, but the user wants to re-check it
     controller.start()
 
@@ -140,7 +140,7 @@ def test_optional_recheck_flow(controller: VisualHomeRPC, homed_machine: IMachin
     assert check.outcome == "completed"
 
 
-def test_measure_fail_and_retry_flow(controller: VisualHomeRPC, machine: IMachine):
+def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
     # Tests the flow where the measurement fails the first time, but succeeds on a retry
     controller.start()
 
@@ -180,7 +180,7 @@ def test_measure_fail_and_retry_flow(controller: VisualHomeRPC, machine: IMachin
     assert check.outcome == "completed"
 
 
-def test_measure_and_fail_manual_flow(controller: VisualHomeRPC, machine: IMachine):
+def test_measure_and_fail_manual_flow(controller: Controller, machine: IMachine):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
     controller.start()
 
@@ -207,7 +207,7 @@ def test_measure_and_fail_manual_flow(controller: VisualHomeRPC, machine: IMachi
     assert check.was_manual is True
 
 
-def test_adjust_position_behavior(controller: VisualHomeRPC, machine: IMachine):
+def test_adjust_position_behavior(controller: Controller, machine: IMachine):
     # Explicit tests for how adjust_position and measure interact, ensuring that the position is restored when a
     # measurement fails and is saved when it succeeds.
     pstub.method(machine.get_visual_home_position).return_value = Vec2(42, 24)

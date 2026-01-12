@@ -18,7 +18,7 @@ from glimmer.vision.image import VisionImage
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, FiducialRPC
+from .rpc import Check, Controller
 from .service import Service
 
 
@@ -52,17 +52,17 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> FiducialRPC:
-    return FiducialRPC(create_service=create_service)
+def controller(create_service) -> Controller:
+    return Controller(create_service=create_service)
 
 
-def test_get(controller: FiducialRPC):
+def test_get(controller: Controller):
     response = controller.get()
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_basic_flow(controller: FiducialRPC, machine: IMachine):
+def test_basic_flow(controller: Controller, machine: IMachine):
     # Runs through the typical workflow where the fiducial just needs requires a single, successful measurement to finish
 
     check = controller.get()
@@ -99,7 +99,7 @@ def test_basic_flow(controller: FiducialRPC, machine: IMachine):
     assert check.outcome == "completed"
 
 
-def test_measure_fail_and_retry_flow(controller: FiducialRPC, machine: IMachine):
+def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
     # Runs through a workflow where the initial measurement fails, then is retried successfully
     controller.start()
     controller.move_to_start()
@@ -140,7 +140,7 @@ def test_measure_fail_and_retry_flow(controller: FiducialRPC, machine: IMachine)
     assert check.outcome == "completed"
 
 
-def test_measure_and_fail_manual_flow(controller: FiducialRPC, machine: IMachine):
+def test_measure_and_fail_manual_flow(controller: Controller, machine: IMachine):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
     controller.start()
     controller.move_to_start()
