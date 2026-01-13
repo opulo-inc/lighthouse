@@ -32,16 +32,17 @@ class TestClient:
     def __post_init__(self):
         self.service.on_notify.add_listener(self.notifications.add)
 
-    async def call_with_response(
-        self, method: str, params: jsonrpc.ParameterValues | None = None
-    ) -> jsonrpc.Response | None:
-        return await self.service.router.dispatch(
+    async def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
+        response = await self.service.router.dispatch(
             jsonrpc.Request(
                 id=next(self.id_),
                 method=method,
                 params=params,
             )
         )
+
+        assert response is not None, f"expected response from {method}"
+        return response
 
     @overload
     async def call(
@@ -68,8 +69,6 @@ class TestClient:
     ) -> T:
         response = await self.call_with_response(method=method, params=params)
 
-        assert response is not None, f"expected response from {method}"
-
         if result_type is None:
             return cast(Any, response.result)
 
@@ -87,8 +86,8 @@ class LiveTestClient:
     def __post_init__(self):
         self.service.on_notify.add_listener(self.notifications.add)
 
-    def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response | None:
-        return self.service.thread.run_in_loop(
+    def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
+        response = self.service.thread.run_in_loop(
             self.service.jsonrpc.router.dispatch(
                 jsonrpc.Request(
                     id=next(self.id_),
@@ -97,6 +96,9 @@ class LiveTestClient:
                 )
             )
         )
+
+        assert response is not None, f"expected response from {method}"
+        return response
 
     @overload
     def call(
@@ -122,8 +124,6 @@ class LiveTestClient:
         result_type: type[T] | None = None,
     ) -> T:
         response = self.call_with_response(method=method, params=params)
-
-        assert response is not None, f"expected response from {method}"
 
         if result_type is None:
             return cast(Any, response.result)
