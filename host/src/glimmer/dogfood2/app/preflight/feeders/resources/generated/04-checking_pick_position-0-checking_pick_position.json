@@ -1,0 +1,19 @@
+{
+  "state": "checking_pick_position",
+  "name": "photon:1",
+  "part": "R-0805-330R",
+  "nozzle": "left",
+  "pick_position": [
+    50.0,
+    100.0,
+    5.0
+  ],
+  "feed_distance_mm": 4.0,
+  "rotation_in_tape": 0.0,
+  "photon_address": 1,
+  "is_present": true,
+  "is_confirmed": false,
+  "is_optional": false,
+  "is_done": false,
+  "outcome": "not_done"
+}

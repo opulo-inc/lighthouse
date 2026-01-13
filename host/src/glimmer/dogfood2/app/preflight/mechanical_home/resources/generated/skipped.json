@@ -1,0 +1,9 @@
+{
+  "is_optional": true,
+  "state": "done",
+  "result": {
+    "value": null
+  },
+  "is_done": true,
+  "outcome": "skipped"
+}
