@@ -12,8 +12,10 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood2.app import job
+from glimmer.dogfood2.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood2.common import rpc
 from glimmer.vision.image import VisionImage
 
 from . import model
@@ -52,26 +54,44 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> Controller:
-    return Controller(create_service=create_service)
+def client(check, create_service) -> rpc.TestClient:
+    rpc_service = rpc.TestService()
+
+    rpc_service.register(Controller(create_service=create_service))
+
+    def handle_changed():
+        rpc_service.notify(
+            "preflight.fiducial",
+            dict(
+                fiducial=Check.from_model(check.get()),
+            ),
+        )
+
+    check.add_listener(handle_changed)
+
+    return rpc.TestClient(rpc_service)
 
 
-def test_get(controller: Controller):
-    response = controller.get()
+@pytest.mark.asyncio
+async def test_get(client: rpc.TestClient):
+    response = await client.call("preflight.fiducial.get", result_type=Check)
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_basic_flow(controller: Controller, machine: IMachine):
+@pytest.mark.asyncio
+async def test_basic_flow(
+    client: rpc.TestClient,
+    machine: IMachine,
+    generated_output: GeneratedOutputFixture,
+):
     # Runs through the typical workflow where the fiducial just needs requires a single, successful measurement to finish
-
-    check = controller.get()
+    check = await client.call("preflight.fiducial.get", result_type=Check)
     assert check.state == "initial"
 
-    controller.start()
-    controller.move_to_start()
+    await client.call("preflight.fiducial.start", result_type=Check)
+    check = await client.call("preflight.fiducial.move_to_start", result_type=Check)
 
-    check = controller.get()
     assert check.state == "moved_to_start"
 
     pstub.method(machine.measure_fiducial_position).return_value = Ok(
@@ -81,28 +101,47 @@ def test_basic_flow(controller: Controller, machine: IMachine):
         )
     )
 
-    controller.measure()
+    check = await client.call("preflight.fiducial.measure", result_type=Check)
 
-    check = controller.get()
     assert check.state == "measured"
     assert check.position == (42, 24), "should have the measured position"
     assert is_ok(check.result), "should have a successful result"
 
     # TODO: publish image!
 
-    controller.confirm_measured()
+    await client.call("preflight.fiducial.confirm_measured")
 
-    check = controller.get()
+    check = await client.call("preflight.fiducial.get", result_type=Check)
     assert check.state == "done", "should be done after confirming measured"
     assert check.was_manual is False
     assert check.is_done is True
     assert check.outcome == "completed"
 
+    # Check notifications
+    notified = client.notifications.pluck("fiducial", type=Check)
+    notified_states = [n.state for n in notified]
 
-def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
+    assert notified_states == [
+        "moving_to_start",
+        "moved_to_start",
+        "measuring",
+        "measured",
+        "done",
+    ], "should have received notifications for each state change"
+
+    for check in notified:
+        generated_output.save(check.state, check, numbered=True)
+
+
+@pytest.mark.asyncio
+async def test_measure_fail_and_retry_flow(
+    client: rpc.TestClient,
+    machine: IMachine,
+    generated_output: GeneratedOutputFixture,
+):
     # Runs through a workflow where the initial measurement fails, then is retried successfully
-    controller.start()
-    controller.move_to_start()
+    await client.call("preflight.fiducial.start", result_type=Check)
+    await client.call("preflight.fiducial.move_to_start", result_type=Check)
 
     pstub.method(machine.measure_fiducial_position).return_value = Err(
         measurement.Error(
@@ -110,11 +149,11 @@ def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
         )
     )
 
-    controller.measure()
+    check = await client.call("preflight.fiducial.measure", result_type=Check)
 
-    check = controller.get()
     assert check.state == "failed", "should in failed state after measurement failure"
     assert is_err(check.result), "should have an error result"
+    generated_output.save("failed", check)
 
     # Retry measurement with success
     pstub.method(machine.measure_fiducial_position).return_value = Ok(
@@ -124,26 +163,26 @@ def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
         )
     )
 
-    controller.measure()
+    check = await client.call("preflight.fiducial.measure", result_type=Check)
 
-    check = controller.get()
     assert check.state == "measured"
     assert check.position == (55, 33), "should have the measured position"
     assert is_ok(check.result), "should have a successful result"
 
-    controller.confirm_measured()
+    await client.call("preflight.fiducial.confirm_measured")
 
-    check = controller.get()
+    check = await client.call("preflight.fiducial.get", result_type=Check)
     assert check.state == "done"
     assert check.was_manual is False
     assert check.is_done is True
     assert check.outcome == "completed"
 
 
-def test_measure_and_fail_manual_flow(controller: Controller, machine: IMachine):
+@pytest.mark.asyncio
+async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMachine):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
-    controller.start()
-    controller.move_to_start()
+    await client.call("preflight.fiducial.start", result_type=Check)
+    await client.call("preflight.fiducial.move_to_start", result_type=Check)
 
     pstub.method(machine.measure_fiducial_position).return_value = Err(
         measurement.Error(
@@ -151,15 +190,14 @@ def test_measure_and_fail_manual_flow(controller: Controller, machine: IMachine)
         )
     )
 
-    controller.measure()
+    check = await client.call("preflight.fiducial.measure", result_type=Check)
 
-    check = controller.get()
     assert check.state == "failed"
     assert is_err(check.result), "should have an error result"
 
-    controller.confirm_manual()
+    check = await client.call("preflight.fiducial.confirm_manual")
 
-    check = controller.get()
+    check = await client.call("preflight.fiducial.get", result_type=Check)
     assert check.state == "done"
     assert check.position == check.initial_position, (
         "should be the same as the initial position, since it wasn't adjusted"

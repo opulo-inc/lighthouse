@@ -12,13 +12,13 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check import Outcome
-from glimmer.dogfood2.common.rpc import controller, method
+from glimmer.dogfood2.common import rpc
 
 from . import model as m
 from .service import Service
 
 
-@controller(prefix="preflight.fiducial")
+@rpc.controller(prefix="preflight.fiducial")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     create_service: Final[Callable[[], Service]]
@@ -27,40 +27,45 @@ class Controller:
     def service(self) -> Service:
         return self.create_service()
 
-    @method
+    @rpc.method
     def get(self) -> Check:
         check = self.service.check.get()
         return Check.from_model(check)
 
-    @method
-    def start(self) -> None:
+    @rpc.method
+    def start(self) -> Check:
         self.service.start()
+        return self.get()
 
-    @method
-    def move_to_start(self) -> None:
+    @rpc.method
+    def move_to_start(self) -> Check:
         self.service.move_to_start()
+        return self.get()
 
-    @method
-    def measure(self) -> None:
+    @rpc.method
+    def measure(self) -> Check:
         self.service.measure()
+        return self.get()
 
-    @method
-    def adjust_position(self, *, position: Vec2) -> None:
+    @rpc.method
+    def adjust_position(self, *, position: Vec2) -> Check:
         self.service.adjust_position(position)
+        return self.get()
 
-    @method
-    def adjust_options(self, *, options: measurement.FiducialOptions) -> None:
+    @rpc.method
+    def adjust_options(self, *, options: measurement.FiducialOptions) -> Check:
         self.service.adjust_options(options)
+        return self.get()
 
-    @method
+    @rpc.method
     def confirm_measured(self) -> None:
         self.service.confirm_measured()
 
-    @method
+    @rpc.method
     def confirm_manual(self) -> None:
         self.service.confirm_manual()
 
-    @method
+    @rpc.method
     def skip(self) -> None:
         self.service.skip()
 
