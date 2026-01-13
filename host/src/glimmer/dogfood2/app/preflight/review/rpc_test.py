@@ -5,17 +5,18 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import cast
 
 import pytest
 
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood2.app import job
+from glimmer.dogfood2.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood2.common import rpc
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, Controller
+from .rpc import Check, setup
 from .service import Service
 
 
@@ -66,34 +67,42 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> Controller:
-    return Controller(create_service=create_service)
+def client(check, create_service) -> rpc.TestClient:
+    rpc_service = rpc.TestService()
+    setup(
+        rpc=rpc_service,
+        repository=check,
+        create_service=create_service,
+    )
+    return rpc.TestClient(rpc_service)
 
 
-def test_get(controller: Controller):
-    response = controller.get()
+@pytest.mark.asyncio
+async def test_get(client: rpc.TestClient):
+    check = await client.call("preflight.review.get", result_type=Check)
+    assert check.state == "initial"
 
-    assert isinstance(response, Check)
-    assert response.state == "initial"
 
+@pytest.mark.asyncio
+async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    check = await client.call("preflight.review.start", result_type=Check)
 
-def test_basic_flow(controller: Controller):
-    controller.start()
-
-    check = controller.get()
     assert check.state == "ready"
     assert check.current_key is None
     assert check.current_view is None
+    generated_output.save("ready", check)
 
-    controller.view_item(("visual_home", "head"))
+    check = await client.call(
+        "preflight.review.view_item",
+        dict(key=("visual_home", "head")),
+        result_type=Check,
+    )
 
-    check = controller.get()
     assert check.state == "viewing_item", "should now be viewing an item"
     assert check.current_key == ("visual_home", "head"), "should be viewing visual home from the head camera"
 
-    controller.move_to_park()
+    check = await client.call("preflight.review.move_to_park", result_type=Check)
 
-    check = controller.get()
     assert check.state == "ready", "should be back to ready state"
     assert check.current_key is None
     assert check.current_view is None
@@ -117,15 +126,20 @@ def test_basic_flow(controller: Controller):
     )
 
     for key in all_views:
-        controller.view_item(cast(model.ViewableItemKey, key))
-        check = controller.get()
+        check = await client.call(
+            "preflight.review.view_item",
+            dict(key=key),
+            result_type=Check,
+        )
         assert check.state == "viewing_item"
         assert check.current_key == key
         assert check.current_view == key[-1]
+        generated_output.save(f"{check.state}-{'-'.join(key)}", check)
 
-    controller.confirm()
+    await client.call("preflight.review.confirm")
 
-    check = controller.get()
+    check = await client.call("preflight.review.get", result_type=Check)
     assert check.is_done is True
     assert check.state == "done"
     assert check.outcome == "completed"
+    generated_output.save("done", check)

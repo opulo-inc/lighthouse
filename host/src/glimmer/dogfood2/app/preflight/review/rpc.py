@@ -48,16 +48,19 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def start(self) -> None:
+    def start(self) -> Check:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def move_to_park(self) -> None:
+    def move_to_park(self) -> Check:
         self.service.move_to_park()
+        return self.get()
 
     @rpc.method
-    def view_item(self, key: m.ViewableItemKey) -> None:
+    def view_item(self, key: m.ViewableItemKey) -> Check:
         self.service.view_item(key)
+        return self.get()
 
     @rpc.method
     def confirm(self) -> None:
