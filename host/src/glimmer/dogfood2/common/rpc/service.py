@@ -11,6 +11,7 @@ from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
+from glimmer.common.events import Emitter
 from glimmer.common.jsonrpc.messages import Notification
 from glimmer.common.jsonrpc.method import MethodFn
 from glimmer.common.jsonrpc.types import ParameterValues
@@ -29,6 +30,9 @@ class Service(SupportsLifespan):
     jsonrpc: WSJSONRPCPlugin = field(init=False)
     thread: RunnerThread = field(init=False)
     log: logging.Logger = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
+
+    on_notify: Emitter[Notification] = field(init=False, default_factory=Emitter)
+    """Event for when a notification is sent via `notify()`, fired before it's sent to any connected clients. This is useful for logging, metrics, and tests."""
 
     def __post_init__(self):
         self.webapp = web.Application()
@@ -63,14 +67,14 @@ class Service(SupportsLifespan):
             msg = "attempted notify() after thread is dead"
             raise RuntimeError(msg)
 
-        self.thread.run_in_loop_future(
-            self.jsonrpc.notify(
-                Notification(
-                    method=method,
-                    params=params,
-                ),
-            )
+        notification = Notification(
+            method=method,
+            params=params,
         )
+
+        self.on_notify.fire(notification)
+
+        self.thread.run_in_loop_future(self.jsonrpc.notify(notification))
 
         return True
 
