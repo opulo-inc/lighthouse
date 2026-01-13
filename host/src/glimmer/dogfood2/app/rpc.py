@@ -17,10 +17,10 @@ from .app import App
 def setup(app: App, rpc: rpc.Service):
     log = rpc.log
 
-    rpc.register_controller(
+    rpc.register(
         HostController(),
     )
-    rpc.register_controller(
+    rpc.register(
         AppController(app=app),
     )
     job.rpc.setup(

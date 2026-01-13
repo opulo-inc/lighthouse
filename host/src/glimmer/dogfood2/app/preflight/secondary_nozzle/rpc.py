@@ -12,8 +12,7 @@ from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check import Outcome
-from glimmer.dogfood2.common.rpc import Service as RPCService
-from glimmer.dogfood2.common.rpc import controller, method
+from glimmer.dogfood2.common import rpc
 
 from . import model as m
 from .service import Repository, Service
@@ -21,11 +20,11 @@ from .service import Repository, Service
 
 def setup(
     *,
-    rpc: RPCService,
+    rpc: rpc.Registrar,
     repository: Repository,
     create_service: Callable[[], Service],
 ):
-    rpc.register_controller(
+    rpc.register(
         controller=Controller(
             create_service=create_service,
         ),
@@ -42,7 +41,7 @@ def setup(
     repository.add_listener(handle_changed)
 
 
-@controller(prefix="preflight.secondary_nozzle")
+@rpc.controller(prefix="preflight.secondary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     create_service: Final[Callable[[], Service]]
@@ -51,40 +50,40 @@ class Controller:
     def service(self) -> Service:
         return self.create_service()
 
-    @method
+    @rpc.method
     def get(self) -> Check:
         check = self.service.check.get()
         return Check.from_model(check)
 
-    @method
+    @rpc.method
     def start(self) -> None:
         self.service.start()
 
-    @method
+    @rpc.method
     def move_to_reference(self) -> None:
         self.service.move_to_reference()
 
-    @method
+    @rpc.method
     def measure(self) -> None:
         self.service.measure()
 
-    @method
+    @rpc.method
     def adjust_position(self, *, position: Vec2 | Vec3) -> None:
         self.service.adjust_position(position)
 
-    @method
+    @rpc.method
     def adjust_options(self, *, options: measurement.NozzleOptions) -> None:
         self.service.adjust_options(options)
 
-    @method
+    @rpc.method
     def confirm_measured(self) -> None:
         self.service.confirm_measured()
 
-    @method
+    @rpc.method
     def confirm_manual(self) -> None:
         self.service.confirm_manual()
 
-    @method
+    @rpc.method
     def skip(self) -> None:
         self.service.skip()
 

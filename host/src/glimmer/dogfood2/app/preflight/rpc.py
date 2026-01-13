@@ -28,11 +28,11 @@ from .service import Service
 
 def setup(
     *,
-    rpc: rpc.Service,
+    rpc: rpc.Registrar,
     repository: Repository,
     create_service: Callable[[], Service],
 ):
-    rpc.register_controller(
+    rpc.register(
         controller=Controller(
             create_service=create_service,
         ),
