@@ -16,6 +16,7 @@ import pytest
 
 from glimmer.common import resources
 
+from . import image_publisher as image_publisher_
 from . import job
 
 
@@ -96,3 +97,8 @@ def example_job() -> job.RepositoryStub:
     return job.RepositoryStub(
         job_=source.get(),
     )
+
+
+@pytest.fixture
+def image_publisher() -> image_publisher_.StubService:
+    return image_publisher_.StubService()
