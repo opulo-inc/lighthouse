@@ -40,9 +40,13 @@ def check() -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub, image_publisher) -> Callable[[], Service]:
     def factory():
-        return Service(machine=machine, check=check)
+        return Service(
+            machine=machine,
+            check=check,
+            image_publisher=image_publisher,
+        )
 
     return factory
 
@@ -96,11 +100,11 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
     assert check.state == "position_measured"
     assert check.position == expected_position, "position should be updated to the measured position"
     assert is_ok(check.position_result), "should have a successful position result"
+    assert check.position_result_image_url is not None, "should have published the measurement's image"
+
     assert pstub.method(machine.move_bottom_camera_nozzle).last_call == pstub.call(expected_position), (
         "the last move should have been to the measured position"
     )
-
-    # TODO: Publish image
 
     check = await client.call("preflight.bottom_camera.confirm_measured_position", result_type=Check)
 
@@ -123,6 +127,7 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
     assert check.state == "pixels_per_mm_measured"
     assert check.pixels_per_mm == expected_pixels_per_mm, "pixels_per_mm should be updated to the measured value"
     assert is_ok(check.pixels_per_mm_result), "should have a successful pixels_per_mm result"
+    assert check.pixels_per_mm_result_image_url is not None, "should have published the measurement's image"
 
     check = await client.call("preflight.bottom_camera.confirm_measured_pixels_per_mm", result_type=Check)
 

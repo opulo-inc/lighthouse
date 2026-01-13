@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood2.app import image_publisher
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
@@ -22,6 +23,7 @@ type Repository = ICheckRepository[Check]
 class Service:
     check: Final[Repository]
     machine: Final[IMachine]
+    image_publisher: Final[image_publisher.Service | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
@@ -62,7 +64,11 @@ class Service:
             options=check.options,
         )
 
-        _, position, _ = check.finish_measuring_position(result)
+        _, position, image = check.finish_measuring_position(result)
+
+        if self.image_publisher:
+            check.position_result_image_url = self.image_publisher.publish_image(image)
+
         self.check.save()
 
         self.machine.move_bottom_camera_nozzle(position)
@@ -102,7 +108,11 @@ class Service:
             options=check.options,
         )
 
-        check.finish_measuring_pixels_per_mm(result)
+        _, image = check.finish_measuring_pixels_per_mm(result)
+
+        if self.image_publisher:
+            check.pixels_per_mm_result_image_url = self.image_publisher.publish_image(image)
+
         self.check.save()
 
         # Move back to the central position after measuring.

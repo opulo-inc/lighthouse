@@ -83,7 +83,9 @@ class Check(check.Check):
 
     state: State = field(init=False, default=State.INITIAL)
     position_result: measurement.XYResult | None = field(init=False, default=None)
+    position_result_image_url: str | None = field(init=False, default=None)
     pixels_per_mm_result: measurement.ScalarResult | None = field(init=False, default=None)
+    pixels_per_mm_result_image_url: str | None = field(init=False, default=None)
 
     @property
     def measured_position(self) -> None | Vec3:
@@ -116,6 +118,7 @@ class Check(check.Check):
             State.MEASURING_POSITION,
         )
         self.position_result = None
+        self.position_result_image_url = None
         return self.position
 
     def finish_measuring_position(
@@ -179,6 +182,7 @@ class Check(check.Check):
             State.MEASURING_PIXELS_PER_MM,
         )
         self.pixels_per_mm_result = None
+        self.pixels_per_mm_result_image_url = None
 
     def finish_measuring_pixels_per_mm(self, result: measurement.ScalarResult):
         self.state.assert_in(State.MEASURING_PIXELS_PER_MM)

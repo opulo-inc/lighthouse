@@ -130,13 +130,7 @@ class Check(Schema, frozen=True):
     outcome: Outcome
 
     @classmethod
-    def from_model(
-        cls,
-        check: m.Check,
-        *,
-        position_result_image_url: str | None = None,
-        pixels_per_mm_result_image_url: str | None = None,
-    ):
+    def from_model(cls, check: m.Check):
         return cls(
             state=check.state,
             initial_position=check.initial_position,
@@ -145,9 +139,9 @@ class Check(Schema, frozen=True):
             pixels_per_mm=check.pixels_per_mm,
             options=check.options,
             position_result=measurement.rpc.to_schema(check.position_result),
-            position_result_image_url=position_result_image_url,
+            position_result_image_url=check.position_result_image_url,
             pixels_per_mm_result=measurement.rpc.to_schema(check.pixels_per_mm_result),
-            pixels_per_mm_result_image_url=pixels_per_mm_result_image_url,
+            pixels_per_mm_result_image_url=check.pixels_per_mm_result_image_url,
             is_done=check.is_done,
             outcome=check.outcome,
         )
