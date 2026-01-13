@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Final, overload
 
-from glimmer.common.jsonrpc.messages import Request, Response
+from glimmer.common.jsonrpc.messages import Notification, Request, Response
 from glimmer.common.jsonrpc.types import ParameterValues
 
 from .service import Service
@@ -18,9 +18,18 @@ from .service import Service
 @dataclass(repr=False, slots=True)
 class TestClient:
     service: Final[Service]
+    notifications: list[Notification] = field(
+        default_factory=list,
+    )
     id_: Iterator[int] = field(
         default_factory=lambda: itertools.count(0),
     )
+
+    def __post_init__(self):
+        self.service.on_notify.add_listener(self._handle_notification)
+
+    def _handle_notification(self, notification: Notification):
+        self.notifications.append(notification)
 
     def call_with_response(self, method: str, params: ParameterValues | None = None) -> Response | None:
         return self.service.thread.run_in_loop(
