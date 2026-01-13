@@ -7,34 +7,90 @@ from __future__ import annotations
 import itertools
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Final, overload
+from typing import Any, Final, cast, overload
 
-from glimmer.common.jsonrpc.messages import Notification, Request, Response
-from glimmer.common.jsonrpc.types import ParameterValues
+from glimmer.common import jsonrpc
 
+from .captured_notifications import CapturedNotifications
 from .service import Service
+from .test_service import TestService
+
+
+def _counter():
+    return itertools.count(0)
 
 
 @dataclass(repr=False, slots=True)
 class TestClient:
-    service: Final[Service]
-    notifications: list[Notification] = field(
-        default_factory=list,
-    )
-    id_: Iterator[int] = field(
-        default_factory=lambda: itertools.count(0),
-    )
+    """Test client to use with an rpc.TestService instance, a bit faster and more lightweight than spinning up a full
+    server."""
+
+    service: Final[TestService]
+    notifications: CapturedNotifications = field(default_factory=lambda: CapturedNotifications())
+    id_: Iterator[int] = field(default_factory=_counter)
 
     def __post_init__(self):
-        self.service.on_notify.add_listener(self._handle_notification)
+        self.service.on_notify.add_listener(self.notifications.add)
 
-    def _handle_notification(self, notification: Notification):
-        self.notifications.append(notification)
+    async def call_with_response(
+        self, method: str, params: jsonrpc.ParameterValues | None = None
+    ) -> jsonrpc.Response | None:
+        return await self.service.router.dispatch(
+            jsonrpc.Request(
+                id=next(self.id_),
+                method=method,
+                params=params,
+            )
+        )
 
-    def call_with_response(self, method: str, params: ParameterValues | None = None) -> Response | None:
+    @overload
+    async def call(
+        self,
+        method: str,
+        params: jsonrpc.ParameterValues | None = None,
+    ) -> Any: ...
+
+    @overload
+    async def call[T](
+        self,
+        method: str,
+        params: jsonrpc.ParameterValues | None = None,
+        *,
+        result_type: type[T],
+    ) -> T: ...
+
+    async def call[T](
+        self,
+        method: str,
+        params: jsonrpc.ParameterValues | None = None,
+        *,
+        result_type: type[T] | None = None,
+    ) -> T:
+        response = await self.call_with_response(method=method, params=params)
+
+        assert response is not None, f"expected response from {method}"
+
+        if result_type is None:
+            return cast(Any, response.result)
+
+        return response.result_as(result_type)
+
+
+@dataclass(repr=False, slots=True)
+class LiveTestClient:
+    """Test client to use with a full, running `rpc.Service` instance."""
+
+    service: Final[Service]
+    notifications: CapturedNotifications = field(default_factory=lambda: CapturedNotifications())
+    id_: Iterator[int] = field(default_factory=_counter)
+
+    def __post_init__(self):
+        self.service.on_notify.add_listener(self.notifications.add)
+
+    def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response | None:
         return self.service.thread.run_in_loop(
             self.service.jsonrpc.router.dispatch(
-                Request(
+                jsonrpc.Request(
                     id=next(self.id_),
                     method=method,
                     params=params,
@@ -43,34 +99,33 @@ class TestClient:
         )
 
     @overload
-    def call(self, method: str, params: ParameterValues | None = None, /) -> None: ...
-    @overload
-    def call[T](self, type_: type[T], method: str, params: ParameterValues | None = None, /) -> T: ...
-
     def call(
         self,
-        type_or_method: type | str,
-        method_or_params: str | ParameterValues | None = None,
-        params_or_unset: ParameterValues | None = None,
-        /,
-    ):
-        match (type_or_method, method_or_params, params_or_unset):
-            case (type() as type_, str() as method, params):
-                pass
-            case (str() as method, params, None):
-                type_ = None
-                pass
-            case _:
-                raise TypeError()
+        method: str,
+        params: jsonrpc.ParameterValues | None = None,
+    ) -> Any: ...
 
+    @overload
+    def call[T](
+        self,
+        method: str,
+        params: jsonrpc.ParameterValues | None = None,
+        *,
+        result_type: type[T],
+    ) -> T: ...
+
+    def call[T](
+        self,
+        method: str,
+        params: jsonrpc.ParameterValues | None = None,
+        *,
+        result_type: type[T] | None = None,
+    ) -> T:
         response = self.call_with_response(method=method, params=params)
+
         assert response is not None, f"expected response from {method}"
 
-        assert not response.is_error, f"unexpected error from {method}: {response.error}"
+        if result_type is None:
+            return cast(Any, response.result)
 
-        if type_ is not None:
-            assert isinstance(response.result, type_), (
-                f"unexpected result type from {method}: expected {type_.__name__}, got {type(response.result).__name__}"
-            )
-
-        return response.result
+        return response.result_as(result_type)
