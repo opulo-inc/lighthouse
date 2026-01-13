@@ -9,13 +9,14 @@ from collections.abc import Callable
 import pytest
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.geometry.vec3 import Vec3
 from glimmer.dogfood2.app import job
+from glimmer.dogfood2.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood2.common import rpc
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, Controller, FeederController
+from .rpc import Check, FeederCheck, setup
 from .service import Service
 
 
@@ -51,40 +52,42 @@ def create_service(machine: IMachine, check: CheckRepositoryStub, example_job) -
 
 
 @pytest.fixture
-def controller(create_service) -> Controller:
-    return Controller(create_service=create_service)
+def client(check, create_service) -> rpc.TestClient:
+    rpc_service = rpc.TestService()
+    setup(
+        rpc=rpc_service,
+        repository=check,
+        create_service=create_service,
+    )
+    return rpc.TestClient(rpc_service)
 
 
-@pytest.fixture
-def feeder_controller(create_service) -> FeederController:
-    return FeederController(create_service=create_service)
+@pytest.mark.asyncio
+async def test_get(client: rpc.TestClient):
+    check = await client.call("preflight.feeders.get", result_type=Check)
+
+    assert isinstance(check, Check)
+    assert check.state == "initial"
+    assert check.current_feeder is None
+    assert len(check.feeders) == 3
+    assert check.is_optional is False
 
 
-def test_get(controller: Controller):
-    response = controller.get()
-
-    assert isinstance(response, Check)
-    assert response.state == "initial"
-    assert response.current_feeder is None
-    assert len(response.feeders) == 3
-    assert response.is_optional is False
-
-
-def test_check_all_flow(
-    controller: Controller,
-    feeder_controller: FeederController,
+@pytest.mark.asyncio
+async def test_check_all_flow(
+    client: rpc.TestClient,
     machine: IMachine,
     example_job: job.RepositoryStub,
+    generated_output: GeneratedOutputFixture,
 ):
     # Start presence check
-    controller.start()
-
-    check = controller.get()
+    check = await client.call("preflight.feeders.start", result_type=Check)
 
     assert check.state == "checking_feeders", "should have advanced through to checking the first feeder"
     assert check.current_feeder == "photon:1", "should be checking the first feeder"
     assert all(feeder.is_present is False for feeder in check.feeders), "no feeders should be marked present yet"
     assert all(feeder.is_optional is False for feeder in check.feeders), "all feeders should be required"
+    generated_output.save(check.state, check, numbered=True)
 
     assert pstub.method(machine.initialize_feeders).was_called is True, (
         "should've invoked machine to initialize feeders"
@@ -93,45 +96,46 @@ def test_check_all_flow(
     feeder_names = [feeder.name for feeder in check.feeders]
 
     for n, expected_name in enumerate(feeder_names):
-        feeder = feeder_controller.get()
+        feeder = await client.call("preflight.feeder.get", result_type=FeederCheck)
         assert feeder.name == expected_name
         assert feeder.state == "initial"
+        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
 
         pstub.method(machine.check_feeder_presence).return_value = True
 
-        feeder_controller.check_presence()
+        feeder = await client.call("preflight.feeder.check_presence", result_type=FeederCheck)
 
-        feeder = feeder_controller.get()
         assert feeder.state == "present"
         assert feeder.is_present is True, "feeder should be marked present after presence check"
+        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
 
-        feeder_controller.check_pick_position()
+        feeder = await client.call("preflight.feeder.check_pick_position", result_type=FeederCheck)
 
-        feeder = feeder_controller.get()
         assert feeder.state == "checking_pick_position"
+        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
 
-        feeder_controller.adjust_pick_position(Vec3(n, n * 2, n * 3))
-        feeder_controller.confirm_pick_position()
+        check = await client.call("preflight.feeder.adjust_pick_position", dict(position=(n, n * 2, n * 3)))
+        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
 
-        # NOTE: Can't check the done state since current_feeder will have advanced.
+        await client.call("preflight.feeder.confirm_pick_position")
 
         assert example_job.save_count_ == n + 1, "job should be saved after each feeder confirmation"
 
     # All feeders should now be done.
-    check = controller.get()
+    check = await client.call("preflight.feeders.get", result_type=Check)
     assert check.state == "ready", "should be in ready state after all feeders are done"
     assert check.current_feeder is None, "there should be no current feeder after all are done"
     assert check.is_all_feeders_done is True, "all feeders should be marked done"
+    generated_output.save(check.state, check, numbered=True)
 
     # Trying to get an individual feeder should now raise an error.
-    with pytest.raises(RuntimeError):
-        feeder_controller.get()
+    assert (await client.call_with_response("preflight.feeder.get")).is_error is True
 
-    controller.confirm()
+    check = await client.call("preflight.feeders.confirm", result_type=Check)
 
-    check = controller.get()
     assert check.state == "done", "check should be done after confirmation"
     assert check.outcome == "completed"
+    generated_output.save(check.state, check, numbered=True)
 
 
 @pytest.fixture
@@ -149,54 +153,57 @@ def confirmed_feeders(
     return feeders
 
 
-def test_skip_all_flow(
-    controller: Controller,
+@pytest.mark.asyncio
+async def test_skip_all_flow(
+    client: rpc.TestClient,
     confirmed_feeders: list[job.Feeder],
+    generated_output: GeneratedOutputFixture,
 ):
-    controller.start()
+    check = await client.call("preflight.feeders.start", result_type=Check)
+    generated_output.save("optional", check)
 
-    check = controller.get()
     assert check.state == "ready", (
         "should skip directly to ready state if all feeders are present and have pick positions"
     )
     assert check.current_feeder is None, "should not have an active feeder when ready"
 
-    controller.skip()
+    check = await client.call("preflight.feeders.skip")
 
-    check = controller.get()
     assert check.state == "done", "check should be done after skipping"
     assert check.outcome == "skipped"
     assert check.current_feeder is None, "should not have an active feeder after skipping"
+    generated_output.save("skipped", check)
 
 
-def test_optional_skip_individual_flow(
-    controller: Controller,
-    feeder_controller: FeederController,
+@pytest.mark.asyncio
+async def test_optional_skip_individual_flow(
+    client: rpc.TestClient,
     confirmed_feeders: list[job.Feeder],
+    generated_output: GeneratedOutputFixture,
 ):
-    controller.start()
+    check = await client.call("preflight.feeders.start", result_type=Check)
 
-    check = controller.get()
     assert check.state == "ready"
 
-    controller.start_checking()
+    check = await client.call("preflight.feeders.start_checking", result_type=Check)
 
-    check = controller.get()
     assert check.state == "checking_feeders"
     assert check.current_feeder == "photon:1"
 
     # Skip all three feeders individually.
-    for name in (feeder.name for feeder in confirmed_feeders):
-        feeder = feeder_controller.get()
+    for n, name in enumerate(feeder.name for feeder in confirmed_feeders):
+        feeder = await client.call("preflight.feeder.get", result_type=FeederCheck)
         assert feeder.name == name
+        assert feeder.is_optional is True
+        generated_output.save(f"{check.state}-{n}-optional", feeder, numbered=True)
 
-        feeder_controller.skip()
+        await client.call("preflight.feeder.skip")
 
-    check = controller.get()
+    check = await client.call("preflight.feeders.get", result_type=Check)
     assert check.state == "ready", "should be back in ready state after skipping all feeders"
     assert check.current_feeder is None, "should not have an active feeder when ready"
 
-    controller.confirm()
-    check = controller.get()
+    check = await client.call("preflight.feeders.confirm", result_type=Check)
+
     assert check.state == "done", "check should be done after confirming"
     assert check.outcome == "completed", "should be completed as long as the whole check wasn't skipped"

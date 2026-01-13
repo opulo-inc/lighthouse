@@ -70,20 +70,24 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def start(self) -> None:
+    def start(self) -> Check:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def start_checking(self) -> None:
+    def start_checking(self) -> Check:
         self.service.start_checking()
+        return self.get()
 
     @rpc.method
-    def confirm(self) -> None:
+    def confirm(self) -> Check:
         self.service.confirm()
+        return self.get()
 
     @rpc.method
-    def skip(self) -> None:
+    def skip(self) -> Check:
         self.service.skip()
+        return self.get()
 
 
 @rpc.controller(prefix="preflight.feeder")
@@ -106,27 +110,31 @@ class FeederController:
         return FeederCheck.from_model(feeder)
 
     @rpc.method
-    def start(self):
+    def start(self) -> FeederCheck:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def check_presence(self):
+    def check_presence(self) -> FeederCheck:
         self.service.check_presence()
+        return self.get()
 
     @rpc.method
-    def check_pick_position(self):
+    def check_pick_position(self) -> FeederCheck:
         self.service.check_pick_position()
+        return self.get()
 
     @rpc.method
-    def adjust_pick_position(self, position: Vec3):
+    def adjust_pick_position(self, position: Vec3) -> FeederCheck:
         self.service.adjust_pick_position(position)
+        return self.get()
 
     @rpc.method
     def confirm_pick_position(self) -> None:
         self.service.confirm_pick_position()
 
     @rpc.method
-    def skip(self):
+    def skip(self) -> None:
         self.service.skip()
 
 
