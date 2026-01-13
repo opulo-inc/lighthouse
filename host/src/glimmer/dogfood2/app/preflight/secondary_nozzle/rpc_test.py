@@ -48,9 +48,13 @@ def check() -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub, image_publisher) -> Callable[[], Service]:
     def factory():
-        return Service(machine=machine, check=check)
+        return Service(
+            machine=machine,
+            check=check,
+            image_publisher=image_publisher,
+        )
 
     return factory
 
@@ -99,6 +103,7 @@ async def test_basic_flow(
     assert is_ok(check.result), "result should be Ok"
     assert check.position.xy == MEASURED_POSITION, "position should be updated to the measured position"
     assert check.offset == INITIAL_OFFSET, "offset should remain the same since the initial offset is correct"
+    assert check.result_image_url is not None, "should have published the measurement's image"
 
     check = await client.call("preflight.secondary_nozzle.confirm_measured", result_type=Check)
 

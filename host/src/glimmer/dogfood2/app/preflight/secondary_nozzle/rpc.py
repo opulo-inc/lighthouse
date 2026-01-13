@@ -112,7 +112,7 @@ class Check(Schema, frozen=True):
     outcome: Outcome
 
     @classmethod
-    def from_model(cls, check: m.Check, *, result_image_url: str | None = None):
+    def from_model(cls, check: m.Check):
         return cls(
             state=check.state,
             name=check.name,
@@ -124,7 +124,7 @@ class Check(Schema, frozen=True):
             options=check.options,
             was_manual=check.was_manual,
             result=measurement.rpc.to_schema(check.result),
-            result_image_url=result_image_url,
+            result_image_url=check.result_image_url,
             is_done=check.is_done,
             outcome=check.outcome,
         )

@@ -70,6 +70,7 @@ class Check(check.Check):
     state: State = field(init=False, default=State.INITIAL)
     was_manual: bool = field(init=False, default=False)
     result: measurement.XYResult | None = field(init=False, default=None)
+    result_image_url: str | None = field(init=False, default=None)
 
     @property
     def offset(self) -> Vec3:
@@ -103,6 +104,7 @@ class Check(check.Check):
             State.MEASURING,
         )
         self.result = None
+        self.result_image_url = None
         return self.position
 
     def finish_measuring(self, result: measurement.XYResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
