@@ -97,20 +97,24 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def start(self) -> None:
+    def start(self) -> Check:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def start_checking(self) -> None:
+    def start_checking(self) -> Check:
         self.service.start_checking()
+        return self.get()
 
     @rpc.method
-    def skip(self) -> None:
+    def skip(self) -> Check:
         self.service.skip()
+        return self.get()
 
     @rpc.method
-    def confirm(self) -> None:
+    def confirm(self) -> Check:
         self.service.confirm()
+        return self.get()
 
 
 @rpc.controller(prefix="preflight.board")
@@ -132,12 +136,14 @@ class BoardController:
         return BoardCheck.from_model(board)
 
     @rpc.method
-    def start(self) -> None:
+    def start(self) -> BoardCheck:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def start_checking(self) -> None:
+    def start_checking(self) -> BoardCheck:
         self.service.start_checking()
+        return self.get()
 
     @rpc.method
     def skip(self) -> None:
