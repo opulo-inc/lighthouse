@@ -9,8 +9,9 @@ from collections.abc import Callable
 import pytest
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood2.app import image_publisher
 from glimmer.dogfood2.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
@@ -34,9 +35,17 @@ def check() -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(
+    machine: IMachine,
+    check: CheckRepositoryStub,
+    image_publisher: image_publisher.StubService,
+) -> Callable[[], Service]:
     def factory():
-        return Service(machine=machine, check=check)
+        return Service(
+            machine=machine,
+            check=check,
+            image_publisher=image_publisher,
+        )
 
     return factory
 
@@ -66,7 +75,7 @@ async def test_basic_flow(
 ):
     # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
     # to finish
-    check = await client.call("preflight.visual_home.start")
+    check = await client.call("preflight.visual_home.start", result_type=Check)
 
     assert check.state == "started"
     assert check.is_optional is False, "should be required"
@@ -78,16 +87,15 @@ async def test_basic_flow(
         )
     )
 
-    check = await client.call("preflight.visual_home.measure")
+    check = await client.call("preflight.visual_home.measure", result_type=Check)
 
     assert check.state == "measured", "should have successfully measured"
     assert check.position == (42, 24), "should have the measured position"
     assert check.initial_position == (0, 0)
     assert is_ok(check.result), "should have a successful result"
+    assert check.result_image_url is not None, "should have published the measure result image"
 
-    # TODO: publish image!
-
-    check = await client.call("preflight.visual_home.confirm_measured")
+    check = await client.call("preflight.visual_home.confirm_measured", result_type=Check)
 
     assert check.state == "done", "should be done after confirming measured"
     assert check.was_manual is False

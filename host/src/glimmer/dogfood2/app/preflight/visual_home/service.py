@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2
+from glimmer.dogfood2.app import image_publisher
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
@@ -18,10 +19,11 @@ from .model import Check, State
 type Repository = ICheckRepository[Check]
 
 
-@dataclass(kw_only=True, slots=True, repr=False, frozen=True)
+@dataclass(kw_only=True, slots=True, repr=False)
 class Service:
     check: Final[Repository]
     machine: Final[IMachine]
+    image_publisher: Final[image_publisher.IService | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
@@ -63,7 +65,11 @@ class Service:
             options=check.options,
         )
 
-        _, position, _ = check.finish_measuring(result)
+        _, position, image = check.finish_measuring(result)
+
+        if self.image_publisher:
+            check.result_image_url = self.image_publisher.publish_image(image)
+
         self.check.save()
 
         # move back to the starting position if needed

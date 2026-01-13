@@ -63,6 +63,7 @@ class Check(check.Check):
     was_manual: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
     result: measurement.XYResult | None = field(init=False, default=None)
+    result_image_url: str | None = field(init=False, default=None)
 
     @property
     def measured_position(self) -> Vec2 | None:
@@ -98,6 +99,7 @@ class Check(check.Check):
             State.MEASURING,
         )
         self.result = None
+        self.result_image_url = None
 
         assert self.position is not None
         return self.position
