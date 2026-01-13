@@ -10,11 +10,13 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Err, Ok
+from glimmer.dogfood2.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood2.common import rpc
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, Controller
+from .rpc import Check, setup
 from .service import Service
 
 
@@ -37,100 +39,132 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> Controller:
-    return Controller(create_service=create_service)
+def client(check, create_service) -> rpc.TestClient:
+    rpc_service = rpc.TestService()
+    setup(
+        rpc=rpc_service,
+        repository=check,
+        create_service=create_service,
+    )
+    return rpc.TestClient(rpc_service)
 
 
-def test_get(controller: Controller):
-    response = controller.get()
+@pytest.mark.asyncio
+async def test_get(client: rpc.TestClient):
+    response = await client.call("preflight.mechanical_home.get", result_type=Check)
     assert isinstance(response, Check)
     assert response.state == "initial"
 
 
-def test_not_homed_flow(controller: Controller):
+@pytest.mark.asyncio
+async def test_not_homed_flow(
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
     # Tests the flow where the machine hasn't been homed before.
-    check = controller.get()
+    check = await client.call("preflight.mechanical_home.get", result_type=Check)
     assert check.state == "initial", "should be at the initial state, since it hasn't been started"
 
-    controller.start()
+    check = await client.call("preflight.mechanical_home.start", result_type=Check)
 
-    check = controller.get()
     assert check.state == "prepared", "should have proceeded to prepared since homing is required"
     assert check.is_optional is False, "should not be optional"
 
-    controller.home()
+    check = await client.call("preflight.mechanical_home.home", result_type=Check)
 
-    check = controller.get()
     assert check.state == "homed"
     assert isinstance(check.result, Ok)
 
-    controller.confirm()
+    check = await client.call("preflight.mechanical_home.confirm", result_type=Check)
 
-    check = controller.get()
     assert check.state == "done"
     assert check.outcome == "completed"
 
+    # Check notifications
+    notified = client.notifications.pluck("mechanical_home", type=Check)
+    notified_states = [c.state for c in notified]
 
-def test_already_homed_skip_flow(controller: Controller, machine: IMachine):
+    assert notified_states == [
+        # NOTE: Preparing is notified twice due to `start()` calling `prepare()` and both triggering notifications.
+        "preparing",
+        "preparing",
+        "prepared",
+        "homing",
+        "homed",
+        "done",
+    ], "should have notified all state transitions"
+
+    for check in notified[1:]:
+        generated_output.save(check.state, check, numbered=True)
+
+
+@pytest.mark.asyncio
+async def test_already_homed_skip_flow(
+    client: rpc.TestClient,
+    machine: IMachine,
+    generated_output: GeneratedOutputFixture,
+):
     pstub.method(machine.is_mechanically_homed).return_value = True
 
-    controller.start()
+    check = await client.call("preflight.mechanical_home.start", result_type=Check)
 
-    check = controller.get()
     assert check.state == "homed", "should be set to homed since it is already homed"
     assert check.is_optional is True, "should be optional since it was already homed"
+    generated_output.save("optional", check)
 
-    controller.skip()
+    check = await client.call("preflight.mechanical_home.skip", result_type=Check)
 
-    check = controller.get()
     assert check.state == "done"
     assert check.outcome == "skipped"
+    generated_output.save("skipped", check)
 
 
-def test_already_homed_recheck_flow(controller: Controller, machine: IMachine):
+@pytest.mark.asyncio
+async def test_already_homed_recheck_flow(client: rpc.TestClient, machine: IMachine):
     pstub.method(machine.is_mechanically_homed).return_value = True
 
-    controller.start()
+    check = await client.call("preflight.mechanical_home.start", result_type=Check)
 
-    check = controller.get()
     assert check.state == "homed"
     assert check.is_optional is True
 
-    controller.prepare()
+    check = await client.call("preflight.mechanical_home.prepare", result_type=Check)
 
-    check = controller.get()
     assert check.is_optional is False, "should not be optional after prepare, since it disables steppers"
 
-    controller.home()
-    controller.confirm()
+    await client.call("preflight.mechanical_home.home", result_type=Check)
 
-    check = controller.get()
+    check = await client.call("preflight.mechanical_home.confirm", result_type=Check)
+
     assert check.state == "done"
     assert check.outcome == "completed"
 
 
-def test_home_error_flow(controller: Controller, machine: IMachine):
+@pytest.mark.asyncio
+async def test_home_error_flow(
+    client: rpc.TestClient,
+    machine: IMachine,
+    generated_output: GeneratedOutputFixture,
+):
     pstub.method(machine.mechanical_home).return_value = Err(RuntimeError("homing failed"))
 
-    controller.start()
-    controller.home()
+    await client.call("preflight.mechanical_home.start", result_type=Check)
+    check = await client.call("preflight.mechanical_home.home", result_type=Check)
 
-    check = controller.get()
     assert check.state == "failed"
     assert isinstance(check.result, Err)
     assert check.result.error.string == "homing failed"
+    generated_output.save("failed", check)
 
     # retry
     pstub.method(machine.mechanical_home).return_value = Ok(None)
 
-    controller.home()
+    check = await client.call("preflight.mechanical_home.home", result_type=Check)
 
-    check = controller.get()
     assert check.state == "homed"
     assert isinstance(check.result, Ok)
 
-    controller.confirm()
+    check = await client.call("preflight.mechanical_home.confirm", result_type=Check)
 
-    check = controller.get()
     assert check.state == "done"
     assert check.outcome == "completed"

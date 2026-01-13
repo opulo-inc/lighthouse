@@ -57,24 +57,29 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def start(self) -> None:
+    def start(self) -> Check:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def prepare(self) -> None:
+    def prepare(self) -> Check:
         self.service.prepare()
+        return self.get()
 
     @rpc.method
-    def home(self) -> None:
+    def home(self) -> Check:
         self.service.home()
+        return self.get()
 
     @rpc.method
-    def confirm(self) -> None:
+    def confirm(self) -> Check:
         self.service.confirm()
+        return self.get()
 
     @rpc.method
-    def skip(self) -> None:
+    def skip(self) -> Check:
         self.service.skip()
+        return self.get()
 
 
 class Check(Schema, frozen=True):
