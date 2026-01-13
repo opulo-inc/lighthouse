@@ -56,48 +56,59 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def start(self) -> None:
+    def start(self) -> Check:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def move_to_initial(self) -> None:
+    def move_to_initial(self) -> Check:
         self.service.move_to_initial()
+        return self.get()
 
     @rpc.method
-    def measure_position(self) -> None:
+    def measure_position(self) -> Check:
         self.service.measure_position()
+        return self.get()
 
     @rpc.method
-    def adjust_position(self, *, position: Vec3) -> None:
+    def adjust_position(self, *, position: Vec3) -> Check:
         self.service.adjust_position(position)
+        return self.get()
 
     @rpc.method
-    def adjust_options(self, *, options: measurement.NozzleOptions) -> None:
+    def adjust_options(self, *, options: measurement.NozzleOptions) -> Check:
         self.service.adjust_options(options)
+        return self.get()
 
     @rpc.method
-    def confirm_measured_position(self) -> None:
+    def confirm_measured_position(self) -> Check:
         self.service.confirm_measured_position()
+        return self.get()
 
     @rpc.method
-    def confirm_manual_position(self) -> None:
+    def confirm_manual_position(self) -> Check:
         self.service.confirm_manual_position()
+        return self.get()
 
     @rpc.method
-    def measure_pixels_per_mm(self) -> None:
+    def measure_pixels_per_mm(self) -> Check:
         self.service.measure_pixels_per_mm()
+        return self.get()
 
     @rpc.method
-    def confirm_measured_pixels_per_mm(self) -> None:
+    def confirm_measured_pixels_per_mm(self) -> Check:
         self.service.confirm_measured_pixels_per_mm()
+        return self.get()
 
     @rpc.method
-    def confirm_manual_pixels_per_mm(self) -> None:
+    def confirm_manual_pixels_per_mm(self) -> Check:
         self.service.confirm_manual_pixels_per_mm()
+        return self.get()
 
     @rpc.method
-    def skip(self) -> None:
+    def skip(self) -> Check:
         self.service.skip()
+        return self.get()
 
 
 class Check(Schema, frozen=True):
