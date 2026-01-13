@@ -13,11 +13,12 @@ from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood2.common import rpc
 from glimmer.vision.image import VisionImage
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, Controller
+from .rpc import Check, setup
 from .service import Service
 
 
@@ -40,26 +41,32 @@ def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[]
 
 
 @pytest.fixture
-def controller(create_service) -> Controller:
-    return Controller(create_service=create_service)
+def client(check, create_service) -> rpc.TestClient:
+    rpc_service = rpc.TestService()
+    setup(
+        rpc=rpc_service,
+        repository=check,
+        create_service=create_service,
+    )
+    return rpc.TestClient(rpc_service)
 
 
-def test_get(controller: Controller):
-    response = controller.get()
-    assert isinstance(response, Check)
-    assert response.state == "initial"
+def pluck_notified(client: rpc.TestClient) -> list[Check]:
+    return client.notifications.pluck("visual_home", type=Check)
 
 
-def test_basic_flow(controller: Controller, machine: IMachine):
-    # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
-    # to finish
-
-    check = controller.get()
+@pytest.mark.asyncio
+async def test_get(client: rpc.TestClient):
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "initial"
 
-    controller.start()
 
-    check = controller.get()
+@pytest.mark.asyncio
+async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_output):
+    # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
+    # to finish
+    check = await client.call("preflight.visual_home.start")
+
     assert check.state == "started"
     assert check.is_optional is False, "should be required"
 
@@ -70,9 +77,8 @@ def test_basic_flow(controller: Controller, machine: IMachine):
         )
     )
 
-    controller.measure()
+    check = await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
     assert check.state == "measured", "should have successfully measured"
     assert check.position == (42, 24), "should have the measured position"
     assert check.initial_position == (0, 0)
@@ -80,13 +86,28 @@ def test_basic_flow(controller: Controller, machine: IMachine):
 
     # TODO: publish image!
 
-    controller.confirm_measured()
+    check = await client.call("preflight.visual_home.confirm_measured")
 
-    check = controller.get()
     assert check.state == "done", "should be done after confirming measured"
     assert check.was_manual is False
     assert check.is_done is True
     assert check.outcome == "completed"
+
+    # Check notifications
+    notified = pluck_notified(client)
+    notified_states = [c.state for c in notified]
+
+    assert notified_states == [
+        "started",
+        "moving_to_initial",
+        "moved_to_initial",
+        "measuring",
+        "measured",
+        "done",
+    ], "should have received notifications for each state change"
+
+    for check in notified:
+        generated_output.save(check.state, check, numbered=True)
 
 
 @pytest.fixture
@@ -95,26 +116,28 @@ def homed_machine(machine: IMachine) -> IMachine:
     return machine
 
 
-def test_optional_skip_flow(controller: Controller, homed_machine: IMachine):
+@pytest.mark.asyncio
+async def test_optional_skip_flow(client: rpc.TestClient, homed_machine: IMachine, generated_output):
     # Tests the flow where the machine has already been visually homed before, so the check is optional and can be skipped
-    controller.start()
+    check = await client.call("preflight.visual_home.start")
 
-    check = controller.get()
     assert check.state == "started"
     assert check.is_optional is True, "should be optional"
+    generated_output.save("optional", check)
 
-    controller.skip()
+    check = await client.call("preflight.visual_home.skip")
 
-    check = controller.get()
     assert check.state == "done"
     assert check.outcome == "skipped"
+    generated_output.save("skipped", check)
 
 
-def test_optional_recheck_flow(controller: Controller, homed_machine: IMachine):
+@pytest.mark.asyncio
+async def test_optional_recheck_flow(client: rpc.TestClient, homed_machine: IMachine):
     # Tests the flow where the machine has already been visually homed before, but the user wants to re-check it
-    controller.start()
+    await client.call("preflight.visual_home.start")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "started"
     assert check.is_optional is True, "should be optional"
 
@@ -124,27 +147,28 @@ def test_optional_recheck_flow(controller: Controller, homed_machine: IMachine):
         )
     )
 
-    controller.measure()
+    await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "measured"
     assert check.position == (100, 200), "should have the new measured position"
     assert is_ok(check.result), "should have a successful result"
 
-    controller.confirm_measured()
+    await client.call("preflight.visual_home.confirm_measured")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "done"
     assert check.was_manual is False
     assert check.is_done is True
     assert check.outcome == "completed"
 
 
-def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
+@pytest.mark.asyncio
+async def test_measure_fail_and_retry_flow(client: rpc.TestClient, machine: IMachine, generated_output):
     # Tests the flow where the measurement fails the first time, but succeeds on a retry
-    controller.start()
+    await client.call("preflight.visual_home.start")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "started"
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(
@@ -153,11 +177,12 @@ def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
         )
     )
 
-    controller.measure()
+    await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "failed", "should be in failed state after failed measurement"
     assert is_err(check.result), "should have an error result"
+    generated_output.save("failed", check)
 
     # Retry with a successful measurement
     pstub.method(machine.measure_visual_home_position).return_value = Ok(
@@ -166,25 +191,40 @@ def test_measure_fail_and_retry_flow(controller: Controller, machine: IMachine):
         )
     )
 
-    controller.measure()
+    await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "measured", "should be in measured state after successful retry"
     assert check.position == (55, 66), "should have the new measured position"
     assert is_ok(check.result), "should have a successful result"
 
-    controller.confirm_measured()
+    await client.call("preflight.visual_home.confirm_measured")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "done"
     assert check.outcome == "completed"
 
+    # Check notifications
+    notified_states = [c.state for c in pluck_notified(client)]
 
-def test_measure_and_fail_manual_flow(controller: Controller, machine: IMachine):
+    assert notified_states == [
+        "started",
+        "moving_to_initial",
+        "moved_to_initial",
+        "measuring",
+        "failed",
+        "measuring",
+        "measured",
+        "done",
+    ], "should have received notifications for each state change"
+
+
+@pytest.mark.asyncio
+async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMachine):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
-    controller.start()
+    await client.call("preflight.visual_home.start")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "started"
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(
@@ -193,32 +233,33 @@ def test_measure_and_fail_manual_flow(controller: Controller, machine: IMachine)
         )
     )
 
-    controller.measure()
+    await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "failed"
     assert not is_ok(check.result)
 
-    controller.confirm_manual()
+    await client.call("preflight.visual_home.confirm_manual")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "done"
     assert check.outcome == "completed"
     assert check.was_manual is True
 
 
-def test_adjust_position_behavior(controller: Controller, machine: IMachine):
+@pytest.mark.asyncio
+async def test_adjust_position_behavior(client: rpc.TestClient, machine: IMachine):
     # Explicit tests for how adjust_position and measure interact, ensuring that the position is restored when a
     # measurement fails and is saved when it succeeds.
     pstub.method(machine.get_visual_home_position).return_value = Vec2(42, 24)
 
-    controller.start()
+    await client.call("preflight.visual_home.start")
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(measurement.Error(message="oh no"))
 
-    controller.measure()
+    await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "failed"
     assert check.initial_position == (42, 24), "should be set from the machine"
     assert check.position == check.initial_position, "position should be restored after failed measurement"
@@ -227,16 +268,18 @@ def test_adjust_position_behavior(controller: Controller, machine: IMachine):
         "the last move should have been to return to the initial position"
     )
 
-    controller.adjust_position(position=Vec2(50, 50))
+    await client.call("preflight.visual_home.adjust_position", dict(position=Vec2(50, 50)))
 
-    assert controller.get().position == (50, 50), "should move to the adjusted position"
+    check = await client.call("preflight.visual_home.get", result_type=Check)
+    assert check.position == (50, 50), "should move to the adjusted position"
+
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(50, 50)), (
         "the last move should have been to the adjusted position"
     )
 
-    controller.measure()
+    await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "failed", "should still be failed since the measurement failed again"
     assert check.position == (50, 50), "position should be restored to the adjusted position after failed measurement"
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(50, 50)), (
@@ -249,9 +292,9 @@ def test_adjust_position_behavior(controller: Controller, machine: IMachine):
         )
     )
 
-    controller.measure()
+    await client.call("preflight.visual_home.measure")
 
-    check = controller.get()
+    check = await client.call("preflight.visual_home.get", result_type=Check)
     assert check.state == "measured", "should be measured after successful measurement"
     assert check.position == (75, 75), "position should be updated to the successfully measured position"
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(75, 75)), (
