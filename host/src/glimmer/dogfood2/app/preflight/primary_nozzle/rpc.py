@@ -55,24 +55,29 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def start(self) -> None:
+    def start(self) -> Check:
         self.service.start()
+        return self.get()
 
     @rpc.method
-    def move_to_reference(self) -> None:
+    def move_to_reference(self) -> Check:
         self.service.move_to_reference()
+        return self.get()
 
     @rpc.method
-    def adjust_position(self, *, position: Vec3) -> None:
+    def adjust_position(self, *, position: Vec3) -> Check:
         self.service.adjust_position(position)
+        return self.get()
 
     @rpc.method
-    def confirm(self) -> None:
+    def confirm(self) -> Check:
         self.service.confirm()
+        return self.get()
 
     @rpc.method
-    def skip(self) -> None:
+    def skip(self) -> Check:
         self.service.skip()
+        return self.get()
 
 
 class Check(Schema, frozen=True):
