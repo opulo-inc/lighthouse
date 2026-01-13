@@ -148,6 +148,21 @@ class Response(_Base):
     def is_error(self):
         return self.error != unset
 
+    def result_as[T](self, type_: type[T]) -> T:
+        if self.is_error:
+            msg = f"response is an error: {self.error!r}"
+            raise ValueError(msg)
+
+        if self.result is unset:
+            msg = "response has no result"
+            raise ValueError(msg)
+
+        if not isinstance(self.result, type_):
+            msg = f"response result is not of expected type {type_!r}, got {type(self.result)!r}"
+            raise TypeError(msg)
+
+        return self.result
+
     @pydantic.model_validator(mode="after")
     def validate_response(self):
         if self.jsonrpc != "2.0":
