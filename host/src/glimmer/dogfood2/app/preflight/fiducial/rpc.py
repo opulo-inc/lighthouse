@@ -88,7 +88,7 @@ class Check(Schema, frozen=True):
     outcome: Outcome
 
     @classmethod
-    def from_model(cls, check: m.Check, *, result_image_url: str | None = None):
+    def from_model(cls, check: m.Check):
         return cls(
             name=check.fiducial.name,
             board_name=check.fiducial.board.name,
@@ -98,7 +98,7 @@ class Check(Schema, frozen=True):
             position=check.position,
             options=check.options,
             result=measurement.rpc.to_schema(check.result),
-            result_image_url=result_image_url,
+            result_image_url=check.result_image_url,
             is_optional=check.is_optional,
             was_manual=check.was_manual,
             is_done=check.is_done,

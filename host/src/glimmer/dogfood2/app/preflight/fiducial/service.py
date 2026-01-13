@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2
+from glimmer.dogfood2.app import image_publisher
 from glimmer.dogfood2.app.preflight import measurement
 from glimmer.dogfood2.app.preflight.check_repository import ICheckRepository
 
@@ -19,6 +20,7 @@ from .model import Check, State
 class Service:
     check: ICheckRepository[Check]
     machine: Final[IMachine]
+    image_publisher: Final[image_publisher.Service | None] = None
 
     def start(self):
         pass
@@ -48,7 +50,11 @@ class Service:
             options=check.options,
         )
 
-        _, position, _ = check.finish_measuring(result)
+        _, position, image = check.finish_measuring(result)
+
+        if self.image_publisher:
+            check.result_image_url = self.image_publisher.publish_image(image)
+
         self.check.save()
 
         # move back to starting position if needed

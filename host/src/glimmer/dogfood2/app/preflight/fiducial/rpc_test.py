@@ -46,9 +46,13 @@ def check(fiducial: job.Fiducial) -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub, image_publisher) -> Callable[[], Service]:
     def factory():
-        return Service(machine=machine, check=check)
+        return Service(
+            machine=machine,
+            check=check,
+            image_publisher=image_publisher,
+        )
 
     return factory
 
@@ -106,8 +110,7 @@ async def test_basic_flow(
     assert check.state == "measured"
     assert check.position == (42, 24), "should have the measured position"
     assert is_ok(check.result), "should have a successful result"
-
-    # TODO: publish image!
+    assert check.result_image_url is not None, "should have published the measurement's image"
 
     await client.call("preflight.fiducial.confirm_measured")
 
