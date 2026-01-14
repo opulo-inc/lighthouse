@@ -20,14 +20,19 @@ class IService(Protocol):
 @dataclass(slots=True)
 class StubService(IService):
     last_image: ImageOrSupportsToImage | None = None
+    unique_count: int = 0
 
     @override
     def publish_image(self, image):
+        if image != self.last_image:
+            self.unique_count += 1
+
         self.last_image = image
+
         if image is None:
             return None
 
-        return f"stub://{id(image)}.jpg"
+        return f"stub://{self.unique_count:03n}.jpg"
 
 
 @dataclass(slots=True)
