@@ -108,13 +108,13 @@ class Controller:
 
     @rpc.method
     def skip(self) -> Check:
-        self.service.skip()
-        return self.get()
+        check = self.service.skip()
+        return Check.from_model(check)
 
     @rpc.method
     def confirm(self) -> Check:
-        self.service.confirm()
-        return self.get()
+        check = self.service.confirm()
+        return Check.from_model(check)
 
 
 @rpc.controller(prefix="preflight.board")
@@ -146,12 +146,14 @@ class BoardController:
         return self.get()
 
     @rpc.method
-    def skip(self) -> None:
-        self.service.skip()
+    def skip(self) -> BoardCheck:
+        board = self.service.skip()
+        return BoardCheck.from_model(board)
 
     @rpc.method
-    def confirm(self) -> None:
-        self.service.confirm()
+    def confirm(self) -> BoardCheck:
+        board = self.service.confirm()
+        return BoardCheck.from_model(board)
 
 
 class Check(Schema, frozen=True):

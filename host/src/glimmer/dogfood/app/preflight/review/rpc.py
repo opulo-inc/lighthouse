@@ -63,8 +63,9 @@ class Controller:
         return self.get()
 
     @rpc.method
-    def confirm(self) -> None:
-        self.service.confirm()
+    def confirm(self) -> Check:
+        check = self.service.confirm()
+        return Check.from_model(check)
 
 
 class Check(Schema, frozen=True):

@@ -58,16 +58,19 @@ class Controller:
         return self.get()
 
     @rpc.method
-    def confirm_measured(self) -> None:
-        self.service.confirm_measured()
+    def confirm_measured(self) -> Check:
+        check = self.service.confirm_measured()
+        return Check.from_model(check)
 
     @rpc.method
-    def confirm_manual(self) -> None:
-        self.service.confirm_manual()
+    def confirm_manual(self) -> Check:
+        check = self.service.confirm_manual()
+        return Check.from_model(check)
 
     @rpc.method
-    def skip(self) -> None:
-        self.service.skip()
+    def skip(self) -> Check:
+        check = self.service.skip()
+        return Check.from_model(check)
 
 
 class Check(Schema, frozen=True):

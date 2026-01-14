@@ -75,13 +75,16 @@ class Service:
         check = self.check.get()
         check.confirm_measured()
         self.check.save()
+        return check
 
     def confirm_manual(self):
         check = self.check.get()
         check.confirm_manual()
         self.check.save()
+        return check
 
     def skip(self):
         check = self.check.get()
         check.skip()
         self.check.save()
+        return check

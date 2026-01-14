@@ -93,6 +93,7 @@ class Service:
         self.machine.confirm_visual_home_position(confirmed_position)
         self.check.save()
         self._notify_done()
+        return check
 
     def confirm_manual(self):
         check = self.check.get()
@@ -101,12 +102,14 @@ class Service:
         self.machine.confirm_visual_home_position(confirmed_position)
         self.check.save()
         self._notify_done()
+        return check
 
     def skip(self):
         check = self.check.get()
         check.skip()
         self.check.save()
         self._notify_done()
+        return check
 
     def _notify_done(self):
         if self.on_done:

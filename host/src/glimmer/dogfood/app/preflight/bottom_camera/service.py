@@ -124,6 +124,7 @@ class Service:
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
         self.check.save()
         self._notify_done()
+        return check
 
     def confirm_manual_pixels_per_mm(self):
         check = self.check.get()
@@ -131,12 +132,14 @@ class Service:
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
         self.check.save()
         self._notify_done()
+        return check
 
     def skip(self):
         check = self.check.get()
         check.skip()
         self.check.save()
         self._notify_done()
+        return check
 
     def _notify_done(self):
         if self.on_done:

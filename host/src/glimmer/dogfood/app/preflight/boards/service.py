@@ -87,12 +87,14 @@ class Service:
         check.skip()
         self.check.save()
         self._notify_done()
+        return check
 
     def confirm(self):
         check = self.check.get()
         check.confirm()
         self.check.save()
         self._notify_done()
+        return check
 
     def _notify_done(self):
         if self.on_done is not None:
@@ -143,12 +145,14 @@ class BoardService:
         self.board.skip()
         self.boards.save()
         self._notify_done()
+        return self.board
 
     def confirm(self):
         self.board.confirm()
         self.boards.save()
         self.job.save()
         self._notify_done()
+        return self.board
 
     def _notify_done(self):
         if self.on_done is not None:

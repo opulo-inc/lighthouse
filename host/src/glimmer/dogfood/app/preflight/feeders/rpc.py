@@ -81,13 +81,13 @@ class Controller:
 
     @rpc.method
     def confirm(self) -> Check:
-        self.service.confirm()
-        return self.get()
+        check = self.service.confirm()
+        return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        self.service.skip()
-        return self.get()
+        check = self.service.skip()
+        return Check.from_model(check)
 
 
 @rpc.controller(prefix="preflight.feeder")
@@ -130,12 +130,14 @@ class FeederController:
         return self.get()
 
     @rpc.method
-    def confirm_pick_position(self) -> None:
-        self.service.confirm_pick_position()
+    def confirm_pick_position(self) -> FeederCheck:
+        check = self.service.confirm_pick_position()
+        return FeederCheck.from_model(check)
 
     @rpc.method
-    def skip(self) -> None:
-        self.service.skip()
+    def skip(self) -> FeederCheck:
+        check = self.service.skip()
+        return FeederCheck.from_model(check)
 
 
 class Check(Schema, frozen=True):

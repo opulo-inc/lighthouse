@@ -71,13 +71,13 @@ class Controller:
 
     @rpc.method
     def confirm(self) -> Check:
-        self.service.confirm()
-        return self.get()
+        check = self.service.confirm()
+        return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        self.service.skip()
-        return self.get()
+        check = self.service.skip()
+        return Check.from_model(check)
 
 
 class Check(Schema, frozen=True):

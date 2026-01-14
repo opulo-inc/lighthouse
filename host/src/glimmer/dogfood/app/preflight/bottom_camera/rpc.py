@@ -97,18 +97,18 @@ class Controller:
 
     @rpc.method
     def confirm_measured_pixels_per_mm(self) -> Check:
-        self.service.confirm_measured_pixels_per_mm()
-        return self.get()
+        check = self.service.confirm_measured_pixels_per_mm()
+        return Check.from_model(check)
 
     @rpc.method
     def confirm_manual_pixels_per_mm(self) -> Check:
-        self.service.confirm_manual_pixels_per_mm()
-        return self.get()
+        check = self.service.confirm_manual_pixels_per_mm()
+        return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        self.service.skip()
-        return self.get()
+        check = self.service.skip()
+        return Check.from_model(check)
 
 
 class Check(Schema, frozen=True):

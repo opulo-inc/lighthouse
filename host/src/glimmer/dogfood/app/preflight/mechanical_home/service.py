@@ -60,12 +60,14 @@ class Service:
         check.confirm()
         self.check.save()
         self._notify_done()
+        return check
 
     def skip(self):
         check = self.check.get()
         check.skip()
         self.check.save()
         self._notify_done()
+        return check
 
     def _notify_done(self):
         if self.on_done:

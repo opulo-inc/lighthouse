@@ -77,3 +77,5 @@ class Service:
 
         if self.on_done:
             self.on_done()
+
+        return check

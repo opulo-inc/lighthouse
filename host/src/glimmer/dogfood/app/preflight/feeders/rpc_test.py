@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 import pytest
 
+from glimmer.common import jsonrpc
 from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
@@ -129,7 +130,8 @@ async def test_check_all_flow(
     generated_output.save(check.state, check, numbered=True)
 
     # Trying to get an individual feeder should now raise an error.
-    assert (await client.call_with_response("preflight.feeder.get")).is_error is True
+    with pytest.raises(jsonrpc.JSONRPCError):
+        await client.call_with_response("preflight.feeder.get")
 
     check = await client.call("preflight.feeders.confirm", result_type=Check)
 

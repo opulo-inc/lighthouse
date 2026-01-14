@@ -91,11 +91,13 @@ class Service:
         check = self.check.get()
         confirmed_offset = check.confirm_measured()
         self._confirm(confirmed_offset)
+        return check
 
     def confirm_manual(self):
         check = self.check.get()
         confirmed_offset = check.confirm_manual()
         self._confirm(confirmed_offset)
+        return check
 
     def _confirm(self, offset: Vec3):
         self.machine.confirm_secondary_nozzle_offset(offset)
@@ -107,6 +109,7 @@ class Service:
         check.skip()
         self.check.save()
         self._notify_done()
+        return check
 
     def _notify_done(self):
         if self.on_done is not None:

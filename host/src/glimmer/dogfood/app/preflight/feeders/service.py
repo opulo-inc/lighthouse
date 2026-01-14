@@ -65,12 +65,14 @@ class Service:
         check.confirm()
         self.check.save()
         self._notify_done()
+        return check
 
     def skip(self):
         check = self.check.get()
         check.skip()
         self.check.save()
         self._notify_done()
+        return check
 
     def _notify_done(self):
         if self.on_done is not None:
@@ -118,7 +120,9 @@ class FeederService:
         self.feeder.confirm()
         self.feeders.save()
         self.job.save()
+        return self.feeder
 
     def skip(self):
         self.feeder.skip()
         self.feeders.save()
+        return self.feeder
