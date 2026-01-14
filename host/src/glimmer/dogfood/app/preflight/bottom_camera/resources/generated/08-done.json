@@ -25,14 +25,14 @@
       "image_url": null
     }
   },
-  "position_result_image_url": "stub://4844846256.jpg",
+  "position_result_image_url": "stub://001.jpg",
   "pixels_per_mm_result": {
     "value": {
       "value": 41.0,
       "image_url": null
     }
   },
-  "pixels_per_mm_result_image_url": "stub://4844873168.jpg",
+  "pixels_per_mm_result_image_url": "stub://002.jpg",
   "is_done": true,
   "outcome": "completed"
 }
