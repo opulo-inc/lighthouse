@@ -96,7 +96,7 @@ def client(app: App) -> Generator[rpc.LiveTestClient]:
         yield rpc.LiveTestClient(rpc_service)
 
 
-def test_preflight_workflow(app: App, client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator) -> None:
+def test_full_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
     client.call("app.start_preflight")
 
     result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
@@ -270,7 +270,12 @@ def test_preflight_workflow(app: App, client: rpc.LiveTestClient, pnp: PickAndPl
         )
 
         client.call("preflight.feeder.check_pick_position")
+        client.call("preflight.feeder.adjust_pick_position", dict(position=(1, 2, 3)))
         client.call("preflight.feeder.confirm_pick_position")
+
+        assert app.datastore.job.get().feeders[name].pick_position == (1, 2, 3), (
+            "should have saved the pick position adjustment"
+        )
 
     result = client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
     assert result.state == "ready", "should now be ready after checking all feeders"
@@ -344,3 +349,43 @@ def test_preflight_workflow(app: App, client: rpc.LiveTestClient, pnp: PickAndPl
     assert result.is_cancelled is False, "preflight should not have been cancelled"
     assert result.is_done is True, "preflight should be done"
     assert result.outcome == "completed", "preflight should be completed"
+
+
+def test_optional_homing_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator):
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    client.call("app.start_preflight")
+
+    result = client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    assert result.is_optional is True, "mechanical home should be optional when already homed"
+    assert result.state == "homed", "should start at homed, since it was previously homed"
+
+    client.call("preflight.mechanical_home.skip")
+
+    result = client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    assert result.is_optional is True, "visual home should be optional when already visually homed"
+    assert result.state == "started", "should start at started, since it was previously visually homed"
+
+    client.call("preflight.visual_home.skip")
+    client.call("preflight.cancel")
+
+
+def test_dependent_homing_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator):
+    # Like the previous test, but mechanical homing is re-done, which should require visual homing to be repeated.
+
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    client.call("app.start_preflight")
+
+    result = client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    assert result.state == "homed"
+
+    client.call("preflight.mechanical_home.prepare")
+    client.call("preflight.mechanical_home.home")
+    client.call("preflight.mechanical_home.confirm")
+
+    result = client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    assert result.is_optional is False, "visual home should not be optional after re-doing mechanical home"
+    assert result.state == "started", "should be at started, waiting for the operator to begin measurement"
