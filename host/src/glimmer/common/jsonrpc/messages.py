@@ -148,6 +148,17 @@ class Response(_Base):
     def is_error(self):
         return self.error != unset
 
+    def raise_for_error(self) -> None:
+        error = self.error
+        if isinstance(error, Unset):
+            return
+
+        raise JSONRPCError(
+            code=error.code,
+            msg=error.message or "",
+            data=error.data,
+        )
+
     def result_as[T](self, type_: type[T]) -> T:
         if self.is_error:
             msg = f"response is an error: {self.error!r}"
