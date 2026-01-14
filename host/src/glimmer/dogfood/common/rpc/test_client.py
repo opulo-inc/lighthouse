@@ -42,6 +42,9 @@ class TestClient:
         )
 
         assert response is not None, f"expected response from {method}"
+
+        response.raise_for_error()
+
         return response
 
     @overload
@@ -98,6 +101,9 @@ class LiveTestClient:
         )
 
         assert response is not None, f"expected response from {method}"
+
+        response.raise_for_error()
+
         return response
 
     @overload
