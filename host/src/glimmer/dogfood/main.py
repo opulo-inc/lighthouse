@@ -1,0 +1,71 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+import code
+
+from glimmer.common import app_paths, logging
+from glimmer.common.system_info import system_info
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.lifespan import lifespan
+
+from . import app
+
+log = logging.bind(prefix="main")
+
+
+def main():
+    sysinfo = system_info()
+    log.debug(
+        "system information:",
+        hostname=sysinfo.hostname,
+        platform=sysinfo.platform,
+        python=sysinfo.python_version,
+        cpu_cores=sysinfo.cpu_cores,
+        memory=sysinfo.memory,
+    )
+    log.debug(
+        "paths:",
+        readonly_data=app_paths.readonly_data(),
+        config=app_paths.config(),
+        state=app_paths.state(),
+        cache=app_paths.cache(),
+        runtime=app_paths.runtime(),
+    )
+    logging.flush()
+
+    log.info("creating app...")
+
+    app_ = app.App.create_with_config_path()
+
+    # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
+    log.info("creating rpc...")
+
+    rpc_service = rpc.Service()
+
+    log.info("starting app...")
+
+    with lifespan(app_, rpc_service):
+        log.success("app is alive :)")
+
+        app.rpc.setup(app_, rpc_service)
+
+        log.success("rpc is available")
+
+        logging.flush()
+
+        try:
+            code.interact(
+                banner="Interactive console",
+                local=dict(
+                    app=app_,
+                    log=log,
+                ),
+                local_exit=True,
+            )
+
+        except KeyboardInterrupt:
+            log.warn("interrupted")
+
+        except Exception:
+            log.exception("unexpected, unhandled error while running!")

@@ -1,0 +1,46 @@
+{
+  "state": "measured",
+  "name": "secondary",
+  "reference_position": [
+    10.0,
+    20.0,
+    5.0
+  ],
+  "initial_offset": [
+    1.0,
+    -1.0,
+    0.0
+  ],
+  "position": [
+    9.0,
+    21.0,
+    5.0
+  ],
+  "initial_position": [
+    9.0,
+    21.0,
+    5.0
+  ],
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0
+  },
+  "result": {
+    "value": {
+      "value": [
+        9.0,
+        21.0
+      ],
+      "image_url": null
+    }
+  },
+  "result_image_url": "stub://4846974544.jpg",
+  "offset": [
+    1.0,
+    -1.0,
+    0.0
+  ],
+  "was_manual": false,
+  "is_done": false,
+  "outcome": "not_done"
+}

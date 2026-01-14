@@ -1,0 +1,34 @@
+{
+  "state": "done",
+  "initial_position": [
+    0.0,
+    0.0
+  ],
+  "measured_position": [
+    42.0,
+    24.0
+  ],
+  "position": [
+    42.0,
+    24.0
+  ],
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0,
+    "margin": 0.25
+  },
+  "result": {
+    "value": {
+      "value": [
+        42.0,
+        24.0
+      ],
+      "image_url": null
+    }
+  },
+  "result_image_url": "stub://4839883648.jpg",
+  "is_optional": false,
+  "was_manual": false,
+  "is_done": true,
+  "outcome": "completed"
+}
