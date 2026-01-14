@@ -38,7 +38,6 @@ def ready_job(example_job: job.RepositoryStub) -> job.Job:
     for board in job.boards.values():
         for fiducial in board.fiducials.values():
             fiducial.confirmed_position = fiducial.pose.world_position
-            fiducial.is_position_confirmed = True
             assert fiducial.is_ready_for_flight
         board.is_pose_confirmed = True
         assert board.is_ready_for_flight

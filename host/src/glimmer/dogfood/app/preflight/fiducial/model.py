@@ -161,7 +161,6 @@ class Check(check.Check):
 
     def _confirm(self):
         self.fiducial.confirmed_position = self.position
-        self.fiducial.is_position_confirmed = True
         self.outcome = check.Outcome.COMPLETED
         self._notify_done()
         return self.position

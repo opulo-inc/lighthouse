@@ -210,7 +210,6 @@ class Fiducial:
 
     confirmed_position: Vec2 | None = None
     """operator-confirmed world position of the fiducial"""
-    is_position_confirmed: bool = False  # TODO: Is this actually needed since confirmed_position can be None?
 
     def __post_init__(self):
         self.board.fiducials[self.name] = self
@@ -226,7 +225,7 @@ class Fiducial:
 
     @property
     def is_ready_for_flight(self) -> bool:
-        return self.is_position_confirmed and self.confirmed_position is not None
+        return self.confirmed_position is not None
 
 
 @dataclass(kw_only=True, slots=True)
