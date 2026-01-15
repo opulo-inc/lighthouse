@@ -82,13 +82,13 @@ def test_pause_resume(repository: Repository, machine: IMachine):
         assert runner.state == State.PAUSED
 
         runner.resume()
-        assert runner.state == State.RUNNING
+        assert runner.state == State.RESUMING
 
-        runner.wait_paused()
+        runner.pause(wait=1)
         assert runner.state == State.PAUSED
 
         runner.resume()
-        assert runner.state == State.RUNNING
+        assert runner.state == State.RESUMING
 
     assert runner.state == State.STOPPED
 
@@ -120,16 +120,15 @@ def test_pause_from_main_during_operation(repository: Repository, machine: IMach
 
     with lifespan(runner):
         runner.resume()
-        assert runner.state == State.RUNNING
 
         feed_entered.wait()
 
-        runner.request_pause()
+        runner.pause(wait=False)
         assert runner.state == State.PAUSING
 
         feed_continue.set()
 
-        runner.wait_paused()
+        runner.pause(wait=1)
         assert runner.state == State.PAUSED
 
     assert runner.state == State.STOPPED

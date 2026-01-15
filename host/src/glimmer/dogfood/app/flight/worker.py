@@ -1,0 +1,163 @@
+# Copyright (c) 2026 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Final, Literal, override
+
+from glimmer.common import logging
+from glimmer.common.events import Emitter
+from glimmer.common.statemachine import StateEnum
+from glimmer.common.threading.base import BaseThread
+from glimmer.dogfood.common.lifespan import SupportsLifespan
+
+
+class State(StateEnum):
+    INITIAL = enum.auto()
+    STARTING = enum.auto()
+    RUNNING = enum.auto()
+    PAUSING = enum.auto()
+    PAUSED = enum.auto()
+    RESUMING = enum.auto()
+    STOPPING = enum.auto()
+    ERRORED = enum.auto()
+    STOPPED = enum.auto()
+
+
+@dataclass(kw_only=True, repr=False)
+class Worker(SupportsLifespan):
+    loop: Callable[[], None]
+    name: str = "flight.worker"
+
+    state: State = field(init=False, default=State.INITIAL)
+    on_state_changed: Final[Emitter[State]] = field(default_factory=Emitter, init=False, repr=False)
+    on_error: Final[Emitter[BaseException]] = field(default_factory=Emitter, init=False, repr=False)
+    error: BaseException | None = field(init=False, default=None)
+
+    _thread: BaseThread = field(init=False, repr=False)
+    _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
+    _started_event: threading.Event = field(init=False, default_factory=threading.Event, repr=False)
+    _resume_event: threading.Event = field(init=False, default_factory=threading.Event, repr=False)
+    _did_pause_event: threading.Event = field(init=False, default_factory=threading.Event, repr=False)
+
+    log: logging.Logger = field(init=False)
+
+    def __post_init__(self):
+        self._thread = BaseThread(
+            fn=self._main,
+            name_=f"{self.name}:thread",
+        )
+        self.log = logging.prefix(self.name)
+
+        # If the thread's promise gets settled, unpause the worker to let it exit.
+        self._thread.promise.add_settled_callback(lambda _: self._resume_event.set())
+
+    @override
+    def lifespan(self):
+        # NOTE: Always starts paused.
+        self._resume_event.clear()
+
+        with self._lock:
+            self._change_state(State.STARTING)
+
+        try:
+            with self._thread:
+                assert self._started_event.wait(5)
+                yield self
+
+                if self.error:
+                    msg = f"worker saw unexpected error: {self.error!r}"
+                    raise WorkerError(msg) from self.error
+
+        finally:
+            with self._lock:
+                self._change_state(State.STOPPED)
+
+    def pause(self, *, wait: Literal[False] | float = False) -> bool:
+        with self._lock:
+            self._resume_event.clear()
+            self._did_pause_event.clear()
+            self._change_state(State.PAUSING)
+
+        if wait is False:
+            return True
+
+        self.log.debug("waiting for pause..")
+        return self._did_pause_event.wait(timeout=wait)
+
+    def resume(self):
+        with self._lock:
+            self._resume_event.set()
+            self._change_state(State.RESUMING)
+
+    def stop(self):
+        with self._lock:
+            self._change_state(State.STOPPING)
+        self._thread.stop()
+
+    def _main(self):
+        while not self._thread.promise.settled:
+            self._loop()
+        self.log.debug("exiting since promise is settled")
+
+    def _loop(self):
+        with self._lock:
+            match self.state:
+                case State.STOPPING | State.STOPPED | State.ERRORED:
+                    self.log.debug(f"exiting loop, in terminal state {self.state}")
+                    return
+                case State.INITIAL | State.STARTING:
+                    self.log.debug("first loop, moving to paused")
+                    self._change_state(State.PAUSED)
+                    self._started_event.set()
+                    return
+                case State.PAUSING | State.PAUSED:
+                    self._change_state(State.PAUSED)
+                    action = "wait"
+                case State.RESUMING | State.RUNNING:
+                    self._change_state(State.RUNNING)
+                    action = "loop"
+
+        match action:
+            case "wait":
+                self.log.debug("waiting to be resumed...")
+                self._did_pause_event.set()
+                if not self._resume_event.wait(timeout=5):
+                    return
+
+                self.log.debug("resumed!", state=self.state.value)
+
+            case "loop":
+                self.log.debug("running loop iteration...")
+
+                try:
+                    self.loop()
+                except Exception as err:
+                    self.log.exception("error in loop", err)  # noqa: PLE1205, TRY401
+
+                    with self._lock:
+                        self.error = err
+                        self._change_state(State.ERRORED)
+
+                    self.on_error.fire(err)
+
+    def _change_state(self, new_state: State) -> None:
+        previous_state = self.state
+
+        if previous_state == State.STOPPED:
+            return
+
+        if previous_state == new_state:
+            return
+
+        self.state = new_state
+        self.on_state_changed.fire(self.state)
+
+
+class WorkerError(Exception):
+    pass
