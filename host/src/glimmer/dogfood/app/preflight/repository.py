@@ -9,25 +9,25 @@ from dataclasses import dataclass, field
 from typing import Final, override
 
 from glimmer.common.change_notifier import ChangeNotifier
-from glimmer.dogfood.app.job import IRepository as JobRepository
-from glimmer.dogfood.app.preflight import (
+from glimmer.dogfood.app import job
+
+from . import (
     boards,
     bottom_camera,
     feeders,
     mechanical_home,
+    model,
     primary_nozzle,
     review,
     secondary_nozzle,
     visual_home,
 )
-from glimmer.dogfood.app.preflight.check_repository import ICheckRepository
-
-from . import model
+from .check_repository import ICheckRepository
 
 
 @dataclass(repr=False)
 class Repository(ChangeNotifier):
-    job: Final[JobRepository]
+    job: Final[job.IRepository]
     boards: CheckRepository[boards.Check] = field(init=False)
     bottom_camera: CheckRepository[bottom_camera.Check] = field(init=False)
     feeders: CheckRepository[feeders.Check] = field(init=False)

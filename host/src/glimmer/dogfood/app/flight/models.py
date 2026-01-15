@@ -1,0 +1,393 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from typing import Final
+
+from glimmer.common.geometry import Angle, Vec2
+from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.result import Err, Ok, Result
+from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.dogfood.app import feeders, job
+from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.vision.timeline import ImageOrSupportsToImage
+
+
+class State(StateEnum):
+    NOT_STARTED = enum.auto()
+    IN_PROGRESS = enum.auto()
+    COMPLETED = enum.auto()
+    CANCELLED = enum.auto()
+
+
+@dataclass(kw_only=True, slots=True, repr=False)
+class Flight:
+    job: Final[job.Job]
+    boards: dict[str, Board] = field(default_factory=dict, repr=False)
+
+    state: State = field(init=False, default=State.NOT_STARTED)
+
+    def __post_init__(self):
+        for job_board in self.job.enabled_boards:
+            Board(flight=self, job=job_board)
+
+    @property
+    def current_board(self) -> Board | None:
+        if self.state != State.IN_PROGRESS:
+            return None
+
+        for board in self.boards.values():
+            if not board.is_done:
+                return board
+
+        return None
+
+    @property
+    def expect_current_board(self) -> Board:
+        if not (board := self.current_board):
+            msg = "expected current board to be non-none"
+            raise InvalidStateError(msg)
+        return board
+
+    @property
+    def current_placement(self) -> Placement | None:
+        board = self.current_board
+        if board is None:
+            return None
+
+        return board.current_placement
+
+    @property
+    def expect_current_placement(self) -> Placement:
+        if not (placement := self.current_placement):
+            msg = "expected current placement to be non-none"
+            raise InvalidStateError(msg)
+        return placement
+
+    @property
+    def is_done(self) -> bool:
+        return self.state in (State.COMPLETED, State.CANCELLED)
+
+    @property
+    def is_all_boards_done(self) -> bool:
+        return all(board.is_done for board in self.boards.values())
+
+    def start(self):
+        self.state = self.state.transition(State.NOT_STARTED, State.IN_PROGRESS)
+
+    def cancel(self):
+        self.state = State.CANCELLED
+
+    def complete(self):
+        self.state = self.state.transition(
+            State.IN_PROGRESS,
+            State.COMPLETED,
+            (self.is_all_boards_done, "all boards must be done to complete flight"),
+        )
+
+
+class BoardState(StateEnum):
+    NOT_STARTED = enum.auto()
+    IN_PROGRESS = enum.auto()
+    COMPLETED = enum.auto()
+    CANCELLED = enum.auto()
+
+
+@dataclass(kw_only=True, slots=True, repr=False)
+class Board:
+    flight: Final[Flight]
+    job: Final[job.Board]
+
+    placements: dict[str, Placement] = field(default_factory=dict, repr=False)
+
+    state: BoardState = field(init=False, default=BoardState.NOT_STARTED)
+
+    def __post_init__(self):
+        self.flight.boards[self.job.name] = self
+
+        for job_placement in self.job.placeable_placements:
+            Placement(flight=self.flight, board=self, job=job_placement)
+
+    @property
+    def is_done(self) -> bool:
+        return self.state in (BoardState.COMPLETED, BoardState.CANCELLED)
+
+    @property
+    def is_all_placements_done(self) -> bool:
+        return all(placement.is_done for placement in self.placements.values())
+
+    @property
+    def current_placement(self) -> Placement | None:
+        if self.state != BoardState.IN_PROGRESS:
+            return None
+
+        for placement in self.placements.values():
+            if not placement.is_done:
+                return placement
+
+        return None
+
+    def start(self):
+        self.state = self.state.transition(BoardState.NOT_STARTED, BoardState.IN_PROGRESS)
+
+    def complete(self):
+        self.state = self.state.transition(
+            BoardState.IN_PROGRESS,
+            BoardState.COMPLETED,
+            (self.is_all_placements_done, "all placements must be done to complete board"),
+        )
+
+
+class PlacementState(StateEnum):
+    NOT_STARTED = enum.auto()
+    STARTED = enum.auto()
+    FEEDING = enum.auto()
+    FEED_FAILED = enum.auto()
+    FED = enum.auto()
+    PICKING = enum.auto()
+    PICK_FAILED = enum.auto()
+    PICKED = enum.auto()
+    ALIGNING = enum.auto()
+    ALIGN_FAILED = enum.auto()
+    ALIGNED = enum.auto()
+    PLACING = enum.auto()
+    PLACED = enum.auto()
+    DISCARDING = enum.auto()
+    DISCARDED = enum.auto()
+    CANCELLED = enum.auto()
+    COMPLETED = enum.auto()
+
+
+@dataclass(kw_only=True, slots=True, repr=False)
+class Placement:
+    flight: Final[Flight]
+    board: Final[Board]
+    job: Final[job.Placement]
+
+    state: PlacementState = field(init=False, default=PlacementState.NOT_STARTED)
+
+    feeder_name: str | None = field(init=False, default=None)
+    feed_result: feeders.FeedResult | None = field(init=False, default=None)
+    fed_part: feeders.FedPart | None = field(init=False, default=None)
+    feed_count: int = field(init=False, default=0)
+
+    pick_result: PickResult | None = field(init=False, default=None)
+    pick_count: int = field(init=False, default=0)
+
+    detection_options: DetectionOptions | None = field(init=False, default=None)
+    align_result: AlignResult | None = field(init=False, default=None)
+    aligned_part: AlignedPart | None = field(init=False, default=None)
+    align_count: int = field(init=False, default=0)
+
+    discard_count: int = field(init=False, default=0)
+
+    def __post_init__(self):
+        self.board.placements[self.job.name] = self
+
+    @property
+    def part(self) -> job.Part:
+        part = self.job.resolved_part
+        assert part is not None, "placement part unexpectedly None"
+        return part
+
+    @property
+    def is_in_progress(self) -> bool:
+        return self.state not in (
+            PlacementState.NOT_STARTED,
+            PlacementState.CANCELLED,
+            PlacementState.COMPLETED,
+        )
+
+    @property
+    def is_done(self) -> bool:
+        return self.state in (
+            PlacementState.CANCELLED,
+            PlacementState.COMPLETED,
+        )
+
+    @property
+    def is_discardable(self) -> bool:
+        return self.state in (
+            PlacementState.PICKED,
+            PlacementState.PICK_FAILED,
+            PlacementState.ALIGN_FAILED,
+            PlacementState.ALIGNED,
+        )
+
+    @property
+    def is_feedable(self) -> bool:
+        return self.state in (
+            PlacementState.STARTED,
+            PlacementState.FEED_FAILED,
+            PlacementState.FED,
+            PlacementState.PICK_FAILED,
+            PlacementState.DISCARDED,
+        )
+
+    def start(self):
+        self.state = self.state.transition(
+            PlacementState.NOT_STARTED,
+            PlacementState.STARTED,
+        )
+
+    def start_feeding(self, feeder_name: str):
+        self.state = self.state.transition(
+            ...,
+            PlacementState.FEEDING,
+            (self.is_feedable, "placement must be feedable to start feeding"),
+        )
+        self.feeder_name = feeder_name
+        self.feed_result = None
+        self.fed_part = None
+
+    def finish_feeding(self, result: feeders.FeedResult) -> bool:
+        self.state.assert_in(PlacementState.FEEDING)
+        self.feed_result = result
+        self.feed_count += 1
+
+        match result:
+            case Ok(fed_part):
+                self.fed_part = fed_part
+                self.state = PlacementState.FED
+                return True
+
+            case Err():
+                self.state = PlacementState.FEED_FAILED
+                return False
+
+    def start_picking(self) -> tuple[job.Part, Vec3]:
+        self.state = self.state.transition(
+            PlacementState.FED,
+            PlacementState.PICKING,
+        )
+        self.pick_result = None
+        assert self.fed_part is not None
+        return self.part, self.fed_part.pick_position
+
+    def finish_picking(self, result: PickResult) -> bool:
+        self.state.assert_in(PlacementState.PICKING)
+        self.pick_result = result
+        self.pick_count += 1
+
+        match result:
+            case Ok():
+                self.state = PlacementState.PICKED
+                return True
+
+            case Err():
+                self.state = PlacementState.PICK_FAILED
+                return False
+
+    def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
+        self.state = self.state.transition(
+            PlacementState.PICKED,
+            PlacementState.ALIGNING,
+        )
+
+        self.aligned_part = None
+        part = self.part
+        pose = self.job.pose
+
+        if (detection_options := self.detection_options) is None:
+            detection_options = DetectionOptions(
+                size=part.size,
+                light_sensitivity=part.light_sensitivity,
+            )
+
+        return part, pose, detection_options
+
+    def finish_aligning(self, result: AlignResult):
+        self.state.assert_in(PlacementState.ALIGNING)
+        self.align_result = result
+        self.align_count += 1
+
+        match result:
+            case Ok(aligned_part):
+                self.aligned_part = aligned_part
+                self.state = PlacementState.ALIGNED
+                return True
+
+            case Err():
+                self.state = PlacementState.ALIGN_FAILED
+                return False
+
+    def start_placing(self) -> tuple[job.Part, PlacementPose]:
+        self.state = self.state.transition(
+            PlacementState.ALIGNED,
+            PlacementState.PLACING,
+        )
+        return self.part, self.job.pose
+
+    def finish_placing(self):
+        self.state.assert_in(PlacementState.PLACING)
+        self.state = PlacementState.PLACED
+
+    def complete(self):
+        self.state = self.state.transition(
+            PlacementState.PLACED,
+            PlacementState.COMPLETED,
+        )
+
+    def start_discarding(self):
+        self.state = self.state.transition(
+            ...,
+            PlacementState.DISCARDING,
+            (self.is_discardable, "placement must be discardable to start discarding"),
+        )
+        return self.part
+
+    def finish_discarding(self):
+        self.state = self.state.transition(
+            PlacementState.DISCARDING,
+            PlacementState.DISCARDED,
+        )
+        self.discard_count += 1
+
+    def cancel(self):
+        self.state = PlacementState.CANCELLED
+
+
+type PickResult = Result[None]
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class DetectionOptions:
+    size: Vec2 | float
+    light_sensitivity: float
+
+    @property
+    def diameter(self):
+        match self.size:
+            case Vec2() as v:
+                return max(v)
+            case int() | float() as d:
+                return d
+
+
+class AlignedPartSource(enum.Enum):
+    MANUAL = enum.auto()
+    VISUAL = enum.auto()
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class AlignedPart:
+    source: AlignedPartSource
+
+    offset: Vec2
+    """The offset from nozzle center to part center."""
+
+    rotation: Angle
+    """The absolute rotation of the nozzle"""
+
+    detection_options: DetectionOptions | None = None
+
+    # TODO: This needed to be handled carefully, since jobs with many placements will accumulate a lot of image data,
+    # leading to OOM. Eventually an `ImageSurrogate` type should be used instead.
+    image: ImageOrSupportsToImage | None = None
+
+
+type AlignResult = Result[AlignedPart]

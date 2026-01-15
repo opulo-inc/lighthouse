@@ -1,0 +1,81 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from typing import Protocol
+
+from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry import Vec3
+from glimmer.common.geometry.angle import Angle
+from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.result import Ok
+from glimmer.dogfood.app import feeders, job
+from glimmer.pnp.placement_pose import PlacementPose
+
+from .models import AlignedPart, AlignedPartSource, AlignResult, DetectionOptions, PickResult
+
+
+class IMachine(Protocol):
+    def feeder_name_for_part(self, part_info: job.Part) -> str: ...
+
+    def feed(
+        self,
+        part: job.Part,
+    ) -> feeders.FeedResult: ...
+
+    def pick(
+        self,
+        part: job.Part,
+        pick_position: Vec3,
+    ) -> PickResult: ...
+
+    def visual_align(
+        self,
+        part: job.Part,
+        pose: PlacementPose,
+        detection_options: DetectionOptions,
+    ) -> AlignResult: ...
+
+    def manual_align(
+        self,
+        part: job.Part,
+        pose: PlacementPose,
+    ) -> AlignResult: ...
+
+    def place(
+        self,
+        part: job.Part,
+        pose: PlacementPose,
+    ) -> None: ...
+
+    def discard(
+        self,
+        part: job.Part,
+    ) -> None: ...
+
+
+def create_machine_stub() -> IMachine:
+    stub = pstub.create(IMachine)
+    pstub.method(stub.feeder_name_for_part).return_value = "stub_feeder"
+    pstub.method(stub.feed).return_value = Ok(
+        feeders.FedPart(
+            feeder_type="stub",
+            feeder_name="stub_feeder",
+            part_name="stub",
+            pick_position=Vec3(1, 2, 3),
+        )
+    )
+    pstub.method(stub.pick).return_value = Ok(None)
+    pstub.method(stub.visual_align).return_value = Ok(
+        AlignedPart(
+            source=AlignedPartSource.VISUAL,
+            offset=Vec2(1, 2),
+            rotation=Angle(degrees=45),
+        )
+    )
+    pstub.method(stub.place).return_value = None
+    pstub.method(stub.place).return_value = None
+    pstub.method(stub.discard).return_value = None
+    return stub
