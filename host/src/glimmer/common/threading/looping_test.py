@@ -60,14 +60,17 @@ def test_pause():
     t = LoopingThread(task)
     t.start()
 
-    _ = loop_itered.wait(timeout=0.5)
+    _ = loop_itered.wait(timeout=0.1)
     loop_itered.clear()
     assert counter[0] > 0
 
     t.pause()
-    _ = loop_itered.wait(timeout=0.5)
+    _ = loop_itered.wait(timeout=0.1)
     loop_itered.clear()
     val_1 = counter[0]
+
+    # Thread should already be paused
+    assert t.wait_paused(timeout=0)
 
     # Thread should not loop while paused, so the counter should stay the same.
     time.sleep(0)
@@ -76,7 +79,7 @@ def test_pause():
     # Resuming the thread should allow it to continue and increase the counter.
     loop_itered.clear()
     t.resume()
-    _ = loop_itered.wait(timeout=0.5)
+    _ = loop_itered.wait(timeout=0.1)
 
     assert counter[0] > val_1
     t.stop()

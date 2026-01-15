@@ -16,6 +16,7 @@ class LoopingThread(BaseThread):
     is called or the thread's promise is settled."""
 
     _not_paused: threading.Event = field(init=False, default_factory=threading.Event, repr=False)
+    _did_pause: threading.Event = field(init=False, default_factory=threading.Event, repr=False)
 
     def __post_init__(self, fn, args, kwargs, name_, daemon):
         """Initialize the LoopingThread with a function to run in a loop."""
@@ -27,11 +28,19 @@ class LoopingThread(BaseThread):
     @override
     def _main(self):
         while not self.promise.settled:
+            if not self._not_paused.is_set():
+                self._did_pause.set()
+
             # Don't sleep forever, since it's technically possible that the
             # promise gets cancelled without notifying the pause event, which
             # would deadlock the thread.
             if not self._not_paused.wait(timeout=5):
                 continue
+            self._did_pause.clear()
+
+            # Re-check the promise here, since it could've been cancelled while waiting on paused
+            if self.promise.settled:
+                break
 
             try:
                 self._fn(*self._args, **self._kwargs)
@@ -50,6 +59,11 @@ class LoopingThread(BaseThread):
 
     def pause(self):
         self._not_paused.clear()
+
+    def wait_paused(self, timeout: float | None = None) -> bool:
+        """Request the thread to pause and wait until it hit the pause point. Returns False if the timeout was reached."""
+        self.pause()
+        return not self._did_pause.wait(timeout=timeout)
 
     def resume(self):
         self._not_paused.set()
