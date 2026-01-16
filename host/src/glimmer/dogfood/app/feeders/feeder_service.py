@@ -6,9 +6,10 @@ from collections.abc import Iterable, Sequence
 from typing import Protocol, override
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.result import Err, Ok, Result
 from glimmer.dogfood.app.job import Feeder as JobFeeder
 
-from .values import FeederInfo, FeedResult
+from .values import FeederInfo, FeedResult, NoFeederForPartError
 
 
 class IFeederService(Protocol):
@@ -19,6 +20,7 @@ class IFeederService(Protocol):
     def list_feeders(self) -> Iterable[FeederInfo]: ...
     def list_feeders_for_part(self, part_name: str) -> Iterable[FeederInfo]: ...
     def list_ready_feeders_for_part(self, part_name: str) -> Iterable[FeederInfo]: ...
+    def get_ready_feeder_for_part(self, part_name: str) -> Result[FeederInfo]: ...
     def can_feed_part(self, part_name: str) -> bool: ...
 
     # Simple mutators
@@ -59,6 +61,12 @@ class BaseFeederService(IFeederService):
     @override
     def list_feeders_for_part(self, part_name: str) -> Iterable[FeederInfo]:
         return (feeder for feeder in self.list_feeders() if feeder.part_name == part_name)
+
+    @override
+    def get_ready_feeder_for_part(self, part_name: str) -> Result[FeederInfo]:
+        for feeder in self.list_ready_feeders_for_part(part_name):
+            return Ok(feeder)
+        return Err(NoFeederForPartError(part_name))
 
     @override
     def list_ready_feeders_for_part(self, part_name: str) -> Iterable[FeederInfo]:
