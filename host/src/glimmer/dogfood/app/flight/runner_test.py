@@ -16,7 +16,7 @@ from glimmer.dogfood.common.lifespan import lifespan
 
 from .machine import IMachine, create_machine_stub
 from .models import PlacementState
-from .pause_points import FailurePoint
+from .pause_points import FailurePoint, PausePoint
 from .repository import Repository
 from .runner import Runner, State
 from .service import AdvanceStatus, Service
@@ -34,21 +34,28 @@ def repository(example_job) -> Repository:
     return repository
 
 
-def wait_state(runner: Runner, state: State):
-    timeout = Timeout(1)
-    while runner.state != state:
-        timeout.check()
-
-
-def test_basics(repository: Repository, machine: IMachine):
-    service = Service(
+@pytest.fixture
+def flight(repository: Repository, machine: IMachine) -> Service:
+    return Service(
         flight=repository,
         machine=machine,
     )
-    runner = Runner(
-        create_flight=lambda: service,
+
+
+@pytest.fixture
+def runner(flight: Service) -> Runner:
+    return Runner(
+        create_flight=lambda: flight,
     )
 
+
+def wait_state(runner: Runner, *states: State):
+    timeout = Timeout(1)
+    while runner.state not in states:
+        timeout.check()
+
+
+def test_basics(runner: Runner):
     emitted_results = []
 
     runner.on_advance.add_listener(lambda result: emitted_results.append(result))
@@ -57,10 +64,10 @@ def test_basics(repository: Repository, machine: IMachine):
         assert runner.state == State.PAUSED
         runner.resume()
 
-        while not service.get().is_done:
-            pass
+        # Should pause itself once the flight is complete
+        wait_state(runner, State.PAUSED)
 
-    assert runner.state == State.STOPPED
+    assert runner.state == State.STOPPED, "should be stopped after exiting lifespan"
 
     emitted_iter = iter(emitted_results)
     assert next(emitted_iter) == AdvanceStatus.STARTED_FLIGHT
@@ -80,15 +87,7 @@ def test_basics(repository: Repository, machine: IMachine):
     assert next(emitted_iter) == AdvanceStatus.COMPLETED_FLIGHT
 
 
-def test_pause_resume(repository: Repository, machine: IMachine):
-    service = Service(
-        flight=repository,
-        machine=machine,
-    )
-    runner = Runner(
-        create_flight=lambda: service,
-    )
-
+def test_pause_resume(runner: Runner):
     with lifespan(runner):
         assert runner.state == State.PAUSED
 
@@ -104,15 +103,7 @@ def test_pause_resume(repository: Repository, machine: IMachine):
     assert runner.state == State.STOPPED
 
 
-def test_pause_from_main_during_operation(repository: Repository, machine: IMachine):
-    service = Service(
-        flight=repository,
-        machine=machine,
-    )
-    runner = Runner(
-        create_flight=lambda: service,
-    )
-
+def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
     emitted_results = []
 
     runner.on_advance.add_listener(lambda result: emitted_results.append(result))
@@ -152,15 +143,7 @@ def test_pause_from_main_during_operation(repository: Repository, machine: IMach
     )
 
 
-def test_pause_on_failure(repository: Repository, machine: IMachine):
-    service = Service(
-        flight=repository,
-        machine=machine,
-    )
-    runner = Runner(
-        create_flight=lambda: service,
-    )
-
+def test_pause_on_failure(runner: Runner, machine: IMachine):
     pstub.method(machine.feed).return_value = Err(FeederError("test failure"))
 
     with lifespan(runner):
@@ -170,10 +153,14 @@ def test_pause_on_failure(repository: Repository, machine: IMachine):
 
         pp = runner.pause_point
         assert isinstance(pp, FailurePoint)
-
         assert pp.board == "ring-light", "should have paused on the first board"
         assert pp.placement == "D1", "should have paused on the first placement"
         assert pp.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
+
+        current = runner.flight.get().current_placement
+        assert current is not None, "should have a current placement"
+        assert current.job.name == "D1", "should be paused on placement D1"
+        assert current.state == PlacementState.FEED_FAILED, "placement D1 should be in FEED_FAILED state"
 
         runner.resume()
 
@@ -186,6 +173,28 @@ def test_pause_on_failure(repository: Repository, machine: IMachine):
         assert pp.placement == "R1", "should have paused on the second placement"
         assert pp.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
 
-        assert service.get().boards["ring-light"].placements["D1"].state == PlacementState.CANCELLED, (
+        assert runner.flight.get().boards["ring-light"].placements["D1"].state == PlacementState.CANCELLED, (
             "should have cancelled D1, since it was resumed after failing"
         )
+
+
+def test_pause_on_placement(runner: Runner):
+    with lifespan(runner):
+        runner.pause_points.add(placement="R1", state=PlacementState.PICKED)
+        runner.resume()
+
+        wait_state(runner, State.PAUSED)
+
+        pp = runner.pause_point
+        assert isinstance(pp, PausePoint)
+        assert pp.placement == "R1", "should have paused on placement R1"
+
+        current = runner.flight.get().current_placement
+        assert current is not None, "should have a current placement"
+        assert current.job.name == "R1", "should be paused on placement R1"
+        assert current.state == PlacementState.PICKED, "placement R1 should be in PICKED state"
+
+        runner.resume()
+        wait_state(runner, State.RUNNING, State.PAUSED)
+
+        assert runner.pause_point is None, "pause point should be cleared after resuming"
