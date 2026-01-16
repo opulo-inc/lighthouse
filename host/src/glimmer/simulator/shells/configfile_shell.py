@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 import pydantic
 import tomlkit
 
+from glimmer.common import logging
 from glimmer.common.geometry import Angle, AngleOrDegrees, TupleXYR, Vec2, Vec2Like, Vec3, Vec3Like
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.simulator.models import Camera, Lumen, Nozzle, PartDefinition, Photon
@@ -19,10 +20,13 @@ if TYPE_CHECKING:
     from .gcode_shell import GCodeShell
 
 
-def load_config(simulator: Simulator, path: PathLikeOrStr = "config.json", *, reset_first: bool = True) -> Config:
+def load_config(simulator: Simulator, path: PathLikeOrStr = "simulator.toml", *, reset_first: bool = True) -> Config:
     config = Config.load(path)
     config.apply(simulator, reset_first=reset_first)
     return config
+
+
+log = logging.prefix("simulator.config")
 
 
 class Config(pydantic.BaseModel):
@@ -50,6 +54,10 @@ class Config(pydantic.BaseModel):
         # NOTE: Unwrap before handing over to pydantic, since it can barf at tomlkit's TOMLDocument type.
         if isinstance(tomldata, tomlkit.TOMLDocument):
             tomldata = tomldata.unwrap()
+
+        if "simulator" in tomldata:
+            tomldata = tomldata["simulator"]
+
         return cls.model_validate(tomldata)
 
     def apply(self, simulator: Simulator, *, reset_first: bool = True) -> None:
@@ -80,9 +88,11 @@ class Config(pydantic.BaseModel):
 
         for feeder in self.photon_feeders:
             feeder.apply(lumen.photon)
+            log.debug(f"loaded config for photon feeder {feeder.address} ({feeder.part})")
 
         for board in self.boards:
             board.apply(lumen)
+            log.debug(f"loaded config for board {board.name} @ {board.position}, {board.rotation::sh}")
 
 
 class GCodeConfig(pydantic.BaseModel):
