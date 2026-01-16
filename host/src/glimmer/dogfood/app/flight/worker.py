@@ -12,7 +12,7 @@ from typing import Final, Literal, override
 
 from glimmer.common import logging
 from glimmer.common.events import Emitter
-from glimmer.common.statemachine import StateEnum
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.common.threading.base import BaseThread
 from glimmer.dogfood.common.lifespan import SupportsLifespan
 
@@ -80,9 +80,18 @@ class Worker(SupportsLifespan):
 
     def pause(self, *, wait: Literal[False] | float = False) -> bool:
         with self._lock:
-            self._resume_event.clear()
-            self._did_pause_event.clear()
-            self._change_state(State.PAUSING)
+            match self.state:
+                case State.PAUSED:
+                    return True
+                case State.PAUSING:
+                    pass
+                case State.RUNNING | State.RESUMING:
+                    self._resume_event.clear()
+                    self._did_pause_event.clear()
+                    self._change_state(State.PAUSING)
+                case _:
+                    msg = "cannot pause worker from state {self.state}"
+                    raise InvalidStateError(msg)
 
         if wait is False:
             return True
@@ -92,13 +101,29 @@ class Worker(SupportsLifespan):
 
     def resume(self):
         with self._lock:
-            self._resume_event.set()
-            self._change_state(State.RESUMING)
+            match self.state:
+                case State.RUNNING | State.RESUMING | State.STARTING:
+                    return
+                case State.PAUSED | State.PAUSING:
+                    self._resume_event.set()
+                    self._change_state(State.RESUMING)
+                case _:
+                    msg = f"cannot resume worker from state {self.state}"
+                    raise InvalidStateError(msg)
 
     def stop(self):
         with self._lock:
-            self._change_state(State.STOPPING)
-        self._thread.stop()
+            match self.state:
+                case State.STOPPED:
+                    return
+                case State.STOPPING:
+                    if self._thread.is_alive:
+                        self._thread.stop()
+                    return
+                case _:
+                    self._change_state(State.STOPPING)
+                    self._thread.stop()
+                    return
 
     def _main(self):
         while not self._thread.promise.settled:
@@ -149,10 +174,11 @@ class Worker(SupportsLifespan):
     def _change_state(self, new_state: State) -> None:
         previous_state = self.state
 
-        if previous_state == State.STOPPED:
+        if previous_state == new_state:
             return
 
-        if previous_state == new_state:
+        if previous_state == State.STOPPED:
+            self.log.warning("attempted to change state while stopped, ignoring", new_state=new_state.value)
             return
 
         self.state = new_state
