@@ -84,8 +84,11 @@ class FeederServices(BaseFeederService):
 
     @override
     def initialize_feeders(self):
-        for service in self.services:
-            yield from service.initialize_feeders()
+        def gen():
+            for service in self.services:
+                yield from service.initialize_feeders()
+
+        return list(gen())
 
     @override
     def check_feeder_presence(self, feeder_name):

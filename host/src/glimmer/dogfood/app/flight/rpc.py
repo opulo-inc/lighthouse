@@ -105,9 +105,9 @@ class Controller:
     # Step-by-step operation
 
     @rpc.method
-    def advance(self) -> tuple[Flight, AdvanceResult]:
-        _, result = self.flight.advance()
-        return Flight.from_runner(self.runner), AdvanceResult.from_model(result)
+    def advance(self) -> AdvanceResult:
+        result = self.flight.advance()
+        return AdvanceResult.from_runner_and_result(self.runner, result)
 
     @rpc.method
     def cancel(self) -> Flight:
@@ -147,6 +147,8 @@ class Flight(Schema, frozen=True):
     # Flight model state
     state: m.State
     boards: Sequence[Board]
+    current_board: str | None = None
+    current_placement: str | None = None
 
     @classmethod
     def from_runner(cls, runner: r.Runner):
@@ -157,6 +159,8 @@ class Flight(Schema, frozen=True):
             pause_points=list(runner.pause_points.pause_points),
             state=flight.state,
             boards=[Board.from_model(board) for board in flight.boards.values()],
+            current_board=flight.current_board.job.name if flight.current_board is not None else None,
+            current_placement=flight.current_placement.job.name if flight.current_placement is not None else None,
         )
 
 
@@ -181,7 +185,7 @@ class Placement(Schema, frozen=True):
     feeder_name: str | None
     fed_part: feeders.FedPart | None
     feed_count: int
-    pick_result: m.PickResult | None
+    pick_result: Result[None, CapturedException] | None
     pick_count: int
     detection_options: m.DetectionOptions | None
     align_result: AlignResult | None
@@ -207,7 +211,13 @@ class Placement(Schema, frozen=True):
             feeder_name=placement.feeder_name,
             fed_part=placement.fed_part,
             feed_count=placement.feed_count,
-            pick_result=placement.pick_result,
+            pick_result=map_either(
+                placement.pick_result,
+                lambda _: None,
+                lambda e: CapturedException.create(e, stack_limit=5),
+            )
+            if placement.pick_result is not None
+            else None,
             pick_count=placement.pick_count,
             detection_options=placement.detection_options,
             align_result=align_result,
@@ -249,14 +259,19 @@ type AlignResult = Result[AlignedPart, AlignError]
 
 
 class AdvanceResult(Schema, frozen=True):
+    flight: Flight
     status: s.AdvanceStatus
     board: str | None
     placement: str | None
 
     @classmethod
-    def from_model(cls, result: s.AdvanceResult):
+    def from_runner_and_result(cls, runner: r.Runner, result: s.AdvanceResult):
         return cls(
+            flight=Flight.from_runner(runner),
             status=result.status,
             board=result.board.job.name if result.board is not None else None,
             placement=result.placement.job.name if result.placement is not None else None,
         )
+
+
+Flight.model_rebuild()

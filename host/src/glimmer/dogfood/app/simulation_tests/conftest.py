@@ -16,13 +16,25 @@ from glimmer.dogfood.common.lifespan import lifespan
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 from glimmer.simulator import BackgroundShell, CameraIOShell, MachineIOShell, Simulator
+from glimmer.simulator import load_config as load_simulator_config
 
 
 @pytest.fixture
-def simulator(virtual_serial_simulator_shell: BackgroundShell) -> Simulator:
+def config_path(tmp_path: Path) -> Path:
+    return resources.copy(
+        resources.path("configs/ring-light-two"),
+        tmp_path,
+    )
+
+
+@pytest.fixture
+def simulator(virtual_serial_simulator_shell: BackgroundShell, config_path: Path) -> Simulator:
     simulator = virtual_serial_simulator_shell.simulator
     simulator.reset()
-    simulator.lumen.add_board(definition="ring-light", position=(300, 200), rotation=0)
+
+    # Load and apply simulator config
+    load_simulator_config(simulator, config_path / "simulator.toml")
+
     return virtual_serial_simulator_shell.simulator
 
 
@@ -44,14 +56,6 @@ def pnp(simulator: Simulator, machineio: MachineIOShell) -> PickAndPlace:
     assert pnp.settings.top_camera.settle_time == 0
     assert pnp.settings.bottom_camera.settle_time == 0
     return pnp
-
-
-@pytest.fixture
-def config_path(tmp_path: Path) -> Path:
-    return resources.copy(
-        resources.path("configs/ring-light-two"),
-        tmp_path,
-    )
 
 
 @pytest.fixture

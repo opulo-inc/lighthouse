@@ -23,7 +23,7 @@ class Service:
     def get(self) -> Flight:
         return self.flight.get()
 
-    def advance(self) -> tuple[Flight, AdvanceResult]:
+    def advance(self) -> AdvanceResult:
         with self.flight.exclusive() as context:
             flight = context.flight
 
@@ -32,123 +32,90 @@ class Service:
                     # NOTE: Simple housekeeping methods like start/complete are called directly, since they aren't
                     # expected to be available directly to users of the service.
                     flight.start()
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.STARTED_FLIGHT,
-                    )
+                    status = AdvanceStatus.STARTED_FLIGHT
                 case State.COMPLETED | State.CANCELLED:
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.FLIGHT_DONE,
-                    )
+                    status = AdvanceStatus.FLIGHT_DONE
                 case State.IN_PROGRESS if flight.is_all_boards_done:
                     flight.complete()
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.COMPLETED_FLIGHT,
-                    )
+                    status = AdvanceStatus.COMPLETED_FLIGHT
                 case State.IN_PROGRESS:
-                    pass
+                    status = None
+
+            if status is not None:
+                return AdvanceResult(
+                    flight=flight,
+                    status=status,
+                )
 
             board = flight.expect_current_board
 
             match board.state:
                 case BoardState.NOT_STARTED:
                     board.start()
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.STARTED_BOARD,
-                        board=board,
-                    )
+                    status = AdvanceStatus.STARTED_BOARD
                 case BoardState.COMPLETED | BoardState.CANCELLED:
-                    # NOTE: These are transient states, they should not happen in practice, but we handle them anyway.
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.BOARD_DONE,
-                        board=board,
-                    )
+                    status = AdvanceStatus.BOARD_DONE
                 case BoardState.IN_PROGRESS if board.is_all_placements_done:
                     board.complete()
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.COMPLETED_BOARD,
-                        board=board,
-                    )
+                    status = AdvanceStatus.COMPLETED_BOARD
                 case BoardState.IN_PROGRESS:
-                    pass
+                    status = None
+
+            if status is not None:
+                return AdvanceResult(
+                    flight=flight,
+                    status=status,
+                    board=board,
+                )
 
             placement = flight.expect_current_placement
 
             match placement.state:
                 case PlacementState.NOT_STARTED:
                     placement.start()
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.STARTED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.STARTED_PLACEMENT
                 case PlacementState.STARTED:
                     self._feed_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.FED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.FED_PLACEMENT
                 case PlacementState.FED:
                     self._pick_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.PICKED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.PICKED_PLACEMENT
                 case PlacementState.FEED_FAILED:
                     self._cancel_placement_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.CANCELLED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.CANCELLED_PLACEMENT
                 case PlacementState.PICKED:
                     self._align_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.ALIGNED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.ALIGNED_PLACEMENT
                 case PlacementState.PICK_FAILED:
                     self._discard_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.DISCARDED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.DISCARDED_PLACEMENT
                 case PlacementState.ALIGNED:
                     self._place_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.PLACED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.PLACED_PLACEMENT
                 case PlacementState.ALIGN_FAILED:
                     self._discard_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.DISCARDED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.DISCARDED_PLACEMENT
                 case PlacementState.PLACED:
                     placement.complete()
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.COMPLETED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.COMPLETED_PLACEMENT
                 case PlacementState.DISCARDING:
                     self._cancel_placement_locked(context, placement)
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.CANCELLED_PLACEMENT,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.CANCELLED_PLACEMENT
                 case PlacementState.COMPLETED | PlacementState.CANCELLED:
                     # NOTE: These are transient states, they should not happen in practice, but we handle them anyway.
-                    return flight, AdvanceResult(
-                        status=AdvanceStatus.PLACEMENT_DONE,
-                        placement=placement,
-                    )
+                    status = AdvanceStatus.PLACEMENT_DONE
                 case _ as state:
                     # NOTE: Other transient states like FEEDING, PICKING, ALIGNING, PLACING, DISCARDING should not
                     # occur when using this service, as these states only occur during locked, exclusive operations.
                     msg = f"Unexpected transient placement state: {state}"
                     raise InvalidStateError(msg)
 
-        return AdvanceResult(
-            status=AdvanceStatus.FLIGHT_DONE,
-        )
+            return AdvanceResult(
+                flight=flight,
+                status=status,
+                board=board,
+                placement=placement,
+            )
 
     def feed(self) -> Placement:
         with self.flight.exclusive() as context:
@@ -298,6 +265,7 @@ class AdvanceStatus(StateEnum):
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class AdvanceResult:
+    flight: Final[Flight]
     status: Final[AdvanceStatus]
     board: Final[Board | None] = None
     placement: Final[Placement | None] = None

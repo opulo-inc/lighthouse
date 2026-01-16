@@ -54,6 +54,10 @@ class AppController:
     def start_preflight(self) -> None:
         self.app.start_preflight()
 
+    @rpc.method
+    def start_flight(self) -> None:
+        self.app.start_flight()
+
 
 @rpc.controller(prefix="host")
 @dataclass(kw_only=True, repr=False, slots=True)

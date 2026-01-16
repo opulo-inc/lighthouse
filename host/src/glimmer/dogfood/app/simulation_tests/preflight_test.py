@@ -4,9 +4,8 @@
 
 from __future__ import annotations
 
-from glimmer.common.geometry.vec3 import Vec3
-from glimmer.dogfood.app import preflight
-from glimmer.dogfood.app.app import App
+from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app import App, preflight
 from glimmer.dogfood.app.preflight import (
     boards,
     bottom_camera,

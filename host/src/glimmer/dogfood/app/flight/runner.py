@@ -61,7 +61,7 @@ class Runner(SupportsLifespan):
 
         self.log.debug("advancing flight...")
 
-        flight, result = self.flight.advance()
+        result = self.flight.advance()
 
         self.log.info(f"flight advanced: {result.status.value}")
 
@@ -72,7 +72,7 @@ class Runner(SupportsLifespan):
             self._worker.pause()
             return
 
-        if (placement := flight.current_placement) is None:
+        if (placement := result.flight.current_placement) is None:
             return
 
         pp = self.pause_points.matches(

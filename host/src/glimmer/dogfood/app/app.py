@@ -181,5 +181,4 @@ class App:
 
     def start_flight(self) -> flight.Runner:
         self.datastore.flight.new()
-        self.flight_runner.resume()
         return self.flight_runner
