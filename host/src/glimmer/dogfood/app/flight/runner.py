@@ -21,12 +21,12 @@ from .worker import State, Worker
 class Runner(SupportsLifespan):
     create_flight: Final[Callable[[], Service]]
 
-    pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
-
+    advance_result: AdvanceResult | None = field(init=False, default=None, repr=False)
     on_advance: Final[Emitter[AdvanceResult]] = field(default_factory=Emitter, init=False, repr=False)
-    on_pause_point: Final[Emitter[PausePoint | FailurePoint]] = field(default_factory=Emitter, init=False, repr=False)
 
+    pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     pause_point: PausePoint | FailurePoint | None = field(init=False, default=None, repr=False)
+    on_pause_point: Final[Emitter[PausePoint | FailurePoint]] = field(default_factory=Emitter, init=False, repr=False)
 
     log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("flight.runner"))
     _worker: Worker = field(init=False, repr=False)
@@ -65,6 +65,7 @@ class Runner(SupportsLifespan):
 
         self.log.info(f"flight advanced: {result.status.value}")
 
+        self.advance_result = result
         self.on_advance.fire(result)
 
         if result.status == AdvanceStatus.FLIGHT_DONE:

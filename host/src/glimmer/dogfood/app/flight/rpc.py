@@ -107,7 +107,7 @@ class Controller:
     @rpc.method
     def advance(self) -> AdvanceResult:
         result = self.flight.advance()
-        return AdvanceResult.from_runner_and_result(self.runner, result)
+        return AdvanceResult.from_result(result)
 
     @rpc.method
     def cancel(self) -> Flight:
@@ -141,6 +141,7 @@ class Controller:
 class Flight(Schema, frozen=True):
     # Runner state
     runner_state: r.State
+    advance_result: AdvanceResult | None = None
     pause_point: PausePoint | FailurePoint | None
     pause_points: Sequence[PausePoint]
 
@@ -155,6 +156,9 @@ class Flight(Schema, frozen=True):
         flight = runner.flight.get()
         return cls(
             runner_state=runner.state,
+            advance_result=AdvanceResult.from_result(runner.advance_result)
+            if runner.advance_result is not None
+            else None,
             pause_point=runner.pause_point,
             pause_points=list(runner.pause_points.pause_points),
             state=flight.state,
@@ -259,15 +263,13 @@ type AlignResult = Result[AlignedPart, AlignError]
 
 
 class AdvanceResult(Schema, frozen=True):
-    flight: Flight
     status: s.AdvanceStatus
     board: str | None
     placement: str | None
 
     @classmethod
-    def from_runner_and_result(cls, runner: r.Runner, result: s.AdvanceResult):
+    def from_result(cls, result: s.AdvanceResult):
         return cls(
-            flight=Flight.from_runner(runner),
             status=result.status,
             board=result.board.job.name if result.board is not None else None,
             placement=result.placement.job.name if result.placement is not None else None,
