@@ -28,6 +28,12 @@ class Timeout:
         self._start_time = None
         self.reset()
 
+    def check(self):
+        """Raises TimeoutError if the timeout has expired."""
+        if self.expired:
+            msg = f"timeout expired after {format_seconds(self.elapsed)}"
+            raise TimeoutError(msg)
+
     def clear(self):
         """Stops the timeout. Call reset() to restart."""
         self._start_time = None
@@ -66,7 +72,7 @@ class Timeout:
 
     @property
     def elapsed(self) -> float:
-        """The relative number of seconds elapsed since the timer was created or reset(), or None if the timeout has been clear()ed"""
+        """The relative number of seconds elapsed since the timer was created or reset(), or 0 if the timeout has been clear()ed"""
         if self._start_time is None:
             return 0
 
@@ -98,15 +104,20 @@ class Timeout:
         remaining = self.remaining or duration
         return min(remaining, duration)
 
+    def format(self) -> str:
+        base = f"{format_seconds(self.elapsed)} out of {format_seconds(self.duration)}"
+
+        if self.started is None:
+            return base + " (not started)"
+
+        if self.expired:
+            return base + " (expired)"
+
+        return base
+
     @override
     def __str__(self) -> str:
-        if self.is_infinite:
-            return "infinite"
-
-        if self.started is not None:
-            return f"{format_seconds(self.elapsed)} out of {format_seconds(self.duration)}"
-
-        return super().__str__()
+        return f"Timeout({self.format()})"
 
 
 TimeoutLike = Timeout | int | float | None
