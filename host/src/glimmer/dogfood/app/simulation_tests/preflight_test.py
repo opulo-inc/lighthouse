@@ -4,13 +4,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
-from pathlib import Path
-
-import pytest
-
-from glimmer.common import resources
 from glimmer.common.geometry.vec3 import Vec3
+from glimmer.dogfood.app import preflight
+from glimmer.dogfood.app.app import App
 from glimmer.dogfood.app.preflight import (
     boards,
     bottom_camera,
@@ -23,77 +19,8 @@ from glimmer.dogfood.app.preflight import (
     visual_home,
 )
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.lifespan import lifespan
 from glimmer.pnp import PickAndPlace
-from glimmer.pnp.pnp_simulation import create_settings_from_simulator
-from glimmer.simulator import CameraIOShell, Simulator
-from glimmer.simulator.shells.background_shell import BackgroundShell
-from glimmer.simulator.shells.machineio_shell import MachineIOShell
-
-from . import preflight
-from .app import App
-from .rpc import setup
-from .settings import Settings
-
-
-@pytest.fixture
-def simulator(virtual_serial_simulator_shell: BackgroundShell) -> Simulator:
-    simulator = virtual_serial_simulator_shell.simulator
-    simulator.reset()
-    simulator.lumen.add_board(definition="ring-light", position=(300, 200), rotation=0)
-    return virtual_serial_simulator_shell.simulator
-
-
-@pytest.fixture
-def machineio(virtual_serial_simulator_machineio: MachineIOShell) -> MachineIOShell:
-    return virtual_serial_simulator_machineio
-
-
-@pytest.fixture
-def pnp(simulator: Simulator, machineio: MachineIOShell) -> PickAndPlace:
-    cameraio = CameraIOShell(simulator_=simulator)
-
-    pnp = PickAndPlace(
-        motion=machineio.motion(),
-        cameraio=cameraio,
-        settings=create_settings_from_simulator(simulator),
-    )
-
-    assert pnp.settings.top_camera.settle_time == 0
-    assert pnp.settings.bottom_camera.settle_time == 0
-    return pnp
-
-
-@pytest.fixture
-def config_path(tmp_path: Path) -> Path:
-    return resources.copy(
-        resources.path("configs/ring-light-two"),
-        tmp_path,
-    )
-
-
-@pytest.fixture
-def app(simulator: Simulator, machineio: MachineIOShell, pnp: PickAndPlace, config_path: Path) -> Generator[App]:
-    app = App.create_with_services(
-        settings=Settings(
-            config_path=config_path,
-        ),
-        machineio=machineio,
-        cameraio=CameraIOShell(simulator_=simulator),
-        pnp=pnp,
-    )
-
-    with lifespan(app):
-        yield app
-
-
-@pytest.fixture
-def client(app: App) -> Generator[rpc.LiveTestClient]:
-    rpc_service = rpc.Service()
-
-    with lifespan(rpc_service):
-        setup(app, rpc_service)
-        yield rpc.LiveTestClient(rpc_service)
+from glimmer.simulator import Simulator
 
 
 def test_full_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator, app: App):

@@ -5,9 +5,11 @@
 from . import rpc
 from .app import App
 from .datastore import Datastore
+from .settings import Settings
 
 __all__ = [
     "App",
     "Datastore",
+    "Settings",
     "rpc",
 ]
