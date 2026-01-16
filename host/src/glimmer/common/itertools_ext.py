@@ -13,7 +13,8 @@ Refs:
 """
 
 import itertools
-from collections.abc import Generator, Iterable, Iterator, Mapping, Sequence
+import operator
+from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from typing import Any, overload
 
 
@@ -102,3 +103,11 @@ def iterate_values[T](iterable: IterableOrMappingTo[T]) -> Generator[T]:
         yield from iterable.values()
     else:
         yield from iterable
+
+
+def unique_justseen[T](iterable: Iterable[T], key: Callable[[T], Any] | None = None) -> Iterable[T]:
+    """Yield unique elements, preserving order. Remember only the last seen element."""
+    if key is None:
+        return map(operator.itemgetter(0), itertools.groupby(iterable))
+
+    return map(next, map(operator.itemgetter(1), itertools.groupby(iterable, key)))
