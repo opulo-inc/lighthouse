@@ -79,8 +79,16 @@ class Flight:
     def start(self):
         self.state = self.state.transition(State.NOT_STARTED, State.IN_PROGRESS)
 
-    def cancel(self):
+    def cancel(self) -> bool:
+        if self.is_done:
+            return False
+
         self.state = State.CANCELLED
+
+        for board in self.boards.values():
+            board.cancel()
+
+        return True
 
     def complete(self):
         self.state = self.state.transition(
@@ -140,6 +148,17 @@ class Board:
             BoardState.COMPLETED,
             (self.is_all_placements_done, "all placements must be done to complete board"),
         )
+
+    def cancel(self) -> bool:
+        if self.is_done:
+            return False
+
+        self.state = BoardState.CANCELLED
+
+        for placement in self.placements.values():
+            placement.cancel()
+
+        return True
 
 
 class PlacementState(StateEnum):
@@ -347,8 +366,13 @@ class Placement:
         )
         self.discard_count += 1
 
-    def cancel(self):
+    def cancel(self) -> bool:
+        if self.is_done:
+            return False
+
         self.state = PlacementState.CANCELLED
+
+        return True
 
 
 type PickResult = Result[None]
@@ -390,4 +414,12 @@ class AlignedPart:
     image: ImageOrSupportsToImage | None = None
 
 
-type AlignResult = Result[AlignedPart]
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AlignError:
+    message: str
+    # TODO: Handle images within align errors as well, since those can also accumulate.
+    image: ImageOrSupportsToImage | None = None
+    error: Exception | None = None
+
+
+type AlignResult = Result[AlignedPart, AlignError]

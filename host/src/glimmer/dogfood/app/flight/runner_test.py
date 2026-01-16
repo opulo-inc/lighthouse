@@ -86,6 +86,8 @@ def test_basics(runner: Runner):
     assert next(emitted_iter) == (AdvanceStatus.COMPLETED_BOARD, "ring-light")
     assert next(emitted_iter) == AdvanceStatus.COMPLETED_FLIGHT
 
+    assert runner.flight.get().state == "completed", "flight should be completed"
+
 
 def test_pause_resume(runner: Runner):
     with lifespan(runner):

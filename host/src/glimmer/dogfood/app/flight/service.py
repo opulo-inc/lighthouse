@@ -93,7 +93,7 @@ class Service:
                         placement=placement,
                     )
                 case PlacementState.FEED_FAILED:
-                    self._cancel_locked(context, placement)
+                    self._cancel_placement_locked(context, placement)
                     return flight, AdvanceResult(
                         status=AdvanceStatus.CANCELLED_PLACEMENT,
                         placement=placement,
@@ -129,7 +129,7 @@ class Service:
                         placement=placement,
                     )
                 case PlacementState.DISCARDING:
-                    self._cancel_locked(context, placement)
+                    self._cancel_placement_locked(context, placement)
                     return flight, AdvanceResult(
                         status=AdvanceStatus.CANCELLED_PLACEMENT,
                         placement=placement,
@@ -237,14 +237,44 @@ class Service:
 
         return placement
 
-    def cancel(self) -> Placement:
+    def cancel_board(self, board_name: str) -> Board:
+        with self.flight.exclusive() as context:
+            board = context.flight.boards[board_name]
+            board.cancel()
+            return board
+
+    def cancel_current_board(self) -> Board:
+        with self.flight.exclusive() as context:
+            board = context.flight.expect_current_board
+            board.cancel()
+            return board
+
+    def cancel(self) -> Flight:
+        with self.flight.exclusive() as context:
+            flight = context.flight
+            flight.cancel()
+            return flight
+
+    def cancel_placement(self, board_name: str, placement_name: str) -> Placement:
+        with self.flight.exclusive() as context:
+            flight = context.flight
+            board = flight.boards[board_name]
+            placement = board.placements[placement_name]
+
+            self._cancel_placement_locked(context, placement)
+
+            return placement
+
+    def cancel_current_placement(self) -> Placement:
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement
-            return self._cancel_locked(context, placement)
+            return self._cancel_placement_locked(context, placement)
 
-    def _cancel_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
+    def _cancel_placement_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
         placement.cancel()
         return placement
+
+    # TODO: Uncancel/reset?
 
 
 class AdvanceStatus(StateEnum):
