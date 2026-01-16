@@ -119,13 +119,21 @@ class BaseThread:
         try:
             result = self._fn(*self._args, **self._kwargs)
             self.log.success("work done, resolving promise")
+
+            if self.promise.cancelled:
+                self.log.debug("promise was cancelled before resolution")
+                return
+
             self.promise.resolve(result)
+
         except InvalidStateError:
             self.log.warn("promise settled outside of thread flow")
             pass
+
         except BaseException as exc:  # noqa: BLE001
             self.log.warn("work failed, rejecting promise", err=exc)
             self.promise.reject(exc)
+
         finally:
             # Avoid a refcycle if the thread is running a function with
             # an argument that has a member that points to the thread.
