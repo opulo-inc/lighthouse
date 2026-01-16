@@ -24,7 +24,7 @@ class Runner(SupportsLifespan):
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
 
     on_advance: Final[Emitter[AdvanceResult]] = field(default_factory=Emitter, init=False, repr=False)
-    on_pause: Final[Emitter[PausePoint | FailurePoint]] = field(default_factory=Emitter, init=False, repr=False)
+    on_pause_point: Final[Emitter[PausePoint | FailurePoint]] = field(default_factory=Emitter, init=False, repr=False)
 
     pause_point: PausePoint | FailurePoint | None = field(init=False, default=None, repr=False)
 
@@ -60,18 +60,17 @@ class Runner(SupportsLifespan):
         self.pause_point = None
 
         self.log.debug("advancing flight...")
-        # TODO: Should advance return flight as well as advance result?
-        result = self.flight.advance()
+
+        flight, result = self.flight.advance()
 
         self.log.info(f"flight advanced: {result.status.value}")
+
         self.on_advance.fire(result)
 
-        if result == result.status == AdvanceStatus.FLIGHT_DONE:
+        if result.status == AdvanceStatus.FLIGHT_DONE:
             self.log.success("flight is done, pausing worker...")
             self._worker.pause()
             return
-
-        flight = self.flight.get()
 
         if (placement := flight.current_placement) is None:
             return
@@ -89,4 +88,4 @@ class Runner(SupportsLifespan):
         self.log.info("pause point hit, pausing worker...", pp=pp)
         self.pause_point = pp
         self._worker.pause()
-        self.on_pause.fire(pp)
+        self.on_pause_point.fire(pp)

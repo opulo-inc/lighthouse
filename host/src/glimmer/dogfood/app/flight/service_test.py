@@ -29,18 +29,18 @@ def test_basics(repository: Repository, machine: IMachine):
         machine=machine,
     )
 
-    assert service.advance() == AdvanceStatus.STARTED_FLIGHT
-    assert service.advance() == (AdvanceStatus.STARTED_BOARD, "ring-light")
+    assert service.advance()[1] == AdvanceStatus.STARTED_FLIGHT
+    assert service.advance()[1] == (AdvanceStatus.STARTED_BOARD, "ring-light")
 
     placement_names = ("D1", "R1", "U1")
 
     for placement_name in placement_names:
-        assert service.advance() == (AdvanceStatus.STARTED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.FED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.PICKED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.ALIGNED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.PLACED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.COMPLETED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance()[1] == (AdvanceStatus.STARTED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance()[1] == (AdvanceStatus.FED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance()[1] == (AdvanceStatus.PICKED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance()[1] == (AdvanceStatus.ALIGNED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance()[1] == (AdvanceStatus.PLACED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance()[1] == (AdvanceStatus.COMPLETED_PLACEMENT, "ring-light", placement_name)
 
-    assert service.advance() == (AdvanceStatus.COMPLETED_BOARD, "ring-light")
-    assert service.advance() == AdvanceStatus.COMPLETED_FLIGHT
+    assert service.advance()[1] == (AdvanceStatus.COMPLETED_BOARD, "ring-light")
+    assert service.advance()[1] == AdvanceStatus.COMPLETED_FLIGHT

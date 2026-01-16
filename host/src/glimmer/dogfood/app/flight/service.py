@@ -23,7 +23,7 @@ class Service:
     def get(self) -> Flight:
         return self.flight.get()
 
-    def advance(self) -> AdvanceResult:
+    def advance(self) -> tuple[Flight, AdvanceResult]:
         with self.flight.exclusive() as context:
             flight = context.flight
 
@@ -32,16 +32,16 @@ class Service:
                     # NOTE: Simple housekeeping methods like start/complete are called directly, since they aren't
                     # expected to be available directly to users of the service.
                     flight.start()
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.STARTED_FLIGHT,
                     )
                 case State.COMPLETED | State.CANCELLED:
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.FLIGHT_DONE,
                     )
                 case State.IN_PROGRESS if flight.is_all_boards_done:
                     flight.complete()
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.COMPLETED_FLIGHT,
                     )
                 case State.IN_PROGRESS:
@@ -52,19 +52,19 @@ class Service:
             match board.state:
                 case BoardState.NOT_STARTED:
                     board.start()
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.STARTED_BOARD,
                         board=board,
                     )
                 case BoardState.COMPLETED | BoardState.CANCELLED:
                     # NOTE: These are transient states, they should not happen in practice, but we handle them anyway.
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.BOARD_DONE,
                         board=board,
                     )
                 case BoardState.IN_PROGRESS if board.is_all_placements_done:
                     board.complete()
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.COMPLETED_BOARD,
                         board=board,
                     )
@@ -76,67 +76,67 @@ class Service:
             match placement.state:
                 case PlacementState.NOT_STARTED:
                     placement.start()
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.STARTED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.STARTED:
                     self._feed_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.FED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.FED:
                     self._pick_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.PICKED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.FEED_FAILED:
                     self._cancel_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.CANCELLED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.PICKED:
                     self._align_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.ALIGNED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.PICK_FAILED:
                     self._discard_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.DISCARDED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.ALIGNED:
                     self._place_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.PLACED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.ALIGN_FAILED:
                     self._discard_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.DISCARDED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.PLACED:
                     placement.complete()
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.COMPLETED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.DISCARDING:
                     self._cancel_locked(context, placement)
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.CANCELLED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.COMPLETED | PlacementState.CANCELLED:
                     # NOTE: These are transient states, they should not happen in practice, but we handle them anyway.
-                    return AdvanceResult(
+                    return flight, AdvanceResult(
                         status=AdvanceStatus.PLACEMENT_DONE,
                         placement=placement,
                     )
