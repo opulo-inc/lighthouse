@@ -5,6 +5,7 @@
 
 import asyncio
 import time
+from collections.abc import Callable
 from typing import override
 
 
@@ -27,6 +28,12 @@ class Timeout:
         self.duration = duration
         self._start_time = None
         self.reset()
+
+    def wait_for(self, condition: Callable[[], bool], interval: float = 0):
+        while not condition():
+            self.check()
+            if interval:
+                self.sleep(interval)
 
     def check(self):
         """Raises TimeoutError if the timeout has expired."""
