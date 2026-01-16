@@ -17,7 +17,7 @@ from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
-from . import feeders, image_publisher, job, preflight, preflight_machine
+from . import feeders, flight, flight_machine, image_publisher, job, preflight, preflight_machine
 from .datastore import Datastore
 from .settings import Settings, load_settings
 
@@ -38,6 +38,8 @@ class App:
     image_publisher: image_publisher.Service = field(init=False)
     job: job.Service = field(init=False)
     preflight: preflight.Service = field(init=False)
+    flight: flight.Service = field(init=False)
+    flight_runner: flight.Runner = field(init=False)
 
     def __post_init__(self):
         self.image_publisher = image_publisher.Service(cameraio=self.cameraio)
@@ -49,6 +51,18 @@ class App:
                 feeders=self.feeders,
             ),
             image_publisher=self.image_publisher,
+        )
+        self.flight = flight.Service(
+            flight=self.datastore.flight,
+            machine=flight_machine.Machine(
+                pnp=self.pnp,
+                feeders=self.feeders,
+            ),
+            # TODO: Image publisher
+            # image_publisher=self.image_publisher,
+        )
+        self.flight_runner = flight.Runner(
+            create_flight=lambda: self.flight,
         )
 
     @classmethod
@@ -134,6 +148,7 @@ class App:
             StartupShutdownLifespan(self.cameraio),
             self._persistence_lifespan,
             self._feeders_lifespan,
+            self.flight_runner.lifespan,
         ):
             self.log.success("startup complete")
 
@@ -163,3 +178,8 @@ class App:
         self.datastore.preflight.new()
         self.preflight.start()
         return self.preflight
+
+    def start_flight(self) -> flight.Runner:
+        self.datastore.flight.new()
+        self.flight_runner.resume()
+        return self.flight_runner

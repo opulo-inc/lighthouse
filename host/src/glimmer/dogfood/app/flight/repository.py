@@ -24,6 +24,7 @@ class Repository(ChangeNotifier):
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
 
     def new(self) -> models.Flight:
+        # TODO: Check that there is not already an active flight
         with self._lock:
             self._flight = models.Flight(job=self.job.get())
         return self._flight

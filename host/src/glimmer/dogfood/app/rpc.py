@@ -10,7 +10,7 @@ from typing import Final
 from glimmer.common import system_info
 from glimmer.dogfood.common import rpc
 
-from . import job, preflight
+from . import flight, job, preflight
 from .app import App
 
 
@@ -32,6 +32,11 @@ def setup(app: App, rpc: rpc.Service):
         rpc=rpc,
         repository=app.datastore.preflight,
         create_service=lambda: app.preflight,
+    )
+    flight.rpc.setup(
+        rpc=rpc,
+        repository=app.datastore.flight,
+        runner=app.flight_runner,
     )
 
     log.debug("rpc setup, available methods: ")
