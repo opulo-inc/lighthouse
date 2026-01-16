@@ -8,19 +8,27 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final, Literal, override
 
+from glimmer.common import logging
 from glimmer.common.events import Emitter
 from glimmer.dogfood.common.lifespan import SupportsLifespan, lifespan
 
-from .service import AdvanceResult, Service
+from .pause_points import FailurePoint, PausePoint, PausePoints
+from .service import AdvanceResult, AdvanceStatus, Service
 from .worker import State, Worker
 
 
-@dataclass(kw_only=True, slots=True)
+@dataclass(kw_only=True, slots=True, repr=False)
 class Runner(SupportsLifespan):
-    create_service: Final[Callable[[], Service]]
+    create_flight: Final[Callable[[], Service]]
+
+    pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
 
     on_advance: Final[Emitter[AdvanceResult]] = field(default_factory=Emitter, init=False, repr=False)
+    on_pause: Final[Emitter[PausePoint | FailurePoint]] = field(default_factory=Emitter, init=False, repr=False)
 
+    pause_point: PausePoint | FailurePoint | None = field(init=False, default=None, repr=False)
+
+    log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("flight.runner"))
     _worker: Worker = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -38,15 +46,47 @@ class Runner(SupportsLifespan):
             yield
 
     @property
-    def service(self) -> Service:
-        return self.create_service()
+    def flight(self) -> Service:
+        return self.create_flight()
 
     def pause(self, *, wait: Literal[False] | float = 30) -> None:
         self._worker.pause(wait=wait)
 
     def resume(self):
+        self.pause_point = None
         self._worker.resume()
 
     def _worker_loop(self) -> None:
-        result = self.service.advance()
+        self.pause_point = None
+
+        self.log.debug("advancing flight...")
+        # TODO: Should advance return flight as well as advance result?
+        result = self.flight.advance()
+
+        self.log.info(f"flight advanced: {result.status.value}")
         self.on_advance.fire(result)
+
+        if result == result.status == AdvanceStatus.FLIGHT_DONE:
+            self.log.success("flight is done, pausing worker...")
+            self._worker.pause()
+            return
+
+        flight = self.flight.get()
+
+        if (placement := flight.current_placement) is None:
+            return
+
+        pp = self.pause_points.matches(
+            placement.job.board.name,
+            placement.job.name,
+            placement.job.part or "",
+            placement.state,
+        )
+
+        if pp is None:
+            return
+
+        self.log.info("pause point hit, pausing worker...", pp=pp)
+        self.pause_point = pp
+        self._worker.pause()
+        self.on_pause.fire(pp)

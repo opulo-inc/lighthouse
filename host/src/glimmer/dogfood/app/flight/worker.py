@@ -126,21 +126,26 @@ class Worker(SupportsLifespan):
                     return
 
     def _main(self):
-        while not self._thread.promise.settled:
-            self._loop()
-        self.log.debug("exiting since promise is settled")
+        while True:
+            if self._thread.promise.settled:
+                self.log.debug("thread promise settled, exiting main")
+                break
+
+            if self._loop() is False:
+                self.log.debug("loop signaled terminal state, exiting main")
+                break
 
     def _loop(self):
         with self._lock:
             match self.state:
                 case State.STOPPING | State.STOPPED | State.ERRORED:
                     self.log.debug(f"exiting loop, in terminal state {self.state}")
-                    return
+                    return False
                 case State.INITIAL | State.STARTING:
                     self.log.debug("first loop, moving to paused")
                     self._change_state(State.PAUSED)
                     self._started_event.set()
-                    return
+                    return True
                 case State.PAUSING | State.PAUSED:
                     self._change_state(State.PAUSED)
                     action = "wait"
@@ -153,7 +158,7 @@ class Worker(SupportsLifespan):
                 self.log.debug("waiting to be resumed...")
                 self._did_pause_event.set()
                 if not self._resume_event.wait(timeout=5):
-                    return
+                    return True
 
                 self.log.debug("resumed!", state=self.state.value)
 
@@ -170,6 +175,11 @@ class Worker(SupportsLifespan):
                         self._change_state(State.ERRORED)
 
                     self.on_error.fire(err)
+                    return False
+                else:
+                    return True
+
+        return True
 
     def _change_state(self, new_state: State) -> None:
         previous_state = self.state

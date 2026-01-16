@@ -11,7 +11,7 @@ from typing import Final, override
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 
 from .machine import IMachine
-from .models import Board, BoardState, Placement, PlacementState, State
+from .models import Board, BoardState, Flight, Placement, PlacementState, State
 from .repository import ExclusiveContext, Repository
 
 
@@ -19,6 +19,9 @@ from .repository import ExclusiveContext, Repository
 class Service:
     flight: Final[Repository]
     machine: Final[IMachine]
+
+    def get(self) -> Flight:
+        return self.flight.get()
 
     def advance(self) -> AdvanceResult:
         with self.flight.exclusive() as context:
@@ -90,9 +93,9 @@ class Service:
                         placement=placement,
                     )
                 case PlacementState.FEED_FAILED:
-                    self._discard_locked(context, placement)
+                    self._cancel_locked(context, placement)
                     return AdvanceResult(
-                        status=AdvanceStatus.DISCARDED_PLACEMENT,
+                        status=AdvanceStatus.CANCELLED_PLACEMENT,
                         placement=placement,
                     )
                 case PlacementState.PICKED:

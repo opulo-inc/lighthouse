@@ -9,9 +9,14 @@ import threading
 import pytest
 
 from glimmer.common import protocol_stub as pstub
+from glimmer.common.result import Err
+from glimmer.common.timeout import Timeout
+from glimmer.dogfood.app.feeders.values import FeederError
 from glimmer.dogfood.common.lifespan import lifespan
 
 from .machine import IMachine, create_machine_stub
+from .models import PlacementState
+from .pause_points import FailurePoint
 from .repository import Repository
 from .runner import Runner, State
 from .service import AdvanceStatus, Service
@@ -29,13 +34,19 @@ def repository(example_job) -> Repository:
     return repository
 
 
+def wait_state(runner: Runner, state: State):
+    timeout = Timeout(1)
+    while runner.state != state:
+        timeout.check()
+
+
 def test_basics(repository: Repository, machine: IMachine):
     service = Service(
         flight=repository,
         machine=machine,
     )
     runner = Runner(
-        create_service=lambda: service,
+        create_flight=lambda: service,
     )
 
     emitted_results = []
@@ -46,7 +57,7 @@ def test_basics(repository: Repository, machine: IMachine):
         assert runner.state == State.PAUSED
         runner.resume()
 
-        while not service.flight.get().is_done:
+        while not service.get().is_done:
             pass
 
     assert runner.state == State.STOPPED
@@ -75,7 +86,7 @@ def test_pause_resume(repository: Repository, machine: IMachine):
         machine=machine,
     )
     runner = Runner(
-        create_service=lambda: service,
+        create_flight=lambda: service,
     )
 
     with lifespan(runner):
@@ -99,7 +110,7 @@ def test_pause_from_main_during_operation(repository: Repository, machine: IMach
         machine=machine,
     )
     runner = Runner(
-        create_service=lambda: service,
+        create_flight=lambda: service,
     )
 
     emitted_results = []
@@ -139,3 +150,42 @@ def test_pause_from_main_during_operation(repository: Repository, machine: IMach
     assert pstub.method(machine.pick).call_count == 0, (
         "picking should not have been called since we paused during feeding"
     )
+
+
+def test_pause_on_failure(repository: Repository, machine: IMachine):
+    service = Service(
+        flight=repository,
+        machine=machine,
+    )
+    runner = Runner(
+        create_flight=lambda: service,
+    )
+
+    pstub.method(machine.feed).return_value = Err(FeederError("test failure"))
+
+    with lifespan(runner):
+        runner.resume()
+
+        wait_state(runner, State.PAUSED)
+
+        pp = runner.pause_point
+        assert isinstance(pp, FailurePoint)
+
+        assert pp.board == "ring-light", "should have paused on the first board"
+        assert pp.placement == "D1", "should have paused on the first placement"
+        assert pp.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
+
+        runner.resume()
+
+        wait_state(runner, State.PAUSED)
+
+        pp = runner.pause_point
+        assert isinstance(pp, FailurePoint)
+
+        assert pp.board == "ring-light", "should have paused on the first board"
+        assert pp.placement == "R1", "should have paused on the second placement"
+        assert pp.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
+
+        assert service.get().boards["ring-light"].placements["D1"].state == PlacementState.CANCELLED, (
+            "should have cancelled D1, since it was resumed after failing"
+        )
