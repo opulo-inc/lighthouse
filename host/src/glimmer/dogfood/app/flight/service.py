@@ -221,52 +221,114 @@ class Service:
 
         return placement
 
-    def cancel_board(self, board_name: str) -> Board:
-        with self.flight.exclusive() as context:
-            board = context.flight.boards[board_name]
-            board.cancel()
-            return board
-
-    def cancel_current_board(self) -> Board:
-        with self.flight.exclusive() as context:
-            board = context.flight.expect_current_board
-            board.cancel()
-            return board
-
-    def cancel(self) -> Flight:
+    def cancel(self, *, discard_if_needed: bool = True) -> Flight:
         with self.flight.exclusive() as context:
             flight = context.flight
+
+            if discard_if_needed:
+                self._discard_and_cancel_current_placement(context)
+
             flight.cancel()
+
             return flight
 
-    def cancel_placement(self, board_name: str, placement_name: str) -> Placement:
+    def cancel_board(self, board_name: str, *, discard_if_needed: bool = True) -> Board:
+        with self.flight.exclusive() as context:
+            board = context.flight.boards[board_name]
+            return self._cancel_board_locked(
+                context,
+                board,
+                discard_if_needed=discard_if_needed,
+            )
+
+    def cancel_current_board(self, *, discard_if_needed: bool = True) -> Board:
+        with self.flight.exclusive() as context:
+            board = context.flight.expect_current_board
+            return self._cancel_board_locked(
+                context,
+                board,
+                discard_if_needed=discard_if_needed,
+            )
+
+    def _cancel_board_locked(
+        self,
+        context: ExclusiveContext,
+        board: Board,
+        *,
+        discard_if_needed: bool = True,
+    ) -> Board:
+        if discard_if_needed and board == context.flight.current_board:
+            self._discard_and_cancel_current_placement(context)
+
+        board.cancel()
+
+        return board
+
+    def cancel_placement(
+        self,
+        board_name: str,
+        placement_name: str,
+        *,
+        discard_if_needed: bool = True,
+    ) -> Placement:
         # TODO: If cancelling the current placement, discard if needed
         with self.flight.exclusive() as context:
             flight = context.flight
             board = flight.boards[board_name]
             placement = board.placements[placement_name]
 
-            self._cancel_placement_locked(
+            return self._cancel_placement_locked(
                 context,
                 placement,
                 reason=CancelReason.OPERATOR,
+                discard_if_needed=discard_if_needed,
             )
 
-            return placement
-
-    def cancel_current_placement(self) -> Placement:
-        # TODO: If cancelling the current placement, discard if needed
+    def cancel_current_placement(
+        self,
+        *,
+        discard_if_needed: bool = True,
+    ) -> Placement:
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement
-            return self._cancel_placement_locked(context, placement)
+            return self._cancel_placement_locked(
+                context,
+                placement,
+                discard_if_needed=discard_if_needed,
+            )
+
+    def _discard_and_cancel_current_placement(
+        self,
+        context: ExclusiveContext,
+    ) -> Placement | None:
+        placement = context.flight.current_placement
+
+        if placement is None:
+            return None
+
+        return self._cancel_placement_locked(
+            context,
+            placement,
+            discard_if_needed=True,
+        )
 
     def _cancel_placement_locked(
         self,
         context: ExclusiveContext,
         placement: Placement,
         reason: CancelReason | None = None,
+        *,
+        discard_if_needed: bool = True,
     ) -> Placement:
+        if discard_if_needed and placement.is_discardable:
+            self._discard_locked(
+                context,
+                placement,
+                reason=reason,
+            )
+
         placement.cancel(reason=reason)
+
         return placement
 
     # TODO: Uncancel/reset?
@@ -299,7 +361,7 @@ class AdvanceResult:
     placement: Final[Placement | None] = None
 
     @override
-    def __eq__(self, value: object) -> bool:
+    def __eq__(self, value: object | AdvanceResultComparable) -> bool:
         match value:
             case AdvanceResult():
                 return self.status == value.status and self.board == value.board and self.placement == value.placement
@@ -324,3 +386,8 @@ class AdvanceResult:
     @override
     def __hash__(self) -> int:
         return hash((self.status, self.board, self.placement))
+
+
+type AdvanceResultComparable = (
+    AdvanceResult | AdvanceStatus | tuple[AdvanceStatus, Board | Placement | str] | tuple[AdvanceStatus, str, str]
+)
