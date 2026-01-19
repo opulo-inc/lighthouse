@@ -11,7 +11,7 @@ from typing import Final, override
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 
 from .machine import IMachine
-from .models import Board, BoardState, Flight, Placement, PlacementState, State
+from .models import Board, BoardState, CancelReason, Flight, Placement, PlacementState, State
 from .repository import ExclusiveContext, Repository
 
 
@@ -81,24 +81,36 @@ class Service:
                     self._pick_locked(context, placement)
                     status = AdvanceStatus.PICKED_PLACEMENT
                 case PlacementState.FEED_FAILED:
-                    self._cancel_placement_locked(context, placement)
+                    self._cancel_placement_locked(
+                        context,
+                        placement,
+                        reason=CancelReason.FEED_FAILED,
+                    )
                     status = AdvanceStatus.CANCELLED_PLACEMENT
                 case PlacementState.PICKED:
                     self._align_locked(context, placement)
                     status = AdvanceStatus.ALIGNED_PLACEMENT
                 case PlacementState.PICK_FAILED:
-                    self._discard_locked(context, placement)
+                    self._discard_locked(
+                        context,
+                        placement,
+                        reason=CancelReason.PICK_FAILED,
+                    )
                     status = AdvanceStatus.DISCARDED_PLACEMENT
                 case PlacementState.ALIGNED:
                     self._place_locked(context, placement)
                     status = AdvanceStatus.PLACED_PLACEMENT
                 case PlacementState.ALIGN_FAILED:
-                    self._discard_locked(context, placement)
+                    self._discard_locked(
+                        context,
+                        placement,
+                        reason=CancelReason.ALIGN_FAILED,
+                    )
                     status = AdvanceStatus.DISCARDED_PLACEMENT
                 case PlacementState.PLACED:
                     placement.complete()
                     status = AdvanceStatus.COMPLETED_PLACEMENT
-                case PlacementState.DISCARDING:
+                case PlacementState.DISCARDED:
                     self._cancel_placement_locked(context, placement)
                     status = AdvanceStatus.CANCELLED_PLACEMENT
                 case PlacementState.COMPLETED | PlacementState.CANCELLED:
@@ -188,13 +200,18 @@ class Service:
 
         return placement
 
-    def discard(self) -> Placement:
+    def discard(self, reason: CancelReason | None = None) -> Placement:
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement
-            return self._discard_locked(context, placement)
+            return self._discard_locked(context, placement, reason=reason)
 
-    def _discard_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
-        part = placement.start_discarding()
+    def _discard_locked(
+        self,
+        context: ExclusiveContext,
+        placement: Placement,
+        reason: CancelReason | None = None,
+    ) -> Placement:
+        part = placement.start_discarding(reason=reason)
         context.checkpoint()
 
         self.machine.discard(
@@ -223,22 +240,33 @@ class Service:
             return flight
 
     def cancel_placement(self, board_name: str, placement_name: str) -> Placement:
+        # TODO: If cancelling the current placement, discard if needed
         with self.flight.exclusive() as context:
             flight = context.flight
             board = flight.boards[board_name]
             placement = board.placements[placement_name]
 
-            self._cancel_placement_locked(context, placement)
+            self._cancel_placement_locked(
+                context,
+                placement,
+                reason=CancelReason.OPERATOR,
+            )
 
             return placement
 
     def cancel_current_placement(self) -> Placement:
+        # TODO: If cancelling the current placement, discard if needed
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement
             return self._cancel_placement_locked(context, placement)
 
-    def _cancel_placement_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
-        placement.cancel()
+    def _cancel_placement_locked(
+        self,
+        context: ExclusiveContext,
+        placement: Placement,
+        reason: CancelReason | None = None,
+    ) -> Placement:
+        placement.cancel(reason=reason)
         return placement
 
     # TODO: Uncancel/reset?

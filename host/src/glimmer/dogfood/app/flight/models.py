@@ -181,6 +181,13 @@ class PlacementState(StateEnum):
     COMPLETED = enum.auto()
 
 
+class CancelReason(StateEnum):
+    OPERATOR = enum.auto()
+    FEED_FAILED = enum.auto()
+    PICK_FAILED = enum.auto()
+    ALIGN_FAILED = enum.auto()
+
+
 @dataclass(kw_only=True, slots=True, repr=False)
 class Placement:
     flight: Final[Flight]
@@ -203,6 +210,8 @@ class Placement:
     align_count: int = field(init=False, default=0)
 
     discard_count: int = field(init=False, default=0)
+    discard_reason: CancelReason | None = field(init=False, default=None)
+    cancel_reason: CancelReason | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.board.placements[self.job.name] = self
@@ -262,6 +271,7 @@ class Placement:
         self.feeder_name = feeder_name
         self.feed_result = None
         self.fed_part = None
+        self.discard_reason = None
 
     def finish_feeding(self, result: feeders.FeedResult) -> bool:
         self.state.assert_in(PlacementState.FEEDING)
@@ -351,12 +361,13 @@ class Placement:
             PlacementState.COMPLETED,
         )
 
-    def start_discarding(self):
+    def start_discarding(self, reason: CancelReason | None = None):
         self.state = self.state.transition(
             ...,
             PlacementState.DISCARDING,
             (self.is_discardable, "placement must be discardable to start discarding"),
         )
+        self.discard_reason = reason or CancelReason.OPERATOR
         return self.part
 
     def finish_discarding(self):
@@ -366,11 +377,15 @@ class Placement:
         )
         self.discard_count += 1
 
-    def cancel(self) -> bool:
+    def cancel(self, reason: CancelReason | None = None) -> bool:
         if self.is_done:
             return False
 
+        if reason is None and self.state == PlacementState.DISCARDED:
+            reason = self.discard_reason
+
         self.state = PlacementState.CANCELLED
+        self.cancel_reason = reason or CancelReason.OPERATOR
 
         return True
 
