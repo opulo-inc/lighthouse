@@ -138,3 +138,7 @@ def test_automated(client: rpc.LiveTestClient):
     assert resp.current_placement is None, "there should not be a current placement"
 
     # TODO: Check placements!
+
+
+def test_automated(client: rpc.LiveTestClient):
+    pass
