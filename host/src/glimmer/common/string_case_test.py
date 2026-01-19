@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from .string_case import to_camel_case, to_lower_camel_case, to_snake_case
+from .string_case import to_camel_case, to_lower_camel_case, to_sentence_case, to_snake_case
 
 
 def test_to_snake_case():
@@ -43,3 +43,16 @@ def test_to_lower_camel_case():
     assert to_lower_camel_case("hello123-world") == "hello123World"
     assert to_lower_camel_case("HELLO123_WORLD") == "hello123World"
     assert to_lower_camel_case("HELLO123 WORLD") == "hello123World"
+
+
+def test_to_sentence_case():
+    assert to_sentence_case("") == ""
+    assert to_sentence_case("hello") == "Hello"
+    assert to_sentence_case("HelloWorld") == "Hello world"
+    assert to_sentence_case("helloWorld") == "Hello world"
+    assert to_sentence_case("Hello World") == "Hello world"
+    assert to_sentence_case("hello world") == "Hello world"
+    assert to_sentence_case("Hello-World") == "Hello world"
+    assert to_sentence_case("hello-world") == "Hello world"
+    assert to_sentence_case("HelloWorld123") == "Hello world123"
+    assert to_sentence_case("Hello123World") == "Hello123 world"

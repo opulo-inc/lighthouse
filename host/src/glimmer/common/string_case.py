@@ -35,3 +35,8 @@ def to_camel_case(text: str) -> str:
 def to_lower_camel_case(text: str) -> str:
     upper_camel = to_camel_case(text)
     return upper_camel[0].lower() + upper_camel[1:] if upper_camel else ""
+
+
+def to_sentence_case(text: str) -> str:
+    first, *rest = tokenize(text)
+    return " ".join((first.capitalize(), *(token.lower() for token in rest)))
