@@ -2,13 +2,13 @@
 
 [[parts]]
 name = "R-0603-51R"
-light_sensitivity = 0.5
+light_sensitivity = 0.3
 size = [1.6, 0.8]
 thickness = 0.8
 
 [[parts]]
 name = "R-0603-1K5"
-light_sensitivity = 0.5
+light_sensitivity = 0.3
 size = [1.6, 0.8]
 thickness = 0.8
 
@@ -20,19 +20,19 @@ thickness = 1.25
 
 [[parts]]
 name = "C-0603-100n"
-light_sensitivity = 0.5
+light_sensitivity = 0.3
 size = [1.6, 0.8]
 thickness = 0.8
 
 [[parts]]
 name = "FB-0603"
-light_sensitivity = 0.5
+light_sensitivity = 0.1
 size = [1.6, 0.8]
 thickness = 0.8
 
 [[parts]]
 name = "D-SOD-123-30V"
-light_sensitivity = 0.5
+light_sensitivity = 0.1
 size = [3.8, 1.6]
 thickness = 1.25
 

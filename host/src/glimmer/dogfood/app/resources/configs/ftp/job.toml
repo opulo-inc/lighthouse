@@ -8,7 +8,7 @@ thickness = 0.8
 
 [[parts]]
 name = "R_1"
-light_sensitivity = 0.4
+light_sensitivity = 0.2
 size = [1.6, 0.8]
 thickness = 0.45
 

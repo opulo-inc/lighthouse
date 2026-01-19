@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Callable, Generator
+from contextlib import AbstractContextManager, contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -31,10 +33,6 @@ def config_path(tmp_path: Path) -> Path:
 def simulator(virtual_serial_simulator_shell: BackgroundShell, config_path: Path) -> Simulator:
     simulator = virtual_serial_simulator_shell.simulator
     simulator.reset()
-
-    # Load and apply simulator config
-    load_simulator_config(simulator, config_path / "simulator.toml")
-
     return virtual_serial_simulator_shell.simulator
 
 
@@ -59,29 +57,87 @@ def pnp(simulator: Simulator, machineio: MachineIOShell) -> PickAndPlace:
 
 
 @pytest.fixture
-def app(
+def create_context(
+    tmp_path: Path,
     simulator: Simulator,
     machineio: MachineIOShell,
     pnp: PickAndPlace,
-    config_path: Path,
-) -> Generator[app_pkg.App]:
-    app = app_pkg.App.create_with_services(
-        settings=app_pkg.Settings(
-            config_path=config_path,
-        ),
-        machineio=machineio,
-        cameraio=CameraIOShell(simulator_=simulator),
-        pnp=pnp,
-    )
+) -> CreateContextFixture:
+    @contextmanager
+    def factory(config_name: str):
+        config_path = resources.copy(
+            resources.path(f"configs/{config_name}"),
+            tmp_path,
+        )
 
-    with lifespan(app):
-        yield app
+        load_simulator_config(simulator, config_path / "simulator.toml")
+
+        app = app_pkg.App.create_with_services(
+            settings=app_pkg.Settings(
+                config_path=config_path,
+            ),
+            machineio=machineio,
+            cameraio=CameraIOShell(simulator_=simulator),
+            pnp=pnp,
+        )
+        rpc_ = rpc.Service()
+
+        with lifespan(app, rpc_):
+            app_pkg.rpc.setup(app, rpc_)
+            client = rpc.LiveTestClient(rpc_)
+            yield Context(
+                config_path=config_path,
+                simulator=simulator,
+                machineio=machineio,
+                pnp=pnp,
+                app=app,
+                rpc=rpc_,
+                client=client,
+            )
+
+    return factory
+
+
+type CreateContextFixture = Callable[[str], AbstractContextManager[Context]]
+
+
+@dataclass(frozen=True, repr=False, slots=True, kw_only=True)
+class Context:
+    config_path: Path
+    simulator: Simulator
+    machineio: MachineIOShell
+    pnp: PickAndPlace
+    app: app_pkg.App
+    rpc: rpc.Service
+    client: rpc.LiveTestClient
+
+    def setup_flight(self):
+        # Initialize all feeders
+        self.app.feeders.initialize_feeders()
+
+        job = self.app.datastore.job.get()
+
+        for feeder in job.feeders.values():
+            feeder.is_confirmed = True
+
+        self.app.datastore.job.save()
+
+        # Setup pnp state
+        self.pnp.set_homed()
+        self.pnp.set_xy_calibrated()
 
 
 @pytest.fixture
-def client(app: app_pkg.App) -> Generator[rpc.LiveTestClient]:
-    rpc_service = rpc.Service()
+def context(create_context: CreateContextFixture) -> Generator[Context]:
+    with create_context("ring-light-two") as ctx:
+        yield ctx
 
-    with lifespan(rpc_service):
-        app_pkg.rpc.setup(app, rpc_service)
-        yield rpc.LiveTestClient(rpc_service)
+
+@pytest.fixture
+def app(context: Context) -> app_pkg.App:
+    return context.app
+
+
+@pytest.fixture
+def client(context: Context) -> rpc.LiveTestClient:
+    return context.client

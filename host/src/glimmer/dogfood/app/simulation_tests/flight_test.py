@@ -4,88 +4,100 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from dataclasses import dataclass
+
 import pytest
 
 from glimmer.common.itertools_ext import unique_justseen
+from glimmer.common.testing.pytest_onfail import OnFailFixture
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app import App, flight
+from glimmer.dogfood.app import flight
 from glimmer.dogfood.common import rpc
-from glimmer.pnp import PickAndPlace
+
+from . import flight_checker
+from .conftest import Context, CreateContextFixture
 
 
-@pytest.fixture(autouse=True)
-def setup(app: App, pnp: PickAndPlace):
-    # Initialize all feeders
+@pytest.fixture
+def context(context: Context) -> Context:
+    context.setup_flight()
+    return context
 
-    app.feeders.initialize_feeders()
 
-    job = app.datastore.job.get()
+@dataclass(frozen=True, repr=False, slots=True, kw_only=True)
+class RPCHelper:
+    client: rpc.LiveTestClient
 
-    for feeder in job.feeders.values():
-        feeder.is_confirmed = True
+    def get(self):
+        return self.client.call("flight.get", result_type=flight.rpc.Flight)
 
-    app.datastore.job.save()
+    def wait_for_state(self, state: str, timeout: float = 10.0):
+        # TODO: On slower machines, this may cause tests to fail if the timeout is too short. Consider checking if
+        # flight is making progress or is stuck?
+        timer = Timeout(timeout)
+        timer.wait_for(lambda: self.get().state == state)
 
-    # Setup pnp state
-    pnp.set_homed()
-    pnp.set_xy_calibrated()
+    def advance(self):
+        return self.client.call("flight.advance", result_type=flight.rpc.AdvanceResult)
+
+    def advance_notifications(self) -> Iterable[tuple[str, str | None, str | None]]:
+        all_notifs = self.client.notifications.pluck("flight", type=flight.rpc.Flight)
+        advance_notifs = (result for notif in all_notifs if (result := notif.advance_result) is not None)
+        tupled = ((notif.status, notif.board, notif.placement) for notif in advance_notifs)
+        unique = unique_justseen(tupled)
+        return unique
 
 
 def test_step_by_step(client: rpc.LiveTestClient):
     # NOTE: This largely mirrors the steps in flight/service_test.py, just via RPC and with the simulator.
+    h = RPCHelper(client=client)
 
     client.call("app.start_flight")
 
-    def get():
-        return client.call("flight.get", result_type=flight.rpc.Flight)
-
-    resp = get()
+    resp = h.get()
     assert resp.runner_state == "paused", "flight should be paused at start"
     assert resp.state == "not_started", "flight should be not started"
     assert resp.current_board is None, "there should not be a current board yet"
     assert resp.current_placement is None, "there should not be a current placement yet"
 
-    def advance():
-        return client.call("flight.advance", result_type=flight.rpc.AdvanceResult)
+    assert h.advance().status == "started_flight"
 
-    assert advance().status == "started_flight"
-
-    resp = advance()
+    resp = h.advance()
     assert resp.status == "started_board"
     assert resp.board == "ring-light"
 
     placement_names = ("D1", "R1", "U1")
 
     for placement_name in placement_names:
-        resp = advance()
+        resp = h.advance()
         assert resp.status == "started_placement"
         assert resp.board == "ring-light"
         assert resp.placement == placement_name
 
-        resp = advance()
+        resp = h.advance()
         assert resp.status == "fed_placement"
 
-        resp = advance()
+        resp = h.advance()
         assert resp.status == "picked_placement"
 
-        resp = advance()
+        resp = h.advance()
         assert resp.status == "aligned_placement"
 
-        resp = advance()
+        resp = h.advance()
         assert resp.status == "placed_placement"
 
-        resp = advance()
+        resp = h.advance()
         assert resp.status == "completed_placement"
 
-    resp = advance()
+    resp = h.advance()
     assert resp.status == "completed_board"
     assert resp.board == "ring-light"
 
-    resp = advance()
+    resp = h.advance()
     assert resp.status == "completed_flight"
 
-    # TODO: Check placements!
-    resp = get()
+    resp = h.get()
     assert resp.state == "completed", "flight should be completed"
     assert resp.runner_state == "paused", "runner should still be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
@@ -94,51 +106,80 @@ def test_step_by_step(client: rpc.LiveTestClient):
 
 def test_automated(client: rpc.LiveTestClient):
     # NOTE: The largely mirrors the steps in flight/runner_test.py, just via RPC and with the simulator.
+    h = RPCHelper(client=client)
 
     client.call("app.start_flight")
     client.call("flight.resume")
 
-    def get():
-        return client.call("flight.get", result_type=flight.rpc.Flight)
-
-    Timeout(5).wait_for(
-        lambda: get().state == "completed",
-    )
+    h.wait_for_state("completed")
 
     # Pluck all unique advance results from notifications
-    notified = iter(
-        unique_justseen(
-            (
-                (result.status, result.board, result.placement)
-                for notif in client.notifications.pluck("flight", type=flight.rpc.Flight)
-                if (result := notif.advance_result) is not None
-            ),
-        ),
-    )
+    advances = iter(h.advance_notifications())
 
-    assert next(notified) == ("started_flight", None, None)
-    assert next(notified) == ("started_board", "ring-light", None)
+    assert next(advances) == ("started_flight", None, None)
+    assert next(advances) == ("started_board", "ring-light", None)
 
     placement_names = ("D1", "R1", "U1")
     for placement_name in placement_names:
-        assert next(notified) == ("started_placement", "ring-light", placement_name)
-        assert next(notified) == ("fed_placement", "ring-light", placement_name)
-        assert next(notified) == ("picked_placement", "ring-light", placement_name)
-        assert next(notified) == ("aligned_placement", "ring-light", placement_name)
-        assert next(notified) == ("placed_placement", "ring-light", placement_name)
-        assert next(notified) == ("completed_placement", "ring-light", placement_name)
+        assert next(advances) == ("started_placement", "ring-light", placement_name)
+        assert next(advances) == ("fed_placement", "ring-light", placement_name)
+        assert next(advances) == ("picked_placement", "ring-light", placement_name)
+        assert next(advances) == ("aligned_placement", "ring-light", placement_name)
+        assert next(advances) == ("placed_placement", "ring-light", placement_name)
+        assert next(advances) == ("completed_placement", "ring-light", placement_name)
 
-    assert next(notified) == ("completed_board", "ring-light", None)
-    assert next(notified) == ("completed_flight", None, None)
+    assert next(advances) == ("completed_board", "ring-light", None)
+    assert next(advances) == ("completed_flight", None, None)
 
-    resp = get()
+    resp = h.get()
     assert resp.state == "completed", "flight should be completed"
     assert resp.runner_state == "paused", "runner should be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
     assert resp.current_placement is None, "there should not be a current placement"
 
-    # TODO: Check placements!
 
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("name", "expected_failures"),
+    [
+        pytest.param("ring-light-two", {}, id="ring-light-two"),
+        pytest.param("ring-light", {}, id="ring-light"),
+        pytest.param("ftp", {}, id="ftp"),
+        # NOTE: D1 and D2 aren't well detected by vision, so they are expected to fail.
+        pytest.param("hydrogen", {"D1", "D2"}, id="hydrogen"),
+    ],
+)
+def test_checked(name: str, expected_failures: set[str], create_context: CreateContextFixture, onfail: OnFailFixture):
+    with create_context(name) as ctx:
+        job = ctx.app.datastore.job.get()
 
-def test_automated(client: rpc.LiveTestClient):
-    pass
+        ctx.setup_flight()
+
+        client = ctx.client
+        h = RPCHelper(client=client)
+
+        checker = flight_checker.Checker.load(
+            simulator=ctx.simulator,
+            path=ctx.config_path / "simulator.toml",
+        )
+
+        client.call("app.start_flight")
+        client.call("flight.resume")
+        h.wait_for_state("completed", timeout=30)
+
+    result = checker.check_board(
+        placements=(
+            flight_checker.Placement(
+                pose=placement.pose,
+                part=placement.resolved_part.name,
+                xfail=placement.name in expected_failures,
+            )
+            for placement in job.placeable_placements
+            # NOTE: This is always true, but pyright can't infer it.
+            if placement.resolved_part is not None
+        ),
+    )
+
+    onfail(lambda: result.save_images())
+
+    result.assert_succeeded()
