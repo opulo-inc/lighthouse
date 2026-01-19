@@ -77,7 +77,7 @@ class Machine(flight.IMachine):
                     offset=nozzle_state.part_offset,
                     rotation=nozzle_state.part_rotation,
                     detection_options=detection_options,
-                    image=result.annotated_image,
+                    image=result.create_chart(),
                 )
             )
 
@@ -102,7 +102,7 @@ class Machine(flight.IMachine):
         place_z = self.pnp.settings.workplane_z + part.thickness
         place_xyz = Vec3(place_xy, place_z)
 
-        self.pnp.place_part(part.nozzle, *place_xyz)
+        self.pnp.place_posed_part(part.nozzle, *place_xyz)
 
     @override
     def discard(self, part: job.Part) -> None:
