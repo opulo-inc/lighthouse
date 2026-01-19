@@ -449,6 +449,7 @@ class GCodeShell:
 
         self.lumen.move_xyzab(xyzab_)
 
+        x, y, z, a, b = xyzab = s.xyzab()
         self._log.success(f"Moved axes to X:{x:0.2f} Y:{y:0.2f} Z:{z:0.2f} A:{a:0.2f} B:{b:0.2f}")
         self._reply(ok=True)
 
