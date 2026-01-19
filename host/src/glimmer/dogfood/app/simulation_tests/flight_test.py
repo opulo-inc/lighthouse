@@ -14,6 +14,7 @@ from glimmer.common.testing.pytest_onfail import OnFailFixture
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import flight
 from glimmer.dogfood.common import rpc
+from glimmer.simulator.simulator import Simulator
 
 from . import flight_checker
 from .conftest import Context, CreateContextFixture
@@ -26,7 +27,7 @@ def context(context: Context) -> Context:
 
 
 @dataclass(frozen=True, repr=False, slots=True, kw_only=True)
-class RPCHelper:
+class Helper:
     client: rpc.LiveTestClient
 
     def get(self):
@@ -37,6 +38,10 @@ class RPCHelper:
         # flight is making progress or is stuck?
         timer = Timeout(timeout)
         timer.wait_for(lambda: self.get().state == state)
+
+    def wait_for_pause(self, timeout: float = 10):
+        timer = Timeout(timeout)
+        timer.wait_for(lambda: self.get().runner_state == "paused")
 
     def advance(self):
         return self.client.call("flight.advance", result_type=flight.rpc.AdvanceResult)
@@ -49,9 +54,10 @@ class RPCHelper:
         return unique
 
 
+@pytest.mark.slow
 def test_step_by_step(client: rpc.LiveTestClient):
     # NOTE: This largely mirrors the steps in flight/service_test.py, just via RPC and with the simulator.
-    h = RPCHelper(client=client)
+    h = Helper(client=client)
 
     client.call("app.start_flight")
 
@@ -104,9 +110,10 @@ def test_step_by_step(client: rpc.LiveTestClient):
     assert resp.current_placement is None, "there should not be a current placement"
 
 
+@pytest.mark.slow
 def test_automated(client: rpc.LiveTestClient):
     # NOTE: The largely mirrors the steps in flight/runner_test.py, just via RPC and with the simulator.
-    h = RPCHelper(client=client)
+    h = Helper(client=client)
 
     client.call("app.start_flight")
     client.call("flight.resume")
@@ -156,7 +163,7 @@ def test_checked(name: str, expected_failures: set[str], create_context: CreateC
         ctx.setup_flight()
 
         client = ctx.client
-        h = RPCHelper(client=client)
+        h = Helper(client=client)
 
         checker = flight_checker.Checker.load(
             simulator=ctx.simulator,
@@ -183,3 +190,71 @@ def test_checked(name: str, expected_failures: set[str], create_context: CreateC
     onfail(lambda: result.save_images())
 
     result.assert_succeeded()
+
+
+@pytest.mark.slow
+def test_operator_retries_feed(client: rpc.LiveTestClient, simulator: Simulator):
+    h = Helper(client=client)
+
+    sim_feeder = simulator.lumen.photon.feeders[1]
+    sim_feeder.last_feed_status = "unknown_error"
+
+    client.call("app.start_flight")
+    client.call("flight.set_pause_on_fail", dict(enabled=True))
+    client.call("flight.resume")
+
+    h.wait_for_pause()
+
+    resp = h.get()
+    assert resp.runner_state == "paused"
+    assert resp.current_placement == "R1"
+    assert resp.pause_point is not None
+    assert resp.pause_point.state == "feed_failed"
+    assert resp.pause_point.placement == "R1"
+    assert resp.pause_point.board == "ring-light"
+    assert resp.pause_point.part == "R-0805-330R"
+
+    sim_feeder.last_feed_status = "success"
+
+    resp = client.call("flight.feed", result_type=flight.rpc.Placement)
+    assert resp.name == "R1"
+    assert resp.state == "fed"
+
+    client.call("flight.resume")
+    h.wait_for_state("done")
+
+    resp = h.get()
+    assert resp.outcome == "completed", "should be fully completed, since the feed was retried successfully"
+    assert resp.boards[0].outcome == "completed", "board should be fully completed"
+    assert resp.boards[0].placements[1].name == "R1"
+    assert resp.boards[0].placements[1].outcome == "placed", "placement R1 should have been placed autonomously"
+
+
+@pytest.mark.slow
+def test_operator_resumes_after_feed_failure(client: rpc.LiveTestClient, simulator: Simulator):
+    h = Helper(client=client)
+
+    sim_feeder = simulator.lumen.photon.feeders[1]
+    sim_feeder.last_feed_status = "unknown_error"
+
+    client.call("app.start_flight")
+    client.call("flight.set_pause_on_fail", dict(enabled=True))
+    client.call("flight.resume")
+
+    h.wait_for_pause()
+    resp = h.get()
+    assert resp.pause_point is not None
+    assert resp.pause_point.state == "feed_failed"
+    assert resp.pause_point.placement == "R1"
+
+    # Don't clear the feed error, just resume. This should cause the placement to be marked as failed.
+
+    client.call("flight.resume")
+    h.wait_for_state("done")
+
+    resp = h.get()
+    assert resp.outcome == "partially_completed", "flight should be partially completed due to R1 failing"
+    assert resp.boards[0].outcome == "partially_completed", "board should be partially completed"
+    assert resp.boards[0].placements[1].name == "R1"
+    assert resp.boards[0].placements[1].outcome == "failed", "placement R1 should have failed due to feed error"
+    assert resp.boards[0].placements[1].failed_reason == "feed"

@@ -103,6 +103,10 @@ class Controller:
             state=state,
         )
 
+    @rpc.method
+    def set_pause_on_fail(self, *, enabled: bool):
+        self.runner.pause_points.pause_on_fail = enabled
+
     # Step-by-step operation
 
     @rpc.method
@@ -136,6 +140,13 @@ class Controller:
             board_name=board_name,
             placement_name=placement_name,
         )
+        return Placement.from_model(placement)
+
+    # Operator-in-the-loop methods
+
+    @rpc.method
+    def feed(self) -> Placement:
+        placement = self.flight.feed()
         return Placement.from_model(placement)
 
 

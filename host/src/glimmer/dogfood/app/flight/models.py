@@ -121,7 +121,7 @@ class BoardState(StateEnum):
     DONE = enum.auto()
 
 
-class BoardOutcome(enum.Enum):
+class BoardOutcome(StateEnum):
     CANCELLED = enum.auto()
     PARTIALLY_COMPLETED = enum.auto()
     COMPLETED = enum.auto()
@@ -221,7 +221,7 @@ class FailedReason(StateEnum):
     OPERATOR = enum.auto()
 
 
-class PlacementOutcome(enum.Enum):
+class PlacementOutcome(StateEnum):
     PLACED = enum.auto()
     CANCELLED = enum.auto()
     FAILED = enum.auto()
@@ -452,7 +452,7 @@ class DetectionOptions:
                 return d
 
 
-class AlignedPartSource(enum.Enum):
+class AlignedPartSource(StateEnum):
     MANUAL = enum.auto()
     VISUAL = enum.auto()
 
