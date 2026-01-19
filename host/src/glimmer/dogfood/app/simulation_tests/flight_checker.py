@@ -4,10 +4,9 @@
 
 """Helper for evaluating flight's work in the simulator.
 
-A general idea here is that this shouldn't have any insight into how the job itself is configured,
-represented, or executed. This should treat the whole thing as a black box, evaluating observed
-placements *after* the job is finished. As such, this *should* contain minimal coupling with the rest of the
-application code.
+A general idea here is that this shouldn't have any insight into how the job itself is configured, represented, or
+executed. This should treat the whole thing as a black box, evaluating observed placements *after* the job is finished.
+As such, this *should* contain minimal coupling with the rest of the application code.
 """
 
 from __future__ import annotations
@@ -26,8 +25,6 @@ from glimmer.common.geometry import Angle, ImageSize, OBBox2, Vec2
 from glimmer.common.itertools_ext import first
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.pnp.placement_pose import PlacementPose
-from glimmer.simulator.models.board import Board
-from glimmer.simulator.models.part_definition import PartDefinition
 from glimmer.vision import Annotator, VisionImage
 
 
@@ -70,19 +67,19 @@ class Checker:
 
         return checker
 
-    def add_part(self, name: str, definition: str | PartDefinition):
-        self.parts[name] = PartDefinition.create(definition)
+    def add_part(self, name: str, definition: str | sim.PartDefinition):
+        self.parts[name] = sim.PartDefinition.create(definition)
 
-    def lookup_part(self, part_name: str | PartDefinition) -> PartDefinition:
-        if isinstance(part_name, PartDefinition):
+    def lookup_part(self, part_name: str | sim.PartDefinition) -> sim.PartDefinition:
+        if isinstance(part_name, sim.PartDefinition):
             return part_name
 
         part_definition = self.parts.get(part_name, part_name)
 
-        return PartDefinition.create(part_definition)
+        return sim.PartDefinition.create(part_definition)
 
-    def add_board(self, name: str, instance_name: str | Board):
-        board = instance_name if isinstance(instance_name, Board) else self.simulator.lumen.boards[instance_name]
+    def add_board(self, name: str, instance_name: str | sim.Board):
+        board = instance_name if isinstance(instance_name, sim.Board) else self.simulator.lumen.boards[instance_name]
         self.boards[name] = board
 
     def render_board(self, board_name: str | None = None, *, render_size: ImageSize = (2000, 2000)) -> VisionImage:
@@ -159,13 +156,15 @@ class Checker:
             expected_part=part_definition,
             expected_pose=placement.pose,
             options=self.options,
+            xfail=placement.xfail,
         )
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Placement:
     pose: PlacementPose
-    part: str | PartDefinition
+    part: str | sim.PartDefinition
+    xfail: bool = False
 
     @property
     def name(self) -> str:
@@ -174,10 +173,10 @@ class Placement:
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class BoardResult:
-    board: sim.Board
-    items: dict[str, PlacementResult]
-    board_view: VisionImage
-    options: Options
+    board: sim.Board = field(repr=False)
+    items: dict[str, PlacementResult] = field(repr=False)
+    board_view: VisionImage = field(repr=False)
+    options: Options = field(repr=False)
 
     def __post_init__(self):
         self.board_view.timeline.add(annotation=self._create_annotation, label="results")
@@ -200,7 +199,7 @@ class BoardResult:
 
     @property
     def succeeded(self) -> bool:
-        return all(item.succeeded for item in self.items.values())
+        return all(item.succeeded_expected for item in self.items.values())
 
     @property
     def failed(self) -> bool:
@@ -254,6 +253,7 @@ class PlacementResult:
     expected_part: sim.PartDefinition
     expected_pose: PlacementPose
 
+    xfail: bool = False
     options: Options
 
     @property
@@ -270,6 +270,12 @@ class PlacementResult:
         delta_r_part = f"{delta_r::sh}"
 
         return f"{label} Δp={delta_p_part} Δr={delta_r_part}"
+
+    @property
+    def succeeded_expected(self) -> bool:
+        if self.xfail:
+            return self.failed
+        return self.succeeded
 
     @property
     def succeeded(self) -> bool:
