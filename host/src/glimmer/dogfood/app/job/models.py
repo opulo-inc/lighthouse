@@ -26,6 +26,11 @@ class Job:
         return filter(lambda b: b.is_enabled, self.boards.values())
 
     @property
+    def placeable_placements(self) -> Iterable[Placement]:
+        for board in self.enabled_boards:
+            yield from board.placeable_placements
+
+    @property
     def enabled_feeders(self) -> Iterable[Feeder]:
         return filter(lambda f: f.is_enabled, self.feeders.values())
 
