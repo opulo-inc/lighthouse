@@ -35,10 +35,13 @@ class Timeout:
             if interval:
                 self.sleep(interval)
 
-    def check(self):
+    def check(self, *, msg: str | None = None):
         """Raises TimeoutError if the timeout has expired."""
         if self.expired:
-            msg = f"timeout expired after {format_seconds(self.elapsed)}"
+            if msg:
+                msg = f"timeout expired after {format_seconds(self.elapsed)}: {msg}"
+            else:
+                msg = f"timeout expired after {format_seconds(self.elapsed)}"
             raise TimeoutError(msg)
 
     def clear(self):
