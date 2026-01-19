@@ -126,9 +126,9 @@ class Controller:
         return Board.from_model(board)
 
     @rpc.method
-    def cancel_current_placement(self) -> Placement:
+    def cancel_current_placement(self) -> Placement | None:
         placement = self.flight.cancel_current_placement()
-        return Placement.from_model(placement)
+        return Placement.from_model(placement) if placement else None
 
     @rpc.method
     def cancel_placement(self, *, board_name: str, placement_name: str) -> Placement:
@@ -148,7 +148,8 @@ class Flight(Schema, frozen=True):
 
     # Flight model state
     state: m.State
-    boards: Sequence[Board]
+    outcome: m.Outcome | None = None
+    boards: Sequence[Board] = ()
     current_board: str | None = None
     current_placement: str | None = None
     next_action: SequencerResult | None = None
@@ -164,6 +165,7 @@ class Flight(Schema, frozen=True):
             pause_point=runner.pause_point,
             pause_points=list(runner.pause_points.pause_points),
             state=flight.state,
+            outcome=flight.outcome,
             boards=[Board.from_model(board) for board in flight.boards.values()],
             current_board=flight.current_board.job.name if flight.current_board is not None else None,
             current_placement=flight.current_placement.job.name if flight.current_placement is not None else None,
@@ -190,6 +192,7 @@ class SequencerResult(Schema, frozen=True):
 class Board(Schema, frozen=True):
     name: str
     state: m.BoardState
+    outcome: m.BoardOutcome | None = None
     placements: Sequence[Placement]
 
     @classmethod
@@ -197,6 +200,7 @@ class Board(Schema, frozen=True):
         return cls(
             name=board.job.name,
             state=board.state,
+            outcome=board.outcome,
             placements=[Placement.from_model(p) for p in board.placements.values()],
         )
 
@@ -205,6 +209,8 @@ class Placement(Schema, frozen=True):
     board_name: str
     name: str
     state: m.PlacementState
+    outcome: m.PlacementOutcome | None = None
+    failed_reason: m.FailedReason | None = None
     feeder_name: str | None
     fed_part: feeders.FedPart | None
     feed_count: int
@@ -231,6 +237,8 @@ class Placement(Schema, frozen=True):
             board_name=placement.job.board.name,
             name=placement.job.name,
             state=placement.state,
+            outcome=placement.outcome,
+            failed_reason=placement.failed_reason,
             feeder_name=placement.feeder_name,
             fed_part=placement.fed_part,
             feed_count=placement.feed_count,

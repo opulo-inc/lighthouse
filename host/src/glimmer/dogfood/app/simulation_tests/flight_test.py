@@ -88,17 +88,17 @@ def test_step_by_step(client: rpc.LiveTestClient):
         assert resp.status == "placed_placement"
 
         resp = h.advance()
-        assert resp.status == "completed_placement"
+        assert resp.status == "finished_placement"
 
     resp = h.advance()
-    assert resp.status == "completed_board"
+    assert resp.status == "finished_board"
     assert resp.board == "ring-light"
 
     resp = h.advance()
-    assert resp.status == "completed_flight"
+    assert resp.status == "finished_flight"
 
     resp = h.get()
-    assert resp.state == "completed", "flight should be completed"
+    assert resp.state == "done", "flight should be done"
     assert resp.runner_state == "paused", "runner should still be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
     assert resp.current_placement is None, "there should not be a current placement"
@@ -111,7 +111,7 @@ def test_automated(client: rpc.LiveTestClient):
     client.call("app.start_flight")
     client.call("flight.resume")
 
-    h.wait_for_state("completed")
+    h.wait_for_state("done")
 
     # Pluck all unique advance results from notifications
     advances = iter(h.advance_notifications())
@@ -126,13 +126,13 @@ def test_automated(client: rpc.LiveTestClient):
         assert next(advances) == ("picked_placement", "ring-light", placement_name)
         assert next(advances) == ("aligned_placement", "ring-light", placement_name)
         assert next(advances) == ("placed_placement", "ring-light", placement_name)
-        assert next(advances) == ("completed_placement", "ring-light", placement_name)
+        assert next(advances) == ("finished_placement", "ring-light", placement_name)
 
-    assert next(advances) == ("completed_board", "ring-light", None)
-    assert next(advances) == ("completed_flight", None, None)
+    assert next(advances) == ("finished_board", "ring-light", None)
+    assert next(advances) == ("finished_flight", None, None)
 
     resp = h.get()
-    assert resp.state == "completed", "flight should be completed"
+    assert resp.state == "done", "flight should be done"
     assert resp.runner_state == "paused", "runner should be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
     assert resp.current_placement is None, "there should not be a current placement"
@@ -165,7 +165,7 @@ def test_checked(name: str, expected_failures: set[str], create_context: CreateC
 
         client.call("app.start_flight")
         client.call("flight.resume")
-        h.wait_for_state("completed", timeout=30)
+        h.wait_for_state("done", timeout=30)
 
     result = checker.check_board(
         placements=(

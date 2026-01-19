@@ -14,7 +14,18 @@ from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app import feeders, job
 
 from .machine import IMachine, create_machine_stub
-from .models import AlignedPart, AlignedPartSource, AlignError, BoardState, CancelReason, PlacementState
+from .models import (
+    AlignedPart,
+    AlignedPartSource,
+    AlignError,
+    BoardOutcome,
+    BoardState,
+    FailedReason,
+    Outcome,
+    PlacementOutcome,
+    PlacementState,
+    State,
+)
 from .repository import Repository
 from .service import AdvanceOutcome, AdvanceResultComparable, Service
 
@@ -52,10 +63,14 @@ def test_basics(service: Service):
         assert service.advance() == (AdvanceOutcome.PICKED_PLACEMENT, "ring-light", placement_name)
         assert service.advance() == (AdvanceOutcome.ALIGNED_PLACEMENT, "ring-light", placement_name)
         assert service.advance() == (AdvanceOutcome.PLACED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceOutcome.COMPLETED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance() == (AdvanceOutcome.FINISHED_PLACEMENT, "ring-light", placement_name)
 
-    assert service.advance() == (AdvanceOutcome.COMPLETED_BOARD, "ring-light")
-    assert service.advance() == AdvanceOutcome.COMPLETED_FLIGHT
+    assert service.advance() == (AdvanceOutcome.FINISHED_BOARD, "ring-light")
+    assert service.advance() == AdvanceOutcome.FINISHED_FLIGHT
+
+    flight = service.flight.get()
+    assert flight.state == State.DONE
+    assert flight.outcome == Outcome.COMPLETED
 
 
 def advance_until(service: Service, status: AdvanceResultComparable):
@@ -72,23 +87,25 @@ def test_cancel_current_placement_no_discard(service: Service):
 
     placement = service.cancel_current_placement()
 
+    assert placement is not None
     assert placement.job.name == "R1"
-    assert placement.state == PlacementState.CANCELLED, "should have been cancelled"
+    assert placement.state == PlacementState.DONE
+    assert placement.outcome == PlacementOutcome.CANCELLED, "should have been cancelled"
     assert placement.discard_count == 0, "should not have been discarded, since it was never picked"
-    assert placement.discard_reason is None, "should not have been discarded, since it was never picked"
-    assert placement.cancel_reason is CancelReason.OPERATOR, "should have been cancelled due to operator action"
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
 
     # R1 should still be cancelled
-    assert board.placements["R1"].state == PlacementState.CANCELLED
+    assert board.placements["R1"].outcome == PlacementOutcome.CANCELLED
 
-    # All other placements should be done
-    assert board.placements["D1"].state == PlacementState.COMPLETED
-    assert board.placements["U1"].state == PlacementState.COMPLETED
+    # All other placements should be placed
+    assert board.placements["D1"].outcome == PlacementOutcome.PLACED
+    assert board.placements["U1"].outcome == PlacementOutcome.PLACED
+
+    assert flight.outcome == Outcome.PARTIALLY_COMPLETED, "flight should be partially completed due to cancellation"
 
 
 def test_cancel_current_placement_discard(service: Service):
@@ -96,23 +113,25 @@ def test_cancel_current_placement_discard(service: Service):
 
     placement = service.cancel_current_placement()
 
+    assert placement is not None
     assert placement.job.name == "R1"
-    assert placement.state == PlacementState.CANCELLED, "should have been cancelled"
+    assert placement.state == PlacementState.DONE
+    assert placement.outcome == PlacementOutcome.CANCELLED, "should have been cancelled"
     assert placement.discard_count == 1, "should have been discarded, since it had been picked"
-    assert placement.discard_reason is CancelReason.OPERATOR, "should have been discarded due to operator action"
-    assert placement.cancel_reason is CancelReason.OPERATOR, "should have been cancelled due to operator action"
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
 
     # R1 should still be cancelled
-    assert board.placements["R1"].state == PlacementState.CANCELLED
+    assert board.placements["R1"].outcome == PlacementOutcome.CANCELLED
 
-    # All other placements should be done
-    assert board.placements["D1"].state == PlacementState.COMPLETED
-    assert board.placements["U1"].state == PlacementState.COMPLETED
+    # All other placements should be placed
+    assert board.placements["D1"].outcome == PlacementOutcome.PLACED
+    assert board.placements["U1"].outcome == PlacementOutcome.PLACED
+
+    assert flight.outcome == Outcome.PARTIALLY_COMPLETED, "flight should be partially completed due to cancellation"
 
 
 def test_cancel_later_placement(service: Service):
@@ -120,18 +139,22 @@ def test_cancel_later_placement(service: Service):
 
     placement = service.cancel_placement("ring-light", "U1")
     assert placement.job.name == "U1"
-    assert placement.cancel_reason is CancelReason.OPERATOR
-    assert placement.state == PlacementState.CANCELLED
+    assert placement.state == PlacementState.DONE
+    assert placement.outcome == PlacementOutcome.CANCELLED
     assert placement.discard_count == 0, "never picked, so shouldn't be discarded"
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
 
-    assert board.placements["D1"].state == PlacementState.COMPLETED
-    assert board.placements["R1"].state == PlacementState.COMPLETED
-    assert board.placements["U1"].state == PlacementState.CANCELLED, "should still be cancelled after flight complete"
+    assert board.placements["D1"].outcome == PlacementOutcome.PLACED
+    assert board.placements["R1"].outcome == PlacementOutcome.PLACED
+    assert board.placements["U1"].outcome == PlacementOutcome.CANCELLED, (
+        "should still be cancelled after flight complete"
+    )
+
+    assert flight.outcome == Outcome.PARTIALLY_COMPLETED, "flight should be partially completed due to cancellation"
 
 
 def test_cancel_prior_placement(service: Service):
@@ -139,21 +162,24 @@ def test_cancel_prior_placement(service: Service):
 
     placement = service.cancel_placement("ring-light", "D1")
     assert placement.job.name == "D1"
-    assert placement.state == PlacementState.COMPLETED, (
-        "should still be completed, as cancelling a completed placement should have no effect"
+    assert placement.outcome == PlacementOutcome.PLACED, (
+        "should still be placed, as cancelling a finished placement should have no effect"
     )
-    assert placement.cancel_reason is None
     assert placement.discard_count == 0
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
 
     # All placements should be done, since D1 was already done
-    assert board.placements["D1"].state == PlacementState.COMPLETED
-    assert board.placements["R1"].state == PlacementState.COMPLETED
-    assert board.placements["U1"].state == PlacementState.COMPLETED
+    assert board.placements["D1"].outcome == PlacementOutcome.PLACED
+    assert board.placements["R1"].outcome == PlacementOutcome.PLACED
+    assert board.placements["U1"].outcome == PlacementOutcome.PLACED
+
+    assert flight.outcome == Outcome.COMPLETED, (
+        "since the cancelled placement was already done, flight should be (fully) completed"
+    )
 
 
 def test_cancel_current_board(service: Service):
@@ -161,14 +187,23 @@ def test_cancel_current_board(service: Service):
 
     board = service.cancel_current_board()
 
-    assert board.state == BoardState.CANCELLED
+    assert board.state == BoardState.DONE
+    assert board.outcome == BoardOutcome.CANCELLED, "board should be cancelled"
 
-    assert board.placements["D1"].state == PlacementState.COMPLETED, (
-        "D1 should be completed, as it was done before cancelling the board"
+    assert board.placements["D1"].outcome == PlacementOutcome.PLACED, (
+        "D1 should be placed, as it was done before cancelling the board"
     )
-    assert board.placements["R1"].state == PlacementState.CANCELLED
+    assert board.placements["R1"].outcome == PlacementOutcome.CANCELLED
     assert board.placements["R1"].discard_count == 1, "R1 should be discarded, as it had been picked"
-    assert board.placements["U1"].state == PlacementState.CANCELLED
+    assert board.placements["U1"].outcome == PlacementOutcome.CANCELLED
+
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
+
+    flight = service.flight.get()
+
+    assert flight.outcome == Outcome.PARTIALLY_COMPLETED, (
+        "flight should be partially completed due to board cancellation"
+    )
 
 
 def create_feed_err():
@@ -194,18 +229,20 @@ def test_continue_if_feed_fails(service: Service, machine: IMachine):
 
     pstub.method(machine.feed).side_effect = feed
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     flight = service.flight.get()
 
     placement = flight.boards["ring-light"].placements["R1"]
-    assert placement.state == PlacementState.CANCELLED, "should have cancelled R1"
+    assert placement.state == PlacementState.DONE, "should be done"
+    assert placement.outcome == PlacementOutcome.FAILED, "should have marked R1 as failed"
+    assert placement.failed_reason == FailedReason.FEED, "should have failed due to feed failure"
     assert placement.discard_count == 0, "should not have been discarded, since it was never picked"
-    assert placement.discard_reason is None, "should not have been discarded, since it was never picked"
-    assert placement.cancel_reason == CancelReason.FEED_FAILED, "should have been cancelled due to feed failure"
 
     placement = flight.boards["ring-light"].placements["U1"]
-    assert placement.state == PlacementState.COMPLETED, "should have still completed U1"
+    assert placement.outcome == PlacementOutcome.PLACED, "should have still completed U1"
+
+    assert flight.outcome == Outcome.PARTIALLY_COMPLETED, "flight should be partially completed due to failed placement"
 
 
 def create_pick_err():
@@ -217,6 +254,8 @@ def create_pick_ok():
 
 
 def test_continue_if_pick_fails(service: Service, machine: IMachine):
+    # Similar to test_continue_if_feed_fails, but pick failure should trigger a discard.
+
     def pick(part: job.Part, pick_position: Vec3):
         if part.name == "R-0805-330R":
             return create_pick_err()
@@ -224,20 +263,22 @@ def test_continue_if_pick_fails(service: Service, machine: IMachine):
 
     pstub.method(machine.pick).side_effect = pick
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     flight = service.flight.get()
 
     placement = flight.boards["ring-light"].placements["R1"]
-    assert placement.state == PlacementState.CANCELLED, "should have cancelled R1"
+
+    assert placement.outcome == PlacementOutcome.FAILED, "should have marked R1 as failed"
+    assert placement.failed_reason == FailedReason.PICK, "should have failed due to pick failure"
     assert placement.discard_count == 1, (
         "should have been discarded, since an attempted pick could still have something on the nozzle"
     )
-    assert placement.discard_reason is CancelReason.PICK_FAILED, "should have been discarded due to pick failure"
-    assert placement.cancel_reason == CancelReason.PICK_FAILED, "should have been cancelled due to pick failure"
 
     placement = flight.boards["ring-light"].placements["U1"]
-    assert placement.state == PlacementState.COMPLETED, "should have still completed U1"
+    assert placement.outcome == PlacementOutcome.PLACED, "should have still completed U1"
+
+    assert flight.outcome == Outcome.PARTIALLY_COMPLETED, "flight should be partially completed due to failed placement"
 
 
 def create_align_err():
@@ -255,6 +296,7 @@ def create_align_ok():
 
 
 def test_continue_if_align_fails(service: Service, machine: IMachine):
+    # Similar to test_continue_if_pick_fails, align failure should also trigger a discard.
     def visual_align(part: job.Part, pose, detection_options):
         if part.name == "R-0805-330R":
             return create_align_err()
@@ -262,18 +304,19 @@ def test_continue_if_align_fails(service: Service, machine: IMachine):
 
     pstub.method(machine.visual_align).side_effect = visual_align
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     flight = service.flight.get()
 
     placement = flight.boards["ring-light"].placements["R1"]
-    assert placement.state == PlacementState.CANCELLED, "should have cancelled R1"
+    assert placement.outcome == PlacementOutcome.FAILED, "should have marked R1 as failed"
+    assert placement.failed_reason == FailedReason.ALIGN, "should have failed due to align failure"
     assert placement.discard_count == 1, "should have been discarded, since it was picked"
-    assert placement.discard_reason is CancelReason.ALIGN_FAILED, "should have been discarded due to align failure"
-    assert placement.cancel_reason == CancelReason.ALIGN_FAILED, "should have been cancelled due to align failure"
 
     placement = flight.boards["ring-light"].placements["U1"]
-    assert placement.state == PlacementState.COMPLETED, "should have still completed U1"
+    assert placement.outcome == PlacementOutcome.PLACED, "should have still completed U1"
+
+    assert flight.outcome == Outcome.PARTIALLY_COMPLETED, "flight should be partially completed due to failed placement"
 
 
 def test_retry_after_feed_fails(service: Service, machine: IMachine):
@@ -304,6 +347,6 @@ def test_retry_after_feed_fails(service: Service, machine: IMachine):
 
     # Finish the job, make sure that it got placed.
 
-    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
-    assert placement.state == PlacementState.COMPLETED, "should have completed the placement once it has a valid feed"
+    assert placement.outcome == PlacementOutcome.PLACED, "should have completed the placement once it has a valid feed"

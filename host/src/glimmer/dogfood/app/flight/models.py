@@ -20,8 +20,13 @@ from glimmer.vision.timeline import ImageOrSupportsToImage
 class State(StateEnum):
     NOT_STARTED = enum.auto()
     IN_PROGRESS = enum.auto()
-    COMPLETED = enum.auto()
+    DONE = enum.auto()
+
+
+class Outcome(StateEnum):
     CANCELLED = enum.auto()
+    PARTIALLY_COMPLETED = enum.auto()
+    COMPLETED = enum.auto()
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
@@ -30,6 +35,7 @@ class Flight:
     boards: dict[str, Board] = field(default_factory=dict, repr=False)
 
     state: State = field(init=False, default=State.NOT_STARTED)
+    outcome: Outcome | None = field(init=False, default=None)
 
     def __post_init__(self):
         for job_board in self.job.enabled_boards:
@@ -70,11 +76,15 @@ class Flight:
 
     @property
     def is_done(self) -> bool:
-        return self.state in (State.COMPLETED, State.CANCELLED)
+        return self.state == State.DONE
 
     @property
     def is_all_boards_done(self) -> bool:
         return all(board.is_done for board in self.boards.values())
+
+    @property
+    def is_finishable(self) -> bool:
+        return self.state == State.IN_PROGRESS and self.is_all_boards_done
 
     def start(self):
         self.state = self.state.transition(State.NOT_STARTED, State.IN_PROGRESS)
@@ -83,26 +93,38 @@ class Flight:
         if self.is_done:
             return False
 
-        self.state = State.CANCELLED
+        self.state = State.DONE
+        self.outcome = Outcome.CANCELLED
 
         for board in self.boards.values():
             board.cancel()
 
         return True
 
-    def complete(self):
+    def finish(self):
         self.state = self.state.transition(
             State.IN_PROGRESS,
-            State.COMPLETED,
-            (self.is_all_boards_done, "all boards must be done to complete flight"),
+            State.DONE,
+            (self.is_all_boards_done, "all boards must be done to finish flight"),
+        )
+
+        self.outcome = (
+            Outcome.COMPLETED
+            if all(board.outcome == BoardOutcome.COMPLETED for board in self.boards.values())
+            else Outcome.PARTIALLY_COMPLETED
         )
 
 
 class BoardState(StateEnum):
     NOT_STARTED = enum.auto()
     IN_PROGRESS = enum.auto()
-    COMPLETED = enum.auto()
+    DONE = enum.auto()
+
+
+class BoardOutcome(enum.Enum):
     CANCELLED = enum.auto()
+    PARTIALLY_COMPLETED = enum.auto()
+    COMPLETED = enum.auto()
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
@@ -113,6 +135,7 @@ class Board:
     placements: dict[str, Placement] = field(default_factory=dict, repr=False)
 
     state: BoardState = field(init=False, default=BoardState.NOT_STARTED)
+    outcome: BoardOutcome | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.flight.boards[self.job.name] = self
@@ -122,11 +145,15 @@ class Board:
 
     @property
     def is_done(self) -> bool:
-        return self.state in (BoardState.COMPLETED, BoardState.CANCELLED)
+        return self.state == BoardState.DONE
 
     @property
     def is_all_placements_done(self) -> bool:
         return all(placement.is_done for placement in self.placements.values())
+
+    @property
+    def is_finishable(self) -> bool:
+        return self.state == BoardState.IN_PROGRESS and self.is_all_placements_done
 
     @property
     def current_placement(self) -> Placement | None:
@@ -142,18 +169,25 @@ class Board:
     def start(self):
         self.state = self.state.transition(BoardState.NOT_STARTED, BoardState.IN_PROGRESS)
 
-    def complete(self):
+    def finish(self):
         self.state = self.state.transition(
             BoardState.IN_PROGRESS,
-            BoardState.COMPLETED,
+            BoardState.DONE,
             (self.is_all_placements_done, "all placements must be done to complete board"),
+        )
+
+        self.outcome = (
+            BoardOutcome.COMPLETED
+            if all(placement.was_placed for placement in self.placements.values())
+            else BoardOutcome.PARTIALLY_COMPLETED
         )
 
     def cancel(self) -> bool:
         if self.is_done:
             return False
 
-        self.state = BoardState.CANCELLED
+        self.state = BoardState.DONE
+        self.outcome = BoardOutcome.CANCELLED
 
         for placement in self.placements.values():
             placement.cancel()
@@ -177,15 +211,20 @@ class PlacementState(StateEnum):
     PLACED = enum.auto()
     DISCARDING = enum.auto()
     DISCARDED = enum.auto()
-    CANCELLED = enum.auto()
-    COMPLETED = enum.auto()
+    DONE = enum.auto()
 
 
-class CancelReason(StateEnum):
+class FailedReason(StateEnum):
+    FEED = enum.auto()
+    PICK = enum.auto()
+    ALIGN = enum.auto()
     OPERATOR = enum.auto()
-    FEED_FAILED = enum.auto()
-    PICK_FAILED = enum.auto()
-    ALIGN_FAILED = enum.auto()
+
+
+class PlacementOutcome(enum.Enum):
+    PLACED = enum.auto()
+    CANCELLED = enum.auto()
+    FAILED = enum.auto()
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
@@ -195,6 +234,7 @@ class Placement:
     job: Final[job.Placement]
 
     state: PlacementState = field(init=False, default=PlacementState.NOT_STARTED)
+    outcome: PlacementOutcome | None = field(init=False, default=None)
 
     feeder_name: str | None = field(init=False, default=None)
     feed_result: feeders.FeedResult | None = field(init=False, default=None)
@@ -210,8 +250,7 @@ class Placement:
     align_count: int = field(init=False, default=0)
 
     discard_count: int = field(init=False, default=0)
-    discard_reason: CancelReason | None = field(init=False, default=None)
-    cancel_reason: CancelReason | None = field(init=False, default=None)
+    failed_reason: FailedReason | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.board.placements[self.job.name] = self
@@ -226,16 +265,16 @@ class Placement:
     def is_in_progress(self) -> bool:
         return self.state not in (
             PlacementState.NOT_STARTED,
-            PlacementState.CANCELLED,
-            PlacementState.COMPLETED,
+            PlacementState.DONE,
         )
 
     @property
     def is_done(self) -> bool:
-        return self.state in (
-            PlacementState.CANCELLED,
-            PlacementState.COMPLETED,
-        )
+        return self.state == PlacementState.DONE
+
+    @property
+    def was_placed(self) -> bool:
+        return self.outcome == PlacementOutcome.PLACED
 
     @property
     def is_discardable(self) -> bool:
@@ -261,6 +300,7 @@ class Placement:
             PlacementState.NOT_STARTED,
             PlacementState.STARTED,
         )
+        self.outcome = None
 
     def start_feeding(self, feeder_name: str):
         self.state = self.state.transition(
@@ -271,7 +311,6 @@ class Placement:
         self.feeder_name = feeder_name
         self.feed_result = None
         self.fed_part = None
-        self.discard_reason = None
 
     def finish_feeding(self, result: feeders.FeedResult) -> bool:
         self.state.assert_in(PlacementState.FEEDING)
@@ -355,19 +394,12 @@ class Placement:
         self.state.assert_in(PlacementState.PLACING)
         self.state = PlacementState.PLACED
 
-    def complete(self):
-        self.state = self.state.transition(
-            PlacementState.PLACED,
-            PlacementState.COMPLETED,
-        )
-
-    def start_discarding(self, reason: CancelReason | None = None):
+    def start_discarding(self):
         self.state = self.state.transition(
             ...,
             PlacementState.DISCARDING,
             (self.is_discardable, "placement must be discardable to start discarding"),
         )
-        self.discard_reason = reason or CancelReason.OPERATOR
         return self.part
 
     def finish_discarding(self):
@@ -377,15 +409,28 @@ class Placement:
         )
         self.discard_count += 1
 
-    def cancel(self, reason: CancelReason | None = None) -> bool:
+    def finish(self):
+        self.state = self.state.transition(
+            PlacementState.PLACED,
+            PlacementState.DONE,
+        )
+        self.outcome = PlacementOutcome.PLACED
+
+    def fail(self, reason: FailedReason):
+        self.state = self.state.transition(
+            ...,
+            PlacementState.DONE,
+            (not self.is_done, "can not mark already done placement as failed"),
+        )
+        self.outcome = PlacementOutcome.FAILED
+        self.failed_reason = reason
+
+    def cancel(self) -> bool:
         if self.is_done:
             return False
 
-        if reason is None and self.state == PlacementState.DISCARDED:
-            reason = self.discard_reason
-
-        self.state = PlacementState.CANCELLED
-        self.cancel_reason = reason or CancelReason.OPERATOR
+        self.state = PlacementState.DONE
+        self.outcome = PlacementOutcome.CANCELLED
 
         return True
 

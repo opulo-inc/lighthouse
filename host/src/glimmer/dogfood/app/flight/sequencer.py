@@ -11,7 +11,7 @@ from typing import Final
 from glimmer.common.statemachine import StateEnum
 from glimmer.common.string_case import to_sentence_case
 
-from .models import Board, BoardState, CancelReason, Flight, Placement, PlacementState, State
+from .models import Board, BoardState, FailedReason, Flight, Placement, PlacementState, State
 
 
 class Action(StateEnum):
@@ -27,15 +27,15 @@ class Action(StateEnum):
     PICK = enum.auto()
     ALIGN = enum.auto()
     PLACE = enum.auto()
-    DISCARD = enum.auto()
+    # NOTE: Autonomous never directly performs discard, only indirectly through FAIL.
+    # DISCARD = enum.auto()
+    FAIL = enum.auto()
 
-    CANCEL_PLACEMENT = enum.auto()
-
-    COMPLETE_PLACEMENT = enum.auto()
+    FINISH_PLACEMENT = enum.auto()
     NEXT_PLACEMENT = enum.auto()
-    COMPLETE_BOARD = enum.auto()
+    FINISH_BOARD = enum.auto()
     NEXT_BOARD = enum.auto()
-    COMPLETE_FLIGHT = enum.auto()
+    FINISH_FLIGHT = enum.auto()
 
 
 @dataclass(slots=True, frozen=True)
@@ -43,7 +43,7 @@ class Result:
     action: Final[Action]
     board: Final[Board | None] = None
     placement: Final[Placement | None] = None
-    cancel_reason: CancelReason | None = None
+    failed_reason: FailedReason | None = None
     invalid_reason: str | None = None
     transient_state: PlacementState | None = None
 
@@ -78,15 +78,13 @@ class Result:
                 return f"Align {item}"
             case Action.PLACE:
                 return f"Place {item}"
-            case Action.DISCARD:
-                return f"Discard {item}"
-            case Action.CANCEL_PLACEMENT:
-                reason = to_sentence_case(self.cancel_reason or "unspecified reason")
-                return f"Cancel {item} ({reason})"
-            case Action.COMPLETE_PLACEMENT | Action.NEXT_PLACEMENT | Action.COMPLETE_BOARD | Action.NEXT_BOARD:
+            case Action.FAIL:
+                reason = to_sentence_case(self.failed_reason or "unspecified reason")
+                return f"Fail {item} ({reason})"
+            case Action.FINISH_PLACEMENT | Action.NEXT_PLACEMENT | Action.FINISH_BOARD | Action.NEXT_BOARD:
                 return f"Finish {item}"
-            case Action.COMPLETE_FLIGHT:
-                return "Complete flight"
+            case Action.FINISH_FLIGHT:
+                return "Finish flight"
 
 
 @dataclass(slots=True)
@@ -100,10 +98,10 @@ class _ResultBuilder:
             invalid_reason=reason,
         )
 
-    def cancel_placement(self, reason: CancelReason) -> Result:
+    def fail(self, reason: FailedReason) -> Result:
         return self(
-            Action.CANCEL_PLACEMENT,
-            cancel_reason=reason,
+            Action.FAIL,
+            failed_reason=reason,
         )
 
     def transient(self, state: PlacementState) -> Result:
@@ -115,7 +113,7 @@ class _ResultBuilder:
     def __call__(
         self,
         action: Action,
-        cancel_reason: CancelReason | None = None,
+        failed_reason: FailedReason | None = None,
         invalid_reason: str | None = None,
         transient_state: PlacementState | None = None,
     ) -> Result:
@@ -123,7 +121,7 @@ class _ResultBuilder:
             action=action,
             board=self.board,
             placement=self.placement,
-            cancel_reason=cancel_reason,
+            failed_reason=failed_reason,
             invalid_reason=invalid_reason,
             transient_state=transient_state,
         )
@@ -135,10 +133,11 @@ def next_action(flight: Flight) -> Result:
     match flight.state:
         case State.NOT_STARTED:
             return builder(Action.START_FLIGHT)
-        case State.IN_PROGRESS if flight.is_all_boards_done:
-            return builder(Action.COMPLETE_FLIGHT)
-        case State.COMPLETED | State.CANCELLED:
+        case State.DONE:
             return builder(Action.NONE)
+        # NOTE: The order here is important!
+        case _ if flight.is_finishable:
+            return builder(Action.FINISH_FLIGHT)
         case State.IN_PROGRESS:
             pass
 
@@ -149,11 +148,11 @@ def next_action(flight: Flight) -> Result:
     match board.state:
         case BoardState.NOT_STARTED:
             return builder(Action.START_BOARD)
-        case BoardState.COMPLETED | BoardState.CANCELLED:
-            # NOTE: These states aren't typically encountered, but handled gracefully here.
+        case BoardState.DONE:
+            # NOTE: This state isn't typically encountered, but handled gracefully here.
             return builder(Action.NEXT_BOARD)
-        case BoardState.IN_PROGRESS if board.is_all_placements_done:
-            return builder(Action.COMPLETE_BOARD)
+        case _ if board.is_finishable:
+            return builder(Action.FINISH_BOARD)
         case BoardState.IN_PROGRESS:
             pass
 
@@ -171,34 +170,29 @@ def next_action(flight: Flight) -> Result:
         case PlacementState.FED:
             return builder(Action.PICK)
         case PlacementState.FEED_FAILED:
-            return builder.cancel_placement(CancelReason.FEED_FAILED)
+            return builder.fail(FailedReason.FEED)
         case PlacementState.PICKING as state:
             return builder.transient(state)
         case PlacementState.PICKED:
             return builder(Action.ALIGN)
         case PlacementState.PICK_FAILED:
-            return builder.cancel_placement(CancelReason.PICK_FAILED)
+            return builder.fail(FailedReason.PICK)
         case PlacementState.ALIGNING as state:
             return builder.transient(state)
         case PlacementState.ALIGNED:
             return builder(Action.PLACE)
         case PlacementState.ALIGN_FAILED:
-            return builder.cancel_placement(CancelReason.ALIGN_FAILED)
+            return builder.fail(FailedReason.ALIGN)
         case PlacementState.PLACING as state:
             return builder.transient(state)
         case PlacementState.PLACED:
-            return builder(Action.COMPLETE_PLACEMENT)
+            return builder(Action.FINISH_PLACEMENT)
         case PlacementState.DISCARDING as state:
             return builder.transient(state)
         case PlacementState.DISCARDED:
-            return Result(
-                Action.CANCEL_PLACEMENT,
-                board,
-                placement,
-                cancel_reason=placement.discard_reason,
-            )
-        case PlacementState.COMPLETED | PlacementState.CANCELLED:
-            # NOTE: These states aren't typically encountered, but handled gracefully here.
+            return builder.fail(FailedReason.OPERATOR)
+        case PlacementState.DONE:
+            # NOTE: This state isn't typically encountered, but handled gracefully here.
             return builder(Action.NEXT_PLACEMENT)
 
     return builder.invalid("unexpected flight/board/placement state combination")

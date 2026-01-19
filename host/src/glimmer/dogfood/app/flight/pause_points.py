@@ -36,8 +36,7 @@ type PauseableState = Literal[
     # These states are handled by "review discarded"
     PlacementState.DISCARDED,
     # These states are handled by "review complete"
-    PlacementState.CANCELLED,
-    PlacementState.COMPLETED,
+    PlacementState.DONE,
 ]
 
 FAILED_STATES: Final = {

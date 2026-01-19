@@ -15,7 +15,7 @@ from glimmer.dogfood.app.feeders.values import FeederError
 from glimmer.dogfood.common.lifespan import lifespan
 
 from .machine import IMachine, create_machine_stub
-from .models import PlacementState
+from .models import PlacementOutcome, PlacementState
 from .pause_points import FailurePoint, PausePoint
 from .repository import Repository
 from .runner import Runner, State
@@ -81,12 +81,12 @@ def test_basics(runner: Runner):
         assert next(emitted_iter) == (AdvanceOutcome.PICKED_PLACEMENT, "ring-light", placement_name)
         assert next(emitted_iter) == (AdvanceOutcome.ALIGNED_PLACEMENT, "ring-light", placement_name)
         assert next(emitted_iter) == (AdvanceOutcome.PLACED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (AdvanceOutcome.COMPLETED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (AdvanceOutcome.FINISHED_PLACEMENT, "ring-light", placement_name)
 
-    assert next(emitted_iter) == (AdvanceOutcome.COMPLETED_BOARD, "ring-light")
-    assert next(emitted_iter) == AdvanceOutcome.COMPLETED_FLIGHT
+    assert next(emitted_iter) == (AdvanceOutcome.FINISHED_BOARD, "ring-light")
+    assert next(emitted_iter) == AdvanceOutcome.FINISHED_FLIGHT
 
-    assert runner.flight.get().state == "completed", "flight should be completed"
+    assert runner.flight.get().state == "done", "flight should be done"
 
 
 def test_pause_resume(runner: Runner):
@@ -175,7 +175,8 @@ def test_pause_on_failure(runner: Runner, machine: IMachine):
         assert pp.placement == "R1", "should have paused on the second placement"
         assert pp.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
 
-        assert runner.flight.get().boards["ring-light"].placements["D1"].state == PlacementState.CANCELLED, (
+        first_placement = runner.flight.get().boards["ring-light"].placements["D1"]
+        assert first_placement.outcome == PlacementOutcome.FAILED, (
             "should have cancelled D1, since it was resumed after failing"
         )
 

@@ -12,7 +12,7 @@ from glimmer.common.statemachine import InvalidStateError, StateEnum
 
 from . import sequencer
 from .machine import IMachine
-from .models import Board, CancelReason, Flight, Placement
+from .models import Board, FailedReason, Flight, Placement
 from .repository import ExclusiveContext, Repository
 
 
@@ -47,9 +47,9 @@ class Service:
                     # expected to be available directly to users of the service.
                     flight.start()
                     return builder(AdvanceOutcome.STARTED_FLIGHT)
-                case sequencer.Action.COMPLETE_FLIGHT:
-                    flight.complete()
-                    return builder(AdvanceOutcome.COMPLETED_FLIGHT)
+                case sequencer.Action.FINISH_FLIGHT:
+                    flight.finish()
+                    return builder(AdvanceOutcome.FINISHED_FLIGHT)
                 case _:
                     pass
 
@@ -59,9 +59,9 @@ class Service:
                 case sequencer.Action.START_BOARD:
                     board.start()
                     return builder(AdvanceOutcome.STARTED_BOARD)
-                case sequencer.Action.COMPLETE_BOARD:
-                    board.complete()
-                    return builder(AdvanceOutcome.COMPLETED_BOARD)
+                case sequencer.Action.FINISH_BOARD:
+                    board.finish()
+                    return builder(AdvanceOutcome.FINISHED_BOARD)
                 case sequencer.Action.NEXT_BOARD:
                     return builder(AdvanceOutcome.BOARD_DONE)
                 case _:
@@ -85,17 +85,16 @@ class Service:
                 case sequencer.Action.PLACE:
                     self._place_locked(context, placement)
                     return builder(AdvanceOutcome.PLACED_PLACEMENT)
-                case sequencer.Action.CANCEL_PLACEMENT:
-                    self._cancel_placement_locked(
+                case sequencer.Action.FAIL:
+                    self._fail_placement_locked(
                         context,
                         placement,
-                        reason=result.cancel_reason,
-                        discard_if_needed=True,
+                        reason=result.failed_reason,
                     )
                     return builder(AdvanceOutcome.CANCELLED_PLACEMENT)
-                case sequencer.Action.COMPLETE_PLACEMENT:
-                    placement.complete()
-                    return builder(AdvanceOutcome.COMPLETED_PLACEMENT)
+                case sequencer.Action.FINISH_PLACEMENT:
+                    placement.finish()
+                    return builder(AdvanceOutcome.FINISHED_PLACEMENT)
                 case sequencer.Action.NEXT_PLACEMENT:
                     return builder(AdvanceOutcome.PLACEMENT_DONE)
                 case _:
@@ -175,18 +174,17 @@ class Service:
 
         return placement
 
-    def discard(self, reason: CancelReason | None = None) -> Placement:
+    def discard(self) -> Placement:
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement
-            return self._discard_locked(context, placement, reason=reason)
+            return self._discard_locked(context, placement)
 
     def _discard_locked(
         self,
         context: ExclusiveContext,
         placement: Placement,
-        reason: CancelReason | None = None,
     ) -> Placement:
-        part = placement.start_discarding(reason=reason)
+        part = placement.start_discarding()
         context.checkpoint()
 
         self.machine.discard(
@@ -201,7 +199,7 @@ class Service:
             flight = context.flight
 
             if discard_if_needed:
-                self._discard_and_cancel_current_placement(context)
+                self._cancel_current_placement_locked(context)
 
             flight.cancel()
 
@@ -233,7 +231,7 @@ class Service:
         discard_if_needed: bool = True,
     ) -> Board:
         if discard_if_needed and board == context.flight.current_board:
-            self._discard_and_cancel_current_placement(context)
+            self._cancel_current_placement_locked(context)
 
         board.cancel()
 
@@ -246,7 +244,6 @@ class Service:
         *,
         discard_if_needed: bool = True,
     ) -> Placement:
-        # TODO: If cancelling the current placement, discard if needed
         with self.flight.exclusive() as context:
             flight = context.flight
             board = flight.boards[board_name]
@@ -255,27 +252,14 @@ class Service:
             return self._cancel_placement_locked(
                 context,
                 placement,
-                reason=CancelReason.OPERATOR,
                 discard_if_needed=discard_if_needed,
             )
 
-    def cancel_current_placement(
-        self,
-        *,
-        discard_if_needed: bool = True,
-    ) -> Placement:
+    def cancel_current_placement(self) -> Placement | None:
         with self.flight.exclusive() as context:
-            placement = context.flight.expect_current_placement
-            return self._cancel_placement_locked(
-                context,
-                placement,
-                discard_if_needed=discard_if_needed,
-            )
+            return self._cancel_current_placement_locked(context)
 
-    def _discard_and_cancel_current_placement(
-        self,
-        context: ExclusiveContext,
-    ) -> Placement | None:
+    def _cancel_current_placement_locked(self, context: ExclusiveContext) -> Placement | None:
         placement = context.flight.current_placement
 
         if placement is None:
@@ -291,7 +275,6 @@ class Service:
         self,
         context: ExclusiveContext,
         placement: Placement,
-        reason: CancelReason | None = None,
         *,
         discard_if_needed: bool = True,
     ) -> Placement:
@@ -299,12 +282,25 @@ class Service:
             self._discard_locked(
                 context,
                 placement,
-                reason=reason,
             )
 
-        placement.cancel(reason=reason)
+        placement.cancel()
 
         return placement
+
+    def _fail_placement_locked(
+        self,
+        context: ExclusiveContext,
+        placement: Placement,
+        reason: FailedReason | None = None,
+    ):
+        if placement.is_discardable:
+            self._discard_locked(
+                context,
+                placement,
+            )
+
+        placement.fail(reason=reason or FailedReason.OPERATOR)
 
     # TODO: Uncancel/reset?
 
@@ -317,10 +313,11 @@ class AdvanceOutcome(StateEnum):
     PICKED_PLACEMENT = enum.auto()
     ALIGNED_PLACEMENT = enum.auto()
     PLACED_PLACEMENT = enum.auto()
+    FAILED_PLACEMENT = enum.auto()
     CANCELLED_PLACEMENT = enum.auto()
-    COMPLETED_PLACEMENT = enum.auto()
-    COMPLETED_BOARD = enum.auto()
-    COMPLETED_FLIGHT = enum.auto()
+    FINISHED_PLACEMENT = enum.auto()
+    FINISHED_BOARD = enum.auto()
+    FINISHED_FLIGHT = enum.auto()
     PLACEMENT_DONE = enum.auto()
     BOARD_DONE = enum.auto()
     FLIGHT_DONE = enum.auto()
