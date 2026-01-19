@@ -14,6 +14,7 @@ from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import feeders
+from glimmer.dogfood.app.flight import sequencer
 from glimmer.dogfood.common import rpc
 
 from . import models as m
@@ -150,6 +151,7 @@ class Flight(Schema, frozen=True):
     boards: Sequence[Board]
     current_board: str | None = None
     current_placement: str | None = None
+    next_action: SequencerResult | None = None
 
     @classmethod
     def from_runner(cls, runner: r.Runner):
@@ -165,6 +167,23 @@ class Flight(Schema, frozen=True):
             boards=[Board.from_model(board) for board in flight.boards.values()],
             current_board=flight.current_board.job.name if flight.current_board is not None else None,
             current_placement=flight.current_placement.job.name if flight.current_placement is not None else None,
+            next_action=SequencerResult.from_result(sequencer.next_action(flight)),
+        )
+
+
+class SequencerResult(Schema, frozen=True):
+    description: str
+    action: sequencer.Action
+    board: str | None
+    placement: str | None
+
+    @classmethod
+    def from_result(cls, result: sequencer.Result):
+        return cls(
+            description=result.description,
+            action=result.action,
+            board=result.board.job.name if result.board is not None else None,
+            placement=result.placement.job.name if result.placement is not None else None,
         )
 
 
@@ -263,14 +282,14 @@ type AlignResult = Result[AlignedPart, AlignError]
 
 
 class AdvanceResult(Schema, frozen=True):
-    status: s.AdvanceStatus
+    status: s.AdvanceOutcome
     board: str | None
     placement: str | None
 
     @classmethod
     def from_result(cls, result: s.AdvanceResult):
         return cls(
-            status=result.status,
+            status=result.outcome,
             board=result.board.job.name if result.board is not None else None,
             placement=result.placement.job.name if result.placement is not None else None,
         )

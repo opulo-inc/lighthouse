@@ -16,7 +16,7 @@ from glimmer.dogfood.app import feeders, job
 from .machine import IMachine, create_machine_stub
 from .models import AlignedPart, AlignedPartSource, AlignError, BoardState, CancelReason, PlacementState
 from .repository import Repository
-from .service import AdvanceResultComparable, AdvanceStatus, Service
+from .service import AdvanceOutcome, AdvanceResultComparable, Service
 
 
 @pytest.fixture
@@ -43,32 +43,32 @@ PLACEMENT_NAMES = ("D1", "R1", "U1")
 
 
 def test_basics(service: Service):
-    assert service.advance() == AdvanceStatus.STARTED_FLIGHT
-    assert service.advance() == (AdvanceStatus.STARTED_BOARD, "ring-light")
+    assert service.advance() == AdvanceOutcome.STARTED_FLIGHT
+    assert service.advance() == (AdvanceOutcome.STARTED_BOARD, "ring-light")
 
     for placement_name in PLACEMENT_NAMES:
-        assert service.advance() == (AdvanceStatus.STARTED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.FED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.PICKED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.ALIGNED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.PLACED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance() == (AdvanceStatus.COMPLETED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance() == (AdvanceOutcome.STARTED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance() == (AdvanceOutcome.FED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance() == (AdvanceOutcome.PICKED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance() == (AdvanceOutcome.ALIGNED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance() == (AdvanceOutcome.PLACED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance() == (AdvanceOutcome.COMPLETED_PLACEMENT, "ring-light", placement_name)
 
-    assert service.advance() == (AdvanceStatus.COMPLETED_BOARD, "ring-light")
-    assert service.advance() == AdvanceStatus.COMPLETED_FLIGHT
+    assert service.advance() == (AdvanceOutcome.COMPLETED_BOARD, "ring-light")
+    assert service.advance() == AdvanceOutcome.COMPLETED_FLIGHT
 
 
 def advance_until(service: Service, status: AdvanceResultComparable):
     while new := service.advance():
         if new == status:
             return
-        if new == AdvanceStatus.FLIGHT_DONE:
+        if new == AdvanceOutcome.FLIGHT_DONE:
             msg = f"flight completed before reaching {status!r}"
             raise AssertionError(msg)
 
 
 def test_cancel_current_placement_no_discard(service: Service):
-    advance_until(service, (AdvanceStatus.FED_PLACEMENT, "ring-light", "R1"))
+    advance_until(service, (AdvanceOutcome.FED_PLACEMENT, "ring-light", "R1"))
 
     placement = service.cancel_current_placement()
 
@@ -78,7 +78,7 @@ def test_cancel_current_placement_no_discard(service: Service):
     assert placement.discard_reason is None, "should not have been discarded, since it was never picked"
     assert placement.cancel_reason is CancelReason.OPERATOR, "should have been cancelled due to operator action"
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
@@ -92,7 +92,7 @@ def test_cancel_current_placement_no_discard(service: Service):
 
 
 def test_cancel_current_placement_discard(service: Service):
-    advance_until(service, (AdvanceStatus.PICKED_PLACEMENT, "ring-light", "R1"))
+    advance_until(service, (AdvanceOutcome.PICKED_PLACEMENT, "ring-light", "R1"))
 
     placement = service.cancel_current_placement()
 
@@ -102,7 +102,7 @@ def test_cancel_current_placement_discard(service: Service):
     assert placement.discard_reason is CancelReason.OPERATOR, "should have been discarded due to operator action"
     assert placement.cancel_reason is CancelReason.OPERATOR, "should have been cancelled due to operator action"
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
@@ -116,7 +116,7 @@ def test_cancel_current_placement_discard(service: Service):
 
 
 def test_cancel_later_placement(service: Service):
-    advance_until(service, (AdvanceStatus.FED_PLACEMENT, "ring-light", "R1"))
+    advance_until(service, (AdvanceOutcome.FED_PLACEMENT, "ring-light", "R1"))
 
     placement = service.cancel_placement("ring-light", "U1")
     assert placement.job.name == "U1"
@@ -124,7 +124,7 @@ def test_cancel_later_placement(service: Service):
     assert placement.state == PlacementState.CANCELLED
     assert placement.discard_count == 0, "never picked, so shouldn't be discarded"
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
@@ -135,7 +135,7 @@ def test_cancel_later_placement(service: Service):
 
 
 def test_cancel_prior_placement(service: Service):
-    advance_until(service, (AdvanceStatus.FED_PLACEMENT, "ring-light", "R1"))
+    advance_until(service, (AdvanceOutcome.FED_PLACEMENT, "ring-light", "R1"))
 
     placement = service.cancel_placement("ring-light", "D1")
     assert placement.job.name == "D1"
@@ -145,7 +145,7 @@ def test_cancel_prior_placement(service: Service):
     assert placement.cancel_reason is None
     assert placement.discard_count == 0
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     flight = service.flight.get()
     board = flight.boards["ring-light"]
@@ -157,7 +157,7 @@ def test_cancel_prior_placement(service: Service):
 
 
 def test_cancel_current_board(service: Service):
-    advance_until(service, (AdvanceStatus.PICKED_PLACEMENT, "ring-light", "R1"))
+    advance_until(service, (AdvanceOutcome.PICKED_PLACEMENT, "ring-light", "R1"))
 
     board = service.cancel_current_board()
 
@@ -194,7 +194,7 @@ def test_continue_if_feed_fails(service: Service, machine: IMachine):
 
     pstub.method(machine.feed).side_effect = feed
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     flight = service.flight.get()
 
@@ -224,7 +224,7 @@ def test_continue_if_pick_fails(service: Service, machine: IMachine):
 
     pstub.method(machine.pick).side_effect = pick
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     flight = service.flight.get()
 
@@ -262,7 +262,7 @@ def test_continue_if_align_fails(service: Service, machine: IMachine):
 
     pstub.method(machine.visual_align).side_effect = visual_align
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     flight = service.flight.get()
 
@@ -284,7 +284,7 @@ def test_retry_after_feed_fails(service: Service, machine: IMachine):
 
     pstub.method(machine.feed).side_effect = feed
 
-    advance_until(service, (AdvanceStatus.FED_PLACEMENT, "ring-light", "R1"))
+    advance_until(service, (AdvanceOutcome.FED_PLACEMENT, "ring-light", "R1"))
 
     flight = service.flight.get()
     placement = flight.boards["ring-light"].placements["R1"]
@@ -304,6 +304,6 @@ def test_retry_after_feed_fails(service: Service, machine: IMachine):
 
     # Finish the job, make sure that it got placed.
 
-    advance_until(service, AdvanceStatus.COMPLETED_FLIGHT)
+    advance_until(service, AdvanceOutcome.COMPLETED_FLIGHT)
 
     assert placement.state == PlacementState.COMPLETED, "should have completed the placement once it has a valid feed"

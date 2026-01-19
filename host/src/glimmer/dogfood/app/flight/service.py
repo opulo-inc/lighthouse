@@ -10,8 +10,9 @@ from typing import Final, override
 
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 
+from . import sequencer
 from .machine import IMachine
-from .models import Board, BoardState, CancelReason, Flight, Placement, PlacementState, State
+from .models import Board, CancelReason, Flight, Placement
 from .repository import ExclusiveContext, Repository
 
 
@@ -23,111 +24,85 @@ class Service:
     def get(self) -> Flight:
         return self.flight.get()
 
+    def peek(self) -> sequencer.Result:
+        return sequencer.next_action(self.flight.get())
+
     def advance(self) -> AdvanceResult:
         with self.flight.exclusive() as context:
             flight = context.flight
+            result = sequencer.next_action(flight)
+            builder = _AdvanceResultBuilder(flight=flight)
 
-            match flight.state:
-                case State.NOT_STARTED:
+            match result.action:
+                case sequencer.Action.NONE:
+                    return builder(AdvanceOutcome.FLIGHT_DONE)
+                case sequencer.Action.INVALID:
+                    msg = f"Attempted advance() from invalid state, got: {result.description}"
+                    raise InvalidStateError(msg)
+                case sequencer.Action.TRANSIENT:
+                    msg = f"Attempted advance during transient state, is it being concurrently modified? Got: {result.description}"
+                    raise InvalidStateError(msg)
+                case sequencer.Action.START_FLIGHT:
                     # NOTE: Simple housekeeping methods like start/complete are called directly, since they aren't
                     # expected to be available directly to users of the service.
                     flight.start()
-                    status = AdvanceStatus.STARTED_FLIGHT
-                case State.COMPLETED | State.CANCELLED:
-                    status = AdvanceStatus.FLIGHT_DONE
-                case State.IN_PROGRESS if flight.is_all_boards_done:
+                    return builder(AdvanceOutcome.STARTED_FLIGHT)
+                case sequencer.Action.COMPLETE_FLIGHT:
                     flight.complete()
-                    status = AdvanceStatus.COMPLETED_FLIGHT
-                case State.IN_PROGRESS:
-                    status = None
+                    return builder(AdvanceOutcome.COMPLETED_FLIGHT)
+                case _:
+                    pass
 
-            if status is not None:
-                return AdvanceResult(
-                    flight=flight,
-                    status=status,
-                )
+            board = builder.board = flight.expect_current_board
 
-            board = flight.expect_current_board
-
-            match board.state:
-                case BoardState.NOT_STARTED:
+            match result.action:
+                case sequencer.Action.START_BOARD:
                     board.start()
-                    status = AdvanceStatus.STARTED_BOARD
-                case BoardState.COMPLETED | BoardState.CANCELLED:
-                    status = AdvanceStatus.BOARD_DONE
-                case BoardState.IN_PROGRESS if board.is_all_placements_done:
+                    return builder(AdvanceOutcome.STARTED_BOARD)
+                case sequencer.Action.COMPLETE_BOARD:
                     board.complete()
-                    status = AdvanceStatus.COMPLETED_BOARD
-                case BoardState.IN_PROGRESS:
-                    status = None
+                    return builder(AdvanceOutcome.COMPLETED_BOARD)
+                case sequencer.Action.NEXT_BOARD:
+                    return builder(AdvanceOutcome.BOARD_DONE)
+                case _:
+                    pass
 
-            if status is not None:
-                return AdvanceResult(
-                    flight=flight,
-                    status=status,
-                    board=board,
-                )
+            placement = builder.placement = flight.expect_current_placement
 
-            placement = flight.expect_current_placement
-
-            match placement.state:
-                case PlacementState.NOT_STARTED:
+            match result.action:
+                case sequencer.Action.START_PLACEMENT:
                     placement.start()
-                    status = AdvanceStatus.STARTED_PLACEMENT
-                case PlacementState.STARTED:
+                    return builder(AdvanceOutcome.STARTED_PLACEMENT)
+                case sequencer.Action.FEED:
                     self._feed_locked(context, placement)
-                    status = AdvanceStatus.FED_PLACEMENT
-                case PlacementState.FED:
+                    return builder(AdvanceOutcome.FED_PLACEMENT)
+                case sequencer.Action.PICK:
                     self._pick_locked(context, placement)
-                    status = AdvanceStatus.PICKED_PLACEMENT
-                case PlacementState.FEED_FAILED:
+                    return builder(AdvanceOutcome.PICKED_PLACEMENT)
+                case sequencer.Action.ALIGN:
+                    self._align_locked(context, placement)
+                    return builder(AdvanceOutcome.ALIGNED_PLACEMENT)
+                case sequencer.Action.PLACE:
+                    self._place_locked(context, placement)
+                    return builder(AdvanceOutcome.PLACED_PLACEMENT)
+                case sequencer.Action.CANCEL_PLACEMENT:
                     self._cancel_placement_locked(
                         context,
                         placement,
-                        reason=CancelReason.FEED_FAILED,
+                        reason=result.cancel_reason,
+                        discard_if_needed=True,
                     )
-                    status = AdvanceStatus.CANCELLED_PLACEMENT
-                case PlacementState.PICKED:
-                    self._align_locked(context, placement)
-                    status = AdvanceStatus.ALIGNED_PLACEMENT
-                case PlacementState.PICK_FAILED:
-                    self._discard_locked(
-                        context,
-                        placement,
-                        reason=CancelReason.PICK_FAILED,
-                    )
-                    status = AdvanceStatus.DISCARDED_PLACEMENT
-                case PlacementState.ALIGNED:
-                    self._place_locked(context, placement)
-                    status = AdvanceStatus.PLACED_PLACEMENT
-                case PlacementState.ALIGN_FAILED:
-                    self._discard_locked(
-                        context,
-                        placement,
-                        reason=CancelReason.ALIGN_FAILED,
-                    )
-                    status = AdvanceStatus.DISCARDED_PLACEMENT
-                case PlacementState.PLACED:
+                    return builder(AdvanceOutcome.CANCELLED_PLACEMENT)
+                case sequencer.Action.COMPLETE_PLACEMENT:
                     placement.complete()
-                    status = AdvanceStatus.COMPLETED_PLACEMENT
-                case PlacementState.DISCARDED:
-                    self._cancel_placement_locked(context, placement)
-                    status = AdvanceStatus.CANCELLED_PLACEMENT
-                case PlacementState.COMPLETED | PlacementState.CANCELLED:
-                    # NOTE: These are transient states, they should not happen in practice, but we handle them anyway.
-                    status = AdvanceStatus.PLACEMENT_DONE
-                case _ as state:
-                    # NOTE: Other transient states like FEEDING, PICKING, ALIGNING, PLACING, DISCARDING should not
-                    # occur when using this service, as these states only occur during locked, exclusive operations.
-                    msg = f"Unexpected transient placement state: {state}"
-                    raise InvalidStateError(msg)
+                    return builder(AdvanceOutcome.COMPLETED_PLACEMENT)
+                case sequencer.Action.NEXT_PLACEMENT:
+                    return builder(AdvanceOutcome.PLACEMENT_DONE)
+                case _:
+                    pass
 
-            return AdvanceResult(
-                flight=flight,
-                status=status,
-                board=board,
-                placement=placement,
-            )
+        msg = f"Unexpected action in advance(), got: {result.description}"
+        raise InvalidStateError(msg)
 
     def feed(self) -> Placement:
         with self.flight.exclusive() as context:
@@ -334,8 +309,7 @@ class Service:
     # TODO: Uncancel/reset?
 
 
-class AdvanceStatus(StateEnum):
-    NONE = enum.auto()
+class AdvanceOutcome(StateEnum):
     STARTED_FLIGHT = enum.auto()
     STARTED_BOARD = enum.auto()
     STARTED_PLACEMENT = enum.auto()
@@ -343,7 +317,6 @@ class AdvanceStatus(StateEnum):
     PICKED_PLACEMENT = enum.auto()
     ALIGNED_PLACEMENT = enum.auto()
     PLACED_PLACEMENT = enum.auto()
-    DISCARDED_PLACEMENT = enum.auto()
     CANCELLED_PLACEMENT = enum.auto()
     COMPLETED_PLACEMENT = enum.auto()
     COMPLETED_BOARD = enum.auto()
@@ -353,10 +326,10 @@ class AdvanceStatus(StateEnum):
     FLIGHT_DONE = enum.auto()
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
+@dataclass(slots=True, frozen=True)
 class AdvanceResult:
+    outcome: Final[AdvanceOutcome]
     flight: Final[Flight]
-    status: Final[AdvanceStatus]
     board: Final[Board | None] = None
     placement: Final[Placement | None] = None
 
@@ -364,18 +337,18 @@ class AdvanceResult:
     def __eq__(self, value: object | AdvanceResultComparable) -> bool:
         match value:
             case AdvanceResult():
-                return self.status == value.status and self.board == value.board and self.placement == value.placement
-            case AdvanceStatus():
-                return self.status == value
-            case (AdvanceStatus() as status, Board() as board):
-                return self.status == status and self.board == board
-            case (AdvanceStatus() as status, Placement() as placement):
-                return self.status == status and self.placement == placement
-            case (AdvanceStatus() as status, str() as board_name):
-                return self.status == status and self.board is not None and self.board.job.name == board_name
-            case (AdvanceStatus() as status, str() as board_name, str() as placement_name):
+                return self.outcome == value.outcome and self.board == value.board and self.placement == value.placement
+            case AdvanceOutcome():
+                return self.outcome == value
+            case (AdvanceOutcome() as outcome, Board() as board):
+                return self.outcome == outcome and self.board == board
+            case (AdvanceOutcome() as outcome, Placement() as placement):
+                return self.outcome == outcome and self.placement == placement
+            case (AdvanceOutcome() as outcome, str() as board_name):
+                return self.outcome == outcome and self.board is not None and self.board.job.name == board_name
+            case (AdvanceOutcome() as outcome, str() as board_name, str() as placement_name):
                 return (
-                    self.status == status
+                    self.outcome == outcome
                     and self.placement is not None
                     and self.placement.board.job.name == board_name
                     and self.placement.job.name == placement_name
@@ -385,9 +358,24 @@ class AdvanceResult:
 
     @override
     def __hash__(self) -> int:
-        return hash((self.status, self.board, self.placement))
+        return hash((self.outcome, self.board, self.placement))
 
 
 type AdvanceResultComparable = (
-    AdvanceResult | AdvanceStatus | tuple[AdvanceStatus, Board | Placement | str] | tuple[AdvanceStatus, str, str]
+    AdvanceResult | AdvanceOutcome | tuple[AdvanceOutcome, Board | Placement | str] | tuple[AdvanceOutcome, str, str]
 )
+
+
+@dataclass(slots=True)
+class _AdvanceResultBuilder:
+    flight: Flight
+    board: Board | None = None
+    placement: Placement | None = None
+
+    def __call__(self, outcome: AdvanceOutcome) -> AdvanceResult:
+        return AdvanceResult(
+            flight=self.flight,
+            outcome=outcome,
+            board=self.board,
+            placement=self.placement,
+        )

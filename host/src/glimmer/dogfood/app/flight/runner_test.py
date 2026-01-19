@@ -19,7 +19,7 @@ from .models import PlacementState
 from .pause_points import FailurePoint, PausePoint
 from .repository import Repository
 from .runner import Runner, State
-from .service import AdvanceStatus, Service
+from .service import AdvanceOutcome, Service
 
 
 @pytest.fixture
@@ -70,21 +70,21 @@ def test_basics(runner: Runner):
     assert runner.state == State.STOPPED, "should be stopped after exiting lifespan"
 
     emitted_iter = iter(emitted_results)
-    assert next(emitted_iter) == AdvanceStatus.STARTED_FLIGHT
-    assert next(emitted_iter) == (AdvanceStatus.STARTED_BOARD, "ring-light")
+    assert next(emitted_iter) == AdvanceOutcome.STARTED_FLIGHT
+    assert next(emitted_iter) == (AdvanceOutcome.STARTED_BOARD, "ring-light")
 
     placement_names = ("D1", "R1", "U1")
 
     for placement_name in placement_names:
-        assert next(emitted_iter) == (AdvanceStatus.STARTED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (AdvanceStatus.FED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (AdvanceStatus.PICKED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (AdvanceStatus.ALIGNED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (AdvanceStatus.PLACED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (AdvanceStatus.COMPLETED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (AdvanceOutcome.STARTED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (AdvanceOutcome.FED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (AdvanceOutcome.PICKED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (AdvanceOutcome.ALIGNED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (AdvanceOutcome.PLACED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (AdvanceOutcome.COMPLETED_PLACEMENT, "ring-light", placement_name)
 
-    assert next(emitted_iter) == (AdvanceStatus.COMPLETED_BOARD, "ring-light")
-    assert next(emitted_iter) == AdvanceStatus.COMPLETED_FLIGHT
+    assert next(emitted_iter) == (AdvanceOutcome.COMPLETED_BOARD, "ring-light")
+    assert next(emitted_iter) == AdvanceOutcome.COMPLETED_FLIGHT
 
     assert runner.flight.get().state == "completed", "flight should be completed"
 
@@ -137,7 +137,7 @@ def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
 
     assert runner.state == State.STOPPED
 
-    assert emitted_results[-1] == (AdvanceStatus.FED_PLACEMENT, "ring-light", "D1"), (
+    assert emitted_results[-1] == (AdvanceOutcome.FED_PLACEMENT, "ring-light", "D1"), (
         "the last completed action should be feeding D1"
     )
     assert pstub.method(machine.pick).call_count == 0, (

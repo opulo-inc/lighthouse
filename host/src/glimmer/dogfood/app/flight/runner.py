@@ -13,7 +13,7 @@ from glimmer.common.events import Emitter
 from glimmer.dogfood.common.lifespan import SupportsLifespan, lifespan
 
 from .pause_points import FailurePoint, PausePoint, PausePoints
-from .service import AdvanceResult, AdvanceStatus, Service
+from .service import AdvanceOutcome, AdvanceResult, Service
 from .worker import State, Worker
 
 
@@ -63,12 +63,12 @@ class Runner(SupportsLifespan):
 
         result = self.flight.advance()
 
-        self.log.info(f"flight advanced: {result.status.value}")
+        self.log.info(f"flight advanced: {result.outcome.value}")
 
         self.advance_result = result
         self.on_advance.fire(result)
 
-        if result.status == AdvanceStatus.FLIGHT_DONE:
+        if result.outcome == AdvanceOutcome.FLIGHT_DONE:
             self.log.success("flight is done, pausing worker...")
             self._worker.pause()
             return
