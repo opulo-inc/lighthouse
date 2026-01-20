@@ -31,7 +31,7 @@ from .photon import Photon
 from .types import TupleRGBA8, TupleXYZAB
 
 
-@dataclass
+@dataclass(repr=False)
 class Lumen:
     """A simulated model of the physical LumenPnP machine."""
 

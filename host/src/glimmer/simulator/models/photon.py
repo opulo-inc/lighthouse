@@ -29,7 +29,7 @@ UNPROGRAMMED_FLOOR_FEEDER_UUID = bytes([0x0D, 0xDB, 0xA1, 0x10, 0x00, 0x00, 0x00
 type SpawnPartFn = Callable[[str | PartDefinition, Vec3, Angle], Any]
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, repr=False)
 class Photon:
     """A model of Photon feeders"""
 
