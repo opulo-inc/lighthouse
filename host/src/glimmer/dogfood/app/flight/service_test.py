@@ -22,6 +22,7 @@ from .models import (
     BoardState,
     FailedReason,
     Outcome,
+    PickError,
     PlacementOutcome,
     PlacementState,
     State,
@@ -246,7 +247,7 @@ def test_continue_if_feed_fails(service: Service, machine: IMachine):
 
 
 def create_pick_err():
-    return Err(RuntimeError("simulated pick error"))
+    return Err(PickError(message="simulated pick error"))
 
 
 def create_pick_ok():
@@ -350,3 +351,20 @@ def test_retry_after_feed_fails(service: Service, machine: IMachine):
     advance_until(service, AdvanceOutcome.FINISHED_FLIGHT)
 
     assert placement.outcome == PlacementOutcome.PLACED, "should have completed the placement once it has a valid feed"
+
+
+def test_mark_pick_failed(service: Service, machine: IMachine):
+    advance_until(service, (AdvanceOutcome.PICKED_PLACEMENT, "ring-light", "R1"))
+
+    flight = service.flight.get()
+    placement = flight.boards["ring-light"].placements["R1"]
+
+    assert placement.state == PlacementState.PICKED, "should be picked"
+
+    placement = service.mark_pick_failed()
+
+    assert placement.state == PlacementState.PICK_FAILED, "should be marked as pick failed"
+
+    # Retry pick
+    placement = service.pick()
+    assert placement.state == PlacementState.PICKED, "should be picked"

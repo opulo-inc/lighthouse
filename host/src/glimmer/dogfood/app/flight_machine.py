@@ -36,7 +36,17 @@ class Machine(flight.IMachine):
             self.pnp.pick_part(part.nozzle, *pick_position)
             return Ok(None)
         except PickAndPlaceError as err:
-            return Err(err)
+            return Err(
+                flight.PickError(
+                    message=f"Machine error: {err!s}",
+                    error=err,
+                    reason=flight.PickFailedReason.MACHINE,
+                )
+            )
+
+    @override
+    def clear_pick(self, part) -> None:
+        self.pnp.clear_part(part.nozzle)
 
     @override
     def visual_align(

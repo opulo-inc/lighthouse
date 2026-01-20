@@ -14,6 +14,7 @@ from glimmer.common.testing.pytest_onfail import OnFailFixture
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import flight
 from glimmer.dogfood.common import rpc
+from glimmer.simulator.models.photon import PhotonFeeder
 from glimmer.simulator.simulator import Simulator
 
 from . import flight_checker
@@ -192,12 +193,16 @@ def test_checked(name: str, expected_failures: set[str], create_context: CreateC
     result.assert_succeeded()
 
 
+@pytest.fixture
+def r1_feeder(simulator: Simulator) -> PhotonFeeder:
+    return simulator.lumen.photon.feeders[1]
+
+
 @pytest.mark.slow
-def test_operator_retries_feed(client: rpc.LiveTestClient, simulator: Simulator):
+def test_operator_retries_feed(client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
     h = Helper(client=client)
 
-    sim_feeder = simulator.lumen.photon.feeders[1]
-    sim_feeder.last_feed_status = "unknown_error"
+    r1_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
     client.call("flight.set_pause_on_fail", dict(enabled=True))
@@ -214,7 +219,7 @@ def test_operator_retries_feed(client: rpc.LiveTestClient, simulator: Simulator)
     assert resp.pause_point.board == "ring-light"
     assert resp.pause_point.part == "R-0805-330R"
 
-    sim_feeder.last_feed_status = "success"
+    r1_feeder.last_feed_status = "success"
 
     resp = client.call("flight.feed", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
@@ -231,11 +236,10 @@ def test_operator_retries_feed(client: rpc.LiveTestClient, simulator: Simulator)
 
 
 @pytest.mark.slow
-def test_operator_resumes_after_feed_failure(client: rpc.LiveTestClient, simulator: Simulator):
+def test_operator_resumes_after_feed_failure(client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
     h = Helper(client=client)
 
-    sim_feeder = simulator.lumen.photon.feeders[1]
-    sim_feeder.last_feed_status = "unknown_error"
+    r1_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
     client.call("flight.set_pause_on_fail", dict(enabled=True))
@@ -258,3 +262,35 @@ def test_operator_resumes_after_feed_failure(client: rpc.LiveTestClient, simulat
     assert resp.boards[0].placements[1].name == "R1"
     assert resp.boards[0].placements[1].outcome == "failed", "placement R1 should have failed due to feed error"
     assert resp.boards[0].placements[1].failed_reason == "feed"
+
+
+@pytest.mark.slow
+def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator):
+    h = Helper(client=client)
+
+    # NOTE: At the moment, there's no real machine-level feedback on if a pick fails or succeeds, since we're not doing
+    # vacuum sensing yet. Even if we did, there's still a chance of a false negative. So for this test, we pause right
+    # after picking, as if the operator noticed the pick failed.
+
+    client.call("app.start_flight")
+    client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="picked"))
+    client.call("flight.resume")
+
+    h.wait_for_pause()
+
+    resp = h.get()
+    assert resp.runner_state == "paused"
+    assert resp.current_placement == "R1"
+    assert resp.pause_point is not None
+    assert resp.pause_point.state == "picked"
+    assert resp.pause_point.placement == "R1"
+
+    resp = client.call("flight.mark_pick_failed", result_type=flight.rpc.Placement)
+    assert resp.name == "R1"
+    assert resp.state == "pick_failed"
+
+    # Should let us re-pick now.
+
+    resp = client.call("flight.pick", result_type=flight.rpc.Placement)
+    assert resp.name == "R1"
+    assert resp.state == "picked"

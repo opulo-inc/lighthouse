@@ -149,6 +149,16 @@ class Controller:
         placement = self.flight.feed()
         return Placement.from_model(placement)
 
+    @rpc.method
+    def pick(self) -> Placement:
+        placement = self.flight.pick()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def mark_pick_failed(self) -> Placement:
+        placement = self.flight.mark_pick_failed()
+        return Placement.from_model(placement)
+
 
 class Flight(Schema, frozen=True):
     # Runner state
@@ -225,7 +235,7 @@ class Placement(Schema, frozen=True):
     feeder_name: str | None
     fed_part: feeders.FedPart | None
     feed_count: int
-    pick_result: Result[None, CapturedException] | None
+    pick_result: PickResult | None
     pick_count: int
     detection_options: m.DetectionOptions | None
     align_result: AlignResult | None
@@ -235,6 +245,15 @@ class Placement(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, placement: m.Placement):
+        if placement.pick_result is None:
+            pick_result = None
+        else:
+            pick_result = map_either(
+                placement.pick_result,
+                lambda _: None,
+                PickError.from_model,
+            )
+
         if placement.align_result is None:
             align_result = None
         else:
@@ -253,13 +272,7 @@ class Placement(Schema, frozen=True):
             feeder_name=placement.feeder_name,
             fed_part=placement.fed_part,
             feed_count=placement.feed_count,
-            pick_result=map_either(
-                placement.pick_result,
-                lambda _: None,
-                lambda e: CapturedException.create(e, stack_limit=5),
-            )
-            if placement.pick_result is not None
-            else None,
+            pick_result=pick_result,
             pick_count=placement.pick_count,
             detection_options=placement.detection_options,
             align_result=align_result,
@@ -267,6 +280,23 @@ class Placement(Schema, frozen=True):
             align_count=placement.align_count,
             discard_count=placement.discard_count,
         )
+
+
+class PickError(Schema, frozen=True):
+    reason: m.PickFailedReason
+    message: str
+    error: CapturedException | None = None
+
+    @classmethod
+    def from_model(cls, pick_error: m.PickError):
+        return cls(
+            reason=pick_error.reason,
+            message=pick_error.message,
+            error=CapturedException.create(pick_error.error, stack_limit=5),
+        )
+
+
+type PickResult = Result[None, PickError]
 
 
 class AlignError(Schema, frozen=True):

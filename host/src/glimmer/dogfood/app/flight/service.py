@@ -139,6 +139,16 @@ class Service:
 
         return placement
 
+    def mark_pick_failed(self) -> Placement:
+        with self.flight.exclusive() as context:
+            placement = context.flight.expect_current_placement
+            return self._mark_pick_failed_locked(context, placement)
+
+    def _mark_pick_failed_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
+        placement.mark_pick_failed()
+        self.machine.clear_pick(placement.part)
+        return placement
+
     def align(self) -> Placement:
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement

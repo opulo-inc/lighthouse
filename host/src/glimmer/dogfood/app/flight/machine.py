@@ -31,6 +31,11 @@ class IMachine(Protocol):
         pick_position: Vec3,
     ) -> PickResult: ...
 
+    def clear_pick(
+        self,
+        part: job.Part,
+    ) -> None: ...
+
     def visual_align(
         self,
         part: job.Part,
@@ -68,6 +73,7 @@ def create_machine_stub() -> IMachine:
         )
     )
     pstub.method(stub.pick).return_value = Ok(None)
+    pstub.method(stub.clear_pick).return_value = None
     pstub.method(stub.visual_align).return_value = Ok(
         AlignedPart(
             source=AlignedPartSource.VISUAL,

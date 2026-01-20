@@ -290,9 +290,21 @@ class Placement:
         return self.state in (
             PlacementState.STARTED,
             PlacementState.FEED_FAILED,
+            # NOTE: Fed is allowed to enable the operator to retry a feed that fails in a way that isn't knowable to
+            # the application.
+            PlacementState.FED,
+            PlacementState.DISCARDED,
+            PlacementState.PICK_FAILED,
+            # NOTE: Once in `PICKED`, the operator must use either discard or mark_pick_failed to be able to re-feed, since there
+            # *might* be a part on the nozzle.
+        )
+
+    @property
+    def is_pickable(self) -> bool:
+        return self.state in (
             PlacementState.FED,
             PlacementState.PICK_FAILED,
-            PlacementState.DISCARDED,
+            # NOTE: Like with is_feedable, the operator must use discard or mark_pick_failed to be able to re-feed.
         )
 
     def start(self):
@@ -329,8 +341,9 @@ class Placement:
 
     def start_picking(self) -> tuple[job.Part, Vec3]:
         self.state = self.state.transition(
-            PlacementState.FED,
+            ...,
             PlacementState.PICKING,
+            (self.is_pickable, "placement must be pickable to start picking"),
         )
         self.pick_result = None
         assert self.fed_part is not None
@@ -349,6 +362,29 @@ class Placement:
             case Err():
                 self.state = PlacementState.PICK_FAILED
                 return False
+
+    def mark_pick_failed(self):
+        """
+        Mark an otherwise successful pick as failed.
+
+        Called by operator action when the pick attempt failed and there is definitely no part on the nozzle. This is
+        distinct from discard, where there might be a part that needs to be removed.
+        """
+        self.state = self.state.transition(
+            (
+                PlacementState.PICKED,
+                PlacementState.PICK_FAILED,
+                PlacementState.ALIGNED,
+                PlacementState.ALIGN_FAILED,
+            ),
+            PlacementState.PICK_FAILED,
+        )
+        self.pick_result = Err(
+            PickError(
+                message="marked as mispicked by operator",
+                reason=PickFailedReason.OPERATOR,
+            )
+        )
 
     def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
         self.state = self.state.transition(
@@ -435,7 +471,21 @@ class Placement:
         return True
 
 
-type PickResult = Result[None]
+class PickFailedReason(StateEnum):
+    UNKNOWN = enum.auto()
+    OPERATOR = enum.auto()
+    MACHINE = enum.auto()
+    VACUUM = enum.auto()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PickError:
+    message: str
+    reason: PickFailedReason = PickFailedReason.UNKNOWN
+    error: Exception | None = None
+
+
+type PickResult = Result[None, PickError]
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
