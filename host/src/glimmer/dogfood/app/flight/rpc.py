@@ -175,6 +175,19 @@ class Controller:
         placement = self.flight.adjust_detection_options(options=options.to_model())
         return Placement.from_model(placement)
 
+    @rpc.method
+    def adjust_alignment(self, *, position: Vec2, rotation: Angle) -> Placement:
+        placement = self.flight.adjust_alignment(
+            position=position,
+            rotation=rotation,
+        )
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def confirm_aligned(self) -> Placement:
+        placement = self.flight.confirm_aligned()
+        return Placement.from_model(placement)
+
 
 class Flight(Schema, frozen=True):
     # Runner state
@@ -259,6 +272,7 @@ class Placement(Schema, frozen=True):
     pick_count: int
 
     detection_options: DetectionOptions
+    aligned_part: AlignedPart | None
     align_result: AlignResult | None
     align_result_image_url: str | None
     align_count: int
@@ -298,6 +312,7 @@ class Placement(Schema, frozen=True):
             pick_result=pick_result,
             pick_count=placement.pick_count,
             detection_options=DetectionOptions.from_model(placement.detection_options),
+            aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
             align_result=align_result,
             align_result_image_url=None,  # TODO: wire up image URL
             align_count=placement.align_count,
@@ -354,7 +369,9 @@ class AlignError(Schema, frozen=True):
 
 class AlignedPart(Schema, frozen=True):
     source: m.AlignedPartSource
-    offset: Vec2
+    reference: Vec3
+    position: Vec3
+    offset: Vec3
     rotation: Angle
     detection_options: m.DetectionOptions | None
 
@@ -362,6 +379,8 @@ class AlignedPart(Schema, frozen=True):
     def from_model(cls, aligned_part: m.AlignedPart):
         return cls(
             source=aligned_part.source,
+            reference=aligned_part.reference,
+            position=aligned_part.position,
             offset=aligned_part.offset,
             rotation=aligned_part.rotation,
             detection_options=aligned_part.detection_options,

@@ -206,6 +206,7 @@ class PlacementState(StateEnum):
     PICKED = enum.auto()
     ALIGNING = enum.auto()
     ALIGN_FAILED = enum.auto()
+    ALIGN_REVIEW = enum.auto()
     ALIGNED = enum.auto()
     PLACING = enum.auto()
     PLACED = enum.auto()
@@ -240,9 +241,11 @@ ALIGNABLE_STATES = {
     PlacementState.PICKED,
     PlacementState.ALIGN_FAILED,
     PlacementState.ALIGNED,
+    PlacementState.ALIGN_REVIEW,
 }
 PLACEABLE_STATES = {
     PlacementState.ALIGNED,
+    PlacementState.ALIGN_REVIEW,
 }
 DISCARDABLE_STATES = {
     PlacementState.PICKED,
@@ -458,12 +461,32 @@ class Placement:
                 self.state = PlacementState.ALIGN_FAILED
                 return False
 
-    def start_placing(self) -> tuple[job.Part, PlacementPose]:
+    def review_align(self, initial: AlignedPart):
+        self.state = self.state.transition(
+            ALIGNABLE_STATES,
+            PlacementState.ALIGN_REVIEW,
+        )
+        self.aligned_part = initial
+
+    def adjust_alignment(self, updated: AlignedPart):
+        self.state.assert_in(PlacementState.ALIGN_REVIEW)
+        self.aligned_part = updated
+
+    def confirm_aligned(self):
+        self.state = self.state.transition(
+            PlacementState.ALIGN_REVIEW,
+            PlacementState.ALIGNED,
+        )
+        assert self.aligned_part is not None
+        self.align_result = Ok(self.aligned_part)
+
+    def start_placing(self) -> tuple[job.Part, AlignedPart, PlacementPose]:
         self.state = self.state.transition(
             PLACEABLE_STATES,
             PlacementState.PLACING,
         )
-        return self.part, self.job.pose
+        assert self.aligned_part is not None
+        return self.part, self.aligned_part, self.job.pose
 
     def finish_placing(self):
         self.state.assert_in(PlacementState.PLACING)
@@ -541,25 +564,50 @@ class DetectionOptions:
 
 
 class AlignedPartSource(StateEnum):
-    MANUAL = enum.auto()
+    OPERATOR = enum.auto()
     VISUAL = enum.auto()
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
 class AlignedPart:
-    source: AlignedPartSource
+    source: AlignedPartSource = AlignedPartSource.OPERATOR
 
-    offset: Vec2
-    """The offset from nozzle center to part center."""
+    nozzle: str
+
+    reference: Vec3
+    """The part alignment reference (bottom camera) position."""
+
+    position: Vec3
+    """The absolute position of the machine's *head* when alignment was captured."""
 
     rotation: Angle
     """The absolute rotation of the nozzle"""
 
     detection_options: DetectionOptions | None = None
+    """The detection options used for this alignment, if any were specified."""
 
     # TODO: This needed to be handled carefully, since jobs with many placements will accumulate a lot of image data,
     # leading to OOM. Eventually an `ImageSurrogate` type should be used instead.
     image: ImageOrSupportsToImage | None = None
+
+    @property
+    def offset(self) -> Vec3:
+        """The offset from the machine's head to the part's center."""
+        return self.reference - self.position
+
+    def with_position_and_rotation(self, position: Vec2 | Vec3, rotation: Angle) -> AlignedPart:
+        if isinstance(position, Vec2):
+            position = Vec3(position, self.position.z)
+
+        return AlignedPart(
+            source=self.source,
+            nozzle=self.nozzle,
+            reference=self.reference,
+            position=position,
+            rotation=rotation,
+            detection_options=self.detection_options,
+            image=self.image,
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

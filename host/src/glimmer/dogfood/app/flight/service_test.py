@@ -7,9 +7,7 @@ from __future__ import annotations
 import pytest
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.geometry.angle import Angle
-from glimmer.common.geometry.vec2 import Vec2
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app import feeders, job
 
@@ -290,7 +288,9 @@ def create_align_ok():
     return Ok(
         AlignedPart(
             source=AlignedPartSource.VISUAL,
-            offset=Vec2(1, 2),
+            nozzle="primary",
+            reference=Vec3.zero(),
+            position=Vec3(1, 2, 0),
             rotation=Angle(degrees=45),
         )
     )
@@ -368,3 +368,44 @@ def test_mark_pick_failed(service: Service, machine: IMachine):
     # Retry pick
     placement = service.pick()
     assert placement.state == PlacementState.PICKED, "should be picked"
+
+
+def test_operator_align(service: Service):
+    advance_until(service, AdvanceOutcome.ALIGNED_PLACEMENT)
+
+    flight = service.flight.get()
+    placement = flight.expect_current_placement
+
+    assert placement.state == PlacementState.ALIGNED, "should be aligned"
+
+    new_position = Vec2(1, 2)
+    new_rotation = Angle(degrees=15)
+
+    placement = service.adjust_alignment(
+        position=new_position,
+        rotation=new_rotation,
+    )
+
+    assert placement.state == PlacementState.ALIGN_REVIEW, "should now be in align review state"
+    assert placement.aligned_part is not None
+    assert placement.aligned_part.position.xy == new_position, "should have updated position"
+    assert placement.aligned_part.rotation == new_rotation, "should have updated rotation"
+
+    placement = service.confirm_aligned()
+
+    assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
+    assert placement.aligned_part is not None
+    assert placement.aligned_part.source == AlignedPartSource.OPERATOR
+    assert placement.aligned_part.position.xy == new_position
+    assert placement.aligned_part.rotation == new_rotation
+
+
+def test_align_review_and_advance(service: Service):
+    advance_until(service, AdvanceOutcome.ALIGNED_PLACEMENT)
+
+    service.adjust_alignment(Vec2(1, 2), Angle(degrees=15))
+
+    # If advance is called, the alignment should be confirmed and then placed
+    outcome = service.advance()
+
+    assert outcome == (AdvanceOutcome.PLACED_PLACEMENT, "ring-light", "D1")

@@ -49,15 +49,22 @@ class IMachine(Protocol):
         detection_options: DetectionOptions,
     ) -> AlignResult: ...
 
-    def manual_align(
+    def start_operator_align(
         self,
         part: job.Part,
-        pose: PlacementPose,
-    ) -> AlignResult: ...
+    ) -> AlignedPart: ...
+
+    def move_part(
+        self,
+        part: job.Part,
+        position: Vec2,
+        rotation: Angle,
+    ) -> AlignedPart: ...
 
     def place(
         self,
         part: job.Part,
+        aligned: AlignedPart,
         pose: PlacementPose,
     ) -> None: ...
 
@@ -83,9 +90,25 @@ def create_machine_stub() -> IMachine:
     pstub.method(stub.visual_align).return_value = Ok(
         AlignedPart(
             source=AlignedPartSource.VISUAL,
-            offset=Vec2(1, 2),
+            nozzle="primary",
+            reference=Vec3.zero(),
+            position=Vec3(1, 2, 0),
             rotation=Angle(degrees=45),
         )
+    )
+    pstub.method(stub.start_operator_align).return_value = AlignedPart(
+        source=AlignedPartSource.OPERATOR,
+        nozzle="primary",
+        reference=Vec3.zero(),
+        position=Vec3(1, 2, 0),
+        rotation=Angle(degrees=0),
+    )
+    pstub.method(stub.move_part).side_effect = lambda part, position, rotation: AlignedPart(
+        source=AlignedPartSource.OPERATOR,
+        nozzle="primary",
+        reference=Vec3.zero(),
+        position=Vec3(position, 0),
+        rotation=rotation,
     )
     pstub.method(stub.place).return_value = None
     pstub.method(stub.place).return_value = None

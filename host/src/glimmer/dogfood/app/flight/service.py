@@ -8,6 +8,7 @@ import enum
 from dataclasses import dataclass
 from typing import Final, override
 
+from glimmer.common.geometry.angle import Angle
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.statemachine import InvalidStateError, StateEnum
@@ -199,17 +200,41 @@ class Service:
             placement.adjust_detection_options(options=options)
             return placement
 
+    def adjust_alignment(self, position: Vec2, rotation: Angle) -> Placement:
+        with self.flight.exclusive() as context:
+            placement = context.flight.expect_current_placement
+
+            if placement.state != placement.state.ALIGN_REVIEW:
+                initial = self.machine.start_operator_align(part=placement.part)
+                placement.review_align(initial)
+                context.checkpoint()
+
+            aligned = self.machine.move_part(
+                part=placement.part,
+                position=position,
+                rotation=rotation,
+            )
+            placement.adjust_alignment(aligned)
+            return placement
+
+    def confirm_aligned(self):
+        with self.flight.exclusive() as context:
+            placement = context.flight.expect_current_placement
+            placement.confirm_aligned()
+            return placement
+
     def place(self) -> Placement:
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement
             return self._place_locked(context, placement)
 
     def _place_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
-        part, pose = placement.start_placing()
+        part, aligned, pose = placement.start_placing()
         context.checkpoint()
 
         self.machine.place(
             part=part,
+            aligned=aligned,
             pose=pose,
         )
         placement.finish_placing()

@@ -5,21 +5,17 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pytest
 
-from glimmer.common.geometry.vec2 import Vec2
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.itertools_ext import unique_justseen
-from glimmer.common.testing.pytest_onfail import OnFailFixture
+from glimmer.common.testing import OnFailFixture
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app import flight
-from glimmer.dogfood.app.app import App
+from glimmer.dogfood.app import App, flight
 from glimmer.dogfood.common import rpc
-from glimmer.simulator.models.nozzle import Nozzle
-from glimmer.simulator.models.photon import PhotonFeeder
-from glimmer.simulator.simulator import Simulator
+from glimmer.simulator import Nozzle, PhotonFeeder, Simulator
 
 from . import flight_checker
 from .conftest import Context, CreateContextFixture
@@ -31,9 +27,22 @@ def context(context: Context) -> Context:
     return context
 
 
-@dataclass(frozen=True, repr=False, slots=True, kw_only=True)
+@dataclass(repr=False, slots=True, kw_only=True)
 class Helper:
-    client: rpc.LiveTestClient
+    context: Context
+    client: rpc.LiveTestClient = field(init=False)
+    checker: flight_checker.Checker = field(init=False)
+
+    def __post_init__(self):
+        self.client = self.context.client
+        self.checker = flight_checker.Checker.load(
+            simulator=self.context.simulator,
+            path=self.context.config_path / "simulator.toml",
+        )
+
+    @property
+    def job(self):
+        return self.context.app.datastore.job.get()
 
     def get(self):
         return self.client.call("flight.get", result_type=flight.rpc.Flight)
@@ -59,11 +68,14 @@ class Helper:
         return unique
 
 
-@pytest.mark.slow
-def test_step_by_step(client: rpc.LiveTestClient):
-    # NOTE: This largely mirrors the steps in flight/service_test.py, just via RPC and with the simulator.
-    h = Helper(client=client)
+@pytest.fixture
+def h(context: Context) -> Helper:
+    return Helper(context=context)
 
+
+@pytest.mark.slow
+def test_step_by_step(h: Helper, client: rpc.LiveTestClient):
+    # NOTE: This largely mirrors the steps in flight/service_test.py, just via RPC and with the simulator.
     client.call("app.start_flight")
 
     resp = h.get()
@@ -116,9 +128,8 @@ def test_step_by_step(client: rpc.LiveTestClient):
 
 
 @pytest.mark.slow
-def test_automated(client: rpc.LiveTestClient):
+def test_automated(h: Helper, client: rpc.LiveTestClient):
     # NOTE: The largely mirrors the steps in flight/runner_test.py, just via RPC and with the simulator.
-    h = Helper(client=client)
 
     client.call("app.start_flight")
     client.call("flight.resume")
@@ -163,23 +174,18 @@ def test_automated(client: rpc.LiveTestClient):
 )
 def test_checked(name: str, expected_failures: set[str], create_context: CreateContextFixture, onfail: OnFailFixture):
     with create_context(name) as ctx:
-        job = ctx.app.datastore.job.get()
+        h = Helper(context=ctx)
+        job = h.job
 
         ctx.setup_flight()
 
         client = ctx.client
-        h = Helper(client=client)
-
-        checker = flight_checker.Checker.load(
-            simulator=ctx.simulator,
-            path=ctx.config_path / "simulator.toml",
-        )
-
         client.call("app.start_flight")
         client.call("flight.resume")
+
         h.wait_for_state("done", timeout=30)
 
-    result = checker.check_board(
+    result = h.checker.check_board(
         placements=(
             flight_checker.Placement(
                 pose=placement.pose,
@@ -208,9 +214,7 @@ def r1_nozzle(simulator: Simulator) -> Nozzle:
 
 
 @pytest.mark.slow
-def test_operator_retries_feed(client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
-    h = Helper(client=client)
-
+def test_operator_retries_feed(h: Helper, client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
     r1_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
@@ -245,9 +249,7 @@ def test_operator_retries_feed(client: rpc.LiveTestClient, r1_feeder: PhotonFeed
 
 
 @pytest.mark.slow
-def test_operator_resumes_after_feed_failure(client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
-    h = Helper(client=client)
-
+def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
     r1_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
@@ -274,9 +276,7 @@ def test_operator_resumes_after_feed_failure(client: rpc.LiveTestClient, r1_feed
 
 
 @pytest.mark.slow
-def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator, r1_nozzle: Nozzle):
-    h = Helper(client=client)
-
+def test_operator_retries_pick(h: Helper, client: rpc.LiveTestClient, r1_nozzle: Nozzle):
     # NOTE: At the moment, there's no real machine-level feedback on if a pick fails or succeeds, since we're not doing
     # vacuum sensing yet. Even if we did, there's still a chance of a false negative. So for this test, we pause right
     # after picking, as if the operator noticed the pick failed.
@@ -309,6 +309,7 @@ def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator,
 
 @pytest.mark.slow
 def test_operator_changes_pick_location(
+    h: Helper,
     app: App,
     client: rpc.LiveTestClient,
     r1_feeder: PhotonFeeder,
@@ -321,8 +322,6 @@ def test_operator_changes_pick_location(
     # pick the part.
     new_pick_position = Vec3(1, 2, 3)
     r1_feeder.pick_xyz = new_pick_position
-
-    h = Helper(client=client)
 
     client.call("app.start_flight")
     client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="picked"))
@@ -354,8 +353,7 @@ def test_operator_changes_pick_location(
     assert r1_nozzle.part() is not None, "nozzle should have a part because the feeder location was corrected"
 
     # Make sure the new pick location is saved to the job and persisted.
-    job = app.datastore.job.get()
-    feeder = job.feeders["photon:1"]
+    feeder = h.job.feeders["photon:1"]
     assert feeder.pick_position == new_pick_position, "feeder pick position should be updated in the job"
 
     feeder = app.feeders.get_feeder("photon:1")
@@ -365,14 +363,14 @@ def test_operator_changes_pick_location(
 @pytest.mark.slow
 def test_operator_changes_detection_options(
     app: App,
+    h: Helper,
     client: rpc.LiveTestClient,
-    r1_nozzle: Nozzle,
 ):
     # Similar to `test_operator_changes_pick_location`, but this time we pause after aligning and change detection
     # options.
 
     # Force detection error by changing R1's detection options to something absurd.
-    job_placement = app.datastore.job.get().boards["ring-light"].placements["R1"]
+    job_placement = h.job.boards["ring-light"].placements["R1"]
     job_part = job_placement.resolved_part
     assert job_part is not None
 
@@ -382,7 +380,6 @@ def test_operator_changes_detection_options(
     job_part.light_sensitivity = 0
     job_part.size = Vec2(0.01, 0.01)
 
-    h = Helper(client=client)
     client.call("app.start_flight")
     client.call("flight.resume")
 
@@ -413,7 +410,52 @@ def test_operator_changes_detection_options(
     assert resp.state == "aligned"
 
     # Check that the new detection options are saved to the job and persisted.
-    part = app.datastore.job.get().parts[job_part.name]
+    part = h.job.parts[job_part.name]
 
     assert part.light_sensitivity == original_light_sensitivity, "part light sensitivity should be updated in the job"
     assert max(part.size) == original_diameter, "part size should be updated in the job"
+
+
+@pytest.mark.slow
+def test_operator_adjusts_alignment(
+    h: Helper,
+    client: rpc.LiveTestClient,
+):
+    client.call("app.start_flight")
+    client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="aligned"))
+    client.call("flight.resume")
+
+    h.wait_for_pause()
+
+    resp = h.get()
+    assert resp.runner_state == "paused"
+    assert resp.current_placement == "R1"
+    placement = resp.boards[0].placements[1]
+    aligned = placement.aligned_part
+
+    assert aligned is not None, "there should be an aligned part to adjust"
+
+    new_position = aligned.position.xy + Vec2(0.25, 0.25)
+
+    resp = client.call(
+        "flight.adjust_alignment",
+        dict(
+            position=new_position,
+            rotation=0,
+        ),
+        result_type=flight.rpc.Placement,
+    )
+
+    client.call("flight.resume")
+    h.wait_for_state("done")
+
+    placement = h.job.boards["ring-light"].placements["R1"]
+
+    checked = h.checker.check_placement(
+        placement=flight_checker.Placement(pose=placement.pose, part=placement.part or ""),
+    )
+
+    assert checked.positional_difference is not None
+    # NOTE: This won't be exact because the vision alignment will have some amount of error and we add on top of that,
+    # so we're checking that it's in the correct direction and approximately the right distance.
+    assert checked.positional_difference.is_close(-Vec2(0.25, 0.25), 1e-1)

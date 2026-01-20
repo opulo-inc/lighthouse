@@ -183,6 +183,8 @@ def next_action(flight: Flight) -> Result:
             return builder(Action.PLACE)
         case PlacementState.ALIGN_FAILED:
             return builder.fail(FailedReason.ALIGN)
+        case PlacementState.ALIGN_REVIEW:
+            return builder(Action.PLACE)
         case PlacementState.PLACING as state:
             return builder.transient(state)
         case PlacementState.PLACED:

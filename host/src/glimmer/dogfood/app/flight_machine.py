@@ -13,6 +13,7 @@ from glimmer.dogfood.app import feeders, flight, job
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.vision.part_detection import PartDetector
+from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -54,6 +55,35 @@ class Machine(flight.IMachine):
         self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
         self.pnp.move_nozzle_z(nozzle, z=position.z)
 
+    # TODO: There is a bunch of hacking around pnp's interface here, especially around part aligning. Eventually need
+    # to clean this up by improving pnp.
+    @property
+    def _align_reference(self):
+        return Vec3(
+            self.pnp.bottom_camera_position(),
+            self.pnp.settings.bottom_camera.focal_plane_z,
+        )
+
+    def _create_aligned_part(
+        self,
+        part: job.Part,
+        *,
+        source: flight.AlignedPartSource,
+        options: flight.DetectionOptions | None = None,
+        image: ImageOrSupportsToImage | None = None,
+    ) -> flight.AlignedPart:
+        nozzle_position = self.pnp.nozzle_position(part.nozzle)
+        nozzle_rotation = self.pnp.nozzle_rotation(part.nozzle)
+        return flight.AlignedPart(
+            source=source,
+            nozzle=part.nozzle,
+            reference=self._align_reference,
+            position=Vec3(self.pnp.head_position(), nozzle_position.z),
+            rotation=nozzle_rotation,
+            detection_options=options,
+            image=image,
+        )
+
     @override
     def visual_align(
         self,
@@ -76,7 +106,6 @@ class Machine(flight.IMachine):
                 initial_rotation=initial_rotation,
                 target_rotation=target_rotation,
             )
-            nozzle_state = self.pnp.state().nozzles[part.nozzle]
 
         except (DetectionError, PickAndPlaceError) as err:
             return Err(
@@ -88,35 +117,48 @@ class Machine(flight.IMachine):
             )
         else:
             return Ok(
-                flight.AlignedPart(
+                self._create_aligned_part(
+                    part,
                     source=flight.AlignedPartSource.VISUAL,
-                    offset=nozzle_state.part_offset,
-                    rotation=nozzle_state.part_rotation,
-                    detection_options=detection_options,
-                    image=result.create_chart(),
+                    options=detection_options,
+                    image=result.annotated_image,
                 )
             )
 
     @override
-    def manual_align(self, part, pose):
-        self.pnp.capture_aligned_part_pose(nozzle=part.nozzle)
-
-        nozzle_state = self.pnp.state().nozzles[part.nozzle]
-
-        return Ok(
-            flight.AlignedPart(
-                source=flight.AlignedPartSource.MANUAL,
-                offset=nozzle_state.part_offset,
-                rotation=nozzle_state.part_rotation,
-            )
+    def start_operator_align(
+        self,
+        part: job.Part,
+    ) -> flight.AlignedPart:
+        return self._create_aligned_part(
+            part,
+            source=flight.AlignedPartSource.OPERATOR,
         )
 
     @override
-    def place(self, part, pose) -> None:
-        # TODO: Check that pnp has the correct part?
+    def move_part(self, part, position, rotation) -> flight.AlignedPart:
+        self.pnp.move_xy(x=position.x, y=position.y, safe_z=False)
+        self.pnp.rotate_nozzle(part.nozzle, rotation)
+        return self._create_aligned_part(
+            part,
+            source=flight.AlignedPartSource.OPERATOR,
+        )
+
+    @override
+    def place(self, part, aligned, pose) -> None:
+        nozzle = part.nozzle
         place_xy = pose.world_position
         place_z = self.pnp.settings.workplane_z + part.thickness
         place_xyz = Vec3(place_xy, place_z)
+
+        assert self.pnp.has_part(nozzle)
+        assert self.pnp.nozzle_rotation(nozzle) == aligned.rotation
+
+        self.pnp.set_part_pose(
+            nozzle=nozzle,
+            offset=aligned.offset.xy,
+            rotation=aligned.rotation,
+        )
 
         self.pnp.place_posed_part(part.nozzle, *place_xyz)
 
