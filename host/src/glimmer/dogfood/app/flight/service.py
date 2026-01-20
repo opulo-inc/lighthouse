@@ -8,12 +8,13 @@ import enum
 from dataclasses import dataclass
 from typing import Final, override
 
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 
 from . import sequencer
 from .machine import IMachine
-from .models import Board, FailedReason, Flight, Placement
+from .models import Board, DetectionOptions, FailedReason, Flight, Placement
 from .repository import ExclusiveContext, Repository
 
 
@@ -145,10 +146,8 @@ class Service:
             if (adjusted := placement.adjusted_pick_position) is not None:
                 job = self.flight.job.get()
                 feeder = job.feeders[fed.feeder_name]
-
-                if feeder.pick_position != adjusted:
-                    feeder.pick_position = adjusted
-                    self.flight.job.save()
+                feeder.pick_position = adjusted
+                self.flight.job.save()
 
         return placement
 
@@ -180,9 +179,25 @@ class Service:
             pose=pose,
             detection_options=detection_options,
         )
-        placement.finish_aligning(result=result)
+
+        result = placement.finish_aligning(result=result)
+
+        if result:  # noqa: SIM102
+            # Save the adjusted detection options back to the job.
+            # TODO: It probably makes sense to make this a method on `Job`/`JobRepository`?
+            if (adjusted := placement.adjusted_detection_options) is not None:
+                job = self.flight.job.get()
+                part = job.parts[part.name]
+                part.light_sensitivity = adjusted.light_sensitivity
+                part.size = Vec2(adjusted.diameter, adjusted.diameter)
 
         return placement
+
+    def adjust_detection_options(self, options: DetectionOptions) -> Placement:
+        with self.flight.exclusive() as context:
+            placement = context.flight.expect_current_placement
+            placement.adjust_detection_options(options=options)
+            return placement
 
     def place(self) -> Placement:
         with self.flight.exclusive() as context:

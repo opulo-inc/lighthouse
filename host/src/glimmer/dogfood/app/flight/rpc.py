@@ -165,6 +165,16 @@ class Controller:
         placement = self.flight.adjust_pick_position(position=position)
         return Placement.from_model(placement)
 
+    @rpc.method
+    def align(self) -> Placement:
+        placement = self.flight.align()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def adjust_detection_options(self, *, options: DetectionOptions) -> Placement:
+        placement = self.flight.adjust_detection_options(options=options.to_model())
+        return Placement.from_model(placement)
+
 
 class Flight(Schema, frozen=True):
     # Runner state
@@ -248,7 +258,7 @@ class Placement(Schema, frozen=True):
     pick_result: PickResult | None
     pick_count: int
 
-    detection_options: m.DetectionOptions
+    detection_options: DetectionOptions
     align_result: AlignResult | None
     align_result_image_url: str | None
     align_count: int
@@ -287,11 +297,29 @@ class Placement(Schema, frozen=True):
             pick_position=placement.pick_position,
             pick_result=pick_result,
             pick_count=placement.pick_count,
-            detection_options=placement.detection_options,
+            detection_options=DetectionOptions.from_model(placement.detection_options),
             align_result=align_result,
             align_result_image_url=None,  # TODO: wire up image URL
             align_count=placement.align_count,
             discard_count=placement.discard_count,
+        )
+
+
+class DetectionOptions(Schema, frozen=True):
+    light_sensitivity: float
+    diameter: float
+
+    @classmethod
+    def from_model(cls, options: m.DetectionOptions):
+        return cls(
+            light_sensitivity=options.light_sensitivity,
+            diameter=options.diameter,
+        )
+
+    def to_model(self) -> m.DetectionOptions:
+        return m.DetectionOptions(
+            light_sensitivity=self.light_sensitivity,
+            size=Vec2(self.diameter, self.diameter),
         )
 
 

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.testing.pytest_onfail import OnFailFixture
@@ -310,7 +311,6 @@ def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator,
 def test_operator_changes_pick_location(
     app: App,
     client: rpc.LiveTestClient,
-    simulator: Simulator,
     r1_feeder: PhotonFeeder,
     r1_nozzle: Nozzle,
 ):
@@ -360,3 +360,60 @@ def test_operator_changes_pick_location(
 
     feeder = app.feeders.get_feeder("photon:1")
     assert feeder.pick_position == new_pick_position, "feeder pick position should be updated in the feeder service"
+
+
+@pytest.mark.slow
+def test_operator_changes_detection_options(
+    app: App,
+    client: rpc.LiveTestClient,
+    r1_nozzle: Nozzle,
+):
+    # Similar to `test_operator_changes_pick_location`, but this time we pause after aligning and change detection
+    # options.
+
+    # Force detection error by changing R1's detection options to something absurd.
+    job_placement = app.datastore.job.get().boards["ring-light"].placements["R1"]
+    job_part = job_placement.resolved_part
+    assert job_part is not None
+
+    original_light_sensitivity = job_part.light_sensitivity
+    original_diameter = max(job_part.size)
+
+    job_part.light_sensitivity = 0
+    job_part.size = Vec2(0.01, 0.01)
+
+    h = Helper(client=client)
+    client.call("app.start_flight")
+    client.call("flight.resume")
+
+    h.wait_for_pause()
+
+    resp = h.get()
+    assert resp.runner_state == "paused"
+    assert resp.current_placement == "R1"
+    assert resp.pause_point is not None
+    assert resp.pause_point.state == "align_failed"
+    assert resp.pause_point.placement == "R1"
+
+    # Change detection options to reasonable values, retry align.
+    resp = client.call(
+        "flight.adjust_detection_options",
+        dict(
+            options=dict(
+                light_sensitivity=original_light_sensitivity,
+                diameter=original_diameter,
+            ),
+        ),
+    )
+
+    resp = client.call("flight.align", result_type=flight.rpc.Placement)
+    assert resp.name == "R1"
+    assert resp.detection_options.light_sensitivity == original_light_sensitivity
+    assert resp.detection_options.diameter == original_diameter
+    assert resp.state == "aligned"
+
+    # Check that the new detection options are saved to the job and persisted.
+    part = app.datastore.job.get().parts[job_part.name]
+
+    assert part.light_sensitivity == original_light_sensitivity, "part light sensitivity should be updated in the job"
+    assert max(part.size) == original_diameter, "part size should be updated in the job"

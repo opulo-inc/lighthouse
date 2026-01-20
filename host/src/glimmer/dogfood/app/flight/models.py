@@ -308,6 +308,14 @@ class Placement:
             # NOTE: Like with is_feedable, the operator must use discard or mark_pick_failed to be able to re-feed.
         )
 
+    @property
+    def is_alignable(self) -> bool:
+        return self.state in (
+            PlacementState.PICKED,
+            PlacementState.ALIGN_FAILED,
+            PlacementState.ALIGNED,
+        )
+
     def start(self):
         self.state = self.state.transition(
             PlacementState.NOT_STARTED,
@@ -347,6 +355,13 @@ class Placement:
         if (part := self.fed_part) is not None:
             return part.pick_position
         return None
+
+    def adjust_pick_position(self, position: Vec3):
+        self.state.assert_in(
+            PlacementState.PICK_FAILED,
+            PlacementState.FED,
+        )
+        self.adjusted_pick_position = position
 
     def start_picking(self) -> tuple[job.Part, feeders.FedPart, Vec3]:
         self.state = self.state.transition(
@@ -399,13 +414,6 @@ class Placement:
             )
         )
 
-    def adjust_pick_position(self, position: Vec3):
-        self.state.assert_in(
-            PlacementState.PICK_FAILED,
-            PlacementState.FED,
-        )
-        self.adjusted_pick_position = position
-
     @property
     def detection_options(self) -> DetectionOptions:
         if (options := self.adjusted_detection_options) is not None:
@@ -415,10 +423,14 @@ class Placement:
             light_sensitivity=self.part.light_sensitivity,
         )
 
+    def adjust_detection_options(self, options: DetectionOptions):
+        self.adjusted_detection_options = options
+
     def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
         self.state = self.state.transition(
-            PlacementState.PICKED,
+            ...,
             PlacementState.ALIGNING,
+            (self.is_alignable, "placement must be alignable to start aligning"),
         )
 
         self.aligned_part = None
