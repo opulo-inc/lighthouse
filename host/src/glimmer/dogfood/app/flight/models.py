@@ -214,6 +214,44 @@ class PlacementState(StateEnum):
     DONE = enum.auto()
 
 
+FEEDABLE_STATES = {
+    PlacementState.STARTED,
+    PlacementState.FEED_FAILED,
+    # NOTE: Fed is allowed to enable the operator to retry a feed that fails in a way that isn't knowable to
+    # the application.
+    PlacementState.FED,
+    PlacementState.DISCARDED,
+    PlacementState.PICK_FAILED,
+    # NOTE: Once in `PICKED`, the operator must use either discard or mark_pick_failed to be able to re-feed, since there
+    # *might* be a part on the nozzle.
+}
+PICKABLE_STATES = {
+    PlacementState.FED,
+    PlacementState.PICK_FAILED,
+    # NOTE: Like with is_feedable, the operator must use discard or mark_pick_failed to be able to re-feed
+}
+PICKED_STATES = {
+    PlacementState.PICK_FAILED,
+    PlacementState.PICKED,
+    PlacementState.ALIGN_FAILED,
+    PlacementState.ALIGNED,
+}
+ALIGNABLE_STATES = {
+    PlacementState.PICKED,
+    PlacementState.ALIGN_FAILED,
+    PlacementState.ALIGNED,
+}
+PLACEABLE_STATES = {
+    PlacementState.ALIGNED,
+}
+DISCARDABLE_STATES = {
+    PlacementState.PICKED,
+    PlacementState.PICK_FAILED,
+    PlacementState.ALIGN_FAILED,
+    PlacementState.ALIGNED,
+}
+
+
 class FailedReason(StateEnum):
     FEED = enum.auto()
     PICK = enum.auto()
@@ -279,42 +317,19 @@ class Placement:
 
     @property
     def is_discardable(self) -> bool:
-        return self.state in (
-            PlacementState.PICKED,
-            PlacementState.PICK_FAILED,
-            PlacementState.ALIGN_FAILED,
-            PlacementState.ALIGNED,
-        )
+        return self.state in DISCARDABLE_STATES
 
     @property
     def is_feedable(self) -> bool:
-        return self.state in (
-            PlacementState.STARTED,
-            PlacementState.FEED_FAILED,
-            # NOTE: Fed is allowed to enable the operator to retry a feed that fails in a way that isn't knowable to
-            # the application.
-            PlacementState.FED,
-            PlacementState.DISCARDED,
-            PlacementState.PICK_FAILED,
-            # NOTE: Once in `PICKED`, the operator must use either discard or mark_pick_failed to be able to re-feed, since there
-            # *might* be a part on the nozzle.
-        )
+        return self.state in FEEDABLE_STATES
 
     @property
     def is_pickable(self) -> bool:
-        return self.state in (
-            PlacementState.FED,
-            PlacementState.PICK_FAILED,
-            # NOTE: Like with is_feedable, the operator must use discard or mark_pick_failed to be able to re-feed.
-        )
+        return self.state in PICKABLE_STATES
 
     @property
     def is_alignable(self) -> bool:
-        return self.state in (
-            PlacementState.PICKED,
-            PlacementState.ALIGN_FAILED,
-            PlacementState.ALIGNED,
-        )
+        return self.state in ALIGNABLE_STATES
 
     def start(self):
         self.state = self.state.transition(
@@ -325,9 +340,8 @@ class Placement:
 
     def start_feeding(self, feeder_name: str):
         self.state = self.state.transition(
-            ...,
+            FEEDABLE_STATES,
             PlacementState.FEEDING,
-            (self.is_feedable, "placement must be feedable to start feeding"),
         )
         self.feeder_name = feeder_name
         self.feed_result = None
@@ -357,17 +371,13 @@ class Placement:
         return None
 
     def adjust_pick_position(self, position: Vec3):
-        self.state.assert_in(
-            PlacementState.PICK_FAILED,
-            PlacementState.FED,
-        )
+        self.state.assert_in(*PICKABLE_STATES)
         self.adjusted_pick_position = position
 
     def start_picking(self) -> tuple[job.Part, feeders.FedPart, Vec3]:
         self.state = self.state.transition(
-            ...,
+            PICKABLE_STATES,
             PlacementState.PICKING,
-            (self.is_pickable, "placement must be pickable to start picking"),
         )
         self.pick_result = None
 
@@ -399,12 +409,7 @@ class Placement:
         distinct from discard, where there might be a part that needs to be removed.
         """
         self.state = self.state.transition(
-            (
-                PlacementState.PICKED,
-                PlacementState.PICK_FAILED,
-                PlacementState.ALIGNED,
-                PlacementState.ALIGN_FAILED,
-            ),
+            PICKED_STATES,
             PlacementState.PICK_FAILED,
         )
         self.pick_result = Err(
@@ -428,9 +433,8 @@ class Placement:
 
     def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
         self.state = self.state.transition(
-            ...,
+            ALIGNABLE_STATES,
             PlacementState.ALIGNING,
-            (self.is_alignable, "placement must be alignable to start aligning"),
         )
 
         self.aligned_part = None
@@ -456,7 +460,7 @@ class Placement:
 
     def start_placing(self) -> tuple[job.Part, PlacementPose]:
         self.state = self.state.transition(
-            PlacementState.ALIGNED,
+            PLACEABLE_STATES,
             PlacementState.PLACING,
         )
         return self.part, self.job.pose
@@ -467,9 +471,8 @@ class Placement:
 
     def start_discarding(self):
         self.state = self.state.transition(
-            ...,
+            DISCARDABLE_STATES,
             PlacementState.DISCARDING,
-            (self.is_discardable, "placement must be discardable to start discarding"),
         )
         return self.part
 
