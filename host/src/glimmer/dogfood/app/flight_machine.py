@@ -50,6 +50,11 @@ class Machine(flight.IMachine):
         self.pnp.disable_vacuum(part.nozzle)
 
     @override
+    def move_nozzle(self, nozzle, position):
+        self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
+        self.pnp.move_nozzle_z(nozzle, z=position.z)
+
+    @override
     def visual_align(
         self,
         part,

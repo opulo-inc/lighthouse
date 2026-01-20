@@ -9,11 +9,14 @@ from dataclasses import dataclass
 
 import pytest
 
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.testing.pytest_onfail import OnFailFixture
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import flight
+from glimmer.dogfood.app.app import App
 from glimmer.dogfood.common import rpc
+from glimmer.simulator.models.nozzle import Nozzle
 from glimmer.simulator.models.photon import PhotonFeeder
 from glimmer.simulator.simulator import Simulator
 
@@ -198,6 +201,11 @@ def r1_feeder(simulator: Simulator) -> PhotonFeeder:
     return simulator.lumen.photon.feeders[1]
 
 
+@pytest.fixture
+def r1_nozzle(simulator: Simulator) -> Nozzle:
+    return simulator.lumen.left_nozzle
+
+
 @pytest.mark.slow
 def test_operator_retries_feed(client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
     h = Helper(client=client)
@@ -265,7 +273,7 @@ def test_operator_resumes_after_feed_failure(client: rpc.LiveTestClient, r1_feed
 
 
 @pytest.mark.slow
-def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator):
+def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator, r1_nozzle: Nozzle):
     h = Helper(client=client)
 
     # NOTE: At the moment, there's no real machine-level feedback on if a pick fails or succeeds, since we're not doing
@@ -289,10 +297,66 @@ def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator)
     assert resp.name == "R1"
     assert resp.state == "pick_failed"
 
-    assert simulator.lumen.left_nozzle.vacuum_enabled() is False, "nozzle vacuum should be disabled after pick failure"
+    assert r1_nozzle.vacuum_enabled() is False, "nozzle vacuum should be disabled after pick failure"
 
     # Should let us re-pick now.
 
     resp = client.call("flight.pick", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
     assert resp.state == "picked"
+
+
+@pytest.mark.slow
+def test_operator_changes_pick_location(
+    app: App,
+    client: rpc.LiveTestClient,
+    simulator: Simulator,
+    r1_feeder: PhotonFeeder,
+    r1_nozzle: Nozzle,
+):
+    # In this test, we'll simulate the operator noticing that the pick location for R1 is bad (e.g. part is missing),
+    # pausing the job, changing the pick location, and the resuming the job.
+
+    # Change the spawn point for simulator parts, so we can later test that changing the pick position does indeed
+    # pick the part.
+    new_pick_position = Vec3(1, 2, 3)
+    r1_feeder.pick_xyz = new_pick_position
+
+    h = Helper(client=client)
+
+    client.call("app.start_flight")
+    client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="picked"))
+    client.call("flight.resume")
+
+    h.wait_for_pause()
+
+    resp = h.get()
+    assert resp.runner_state == "paused"
+    assert resp.current_placement == "R1"
+
+    assert r1_nozzle.part() is None, "nozzle should not have a part since the feeder location is wrong"
+
+    resp = client.call("flight.mark_pick_failed", result_type=flight.rpc.Placement)
+
+    resp = client.call(
+        "flight.adjust_pick_position",
+        dict(position=new_pick_position),
+        result_type=flight.rpc.Placement,
+    )
+
+    assert resp.state == "pick_failed", "should still be pick failed"
+    assert resp.pick_position == new_pick_position, "adjusted pick position should be set"
+    assert r1_nozzle.xyz() == new_pick_position, "nozzle should have moved to new pick position"
+
+    resp = client.call("flight.pick", result_type=flight.rpc.Placement)
+    assert resp.state == "picked"
+
+    assert r1_nozzle.part() is not None, "nozzle should have a part because the feeder location was corrected"
+
+    # Make sure the new pick location is saved to the job and persisted.
+    job = app.datastore.job.get()
+    feeder = job.feeders["photon:1"]
+    assert feeder.pick_position == new_pick_position, "feeder pick position should be updated in the job"
+
+    feeder = app.feeders.get_feeder("photon:1")
+    assert feeder.pick_position == new_pick_position, "feeder pick position should be updated in the feeder service"

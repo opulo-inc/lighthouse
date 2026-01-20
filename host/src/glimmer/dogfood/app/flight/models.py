@@ -241,10 +241,11 @@ class Placement:
     fed_part: feeders.FedPart | None = field(init=False, default=None)
     feed_count: int = field(init=False, default=0)
 
+    adjusted_pick_position: Vec3 | None = field(init=False, default=None)
     pick_result: PickResult | None = field(init=False, default=None)
     pick_count: int = field(init=False, default=0)
 
-    detection_options: DetectionOptions | None = field(init=False, default=None)
+    adjusted_detection_options: DetectionOptions | None = field(init=False, default=None)
     align_result: AlignResult | None = field(init=False, default=None)
     aligned_part: AlignedPart | None = field(init=False, default=None)
     align_count: int = field(init=False, default=0)
@@ -339,15 +340,27 @@ class Placement:
                 self.state = PlacementState.FEED_FAILED
                 return False
 
-    def start_picking(self) -> tuple[job.Part, Vec3]:
+    @property
+    def pick_position(self) -> Vec3 | None:
+        if (pos := self.adjusted_pick_position) is not None:
+            return pos
+        if (part := self.fed_part) is not None:
+            return part.pick_position
+        return None
+
+    def start_picking(self) -> tuple[job.Part, feeders.FedPart, Vec3]:
         self.state = self.state.transition(
             ...,
             PlacementState.PICKING,
             (self.is_pickable, "placement must be pickable to start picking"),
         )
         self.pick_result = None
+
         assert self.fed_part is not None
-        return self.part, self.fed_part.pick_position
+        position = self.pick_position
+        assert position is not None
+
+        return self.part, self.fed_part, position
 
     def finish_picking(self, result: PickResult) -> bool:
         self.state.assert_in(PlacementState.PICKING)
@@ -381,9 +394,25 @@ class Placement:
         )
         self.pick_result = Err(
             PickError(
-                message="marked as mispicked by operator",
+                message="marked as failed by operator",
                 reason=PickFailedReason.OPERATOR,
             )
+        )
+
+    def adjust_pick_position(self, position: Vec3):
+        self.state.assert_in(
+            PlacementState.PICK_FAILED,
+            PlacementState.FED,
+        )
+        self.adjusted_pick_position = position
+
+    @property
+    def detection_options(self) -> DetectionOptions:
+        if (options := self.adjusted_detection_options) is not None:
+            return options
+        return DetectionOptions(
+            size=self.part.size,
+            light_sensitivity=self.part.light_sensitivity,
         )
 
     def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
@@ -396,13 +425,7 @@ class Placement:
         part = self.part
         pose = self.job.pose
 
-        if (detection_options := self.detection_options) is None:
-            detection_options = DetectionOptions(
-                size=part.size,
-                light_sensitivity=part.light_sensitivity,
-            )
-
-        return part, pose, detection_options
+        return part, pose, self.detection_options
 
     def finish_aligning(self, result: AlignResult):
         self.state.assert_in(PlacementState.ALIGNING)

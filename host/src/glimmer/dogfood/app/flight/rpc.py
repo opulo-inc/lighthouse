@@ -11,6 +11,7 @@ from loglady import CapturedException
 
 from glimmer.common.geometry.angle import Angle
 from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import feeders
@@ -159,6 +160,11 @@ class Controller:
         placement = self.flight.mark_pick_failed()
         return Placement.from_model(placement)
 
+    @rpc.method
+    def adjust_pick_position(self, *, position: Vec3) -> Placement:
+        placement = self.flight.adjust_pick_position(position=position)
+        return Placement.from_model(placement)
+
 
 class Flight(Schema, frozen=True):
     # Runner state
@@ -229,18 +235,24 @@ class Board(Schema, frozen=True):
 class Placement(Schema, frozen=True):
     board_name: str
     name: str
+
     state: m.PlacementState
     outcome: m.PlacementOutcome | None = None
     failed_reason: m.FailedReason | None = None
+
+    pick_position: Vec3 | None = None
     feeder_name: str | None
     fed_part: feeders.FedPart | None
     feed_count: int
+
     pick_result: PickResult | None
     pick_count: int
-    detection_options: m.DetectionOptions | None
+
+    detection_options: m.DetectionOptions
     align_result: AlignResult | None
     align_result_image_url: str | None
     align_count: int
+
     discard_count: int = 0
 
     @classmethod
@@ -272,6 +284,7 @@ class Placement(Schema, frozen=True):
             feeder_name=placement.feeder_name,
             fed_part=placement.fed_part,
             feed_count=placement.feed_count,
+            pick_position=placement.pick_position,
             pick_result=pick_result,
             pick_count=placement.pick_count,
             detection_options=placement.detection_options,

@@ -8,6 +8,7 @@ import enum
 from dataclasses import dataclass
 from typing import Final, override
 
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 
 from . import sequencer
@@ -128,26 +129,42 @@ class Service:
             return self._pick_locked(context, placement)
 
     def _pick_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
-        part, pick_position = placement.start_picking()
+        part, fed, pick_position = placement.start_picking()
         context.checkpoint()
 
         result = self.machine.pick(
             part=part,
             pick_position=pick_position,
         )
-        placement.finish_picking(result=result)
+
+        result = placement.finish_picking(result=result)
+
+        if result:  # noqa: SIM102
+            # Save the adjusted pick position back to the feeder.
+            # TODO: It probably makes sense to make this a method on `Job`/`JobRepository`?
+            if (adjusted := placement.adjusted_pick_position) is not None:
+                job = self.flight.job.get()
+                feeder = job.feeders[fed.feeder_name]
+
+                if feeder.pick_position != adjusted:
+                    feeder.pick_position = adjusted
+                    self.flight.job.save()
 
         return placement
 
     def mark_pick_failed(self) -> Placement:
         with self.flight.exclusive() as context:
             placement = context.flight.expect_current_placement
-            return self._mark_pick_failed_locked(context, placement)
+            placement.mark_pick_failed()
+            self.machine.clear_pick(placement.part)
+            return placement
 
-    def _mark_pick_failed_locked(self, context: ExclusiveContext, placement: Placement) -> Placement:
-        placement.mark_pick_failed()
-        self.machine.clear_pick(placement.part)
-        return placement
+    def adjust_pick_position(self, position: Vec3) -> Placement:
+        with self.flight.exclusive() as context:
+            placement = context.flight.expect_current_placement
+            placement.adjust_pick_position(position=position)
+            self.machine.move_nozzle(placement.part.nozzle, position)
+            return placement
 
     def align(self) -> Placement:
         with self.flight.exclusive() as context:

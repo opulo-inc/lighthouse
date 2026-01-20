@@ -36,6 +36,12 @@ class IMachine(Protocol):
         part: job.Part,
     ) -> None: ...
 
+    def move_nozzle(
+        self,
+        nozzle: str,
+        position: Vec3,
+    ): ...
+
     def visual_align(
         self,
         part: job.Part,
