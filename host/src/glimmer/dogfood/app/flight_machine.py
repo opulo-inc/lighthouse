@@ -47,6 +47,7 @@ class Machine(flight.IMachine):
     @override
     def clear_pick(self, part) -> None:
         self.pnp.clear_part(part.nozzle)
+        self.pnp.disable_vacuum(part.nozzle)
 
     @override
     def visual_align(

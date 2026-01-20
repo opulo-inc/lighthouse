@@ -289,6 +289,8 @@ def test_operator_retries_pick(client: rpc.LiveTestClient, simulator: Simulator)
     assert resp.name == "R1"
     assert resp.state == "pick_failed"
 
+    assert simulator.lumen.left_nozzle.vacuum_enabled() is False, "nozzle vacuum should be disabled after pick failure"
+
     # Should let us re-pick now.
 
     resp = client.call("flight.pick", result_type=flight.rpc.Placement)
