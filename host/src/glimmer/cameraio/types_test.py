@@ -37,14 +37,6 @@ def test_camera_config_external():
     assert cfg.summary == "http://example.com"
 
 
-def test_camera_config_virtual():
-    with pytest.raises(pydantic.ValidationError, match="port"):
-        CameraConfig(type="virtual")
-
-    cfg = CameraConfig(type="virtual", port=4242)
-    assert cfg.summary == "virtual://:4242"
-
-
 def test_camera_config_ustreamer():
     with pytest.raises(pydantic.ValidationError, match="ustreamer camera must have a port"):
         CameraConfig(type="ustreamer")
@@ -74,26 +66,26 @@ def test_camera_settings_from_camera_state_defaults():
 
 def test_camera_settings_from_camera_state_config_and_transforms():
     state = CameraState(
-        config=CameraConfig(type="virtual", port=4242),
+        config=CameraConfig(type="null"),
         transforms=CameraTransforms(flip_vertical=True),
     )
 
     settings = CameraSettings.from_camera_state(state)
-    assert settings.config.summary == "virtual://:4242"
+    assert settings.config.summary == "null://"
     assert settings.transforms.flip_vertical
     assert settings.controls.model_fields_set == set()
 
 
 def test_camera_settings_from_camera_state_with_controls():
     state = CameraState(
-        config=CameraConfig(type="virtual", port=4242),
+        config=CameraConfig(type="null"),
         transforms=CameraTransforms(flip_vertical=True),
         supports_controls=True,
         controls=create_example_controls(),
     )
 
     settings = CameraSettings.from_camera_state(state)
-    assert settings.config.summary == "virtual://:4242"
+    assert settings.config.summary == "null://"
     assert settings.transforms.flip_vertical
     assert settings.controls.model_fields_set != set()
     assert settings.controls.exposure_time == 78

@@ -93,12 +93,12 @@ class CameraConfig(pydantic.BaseModel):
 
     # Note: these used to be separate models for each type of camera driver, but it made serialization more complicated
     # with little gain, so they're all just together here.
-    type: Literal["null", "external", "virtual", "ustreamer"] = "null"
+    type: Literal["null", "external", "ustreamer"] = "null"
 
     # HTTP/external settings
     url: str | None = None
 
-    # Ustreamer/virtual settings
+    # Ustreamer settings
     device: str | None = None
     port: int | None = None
 
@@ -120,8 +120,6 @@ class CameraConfig(pydantic.BaseModel):
                 pass
             case "external":
                 assert self.url is not None, "http camera must have a url"
-            case "virtual":
-                assert self.port is not None, "virtual cameras must have a port"
             case "ustreamer":
                 assert self.port is not None, "ustreamer camera must have a port"
 
@@ -135,8 +133,6 @@ class CameraConfig(pydantic.BaseModel):
                 return "null://"
             case "external":
                 return f"{self.url}"
-            case "virtual":
-                return f"virtual://:{self.port}"
             case "ustreamer":
                 return f"ustreamer://{self.device}:{self.port}"
 

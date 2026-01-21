@@ -358,9 +358,6 @@ class PickAndPlace:
             case "bottom":
                 config = self.settings.bottom_camera
                 pose = self.bottom_camera_pose()
-            case "vision":
-                msg = "can't capture image from the virtual vision feed"
-                raise ValueError(msg)
 
         if settle_time is None:
             settle_time = config.settle_time

@@ -10,7 +10,6 @@ from typing import Literal, Protocol, override
 import pydantic
 
 from glimmer.cameraio.types import CameraControls
-from glimmer.cameraio.virtual_streamer import VirtualStreamer
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.simple_observable_state import SimpleObservableState
@@ -20,11 +19,10 @@ from .managed_camera import ManagedCamera
 from .types import CameraConfig, CameraControlValues, CameraSettings, CameraState, CameraTransforms
 from .v4l2 import DeviceInfo, list_devices
 
-type CameraName = Literal["top", "bottom", "vision"]
+type CameraName = Literal["top", "bottom"]
 CAMERA_NAMES: Sequence[CameraName] = (
     "top",
     "bottom",
-    "vision",
 )
 
 
@@ -35,15 +33,11 @@ class CameraIOSettings(pydantic.BaseModel):
     bottom: CameraSettings = pydantic.Field(
         default_factory=lambda: CameraSettings(config=CameraConfig(type="null", port=9012))
     )
-    vision: CameraSettings = pydantic.Field(
-        default_factory=lambda: CameraSettings(config=CameraConfig(type="virtual", port=9010))
-    )
 
 
 class CameraIOState(pydantic.BaseModel):
     top: CameraState = pydantic.Field(default_factory=CameraState)
     bottom: CameraState = pydantic.Field(default_factory=CameraState)
-    vision: CameraState = pydantic.Field(default_factory=CameraState)
     devices: list[DeviceInfo] = pydantic.Field(default_factory=list)
 
 
@@ -53,10 +47,6 @@ class ICameraIO(Protocol):
     def state(self) -> CameraIOState: ...
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
     def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
-    def set_vision_snapshot(self, snapshot: IImageBitmap): ...
-    def get_vision_snapshot_url(self) -> str | None: ...
-
-    # TODO: Having the virtual vision camera here is pretty icky, it should probably just be its own module/worker.
 
 
 class CameraIOStub(ICameraIO):
@@ -88,21 +78,11 @@ class CameraIOStub(ICameraIO):
                 snapshot = self.top_snapshot
             case "bottom":
                 snapshot = self.bottom_snapshot
-            case "vision":
-                snapshot = self.vision_snapshot
 
         if not snapshot:
             raise SnapshotError()
 
         return snapshot
-
-    @override
-    def set_vision_snapshot(self, snapshot: IImageBitmap):
-        raise NotImplementedError
-
-    @override
-    def get_vision_snapshot_url(self):
-        raise NotImplementedError
 
 
 class CameraIO(ICameraIO):
@@ -132,8 +112,6 @@ class CameraIO(ICameraIO):
                 return self.top_camera
             case "bottom":
                 return self.bottom_camera
-            case "vision":
-                return self.vision_stream
 
     def update_state(self):
         self._update_state(
@@ -201,7 +179,6 @@ class CameraIO(ICameraIO):
         items: list[tuple[ManagedCamera, CameraSettings]] = [
             (self.top_camera, self._settings.top),
             (self.bottom_camera, self._settings.bottom),
-            (self.vision_stream, self._settings.vision),
         ]
         for camera, settings in items:
             try:
@@ -218,7 +195,6 @@ class CameraIO(ICameraIO):
     def get_settings(self):
         self._settings.top = self.top_camera.get_settings()
         self._settings.bottom = self.bottom_camera.get_settings()
-        self._settings.vision = self.vision_stream.get_settings()
         return self._settings
 
     def list_devices(self) -> list[DeviceInfo]:
@@ -247,17 +223,6 @@ class CameraIO(ICameraIO):
     def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         camera_ = self.get_camera(camera)
         return camera_.take_snapshot()
-
-    @override
-    def set_vision_snapshot(self, snapshot: IImageBitmap):
-        # TODO: Having the virtual vision camera here is pretty icky, it should probably just be its own module/worker.
-        streamer = self.vision_stream.camera._streamer  # pyright: ignore[reportPrivateUsage]
-        assert isinstance(streamer, VirtualStreamer)
-        streamer.send_frame(snapshot.encode("jpeg", quality=80))
-
-    @override
-    def get_vision_snapshot_url(self) -> str | None:
-        return self.vision_stream.state().snapshot_url
 
     def _start_streams(self):
         self._log.info("starting streams...")

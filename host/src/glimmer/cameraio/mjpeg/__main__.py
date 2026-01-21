@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Uses MJPEGStream to emulator ustreamer connected to a "virtual" camera.
+Uses MJPEGStream to emulate ustreamer connected to a "virtual" camera.
 """
 
 import asyncio

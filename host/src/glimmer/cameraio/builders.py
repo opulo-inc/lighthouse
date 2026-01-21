@@ -8,7 +8,6 @@ from glimmer.cameraio.http_snapshotter import HTTPSnapshotter
 from glimmer.cameraio.types import CameraConfig, CameraSettings
 from glimmer.cameraio.ustreamer_streamer import UstreamerStreamer
 from glimmer.cameraio.v4l2_controller import V4L2Controller
-from glimmer.cameraio.virtual_streamer import VirtualStreamer
 from glimmer.common.pydantic_ext import model_diff
 
 """Builders are used to create instances of `Camera` based on settings or specific use cases, utilizing the concrete
@@ -28,8 +27,6 @@ def create_camera_from_config(name: str, config: CameraConfig | None = None):
     match config.type:
         case "ustreamer":
             return create_ustreamer_and_v4l2_camera(name, config)
-        case "virtual":
-            return create_virtual_camera(name, config)
         case "external":
             return create_external_camera(name, config)
         case "null":
@@ -40,13 +37,6 @@ def create_ustreamer_and_v4l2_camera(name: str, config: CameraConfig):
     streamer = UstreamerStreamer(name, config)
     snapshotter = HTTPSnapshotter(streamer.snapshot_url())
     controller = V4L2Controller(name, config)
-    return Camera(name, config=config, streamer=streamer, snapshotter=snapshotter, controller=controller)
-
-
-def create_virtual_camera(name: str, config: CameraConfig):
-    streamer = VirtualStreamer(name, config)
-    snapshotter = HTTPSnapshotter(streamer.snapshot_url())
-    controller = None
     return Camera(name, config=config, streamer=streamer, snapshotter=snapshotter, controller=controller)
 
 
