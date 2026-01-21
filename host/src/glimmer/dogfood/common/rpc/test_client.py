@@ -90,8 +90,8 @@ class LiveTestClient:
         self.service.on_notify.add_listener(self.notifications.add)
 
     def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
-        response = self.service.thread.run_in_loop(
-            self.service.jsonrpc.router.dispatch(
+        response = self.service.server.run_in_loop(
+            self.service.rpc.router.dispatch(
                 jsonrpc.Request(
                     id=next(self.id_),
                     method=method,

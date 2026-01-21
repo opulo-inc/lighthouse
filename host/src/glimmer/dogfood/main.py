@@ -6,7 +6,7 @@ import code
 
 from glimmer.common import app_paths, logging
 from glimmer.common.system_info import system_info
-from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common import rpc, web
 from glimmer.dogfood.common.lifespan import lifespan
 
 from . import app
@@ -39,18 +39,18 @@ def main():
     app_ = app.App.create_with_config_path()
 
     # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
-    log.info("creating rpc...")
-
-    rpc_service = rpc.Service()
+    log.info("creating web and rpc server...")
+    web_ = web.Server()
+    rpc_ = rpc.Service(server=web_)
 
     log.info("starting app...")
 
-    with lifespan(app_, rpc_service):
+    with lifespan(app_, web_, rpc_):
         log.success("app is alive :)")
 
-        app.rpc.setup(app_, rpc_service)
+        app.rpc.setup(app_, rpc_)
 
-        log.success("rpc is available")
+        log.success("web and rpc server is available")
 
         logging.flush()
 

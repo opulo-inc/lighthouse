@@ -13,7 +13,7 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.dogfood import app as app_pkg
-from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common import rpc, web
 from glimmer.dogfood.common.lifespan import lifespan
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
@@ -80,9 +80,10 @@ def create_context(
             cameraio=CameraIOShell(simulator_=simulator),
             pnp=pnp,
         )
-        rpc_ = rpc.Service()
+        web_ = web.Server()
+        rpc_ = rpc.Service(server=web_)
 
-        with lifespan(app, rpc_):
+        with lifespan(app, web_, rpc_):
             app_pkg.rpc.setup(app, rpc_)
             client = rpc.LiveTestClient(rpc_)
             yield Context(

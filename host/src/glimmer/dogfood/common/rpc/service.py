@@ -7,12 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from aiohttp import web
-
+import glimmer.dogfood.common.web
 from glimmer.common import jsonrpc, logging
-from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.events import Emitter
-from glimmer.common.web.runner import WebAppRunner
 from glimmer.dogfood.common.lifespan import SupportsLifespan
 
 from .routing import register_controller
@@ -25,49 +22,35 @@ class Registrar(Protocol):
 
 @dataclass(repr=False, slots=True)
 class Service(SupportsLifespan, Registrar):
-    shutdown_timeout: float = 0.1
-    webapp: web.Application = field(init=False)
-    runner: WebAppRunner = field(init=False)
-    jsonrpc: jsonrpc.WSJSONRPCPlugin = field(init=False)
-    thread: RunnerThread = field(init=False)
+    server: glimmer.dogfood.common.web.Server
+
+    rpc: jsonrpc.WSJSONRPCPlugin = field(init=False)
     log: logging.Logger = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
 
     on_notify: Emitter[jsonrpc.Notification] = field(init=False, default_factory=Emitter)
     """Event for when a notification is sent via `notify()`, fired before it's sent to any connected clients. This is useful for logging, metrics, and tests."""
 
     def __post_init__(self):
-        self.webapp = web.Application()
-        self.runner = WebAppRunner(self.webapp, log=self.log)
-        self.jsonrpc = jsonrpc.setup_ws_jsonrpc(self.webapp)
-        self.thread = RunnerThread(self.runner, daemon=True, name_="rpc")
-        self.webapp.add_routes(
-            [
-                web.get("/", self.hello),
-            ]
-        )
+        self.rpc = jsonrpc.setup_ws_jsonrpc(self.server.app)
 
     @override
     def lifespan(self):
-        self.thread.start()
-        try:
-            yield self
-        finally:
-            self.thread.stop(timeout=self.shutdown_timeout)
+        yield self
 
     def register_method(self, fn: jsonrpc.MethodFn, name: str | None = None):
-        self.jsonrpc.router.register_function(fn=fn, name=name)
+        self.rpc.router.register_function(fn=fn, name=name)
 
     @override
     def register(self, controller: object):
-        register_controller(controller=controller, router=self.jsonrpc.router)
+        register_controller(controller=controller, router=self.rpc.router)
 
     @override
     def notify(self, method: str, params: jsonrpc.ParameterValues):
-        if not self.thread.was_started:
+        if not self.server.was_started:
             return False
 
-        if not self.thread.is_alive:
-            msg = "attempted notify() after thread is dead"
+        if not self.server.is_running:
+            msg = "attempted notify() after server is dead"
             raise RuntimeError(msg)
 
         notification = jsonrpc.Notification(
@@ -77,9 +60,6 @@ class Service(SupportsLifespan, Registrar):
 
         self.on_notify.fire(notification)
 
-        self.thread.run_in_loop_future(self.jsonrpc.notify(notification))
+        self.server.run_in_loop_future(self.rpc.notify(notification))
 
         return True
-
-    async def hello(self, request: web.Request):
-        return web.Response(text="Hello")
