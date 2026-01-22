@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Angle
+from glimmer.dogfood.app.job import models as m
 
-from .. import models as m
 from . import converters
 from . import schema as s
 

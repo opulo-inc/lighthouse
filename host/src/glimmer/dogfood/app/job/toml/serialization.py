@@ -11,7 +11,8 @@ from typing import Any
 import tomlkit
 import tomlkit.container
 
-from .. import models as m
+from glimmer.dogfood.app.job import models as m
+
 from . import converters, schema
 
 type Destructured = Mapping[str, Any]
