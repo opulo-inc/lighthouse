@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from .manager import Manager
 from .ref import ImageOrRef, ImageRef
-from .saver import ImageSaver, create_image_saver_stub
+from .saver import ImageSaver, ImageSaverStub
 from .web import Handlers
 
 __all__ = [
@@ -14,6 +14,6 @@ __all__ = [
     "ImageOrRef",
     "ImageRef",
     "ImageSaver",
+    "ImageSaverStub",
     "Manager",
-    "create_image_saver_stub",
 ]

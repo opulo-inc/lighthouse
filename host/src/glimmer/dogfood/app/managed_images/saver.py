@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, override
 
 from ulid import ULID
-
-from glimmer.common import protocol_stub as pstub
 
 from .ref import ImageOrRef, ImageRef
 
@@ -18,11 +17,15 @@ class ImageSaver(Protocol):
     def save(self, image: ImageOrRef) -> ImageRef: ...
 
 
-def create_image_saver_stub() -> ImageSaver:
-    stub = pstub.create(ImageSaver)
-    pstub.method(stub.save).side_effect = lambda image: ImageRef(
-        ulid=ULID(),
-        path=Path(f"/stub/{id(image)}.png"),
-        base_url="/stub_images",
-    )
-    return stub
+@dataclass(kw_only=True, slots=True)
+class ImageSaverStub(ImageSaver):
+    count: int = 0
+
+    @override
+    def save(self, image) -> ImageRef:
+        self.count += 1
+        ulid = ULID.from_int(self.count)
+        return ImageRef(
+            ulid=ulid,
+            path=Path(f"/stub_images/{self.count}.png"),
+        )
