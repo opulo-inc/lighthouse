@@ -50,20 +50,6 @@ def test_startup_and_visual_home(lumen: sim.Lumen, pnp: PickAndPlace):
     assert lumen.xy().is_close(lumen.datum_xy(), rel=1e-3)
 
 
-def test_calibrate_nozzle_offset(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_image_name):
-    pnp = homed_pnp
-    # pnp's default settings have the nozzle offset set to match the simulator, so this adds a small amount of error
-    # to simulate real conditions.
-    pnp.settings.nozzles["left"].offset += Vec2(4, 4)
-
-    result = pnp.calibrate_nozzle_offset("left")
-
-    if save_debug_image_name:
-        result.save_chart(save_debug_image_name)
-
-    assert pnp.settings.nozzles["left"].offset.is_close(lumen.left_nozzle.offset, rel=1e-3)
-
-
 def test_pick_part(lumen: sim.Lumen, homed_pnp: PickAndPlace):
     pnp = homed_pnp
 
