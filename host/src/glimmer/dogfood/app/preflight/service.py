@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.dogfood.app import image_publisher
+from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import (
     boards,
     bottom_camera,
@@ -39,7 +39,7 @@ type CheckService = (
 class Service:
     preflight: Final[Repository]
     machine: Final[Machine]
-    image_publisher: Final[image_publisher.Service | None] = None
+    image_saver: Final[ImageSaver | None] = None
 
     def mechanical_home(self) -> mechanical_home.Service:
         self._check_current_step(mechanical_home.Check)
@@ -54,7 +54,7 @@ class Service:
         return visual_home.Service(
             check=self.preflight.visual_home,
             machine=self.machine.visual_home,
-            image_publisher=self.image_publisher,
+            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
 
@@ -71,7 +71,7 @@ class Service:
         return bottom_camera.Service(
             check=self.preflight.bottom_camera,
             machine=self.machine.bottom_camera,
-            image_publisher=self.image_publisher,
+            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
 
@@ -80,7 +80,7 @@ class Service:
         return secondary_nozzle.Service(
             check=self.preflight.secondary_nozzle,
             machine=self.machine.secondary_nozzle,
-            image_publisher=self.image_publisher,
+            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
 
@@ -99,7 +99,7 @@ class Service:
             check=self.preflight.boards,
             job=self.preflight.job,
             machine=self.machine.boards,
-            image_publisher=self.image_publisher,
+            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
 

@@ -17,7 +17,7 @@ from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
-from . import feeders, flight, flight_machine, image_publisher, job, managed_images, preflight, preflight_machine
+from . import feeders, flight, flight_machine, job, managed_images, preflight, preflight_machine
 from .datastore import Datastore
 from .settings import Settings, load_settings
 
@@ -35,7 +35,6 @@ class App:
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
 
-    image_publisher: image_publisher.Service = field(init=False)
     images: managed_images.Manager = field(init=False)
     job: job.Service = field(init=False)
     preflight: preflight.Service = field(init=False)
@@ -44,7 +43,6 @@ class App:
 
     def __post_init__(self):
         self.images = managed_images.Manager(root=self.settings.state_path / "images")
-        self.image_publisher = image_publisher.Service(cameraio=self.cameraio)
 
         self.job = job.Service(job=self.datastore.job)
 
@@ -54,7 +52,7 @@ class App:
                 pnp=self.pnp,
                 feeders=self.feeders,
             ),
-            image_publisher=self.image_publisher,
+            image_saver=self.images,
         )
 
         self.flight = flight.Service(
@@ -63,8 +61,8 @@ class App:
                 pnp=self.pnp,
                 feeders=self.feeders,
             ),
-            # TODO: Image publisher
-            # image_publisher=self.image_publisher,
+            # TODO: Image saver
+            # image_saver=self.image_saver,
         )
 
         self.flight_runner = flight.Runner(

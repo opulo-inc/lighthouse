@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from typing import Final, override
 
 from glimmer.common.change_notifier import ChangeNotifier
-from glimmer.dogfood.app import image_publisher, job
+from glimmer.dogfood.app import job
+from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import fiducial
 from glimmer.dogfood.app.preflight.check_repository import ICheckRepository
 
@@ -23,7 +24,7 @@ class Service:
     check: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
-    image_publisher: Final[image_publisher.Service | None] = None
+    image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
@@ -54,7 +55,7 @@ class Service:
             job=self.job,
             board=board_check,
             machine=self.machine,
-            image_publisher=self.image_publisher,
+            image_saver=self.image_saver,
             on_done=self._handle_board_done,
         )
 
@@ -107,7 +108,7 @@ class BoardService:
     boards: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
-    image_publisher: Final[image_publisher.Service | None] = None
+    image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
     def start(self):
@@ -136,7 +137,7 @@ class BoardService:
                 fiducial_,
             ),
             machine=self.machine,
-            image_publisher=self.image_publisher,
+            image_saver=self.image_saver,
         )
 
         return service
