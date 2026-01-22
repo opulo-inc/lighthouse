@@ -194,18 +194,12 @@ def test_placement_to_image_transform():
 
 def test_draw_placement():
     board_pose = reference_data.create_board_pose()
-    placements = reference_data.create_position_file_items()
-    placement_info = placements["FID1"]
+    placements = reference_data.create_placement_poses(board_pose)
+    placement_pose = placements["FID1"]
 
     img = reference_data.create_fiducial_image()
     ann = Annotator(img)
 
-    placement_pose = PlacementPose(
-        name=placement_info.reference,
-        local_position=placement_info.position,
-        local_rotation=Angle(degrees=placement_info.rotation),
-        board_pose=board_pose,
-    )
     placement_pose.draw(
         annotator=ann,
         color="#0fc",
@@ -216,19 +210,18 @@ def test_draw_placement():
 
 def test_draw_placement_rotated():
     board_pose = reference_data.create_board_pose()
-    placements = reference_data.create_position_file_items()
-    placement_info = placements["FID1"]
-    placement_info.rotation = 90
+    placements = reference_data.create_placement_poses(board_pose)
+    placement_pose = placements["FID1"]
+    placement_pose = PlacementPose(
+        name=placement_pose.name,
+        local_position=placement_pose.local_position,
+        local_rotation=Angle(degrees=90),
+        board_pose=board_pose,
+    )
 
     img = reference_data.create_fiducial_image()
     ann = Annotator(img)
 
-    placement_pose = PlacementPose(
-        name=placement_info.reference,
-        local_position=placement_info.position,
-        local_rotation=Angle(degrees=placement_info.rotation),
-        board_pose=board_pose,
-    )
     placement_pose.draw(
         annotator=ann,
         color="#0fc",

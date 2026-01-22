@@ -399,29 +399,3 @@ def _generate_diamond_pattern(size: float = 1):
             (+0, -1),
         )
     )
-
-
-def _main():
-    """Leash-based program to test out this calibration"""
-    # ruff: noqa: PLC0415
-    from glimmer.leash import Lumen
-    from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
-
-    lumen = Lumen()
-    pnp = lumen.pnp
-    robot = BottomCameraCalibrationRobot(pnp, "left")
-    cal = BottomCameraCalibrator(robot=robot)
-
-    with lumen:
-        input("make sure machine is safe to home, then press enter to continue")
-
-        pnp.calibrate_xy()
-        cal.step_1_seek_nozzle_to_camera_center()
-        cal.step_2_measure_camera_transform()
-        cal.step_3_apply_results()
-
-        print("done!")
-
-
-if __name__ == "__main__":
-    _main()

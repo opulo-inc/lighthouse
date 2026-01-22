@@ -24,8 +24,7 @@ from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.vision import Annotator, VisionImage
 
 from . import fiducial_seeker
-from ._pnp_robots import NozzleOffsetCalibrationRobot, PartAlignRobot
-from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
+from ._pnp_robots import PartAlignRobot
 from .errors import (
     DetectionError,
     InvalidNozzleError,
@@ -526,52 +525,6 @@ class PickAndPlace:
 
     def clear_xy_calibrated(self) -> None:
         self._update_state(xy_calibrated=False)
-
-    def calibrate_nozzle_offset(self, nozzle: str, *, use_current_position: bool = False) -> VisualSeekResult:
-        """Calibrates the given nozzle using the bottom camera.
-
-        The accuracy of this depends on the bottom camera having a very precise position calibrated.
-        """
-        self._check(nozzle=nozzle, homed=True, xy_calibrated=True)
-
-        if use_current_position:
-            # TODO: This is kinda gross, but it works for now. Ideally we could pass this to the robot.
-            rough_offset = self.bottom_camera_position() - self.head_position()
-            self.settings.nozzles[nozzle].offset = rough_offset
-
-        robot = NozzleOffsetCalibrationRobot(pnp=self, nozzle=nozzle)
-        rough_offset = robot.nozzle_offset()
-
-        detector = NozzleDetector()
-        calibrator = NozzleOffsetCalibrator(robot=robot, nozzle_detector=detector)
-
-        self._log.info(
-            f"calibrating {nozzle} nozzle offset using the bottom camera",
-            rough_offset=rough_offset,
-        )
-
-        try:
-            calibrator.step_1_clear_rotational_motion()
-            calibrator.step_2_seek_nozzle_to_camera_center()
-            calibrator.step_3_apply_results()
-
-        except DetectionError as err:
-            self._log.error(f"unable to calibrate nozzle offset, failed to find nozzle tip: {err.message}")
-            raise
-
-        except PickAndPlaceError as err:
-            self._log.error(f"unable to calibrate nozzle offset, encountered unexpected error: {err.message}")
-            raise
-
-        offset = self.settings.nozzles[nozzle].offset
-
-        self._log.success(f"calibrated {nozzle} nozzle offset", saved_offset=offset)
-
-        # TODO: These offsets should really be stored in the state instead of the settings. This calls _update_state()
-        # so that the nozzle positions can be re-calculated.
-        self._update_state()
-
-        return calibrator.result
 
     def clear_nozzle_rotation(self, nozzle: str):
         # Move the nozzle through its whole range of motion (-180° to 180°) to work out any issues with the pneumatic

@@ -7,17 +7,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, override
 
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Vec2
 from glimmer.pnp.part_alignment import PartAligner
-from glimmer.vision.image import VisionImage
+from glimmer.vision import VisionImage
 
-from .calibration.backlash_measurement import BacklashMeasurer
 from .calibration.bottom_camera_calibration import BottomCameraCalibrator, CameraCalibrationResult
-from .calibration.nozzle_mark_offset_calibration import NozzleMarkOffsetCalibrator
-from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
 
 if TYPE_CHECKING:
     from .pnp import PickAndPlace
@@ -147,58 +144,3 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
         current.image_size = pose.image_size
         current.position = pose.position
         current.pixels_per_mm = pose.pixels_per_mm
-
-
-@dataclass(frozen=True, slots=True)
-class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
-    z: float | None = None
-
-    _initial_nozzle_offset: Vec2 = field(init=False)
-
-    def __post_init__(self):
-        object.__setattr__(
-            self,
-            "_initial_nozzle_offset",
-            self.pnp.settings.nozzles[self.nozzle].offset,
-        )
-
-    @override
-    def initial_nozzle_offset(self) -> Vec2:
-        return self._initial_nozzle_offset
-
-    @override
-    def camera_position(self) -> Vec2:
-        return self.pnp.settings.bottom_camera.position
-
-    @override
-    def move(self, x: float, y: float) -> None:
-        # NOTE: This expects to move the *head*, not the nozzle.
-        self.pnp.move_xy(x=x, y=y, safe_z=True)
-        if self.z is not None:
-            self.pnp.move_nozzle_z(nozzle=self.nozzle, z=self.z)
-
-    @override
-    def capture_image(self) -> VisionImage:
-        return self.pnp.capture_image("bottom")
-
-
-@dataclass(frozen=True, slots=True)
-class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
-    @override
-    def default_nozzle_mark_position(self) -> Vec3:
-        return Vec3(self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
-
-    @override
-    def capture_image(self) -> VisionImage:
-        return self.pnp.capture_image("bottom")
-
-
-@dataclass(frozen=True, slots=True)
-class BacklashMeasurerRobot(NozzleRobot, BacklashMeasurer.IRobot):
-    @override
-    def disable_backlash_compensation(self) -> None:
-        self.pnp.motion.set_backlash_compensation(False)  # type: ignore
-
-    @override
-    def capture_image(self, *, settle_time: float) -> VisionImage:
-        return self.pnp.capture_image("top", settle_time=settle_time)
