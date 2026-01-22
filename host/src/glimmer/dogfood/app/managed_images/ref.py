@@ -23,10 +23,13 @@ class ImageRef:
     `Manager.resolve()` to get the image in memory, which will handle loading and evicting as necessary.
     """
 
+    base_url: str = "/managed_images"
+    """The base URL path where managed images are served from."""
+
     @property
     def url(self) -> str:
         """Returns the relative URL to access this image from a web server, if `Handlers` is wired up."""
-        return f"/managed_images/{self.ulid!s}"
+        return f"{self.base_url}/{self.ulid!s}"
 
 
 type ImageOrRef = ImageRef | canvas2d.IImageBitmap | canvas2d.SupportsToImage

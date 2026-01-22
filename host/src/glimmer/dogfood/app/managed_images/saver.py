@@ -20,5 +20,9 @@ class ImageSaver(Protocol):
 
 def create_image_saver_stub() -> ImageSaver:
     stub = pstub.create(ImageSaver)
-    pstub.method(stub.save).side_effect = lambda image: ImageRef(ulid=ULID(), path=Path(f"/stub/{id(image)}.png"))
+    pstub.method(stub.save).side_effect = lambda image: ImageRef(
+        ulid=ULID(),
+        path=Path(f"/stub/{id(image)}.png"),
+        base_url="/stub_images",
+    )
     return stub
