@@ -105,7 +105,6 @@ class Check(Schema, frozen=True):
     position: Vec2 | None
     options: measurement.FiducialOptions
     result: measurement.rpc.XYResult | None
-    result_image_url: str | None
     is_optional: bool
     was_manual: bool
     is_done: bool
@@ -120,7 +119,6 @@ class Check(Schema, frozen=True):
             position=check.position,
             options=check.options,
             result=measurement.rpc.to_schema(check.result),
-            result_image_url=check.result_image_url,
             is_optional=check.is_optional,
             was_manual=check.was_manual,
             is_done=check.is_done,

@@ -12,7 +12,6 @@ from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight import check, measurement
-from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 class State(StateEnum):
@@ -63,7 +62,6 @@ class Check(check.Check):
     was_manual: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
     result: measurement.XYResult | None = field(init=False, default=None)
-    result_image_url: str | None = field(init=False, default=None)
 
     @property
     def measured_position(self) -> Vec2 | None:
@@ -99,12 +97,11 @@ class Check(check.Check):
             State.MEASURING,
         )
         self.result = None
-        self.result_image_url = None
 
         assert self.position is not None
         return self.position
 
-    def finish_measuring(self, result: measurement.XYResult) -> tuple[bool, Vec2, ImageOrSupportsToImage | None]:
+    def finish_measuring(self, result: measurement.XYResult) -> tuple[bool, Vec2]:
         self.state.assert_in(State.MEASURING)
 
         self.result = result
@@ -113,11 +110,11 @@ class Check(check.Check):
             case Ok(measurement):
                 self.state = State.MEASURED
                 self.position = measurement.value
-                return True, self.position, measurement.image
+                return True, self.position
 
-            case Err(err):
+            case Err():
                 self.state = State.FAILED
-                return False, self.position, err.image
+                return False, self.position
 
     def adjust_position(self, position: Vec2) -> Vec2:
         self.state = self.state.transition(
