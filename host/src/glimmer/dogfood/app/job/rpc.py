@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
-from glimmer.common.pydantic_ext import pluck_matching_attributes
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
@@ -111,7 +110,13 @@ class Part(Schema, frozen=True):
     @classmethod
     def from_model(cls, part: m.Part):
         return cls(
-            **pluck_matching_attributes(cls, part),
+            name=part.name,
+            thickness=part.thickness,
+            size=part.size,
+            nozzle=part.nozzle,
+            light_sensitivity=part.light_sensitivity,
+            rotation_in_tape=part.rotation_in_tape,
+            use_visual_align=part.use_visual_align,
         )
 
 
@@ -134,7 +139,20 @@ class Feeder(Schema, frozen=True):
     @classmethod
     def from_model(cls, feeder: m.Feeder):
         return cls(
-            **pluck_matching_attributes(cls, feeder),
+            name=feeder.name,
+            part=feeder.part,
+            pick_position=feeder.pick_position,
+            feed_distance_mm=feeder.feed_distance_mm,
+            type=feeder.type,
+            nozzle=feeder.nozzle,
+            rotation_in_tape=feeder.rotation_in_tape,
+            photon_address=feeder.photon_address,
+            is_enabled=feeder.is_enabled,
+            is_initialized=feeder.is_initialized,
+            is_confirmed=feeder.is_confirmed,
+            has_valid_config=feeder.has_valid_config,
+            is_ready_for_preflight=feeder.is_ready_for_preflight,
+            is_ready_for_flight=feeder.is_ready_for_flight,
         )
 
 
@@ -149,17 +167,12 @@ class Board(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, board: m.Board):
-        values = pluck_matching_attributes(
-            cls,
-            board,
-            exclude={
-                "fiducials",
-                "placements",
-            },
-        )
-
         return cls(
-            **values,
+            name=board.name,
+            is_enabled=board.is_enabled,
+            position=board.position,
+            rotation=board.rotation,
+            is_pose_confirmed=board.is_pose_confirmed,
             fiducials=[Fiducial.from_model(f) for f in board.fiducials.values()],
             placements=[Placement.from_model(p) for p in board.placements.values()],
         )
@@ -177,7 +190,11 @@ class Fiducial(Schema, frozen=True):
     @classmethod
     def from_model(cls, fiducial: m.Fiducial):
         return cls(
-            **pluck_matching_attributes(cls, fiducial),
+            name=fiducial.name,
+            is_enabled=fiducial.is_enabled,
+            position=fiducial.position,
+            light_sensitivity=fiducial.light_sensitivity,
+            diameter=fiducial.diameter,
             board_name=fiducial.board.name,
             world_position=fiducial.pose.world_position,
         )
@@ -200,7 +217,15 @@ class Placement(Schema, frozen=True):
     @classmethod
     def from_model(cls, placement: m.Placement):
         return cls(
-            **pluck_matching_attributes(cls, placement),
+            name=placement.name,
+            is_enabled=placement.is_enabled,
+            part=placement.part,
+            nozzle=placement.nozzle,
+            position=placement.position,
+            rotation=placement.rotation,
+            value=placement.value,
+            package=placement.package,
+            is_placeable=placement.is_placeable,
             board_name=placement.board.name,
             world_position=placement.pose.world_position,
             world_rotation=placement.pose.world_rotation,
