@@ -26,9 +26,12 @@ from glimmer.common import canvas2d
 from glimmer.common.itertools_ext import first
 from glimmer.dogfood.common.lifespan import SupportsLifespan
 
+from .ref import ImageOrRef, ImageRef
+from .saver import ImageSaver
+
 
 @dataclass(slots=True, kw_only=True)
-class Manager(SupportsLifespan):
+class Manager(SupportsLifespan, ImageSaver):
     root: Path
     max_in_memory: int = 10
 
@@ -92,7 +95,8 @@ class Manager(SupportsLifespan):
             msg = f"Root path '{self.root}' is not a directory"
             raise ValueError(msg)
 
-    def save(self, image: canvas2d.IImageBitmap | canvas2d.SupportsToImage) -> ImageRef:
+    @override
+    def save(self, image: ImageOrRef) -> ImageRef:
         """Saves an image and adds it to the manager.
 
         The image will be saved to disk, and may no longer be directly accessible in memory. Use `Manager.resolve()`
@@ -105,6 +109,9 @@ class Manager(SupportsLifespan):
         if self.is_closed:
             msg = "Cannot add image to closed manager"
             raise RuntimeError(msg)
+
+        if isinstance(image, ImageRef):
+            return image
 
         self._referenced_images.add(image)
 
@@ -201,15 +208,3 @@ class Manager(SupportsLifespan):
         self._evict_locked()
 
         return in_memory
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ImageRef:
-    ulid: ULID
-
-    path: Path
-    """The path to the on-disk image
-
-    NOTE: Do not use this path to load the image directly, as it will create a copy in memory. Instead, use
-    `Manager.resolve()` to get the image in memory, which will handle loading and evicting as necessary.
-    """
