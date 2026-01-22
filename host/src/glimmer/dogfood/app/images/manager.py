@@ -7,14 +7,14 @@ Image manager is used to handle moving captured and generated images between mem
 
 This is necessary since we're running on rather resource constrained hardware (Raspberry Pi) that has limited RAM and
 usually no swap. As images can accumulate throughout the lifetime of the application, we can't just hold them in RAM
-indefinitely. Manager handles moves older images to disk, and only loads them back into RAM when actually needed.
+indefinitely. Manager proactively saves images to disk, and only keeps them in RAM when actually needed.
 """
 
 from __future__ import annotations
 
 import threading
 import warnings
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import override
@@ -33,9 +33,11 @@ class Manager(SupportsLifespan):
     max_in_memory: int = 10
 
     is_closed: bool = field(init=False, default=False)
-    _in_memory: dict[ULID, InMemoryImage] = field(init=False, repr=False, default_factory=dict)
-    _on_disk: dict[ULID, OnDiskImage] = field(init=False, repr=False, default_factory=dict)
-    _referenced_images: WeakSet[canvas2d.IImageBitmap] = field(init=False, repr=False, default_factory=WeakSet)
+    _in_memory: dict[ULID, canvas2d.IImageBitmap] = field(init=False, repr=False, default_factory=dict)
+    _saved: dict[ULID, ImageRef] = field(init=False, repr=False, default_factory=dict)
+    _referenced_images: WeakSet[canvas2d.IImageBitmap | canvas2d.SupportsToImage] = field(
+        init=False, repr=False, default_factory=WeakSet
+    )
 
     _lock: threading.Lock = field(init=False, repr=False, default_factory=threading.Lock)
 
@@ -44,10 +46,17 @@ class Manager(SupportsLifespan):
         return len(self._in_memory) > self.max_in_memory
 
     @property
-    def images(self) -> Iterable[InMemoryImage | OnDiskImage]:
-        """Returns all images managed by this manager, both in memory and on disk."""
-        yield from self._in_memory.values()
-        yield from self._on_disk.values()
+    def images(self) -> Iterable[ImageRef]:
+        """Returns all images managed by this manager."""
+        yield from self._saved.values()
+
+    @property
+    def images_in_memory(self) -> Sequence[ImageRef]:
+        """Returns a snapshot of the images currently held in memory.
+        Note: this is non-blocking and may be stale before returning if eviction happens. Use only for logging / metrics.
+        """
+        keys = list(self._in_memory.keys())
+        return [self._saved[ulid] for ulid in keys]
 
     @override
     def lifespan(self):
@@ -56,13 +65,16 @@ class Manager(SupportsLifespan):
             yield self
         finally:
             self.close()
-            self.save_all()
             self._report_leaks()
 
     def close(self):
-        self.is_closed = True
+        with self._lock:
+            self.is_closed = True
+            self._in_memory.clear()
 
     def _report_leaks(self):
+        # TODO: I'm not sure how effective this actual is in practice, as I'm not sure how many false positives
+        # / negatives it will report.
         leaked = len(self._referenced_images)
         if not leaked:
             return
@@ -80,150 +92,124 @@ class Manager(SupportsLifespan):
             msg = f"Root path '{self.root}' is not a directory"
             raise ValueError(msg)
 
-    def add(self, image: canvas2d.IImageBitmap | canvas2d.SupportsToImage) -> ImageRef:
+    def save(self, image: canvas2d.IImageBitmap | canvas2d.SupportsToImage) -> ImageRef:
+        """Saves an image and adds it to the manager.
+
+        The image will be saved to disk, and may no longer be directly accessible in memory. Use `Manager.resolve()`
+        to get the bitmap back into memory.
+
+        Adding an image will also trigger eviction of older images if the in-memory limit is exceeded.
+
+        NOTE: This method is blocking, as it does file I/O and may lock for a short time while evicting images.
+        """
         if self.is_closed:
             msg = "Cannot add image to closed manager"
             raise RuntimeError(msg)
+
+        self._referenced_images.add(image)
 
         if isinstance(image, canvas2d.SupportsToImage):
             image = image.to_image()
 
         ulid = ULID()
-        in_memory = InMemoryImage(ulid=ulid, image=image)
-        self._in_memory[ulid] = in_memory
+
+        ref = self._save_one(ulid, image)
 
         with self._lock:
+            self._in_memory[ulid] = image
             self._evict_locked()
 
-        return ImageRef(ulid=ulid)
+        return ref
 
-    def get(self, ref: ImageRef | ULID | str) -> InMemoryImage | OnDiskImage:
-        """Gets the image as-is from either memory or disk, without loading it into memory if it's on disk.
+    def by_ulid(self, ref: ImageRef | ULID | str) -> ImageRef:
+        """Returns an ImageRef by its ULID.
 
-        This is non-blocking.
-
+        Note: This method is non-blocking.
         """
         match ref:
-            case ImageRef(ulid=ulid):
-                pass
+            case ImageRef():
+                return ref
             case ULID() as ulid:
                 pass
             case str() as val:
                 ulid = ULID.from_str(val)
 
-        if image := self._in_memory.get(ulid):
+        return self._saved[ulid]
+
+    def peek(self, ref: ImageRef | ULID | str) -> canvas2d.IImageBitmap | None:
+        """Returns the image in memory if it is currently loaded, or None it's not.
+
+        Note: This method is non-blocking.
+        """
+        ref = self.by_ulid(ref)
+        return self._in_memory.get(ref.ulid)
+
+    def resolve(self, ref: ImageRef | ULID | str) -> canvas2d.IImageBitmap:
+        """Given an image ref, returns the image in memory, loading it from disk if necessary.
+
+        Note: this method will block if the image needs to be loaded from disk.
+        """
+        ref = self.by_ulid(ref)
+
+        if (image := self._in_memory.get(ref.ulid)) is not None:
             return image
 
-        if image := self._on_disk.get(ulid):
-            return image
-
-        msg = f"Image {ulid} not found"
-        raise KeyError(msg)
-
-    def resolve(self, ref: ImageRef | ULID | str) -> InMemoryImage:
-        image = self.get(ref)
-
-        if isinstance(image, InMemoryImage):
-            return image
+        if self.is_closed:
+            msg = "Cannot resolve image from closed manager"
+            raise RuntimeError(msg)
 
         with self._lock:
-            image = self._unevict_locked(image.ulid)
+            return self._unevict_locked(ref)
+
+    def _save_one(self, ulid: ULID, image: canvas2d.IImageBitmap) -> ImageRef:
+        on_disk_path = self.root / f"{ulid!s}.png"
+
+        image.save(on_disk_path)
+
+        ref = ImageRef(
+            ulid=ulid,
+            path=on_disk_path,
+        )
+
+        self._saved[ref.ulid] = ref
+
+        return ref
+
+    def _load_one(self, ref: ImageRef) -> canvas2d.IImageBitmap:
+        # This shouldn't usually happen, but just in case
+        if in_memory := self._in_memory.get(ref.ulid):
+            return in_memory
+
+        image = canvas2d.ImageBitmap.load(ref.path)
+        self._in_memory[ref.ulid] = image
 
         return image
 
-    def save_all(self):
-        """Saves all in-memory images to disk."""
-        with self._lock:
-            for in_memory in list(self._in_memory.values()):
-                self._save_one(in_memory)
-
-    def _save_one(self, in_memory: InMemoryImage) -> OnDiskImage:
-        if on_disk := self._on_disk.get(in_memory.ulid):
-            return on_disk
-
-        on_disk_path = self.root / f"{in_memory.ulid}.png"
-
-        if not on_disk_path.exists():
-            in_memory.image.save(on_disk_path)
-
-        on_disk = OnDiskImage(ulid=in_memory.ulid, path=on_disk_path)
-
-        self._on_disk[on_disk.ulid] = on_disk
-
-        # NOTE: We don't remove the in-memory image reference until after saving to disk for two reasons:
-        # 1. To avoid losing the image if saving to disk fails
-        # 2. To allow `get()` to be non-blocking, as the image will definitely be in one of the two stores until
-        #    after this next line.
-        self._in_memory.pop(in_memory.ulid)
-
-        self._referenced_images.add(in_memory.image)
-
-        del in_memory
-
-        return on_disk
-
-    def _load_one(self, on_disk: OnDiskImage) -> InMemoryImage:
-        # This shouldn't usually happen, but just in case
-        if in_memory := self._in_memory.get(on_disk.ulid):
-            return in_memory
-
-        image = canvas2d.ImageBitmap.load(on_disk.path)
-
-        in_memory = InMemoryImage(
-            ulid=on_disk.ulid,
-            image=image,
-            path=on_disk.path,
-        )
-
-        self._in_memory[in_memory.ulid] = in_memory
-
-        # NOTE: Unlike _save_one, we do not remove the on-disk image or its record, as this allows us to re-evict it
-        # without needing to encode and write it again, and ensures that any existing `OnDiskImage` instances remain
-        # valid.
-
-        return in_memory
-
     def _evict_locked(self):
-        # Moves the oldest image to disk if we're over the limit
-        if not self.is_over_capacity:
-            return None
+        # Removes the oldest images from memory until we're back under capacity.
+        while self.is_over_capacity:
+            oldest_ulid = first(self._in_memory)
+            self._in_memory.pop(oldest_ulid)
+            # TODO: Figure out a way to destory the in-memory image to immediately free up RAM without waiting for GC?
+            # Or maybe keep track of weakrefs to report if something is holding onto it for a long time?
 
-        oldest_ulid = first(self._in_memory)
-        oldest_image = self._in_memory[oldest_ulid]
-
-        on_disk = self._save_one(oldest_image)
-
-        # TODO: Figure out a way to destory the in-memory image to immediately free up RAM without waiting for GC?
-        # Or maybe keep track of weakrefs to report if something is holding onto it for a long time?
-
-        return on_disk
-
-    def _unevict_locked(self, ulid: ULID) -> InMemoryImage:
+    def _unevict_locked(self, ref: ImageRef) -> canvas2d.IImageBitmap:
         # Loads an image back into RAM.
-        on_disk = self._on_disk[ulid]
-        in_memory = self._load_one(on_disk)
+        in_memory = self._load_one(ref)
 
-        # Evict another image if necessary.
+        # Evict images if needed
         self._evict_locked()
 
         return in_memory
 
 
-@dataclass
-class InMemoryImage:
-    ulid: ULID
-    image: canvas2d.IImageBitmap
-
-    path: Path | None = None
-    """The path to the on-disk image, if it has been written to disk."""
-
-
-@dataclass
-class OnDiskImage:
-    ulid: ULID
-    path: Path
-
-
-@dataclass
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ImageRef:
     ulid: ULID
+
+    path: Path
+    """The path to the on-disk image
+
+    NOTE: Do not use this path to load the image directly, as it will create a copy in memory. Instead, use
+    `Manager.resolve()` to get the image in memory, which will handle loading and evicting as necessary.
+    """

@@ -45,16 +45,12 @@ async def test_basics(manager: Manager, client: TestClient):
     # Add an image, since it's the first one it should remain in memory.
     img1 = canvas2d.ImageBitmap.create(10, 10)
     img1_bytes = img1.encode("png")
-    ref1 = manager.add(img1)
-
-    resp = await client.get(f"/managed-images/{ref1.ulid!s}")
-    assert resp.status == 200
-    assert await resp.read() == img1_bytes, "should be exactly the same image data"
+    ref1 = manager.save(img1)
 
     # Add another, this should evict the first to disk.
     img2 = canvas2d.ImageBitmap.create(20, 20)
     img2_bytes = img2.encode("png")
-    ref2 = manager.add(img2)
+    ref2 = manager.save(img2)
 
     # Check the image list, it should list the first as on disk, the second as in memory.
     resp = await (await client.get("/managed-images")).json()
@@ -63,7 +59,7 @@ async def test_basics(manager: Manager, client: TestClient):
         str(ref2.ulid): "memory",
     }
 
-    # Fetch both images, they should match the original data, regardless of it they come from disk or memory.
+    # Fetch both images, they should match the original data
     resp1 = await client.get(f"/managed-images/{ref1.ulid!s}")
     assert resp1.status == 200
     assert await resp1.read() == img1_bytes, "should be exactly the same image data"

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from aiohttp import web
 
-from .manager import InMemoryImage, Manager, OnDiskImage
+from .manager import Manager
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -29,31 +29,26 @@ class Handlers:
         ulid = request.match_info["ulid"]
 
         try:
-            image = self.manager.get(ulid)
+            ref = self.manager.by_ulid(ulid)
         except KeyError as err:
             raise web.HTTPNotFound(text=f"Image {ulid} not found") from err
         except ValueError as err:
             raise web.HTTPBadRequest(text="Invalid ULID") from err
+        except RuntimeError as err:
+            raise web.HTTPServerError(text=f"Internal error: {err!s}") from err
 
         cache_headers = {
             "cache-control": "max-age=31536000, immutable",
         }
 
-        match image:
-            case OnDiskImage(path=path):
-                return web.FileResponse(
-                    path,
-                    headers=cache_headers,
-                )
-            case InMemoryImage(image=image):
-                return web.Response(
-                    body=image.encode("png"),
-                    content_type="image/png",
-                    headers=cache_headers,
-                )
+        return web.FileResponse(
+            ref.path,
+            headers=cache_headers,
+        )
 
     async def list_images(self, request: web.Request) -> web.Response:
-        data = {
-            str(image.ulid): "memory" if isinstance(image, InMemoryImage) else "disk" for image in self.manager.images
-        }
+        in_memory = set(self.manager.images_in_memory)
+
+        data = {str(ref.ulid): "memory" if ref in in_memory else "disk" for ref in self.manager.images}
+
         return web.json_response(data)
