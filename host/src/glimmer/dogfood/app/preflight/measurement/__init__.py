@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from . import rpc
 from .fiducial_options import FiducialOptions
+from .helpers import save_result_image
 from .nozzle_options import NozzleOptions
 from .types import (
     Error,
@@ -28,4 +29,5 @@ __all__ = [
     "XYZMeasurement",
     "XYZResult",
     "rpc",
+    "save_result_image",
 ]

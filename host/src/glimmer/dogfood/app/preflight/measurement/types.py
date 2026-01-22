@@ -8,19 +8,19 @@ from dataclasses import dataclass
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Result
-from glimmer.vision.timeline import ImageOrSupportsToImage
+from glimmer.dogfood.app.managed_images import ImageOrRef
 
 
 @dataclass(frozen=True, slots=True)
 class _BaseMeasurement[V]:
     value: V
-    image: ImageOrSupportsToImage | None = None
+    image: ImageOrRef | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Error:
     message: str
-    image: ImageOrSupportsToImage | None = None
+    image: ImageOrRef | None = None
     error: Exception | None = None
 
 

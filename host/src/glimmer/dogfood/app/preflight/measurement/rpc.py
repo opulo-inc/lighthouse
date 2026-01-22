@@ -11,6 +11,7 @@ from loglady import CapturedException
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.schema import Schema
+from glimmer.dogfood.app.managed_images import ImageRef
 
 from . import types as m
 
@@ -80,21 +81,33 @@ def to_schema(
             return Ok(to_schema(value))
         case Err(value):
             return Err(to_schema(value))
-        case m.ScalarMeasurement(scalar):
+        case m.ScalarMeasurement(scalar, image):
             return ScalarMeasurement(
                 # NOTE: Coerce to float here to avoid issues with np scalar types
                 value=float(scalar),
+                image_url=_image_url(image),
             )
-        case m.XYMeasurement(xy):
+        case m.XYMeasurement(xy, image):
             return XYMeasurement(
                 value=xy,
+                image_url=_image_url(image),
             )
-        case m.XYZMeasurement(xyz):
+        case m.XYZMeasurement(xyz, image):
             return XYZMeasurement(
                 value=xyz,
+                image_url=_image_url(image),
             )
         case m.Error() as error:
             return Error(
                 message=error.message,
                 error=CapturedException.create(error.error, stack_limit=5) if error.error else None,
+                image_url=_image_url(error.image),
             )
+
+
+def _image_url(image: m.ImageOrRef | None) -> str | None:
+    match image:
+        case ImageRef(url=url):
+            return url
+        case _:
+            return None
