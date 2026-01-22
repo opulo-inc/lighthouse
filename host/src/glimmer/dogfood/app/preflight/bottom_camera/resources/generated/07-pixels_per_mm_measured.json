@@ -22,17 +22,15 @@
         11.0,
         19.0
       ],
-      "image_url": null
+      "image_url": "/stub_images/01KFK4K064T4MAB4TJS97RA78H"
     }
   },
-  "position_result_image_url": "stub://001.jpg",
   "pixels_per_mm_result": {
     "value": {
       "value": 41.0,
-      "image_url": null
+      "image_url": "/stub_images/01KFK4K064T4MAB4TJS97RA78J"
     }
   },
-  "pixels_per_mm_result_image_url": "stub://002.jpg",
   "is_done": false,
   "outcome": "not_done"
 }
