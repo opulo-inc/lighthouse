@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .errors import BaseJSONRPCError, InvalidMethodError, JSONRPCError, RequestError
+from .http import HTTPJSONRPCPlugin
 from .messages import Error, ErrorCode, Notification, ParameterValues, Request, Response, Unset, unset
 from .method import Method, MethodFn, MethodFnReturn
 from .router import Router, abort, current_request
@@ -12,6 +13,7 @@ __all__ = [
     "BaseJSONRPCError",
     "Error",
     "ErrorCode",
+    "HTTPJSONRPCPlugin",
     "InvalidMethodError",
     "JSONRPCError",
     "Method",

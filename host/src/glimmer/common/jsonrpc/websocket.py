@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import override
 
 from aiohttp import web, web_ws
@@ -20,17 +21,13 @@ def setup_ws_jsonrpc(app: web.Application, path: str = "/rpc") -> WSJSONRPCPlugi
     return plugin
 
 
+@dataclass(repr=False, slots=True)
 class WSJSONRPCPlugin:
     """Plugin for aiohttp that manages incoming WebSocket connections and wires
     them up to JSON-RPC."""
 
-    router: Router
-    connections: ConnectionManager[WSJSONRPCHandler]
-
-    def __init__(self):
-        super().__init__()
-        self.router = Router()
-        self.connections = ConnectionManager()
+    router: Router = field(default_factory=Router)
+    connections: ConnectionManager[WSJSONRPCHandler] = field(init=False, default_factory=ConnectionManager)
 
     def setup(self, app: web.Application, path: str = "/rpc"):
         self.connections.setup_app(app)

@@ -40,7 +40,7 @@ def setup(app: App, rpc: rpc.Service):
     )
 
     log.debug("rpc setup, available methods: ")
-    router = rpc.rpc.router
+    router = rpc.router
     for k, _ in sorted(router.method_schemas.items()):
         log.debug(f" - {k}")
 

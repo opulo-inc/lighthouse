@@ -91,7 +91,7 @@ class LiveTestClient:
 
     def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
         response = self.service.server.run_in_loop(
-            self.service.rpc.router.dispatch(
+            self.service.router.dispatch(
                 jsonrpc.Request(
                     id=next(self.id_),
                     method=method,
