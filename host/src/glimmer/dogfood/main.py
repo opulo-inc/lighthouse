@@ -43,14 +43,13 @@ def main():
     web_ = web.Server()
     rpc_ = rpc.Service(server=web_)
 
+    app.web.setup(app_, web_)
+    app.rpc.setup(app_, rpc_)
+
     log.info("starting app...")
 
     with lifespan(app_, web_, rpc_):
         log.success("app is alive :)")
-
-        app.rpc.setup(app_, rpc_)
-
-        log.success("web and rpc server is available")
 
         logging.flush()
 

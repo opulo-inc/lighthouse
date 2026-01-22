@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import override
 
@@ -55,6 +56,12 @@ class Server(SupportsLifespan):
             yield self
         finally:
             self.thread.stop(timeout=self.shutdown_timeout)
+
+    @property
+    def route_info(self) -> Iterable[tuple[str, str]]:
+        for route in self.app.router.routes():
+            path = route.resource.canonical if route.resource else route.get_info().get("path", "<unknown>")
+            yield (route.method, path)
 
     async def handle_root(self, request: web.Request):
         return web.Response(text="Hello")

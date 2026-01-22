@@ -13,6 +13,7 @@ from glimmer.machineio.lumen_machineio import LumenMachineIOSettings
 from glimmer.pnp.types import PickAndPlaceSettings
 
 _DEFAULT_CONFIG_PATH = app_paths.config() / "dogfood"
+_DEFAULT_STATE_PATH = app_paths.state() / "dogfood"
 _DEFAULT_SETTINGS_FILE = "settings.toml"
 
 
@@ -20,6 +21,8 @@ _DEFAULT_SETTINGS_FILE = "settings.toml"
 class Settings:
     config_path: Path = field(default=_DEFAULT_CONFIG_PATH)
     settings_file: Path = field(default=_DEFAULT_CONFIG_PATH / _DEFAULT_SETTINGS_FILE)
+    state_path: Path = field(default=_DEFAULT_STATE_PATH)
+
     cameraio: CameraIOSettings = field(default_factory=CameraIOSettings)
     pnp: PickAndPlaceSettings = field(default_factory=PickAndPlaceSettings)
     machineio: LumenMachineIOSettings = field(default_factory=LumenMachineIOSettings)

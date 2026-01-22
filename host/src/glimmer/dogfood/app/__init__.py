@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from . import rpc
+from . import rpc, web
 from .app import App
 from .datastore import Datastore
 from .settings import Settings
@@ -12,4 +12,5 @@ __all__ = [
     "Datastore",
     "Settings",
     "rpc",
+    "web",
 ]
