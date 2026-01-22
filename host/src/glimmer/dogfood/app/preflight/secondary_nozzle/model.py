@@ -13,7 +13,6 @@ from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight import check, measurement
-from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 class State(StateEnum):
@@ -70,7 +69,6 @@ class Check(check.Check):
     state: State = field(init=False, default=State.INITIAL)
     was_manual: bool = field(init=False, default=False)
     result: measurement.XYResult | None = field(init=False, default=None)
-    result_image_url: str | None = field(init=False, default=None)
 
     @property
     def offset(self) -> Vec3:
@@ -104,10 +102,9 @@ class Check(check.Check):
             State.MEASURING,
         )
         self.result = None
-        self.result_image_url = None
         return self.position
 
-    def finish_measuring(self, result: measurement.XYResult) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
+    def finish_measuring(self, result: measurement.XYResult) -> tuple[bool, Vec3]:
         self.state.assert_in(State.MEASURING)
         self.result = result
 
@@ -115,10 +112,10 @@ class Check(check.Check):
             case Ok(measurement):
                 self.state = State.MEASURED
                 self.position = Vec3(measurement.value, self.position.z)
-                return True, self.position, measurement.image
-            case Err(err):
+                return True, self.position
+            case Err():
                 self.state = State.FAILED
-                return False, self.position, err.image
+                return False, self.position
 
     def adjust_position(self, position: Vec2 | Vec3) -> Vec3:
         self.state = self.state.transition(_ADJUSTABLE_STATES, State.MODIFIED)

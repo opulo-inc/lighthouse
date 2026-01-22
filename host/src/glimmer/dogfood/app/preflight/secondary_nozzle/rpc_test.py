@@ -12,6 +12,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
+from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
 from glimmer.dogfood.common import rpc
@@ -48,12 +49,12 @@ def check() -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub, image_publisher) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub, image_saver: ImageSaver) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
             check=check,
-            image_publisher=image_publisher,
+            image_saver=image_saver,
         )
 
     return factory
@@ -103,7 +104,7 @@ async def test_basic_flow(
     assert is_ok(check.result), "result should be Ok"
     assert check.position.xy == MEASURED_POSITION, "position should be updated to the measured position"
     assert check.offset == INITIAL_OFFSET, "offset should remain the same since the initial offset is correct"
-    assert check.result_image_url is not None, "should have published the measurement's image"
+    assert check.result.value.image_url is not None, "should have published the measurement's image"
 
     check = await client.call("preflight.secondary_nozzle.confirm_measured", result_type=Check)
 

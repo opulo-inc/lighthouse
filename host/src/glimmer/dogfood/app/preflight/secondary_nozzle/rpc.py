@@ -105,7 +105,6 @@ class Check(Schema, frozen=True):
     initial_position: Vec3
     options: measurement.NozzleOptions
     result: measurement.rpc.XYResult | None
-    result_image_url: str | None
     offset: Vec3
     was_manual: bool
     is_done: bool
@@ -124,7 +123,6 @@ class Check(Schema, frozen=True):
             options=check.options,
             was_manual=check.was_manual,
             result=measurement.rpc.to_schema(check.result),
-            result_image_url=check.result_image_url,
             is_done=check.is_done,
             outcome=check.outcome,
         )
