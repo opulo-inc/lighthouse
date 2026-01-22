@@ -12,6 +12,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
+from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
 from glimmer.dogfood.common import rpc
@@ -40,12 +41,12 @@ def check() -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub, image_publisher) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: CheckRepositoryStub, image_saver: ImageSaver) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
             check=check,
-            image_publisher=image_publisher,
+            image_saver=image_saver,
         )
 
     return factory
@@ -100,7 +101,7 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
     assert check.state == "position_measured"
     assert check.position == expected_position, "position should be updated to the measured position"
     assert is_ok(check.position_result), "should have a successful position result"
-    assert check.position_result_image_url is not None, "should have published the measurement's image"
+    assert check.position_result.value.image_url is not None, "should have published the measurement's image"
 
     assert pstub.method(machine.move_bottom_camera_nozzle).last_call == pstub.call(expected_position), (
         "the last move should have been to the measured position"
@@ -127,7 +128,7 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
     assert check.state == "pixels_per_mm_measured"
     assert check.pixels_per_mm == expected_pixels_per_mm, "pixels_per_mm should be updated to the measured value"
     assert is_ok(check.pixels_per_mm_result), "should have a successful pixels_per_mm result"
-    assert check.pixels_per_mm_result_image_url is not None, "should have published the measurement's image"
+    assert check.pixels_per_mm_result.value.image_url is not None, "should have published the measurement's image"
 
     check = await client.call("preflight.bottom_camera.confirm_measured_pixels_per_mm", result_type=Check)
 

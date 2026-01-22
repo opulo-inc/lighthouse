@@ -12,7 +12,6 @@ from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.preflight import check, measurement
-from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 class State(StateEnum):
@@ -83,9 +82,7 @@ class Check(check.Check):
 
     state: State = field(init=False, default=State.INITIAL)
     position_result: measurement.XYResult | None = field(init=False, default=None)
-    position_result_image_url: str | None = field(init=False, default=None)
     pixels_per_mm_result: measurement.ScalarResult | None = field(init=False, default=None)
-    pixels_per_mm_result_image_url: str | None = field(init=False, default=None)
 
     @property
     def measured_position(self) -> None | Vec3:
@@ -118,12 +115,9 @@ class Check(check.Check):
             State.MEASURING_POSITION,
         )
         self.position_result = None
-        self.position_result_image_url = None
         return self.position
 
-    def finish_measuring_position(
-        self, result: measurement.XYResult
-    ) -> tuple[bool, Vec3, ImageOrSupportsToImage | None]:
+    def finish_measuring_position(self, result: measurement.XYResult) -> tuple[bool, Vec3]:
         self.state.assert_in(State.MEASURING_POSITION)
         self.position_result = result
 
@@ -131,10 +125,10 @@ class Check(check.Check):
             case Ok(measurement):
                 self.state = State.POSITION_MEASURED
                 self.position = Vec3(measurement.value, self.position.z)
-                return True, self.position, measurement.image
-            case Err(err):
+                return True, self.position
+            case Err():
                 self.state = State.POSITION_FAILED
-                return False, self.position, err.image
+                return False, self.position
 
     @property
     def can_adjust_position(self) -> bool:
@@ -182,9 +176,8 @@ class Check(check.Check):
             State.MEASURING_PIXELS_PER_MM,
         )
         self.pixels_per_mm_result = None
-        self.pixels_per_mm_result_image_url = None
 
-    def finish_measuring_pixels_per_mm(self, result: measurement.ScalarResult):
+    def finish_measuring_pixels_per_mm(self, result: measurement.ScalarResult) -> bool:
         self.state.assert_in(State.MEASURING_PIXELS_PER_MM)
         self.pixels_per_mm_result = result
 
@@ -192,10 +185,10 @@ class Check(check.Check):
             case Ok(measurement):
                 self.pixels_per_mm = measurement.value
                 self.state = State.PIXELS_PER_MM_MEASURED
-                return True, measurement.image
-            case Err(err):
+                return True
+            case Err():
                 self.state = State.PIXELS_PER_MM_FAILED
-                return False, err.image
+                return False
 
     def confirm_measured_pixels_per_mm(self) -> float:
         self.state = self.state.transition(
