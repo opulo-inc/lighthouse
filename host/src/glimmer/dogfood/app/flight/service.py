@@ -11,11 +11,13 @@ from typing import Final, override
 from glimmer.common.geometry.angle import Angle
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.dogfood.app.managed_images import ImageSaver
 
 from . import sequencer
 from .machine import IMachine
-from .models import Board, DetectionOptions, FailedReason, Flight, Placement
+from .models import AlignResult, Board, DetectionOptions, FailedReason, Flight, Placement
 from .repository import ExclusiveContext, Repository
 
 
@@ -23,6 +25,7 @@ from .repository import ExclusiveContext, Repository
 class Service:
     flight: Final[Repository]
     machine: Final[IMachine]
+    image_saver: Final[ImageSaver | None] = None
 
     def get(self) -> Flight:
         return self.flight.get()
@@ -181,9 +184,11 @@ class Service:
             detection_options=detection_options,
         )
 
-        result = placement.finish_aligning(result=result)
+        result = self._save_align_result_image(result)
 
-        if result:  # noqa: SIM102
+        succeeded = placement.finish_aligning(result=result)
+
+        if succeeded:  # noqa: SIM102
             # Save the adjusted detection options back to the job.
             # TODO: It probably makes sense to make this a method on `Job`/`JobRepository`?
             if (adjusted := placement.adjusted_detection_options) is not None:
@@ -193,6 +198,20 @@ class Service:
                 part.size = Vec2(adjusted.diameter, adjusted.diameter)
 
         return placement
+
+    def _save_align_result_image(self, result: AlignResult) -> AlignResult:
+        if not self.image_saver:
+            return result
+
+        match result:
+            case Ok(aligned_part) if aligned_part.image is not None:
+                image_ref = self.image_saver.save(aligned_part.image)
+                return Ok(aligned_part.with_image_ref(image_ref))
+            case Err(align_error) if align_error.image is not None:
+                image_ref = self.image_saver.save(align_error.image)
+                return Err(align_error.with_image_ref(image_ref))
+            case _:
+                return result
 
     def adjust_detection_options(self, options: DetectionOptions) -> Placement:
         with self.flight.exclusive() as context:

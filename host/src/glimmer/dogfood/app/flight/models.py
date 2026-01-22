@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 from glimmer.common.geometry import Angle, Vec2
@@ -13,8 +13,8 @@ from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app import feeders, job
+from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.pnp.placement_pose import PlacementPose
-from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 class State(StateEnum):
@@ -586,36 +586,31 @@ class AlignedPart:
     detection_options: DetectionOptions | None = None
     """The detection options used for this alignment, if any were specified."""
 
-    # TODO: This needed to be handled carefully, since jobs with many placements will accumulate a lot of image data,
-    # leading to OOM. Eventually an `ImageSurrogate` type should be used instead.
-    image: ImageOrSupportsToImage | None = None
+    image: ImageOrRef | None = None
 
     @property
     def offset(self) -> Vec3:
         """The offset from the machine's head to the part's center."""
         return self.reference - self.position
 
-    def with_position_and_rotation(self, position: Vec2 | Vec3, rotation: Angle) -> AlignedPart:
-        if isinstance(position, Vec2):
-            position = Vec3(position, self.position.z)
-
-        return AlignedPart(
-            source=self.source,
-            nozzle=self.nozzle,
-            reference=self.reference,
-            position=position,
-            rotation=rotation,
-            detection_options=self.detection_options,
-            image=self.image,
+    def with_image_ref(self, image_ref: ImageRef) -> AlignedPart:
+        return replace(
+            self,
+            image=image_ref,
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AlignError:
     message: str
-    # TODO: Handle images within align errors as well, since those can also accumulate.
-    image: ImageOrSupportsToImage | None = None
+    image: ImageOrRef | None = None
     error: Exception | None = None
+
+    def with_image_ref(self, image_ref: ImageRef) -> AlignError:
+        return replace(
+            self,
+            image=image_ref,
+        )
 
 
 type AlignResult = Result[AlignedPart, AlignError]

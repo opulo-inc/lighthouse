@@ -11,6 +11,7 @@ import pytest
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.itertools_ext import unique_justseen
+from glimmer.common.result import is_ok
 from glimmer.common.testing import OnFailFixture
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import App, flight
@@ -408,6 +409,8 @@ def test_operator_changes_detection_options(
     assert resp.detection_options.light_sensitivity == original_light_sensitivity
     assert resp.detection_options.diameter == original_diameter
     assert resp.state == "aligned"
+    assert is_ok(resp.align_result)
+    assert resp.align_result.value.image_url is not None
 
     # Check that the new detection options are saved to the job and persisted.
     part = h.job.parts[job_part.name]

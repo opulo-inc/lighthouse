@@ -61,8 +61,7 @@ class App:
                 pnp=self.pnp,
                 feeders=self.feeders,
             ),
-            # TODO: Image saver
-            # image_saver=self.image_saver,
+            image_saver=self.images,
         )
 
         self.flight_runner = flight.Runner(

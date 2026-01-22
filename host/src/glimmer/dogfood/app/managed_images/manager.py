@@ -12,6 +12,7 @@ indefinitely. Manager proactively saves images to disk, and only keeps them in R
 
 from __future__ import annotations
 
+import gc
 import threading
 import warnings
 from collections.abc import Iterable, Sequence
@@ -34,6 +35,7 @@ from .saver import ImageSaver
 class Manager(SupportsLifespan, ImageSaver):
     root: Path
     max_in_memory: int = 10
+    report_leaks: bool = True
 
     is_closed: bool = field(init=False, default=False)
     _in_memory: dict[ULID, canvas2d.IImageBitmap] = field(init=False, repr=False, default_factory=dict)
@@ -78,12 +80,21 @@ class Manager(SupportsLifespan, ImageSaver):
     def _report_leaks(self):
         # TODO: I'm not sure how effective this actual is in practice, as I'm not sure how many false positives
         # / negatives it will report.
+        if not self.report_leaks:
+            return
+
+        gc.collect()
+
         leaked = len(self._referenced_images)
         if not leaked:
             return
 
+        referrers = ", ".join([f"{type(ref)!r} @ {id(ref):#02x}" for ref in gc.get_referrers(self._referenced_images)])
+
+        msg = f"At least {leaked} images are still referenced in memory by: {referrers}"
+
         warnings.warn(
-            f"At least {leaked} images are still referenced in memory",
+            msg,
             UserWarning,
             stacklevel=2,
         )

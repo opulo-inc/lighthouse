@@ -16,6 +16,7 @@ from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import feeders
 from glimmer.dogfood.app.flight import sequencer
+from glimmer.dogfood.app.managed_images import ImageRef
 from glimmer.dogfood.common import rpc
 
 from . import models as m
@@ -274,7 +275,6 @@ class Placement(Schema, frozen=True):
     detection_options: DetectionOptions
     aligned_part: AlignedPart | None
     align_result: AlignResult | None
-    align_result_image_url: str | None
     align_count: int
 
     discard_count: int = 0
@@ -314,7 +314,6 @@ class Placement(Schema, frozen=True):
             detection_options=DetectionOptions.from_model(placement.detection_options),
             aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
             align_result=align_result,
-            align_result_image_url=None,  # TODO: wire up image URL
             align_count=placement.align_count,
             discard_count=placement.discard_count,
         )
@@ -355,15 +354,25 @@ class PickError(Schema, frozen=True):
 type PickResult = Result[None, PickError]
 
 
+def _image_url(image: m.ImageOrRef | None) -> str | None:
+    match image:
+        case ImageRef(url=url):
+            return url
+        case _:
+            return None
+
+
 class AlignError(Schema, frozen=True):
     message: str
     error: CapturedException | None = None
+    image_url: str | None = None
 
     @classmethod
     def from_model(cls, align_error: m.AlignError):
         return cls(
             message=align_error.message,
             error=CapturedException.create(align_error.error, stack_limit=5),
+            image_url=_image_url(align_error.image),
         )
 
 
@@ -374,6 +383,7 @@ class AlignedPart(Schema, frozen=True):
     offset: Vec3
     rotation: Angle
     detection_options: m.DetectionOptions | None
+    image_url: str | None = None
 
     @classmethod
     def from_model(cls, aligned_part: m.AlignedPart):
@@ -384,6 +394,7 @@ class AlignedPart(Schema, frozen=True):
             offset=aligned_part.offset,
             rotation=aligned_part.rotation,
             detection_options=aligned_part.detection_options,
+            image_url=_image_url(aligned_part.image),
         )
 
 
