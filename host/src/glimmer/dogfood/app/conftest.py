@@ -15,8 +15,8 @@ import pydantic
 import pytest
 
 from glimmer.common import resources
+from glimmer.dogfood.app.managed_images import ImageSaver, create_image_saver_stub
 
-from . import image_publisher as image_publisher_
 from . import job
 
 
@@ -100,5 +100,5 @@ def example_job() -> job.RepositoryStub:
 
 
 @pytest.fixture
-def image_publisher() -> image_publisher_.StubService:
-    return image_publisher_.StubService()
+def image_saver() -> ImageSaver:
+    return create_image_saver_stub()
