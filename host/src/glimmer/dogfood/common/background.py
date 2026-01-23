@@ -13,10 +13,11 @@ Mostly a simple thread-based version of https://aiojobs.readthedocs.io/en/stable
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 import functools
 import threading
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Final, Protocol, cast, override
@@ -37,7 +38,6 @@ def default_exception_handler(context: ExceptionContext):
 @dataclass(kw_only=True, repr=False, slots=True)
 class Schedulers(SupportsLifespan):
     _schedulers: dict[str, Scheduler] = field(repr=False, init=False, default_factory=dict)
-    # _stack: ExitStack = field(repr=False, init=False, default_factory=ExitStack)
     _started: bool = False
 
     def add(self, scheduler: Scheduler):
@@ -94,6 +94,13 @@ class Scheduler(SupportsLifespan):
         self._pending.add(future)
 
         return job
+
+    def wrap[**P, R](self, func: Callable[P, R]) -> Callable[P, Awaitable[R]]:
+        @functools.wraps(func)
+        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            return await self.spawn(func, *args, **kwargs)
+
+        return wrapper
 
     @override
     def lifespan(self):
@@ -169,6 +176,9 @@ class Job[R = Any]:
     def cancel(self) -> bool:
         self._was_cancelled = True
         return self._future.cancel()
+
+    def __await__(self):
+        return asyncio.futures.wrap_future(self._future).__await__()
 
     def _handle_future_done(self, _):
         scheduler = self._scheduler
