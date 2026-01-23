@@ -5,7 +5,7 @@
 import pydantic
 import pytest
 
-from glimmer.common.jsonrpc import Error, ErrorCode, Method, Request, Response, unset
+from glimmer.common.jsonrpc import AsyncMethod, Error, ErrorCode, Request, Response, unset
 
 from . import Dispatcher, current_request
 
@@ -14,60 +14,60 @@ class ExampleModel(pydantic.BaseModel):
     field: str
 
 
-def create_routes() -> dict[str, Method]:
+def create_routes() -> dict[str, AsyncMethod]:
     routes = {}
 
     async def nullary():
         return None
 
-    routes["nullary"] = Method.create(fn=nullary)
+    routes["nullary"] = AsyncMethod.create(fn=nullary)
 
     async def returns_list():
         return [1, 2, 3]
 
-    routes["returns_list"] = Method.create(fn=returns_list)
+    routes["returns_list"] = AsyncMethod.create(fn=returns_list)
 
     async def returns_dict():
         return dict(a=1, b="2")
 
-    routes["returns_dict"] = Method.create(fn=returns_dict)
+    routes["returns_dict"] = AsyncMethod.create(fn=returns_dict)
 
     async def returns_response():
         return Response(id=0, result="cool!")
 
-    routes["returns_response"] = Method.create(fn=returns_response)
+    routes["returns_response"] = AsyncMethod.create(fn=returns_response)
 
     async def returns_model():
         return ExampleModel(field="hello!")
 
-    routes["returns_model"] = Method.create(fn=returns_model)
+    routes["returns_model"] = AsyncMethod.create(fn=returns_model)
 
     async def hello_positional(name: str, /):
         return f"hello, {name}"
 
-    routes["hello_positional"] = Method.create(fn=hello_positional)
+    routes["hello_positional"] = AsyncMethod.create(fn=hello_positional)
 
     async def hello_named(*, name: str):
         return f"hello, {name}"
 
-    routes["hello_named"] = Method.create(fn=hello_named)
+    routes["hello_named"] = AsyncMethod.create(fn=hello_named)
 
     async def raises():
         msg = "oh, no!"
         raise RuntimeError(msg)
 
-    routes["raises"] = Method.create(fn=raises)
+    routes["raises"] = AsyncMethod.create(fn=raises)
 
     async def check_current_request(id_should_be: str | int):
         req = current_request.get()
         return req is not None and req.id == id_should_be
 
-    routes["check_current_request"] = Method.create(fn=check_current_request)
+    routes["check_current_request"] = AsyncMethod.create(fn=check_current_request)
 
     async def reflects_dict(value: dict):
         return value
 
-    routes["reflects_dict"] = Method.create(fn=reflects_dict)
+    routes["reflects_dict"] = AsyncMethod.create(fn=reflects_dict)
 
     return routes
 

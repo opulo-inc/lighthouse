@@ -6,10 +6,9 @@ from __future__ import annotations
 
 import enum
 import inspect
-import typing
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Self, override
 
 import pydantic
 
@@ -18,7 +17,7 @@ from .errors import (
     InvalidParameterNameError,
     InvalidParameterStructureError,
     InvalidParameterValueError,
-    InvalidSyncInvocationError,
+    InvalidSyncAsyncMethodError,
     InvalidValidationModelError,
     MissingParameterAnnotationError,
 )
@@ -29,18 +28,19 @@ type AsyncMethodFn = Callable[..., Awaitable[MethodFnReturn]]
 type SyncMethodFn = Callable[..., MethodFnReturn]
 type MethodFn = AsyncMethodFn | SyncMethodFn
 type JSONSchema = dict[str, Any]
+type Method = AsyncMethod | SyncMethod
 
 
 @dataclass(slots=True, frozen=True)
-class Method:
-    fn: MethodFn
+class BaseMethod[M: SyncMethodFn | AsyncMethodFn]:
     name: str
+    fn: M
     binding: ParameterBinding = field(repr=False)
     signature: inspect.Signature = field(repr=False)
     model: type[pydantic.BaseModel] = field(repr=False)
 
     @classmethod
-    def create(cls, fn: MethodFn, *, name: str | None = None) -> Method:
+    def create(cls, fn: M, *, name: str | None = None) -> Self:
         if name is None:
             name = fn.__name__
 
@@ -68,7 +68,7 @@ class Method:
 
     def bind(self, parameter_values: ParameterValues) -> inspect.BoundArguments:
         """Given a set of parameter values, validates, processes, and creates a `BoundArguments` instance that can be
-        used with `invoke` or `invoke_async`."""
+        used with `invoke`."""
         args, kwargs = self.validate_argument_binding(parameter_values)
         bound = self.validate_argument_names(args, kwargs)
         bound = self.validate_argument_types(bound)
@@ -150,24 +150,37 @@ class Method:
 
         return bound
 
-    @property
-    def is_async(self) -> bool:
-        return inspect.iscoroutinefunction(self.fn)
+
+def is_async(fn) -> bool:
+    return inspect.iscoroutinefunction(fn)
+
+
+class SyncMethod(BaseMethod[SyncMethodFn]):
+    @classmethod
+    @override
+    def create(cls, fn: SyncMethodFn, *, name: str | None = None) -> SyncMethod:
+        if is_async(fn):
+            msg = f"Cannot use async function {fn.__qualname__} for SyncMethod"
+            raise InvalidSyncAsyncMethodError(msg)
+
+        return super().create(fn=fn, name=name)
 
     def invoke(self, bound: inspect.BoundArguments) -> MethodFnReturn:
-        if self.is_async:
-            raise InvalidSyncInvocationError(fn=f"{self.fn!r}")
         return self.fn(*bound.args, **bound.kwargs)
 
-    async def invoke_async(self, bound: inspect.BoundArguments) -> MethodFnReturn:
-        if self.is_async:
-            return await typing.cast(AsyncMethodFn, self.fn)(*bound.args, **bound.kwargs)
 
-        # NOTE: Running sync functions like this can block the loop. This is allowed for the time being, but probably
-        # should at least emit a warning if not be disallowed altogether.
-        fn = typing.cast(SyncMethodFn, self.fn)
+class AsyncMethod(BaseMethod[AsyncMethodFn]):
+    @classmethod
+    @override
+    def create(cls, fn: AsyncMethodFn, *, name: str | None = None) -> AsyncMethod:
+        if not is_async(fn):
+            msg = f"Cannot use sync function {fn.__qualname__} for AsyncMethod"
+            raise InvalidSyncAsyncMethodError(msg)
 
-        return fn(*bound.args, **bound.kwargs)
+        return super().create(fn=fn, name=name)
+
+    async def invoke(self, bound: inspect.BoundArguments) -> MethodFnReturn:
+        return await self.fn(*bound.args, **bound.kwargs)
 
 
 class ParameterBinding(enum.StrEnum):

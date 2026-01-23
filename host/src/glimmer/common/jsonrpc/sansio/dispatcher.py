@@ -11,9 +11,9 @@ from .method import Method, MethodFnReturn
 from .types import ErrorCode
 
 
-def resolve_request(
-    routes: Mapping[str, Method], request: str | Request
-) -> Response | tuple[Request, Method, BoundArguments] | None:
+def resolve_request[M: Method = Method](
+    routes: Mapping[str, M], request: str | Request
+) -> Response | tuple[Request, M, BoundArguments] | None:
     match parse_request(request):
         case Response() as response:
             return response
@@ -25,7 +25,7 @@ def resolve_request(
     match resolve_method(routes, request):
         case Response() as response:
             return response
-        case Method() as method:
+        case _ as method:
             pass
 
     match bind_method(method, request):
@@ -54,7 +54,7 @@ def parse_request(request: str | Request) -> Request | Response:
     )
 
 
-def resolve_method(routes: Mapping[str, Method], request: Request) -> Method | Response:
+def resolve_method[M: Method = Method](routes: Mapping[str, M], request: Request) -> M | Response:
     method = routes.get(request.method)
 
     if method is None:

@@ -18,7 +18,7 @@ current_request: ContextVar[sansio.Request | None] = ContextVar("current_request
 
 @dataclass(kw_only=True, slots=True, repr=False)
 class Dispatcher:
-    routes: Mapping[str, sansio.Method]
+    routes: Mapping[str, sansio.AsyncMethod]
 
     async def handle(self, request: str) -> str | None:
         response = await self.dispatch(request)
@@ -41,7 +41,7 @@ class Dispatcher:
 
         try:
             with use_contextvar(current_request, request):
-                result = await method.invoke_async(bound)
+                result = await method.invoke(bound)
 
         except Exception as err:  # noqa: BLE001
             result = err

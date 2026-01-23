@@ -17,6 +17,10 @@ class InvalidMethodError(TypeError):
     """Errors related to creating and binding methods"""
 
 
+class InvalidSyncAsyncMethodError(InvalidMethodError):
+    pass
+
+
 class ConflictingParameterBindingError(InvalidMethodError):
     def __init__(self, *, name: str) -> None:
         super().__init__(f"Method {name!r} can not have both positional and named parameters")
@@ -53,11 +57,6 @@ class EncodeError(RPCError):
     def __init__(self, *, reason: str, cause: pydantic_core.PydanticSerializationError) -> None:
         super().__init__(f"Could not encode message: {reason}")
         self.__cause__ = cause
-
-
-class InvalidSyncInvocationError(RPCError):
-    def __init__(self, *, fn: str):
-        super().__init__(f"Can not invoke async function {fn} synchronously")
 
 
 class RequestError(RPCError):

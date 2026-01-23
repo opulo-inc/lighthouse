@@ -3,6 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .sansio import (
+    AsyncMethod,
+    AsyncMethodFn,
     Error,
     ErrorCode,
     Method,
@@ -12,10 +14,14 @@ from .sansio import (
     Request,
     Response,
     RPCError,
+    SyncMethod,
+    SyncMethodFn,
     unset,
 )
 
 __all__ = [
+    "AsyncMethod",
+    "AsyncMethodFn",
     "Error",
     "ErrorCode",
     "Method",
@@ -25,5 +31,7 @@ __all__ = [
     "RPCError",
     "Request",
     "Response",
+    "SyncMethod",
+    "SyncMethodFn",
     "unset",
 ]

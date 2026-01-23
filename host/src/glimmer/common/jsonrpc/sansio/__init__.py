@@ -5,10 +5,12 @@
 from . import dispatcher
 from .errors import InvalidMethodError, InvalidParametersError, MethodNotFoundError, RequestError, RPCError, abort
 from .messages import Error, Notification, ParameterValues, Request, Response, Unset, unset
-from .method import Method, MethodFn, MethodFnReturn
+from .method import AsyncMethod, AsyncMethodFn, Method, MethodFn, MethodFnReturn, SyncMethod, SyncMethodFn
 from .types import ErrorCode, ErrorData
 
 __all__ = [
+    "AsyncMethod",
+    "AsyncMethodFn",
     "Error",
     "ErrorCode",
     "ErrorData",
@@ -25,6 +27,8 @@ __all__ = [
     "RequestError",
     "RequestError",
     "Response",
+    "SyncMethod",
+    "SyncMethodFn",
     "Unset",
     "abort",
     "dispatcher",
