@@ -22,7 +22,7 @@ from glimmer.pnp import PickAndPlace
 from glimmer.simulator import Simulator
 
 
-def test_full_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
+def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
     client.call("app.start_preflight")
 
     result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
@@ -277,7 +277,7 @@ def test_full_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Sim
     assert result.outcome == "completed", "preflight should be completed"
 
 
-def test_optional_homing_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator):
+def test_optional_homing_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator):
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
@@ -297,7 +297,7 @@ def test_optional_homing_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, sim
     client.call("preflight.cancel")
 
 
-def test_dependent_homing_flow(client: rpc.LiveTestClient, pnp: PickAndPlace, simulator: Simulator):
+def test_dependent_homing_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator):
     # Like the previous test, but mechanical homing is re-done, which should require visual homing to be repeated.
 
     pnp.set_homed()

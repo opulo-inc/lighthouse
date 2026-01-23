@@ -81,11 +81,11 @@ def create_context(
             pnp=pnp,
         )
         web_ = web.Server()
-        rpc_ = rpc.Service(server=web_)
+        rpc_ = rpc.Service.create_with_server(web_)
 
         with lifespan(app, web_, rpc_):
             app_pkg.rpc.setup(app, rpc_)
-            client = rpc.LiveTestClient(rpc_)
+            client = rpc.ServerTestClient(web_, rpc_)
             yield Context(
                 config_path=config_path,
                 simulator=simulator,
@@ -110,7 +110,7 @@ class Context:
     pnp: PickAndPlace
     app: app_pkg.App
     rpc: rpc.Service
-    client: rpc.LiveTestClient
+    client: rpc.ServerTestClient
 
     def setup_flight(self):
         # Initialize all feeders
@@ -140,5 +140,5 @@ def app(context: Context) -> app_pkg.App:
 
 
 @pytest.fixture
-def client(context: Context) -> rpc.LiveTestClient:
+def client(context: Context) -> rpc.ServerTestClient:
     return context.client

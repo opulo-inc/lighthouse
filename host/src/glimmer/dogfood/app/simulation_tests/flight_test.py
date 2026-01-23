@@ -31,7 +31,7 @@ def context(context: Context) -> Context:
 @dataclass(repr=False, slots=True, kw_only=True)
 class Helper:
     context: Context
-    client: rpc.LiveTestClient = field(init=False)
+    client: rpc.ServerTestClient = field(init=False)
     checker: flight_checker.Checker = field(init=False)
 
     def __post_init__(self):
@@ -75,7 +75,7 @@ def h(context: Context) -> Helper:
 
 
 @pytest.mark.slow
-def test_step_by_step(h: Helper, client: rpc.LiveTestClient):
+def test_step_by_step(h: Helper, client: rpc.ServerTestClient):
     # NOTE: This largely mirrors the steps in flight/service_test.py, just via RPC and with the simulator.
     client.call("app.start_flight")
 
@@ -129,7 +129,7 @@ def test_step_by_step(h: Helper, client: rpc.LiveTestClient):
 
 
 @pytest.mark.slow
-def test_automated(h: Helper, client: rpc.LiveTestClient):
+def test_automated(h: Helper, client: rpc.ServerTestClient):
     # NOTE: The largely mirrors the steps in flight/runner_test.py, just via RPC and with the simulator.
 
     client.call("app.start_flight")
@@ -215,7 +215,7 @@ def r1_nozzle(simulator: Simulator) -> Nozzle:
 
 
 @pytest.mark.slow
-def test_operator_retries_feed(h: Helper, client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
+def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient, r1_feeder: PhotonFeeder):
     r1_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
@@ -250,7 +250,7 @@ def test_operator_retries_feed(h: Helper, client: rpc.LiveTestClient, r1_feeder:
 
 
 @pytest.mark.slow
-def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.LiveTestClient, r1_feeder: PhotonFeeder):
+def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.ServerTestClient, r1_feeder: PhotonFeeder):
     r1_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
@@ -277,7 +277,7 @@ def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.LiveTestClie
 
 
 @pytest.mark.slow
-def test_operator_retries_pick(h: Helper, client: rpc.LiveTestClient, r1_nozzle: Nozzle):
+def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient, r1_nozzle: Nozzle):
     # NOTE: At the moment, there's no real machine-level feedback on if a pick fails or succeeds, since we're not doing
     # vacuum sensing yet. Even if we did, there's still a chance of a false negative. So for this test, we pause right
     # after picking, as if the operator noticed the pick failed.
@@ -312,7 +312,7 @@ def test_operator_retries_pick(h: Helper, client: rpc.LiveTestClient, r1_nozzle:
 def test_operator_changes_pick_location(
     h: Helper,
     app: App,
-    client: rpc.LiveTestClient,
+    client: rpc.ServerTestClient,
     r1_feeder: PhotonFeeder,
     r1_nozzle: Nozzle,
 ):
@@ -365,7 +365,7 @@ def test_operator_changes_pick_location(
 def test_operator_changes_detection_options(
     app: App,
     h: Helper,
-    client: rpc.LiveTestClient,
+    client: rpc.ServerTestClient,
 ):
     # Similar to `test_operator_changes_pick_location`, but this time we pause after aligning and change detection
     # options.
@@ -422,7 +422,7 @@ def test_operator_changes_detection_options(
 @pytest.mark.slow
 def test_operator_adjusts_alignment(
     h: Helper,
-    client: rpc.LiveTestClient,
+    client: rpc.ServerTestClient,
 ):
     client.call("app.start_flight")
     client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="aligned"))
