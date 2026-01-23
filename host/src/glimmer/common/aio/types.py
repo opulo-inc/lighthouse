@@ -4,11 +4,14 @@
 
 import asyncio
 import concurrent.futures
+import inspect
 import socket
 from collections.abc import AsyncGenerator, Awaitable, Callable, Coroutine
 from contextvars import Context
-from typing import Any, Protocol, ReadOnly, TypedDict
+from typing import Any, Protocol, ReadOnly, TypedDict, TypeGuard
 
+type SyncFuture[T] = concurrent.futures.Future[T]
+type AsyncFuture[T] = asyncio.Future[T]
 type EitherFuture[T] = asyncio.Future[T] | concurrent.futures.Future[T]
 type AsyncCoroutine[T] = Coroutine[Any, Any, T]
 type AsyncCoroutineFactory[**P, R] = Callable[P, AsyncCoroutine[R]]
@@ -37,3 +40,7 @@ class ExceptionHandlerContext(TypedDict, total=False):
 
 
 type ExceptionHandler = Callable[[asyncio.AbstractEventLoop, ExceptionHandlerContext], object]
+
+
+def is_async_function(fn) -> TypeGuard[AsyncFunction[..., Any]]:
+    return inspect.iscoroutinefunction(fn)
