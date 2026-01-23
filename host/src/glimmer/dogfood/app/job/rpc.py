@@ -43,7 +43,7 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    def get(self) -> Job:
+    async def get(self) -> Job:
         job = self.service.job.get()
         return Job.from_model(job)
 

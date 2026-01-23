@@ -22,7 +22,7 @@ class Service:
     check: Final[Repository]
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
+    def start(self) -> Check:
         check = self.check.get()
         was_previously_homed = self.machine.is_mechanically_homed()
 
@@ -32,7 +32,9 @@ class Service:
         if check.state == State.PREPARING:
             self.prepare()
 
-    def prepare(self):
+        return check
+
+    def prepare(self) -> Check:
         check = self.check.get()
         check.start_preparing()
         self.check.save()
@@ -41,7 +43,9 @@ class Service:
         check.finish_preparing()
         self.check.save()
 
-    def home(self):
+        return check
+
+    def home(self) -> Check:
         check = self.check.get()
 
         if check.state == State.FAILED:
@@ -55,14 +59,16 @@ class Service:
         check.finish_homing(result=result)
         self.check.save()
 
-    def confirm(self):
+        return check
+
+    def confirm(self) -> Check:
         check = self.check.get()
         check.confirm()
         self.check.save()
         self._notify_done()
         return check
 
-    def skip(self):
+    def skip(self) -> Check:
         check = self.check.get()
         check.skip()
         self.check.save()

@@ -92,19 +92,19 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    def get(self) -> Check:
+    async def get(self) -> Check:
         check = self.service.check.get()
         return Check.from_model(check)
 
     @rpc.method
     def start(self) -> Check:
-        self.service.start()
-        return self.get()
+        check = self.service.start()
+        return Check.from_model(check)
 
     @rpc.method
     def start_checking(self) -> Check:
-        self.service.start_checking()
-        return self.get()
+        check = self.service.start_checking()
+        return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
@@ -131,19 +131,19 @@ class BoardController:
         return board
 
     @rpc.method
-    def get(self) -> BoardCheck:
+    async def get(self) -> BoardCheck:
         board = self.service.board
         return BoardCheck.from_model(board)
 
     @rpc.method
     def start(self) -> BoardCheck:
-        self.service.start()
-        return self.get()
+        board = self.service.start()
+        return BoardCheck.from_model(board)
 
     @rpc.method
     def start_checking(self) -> BoardCheck:
-        self.service.start_checking()
-        return self.get()
+        board = self.service.start_checking()
+        return BoardCheck.from_model(board)
 
     @rpc.method
     def skip(self) -> BoardCheck:

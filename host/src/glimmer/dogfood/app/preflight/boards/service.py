@@ -33,11 +33,18 @@ class Service:
         if check.state == State.INITIAL:
             self.start_checking()
 
+        return check
+
     def start_checking(self):
         check = self.check.get()
+
         check.start_checking_boards()
+
         self.check.save()
+
         self.advance()
+
+        return check
 
     @property
     def current_board(self) -> BoardService | None:
@@ -111,13 +118,15 @@ class BoardService:
     image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
+    def start(self) -> BoardCheck:
         if self.board.state == BoardState.INITIAL:
-            self.start_checking()
+            return self.start_checking()
+        return self.board
 
-    def start_checking(self):
+    def start_checking(self) -> BoardCheck:
         self.board.start_checking_fiducials()
         self.boards.save()
+        return self.board
 
     @property
     def current_fiducial(self) -> fiducial.Service | None:

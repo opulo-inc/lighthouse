@@ -34,18 +34,20 @@ class Service:
             workplane_z=self.machine.get_workplane_z(),
         )
 
-    def start(self):
+    def start(self) -> Check:
         check = self.check.get()
         check.start(calibration_info=self.calibration_info)
         self.check.save()
+        return check
 
-    def move_to_park(self):
+    def move_to_park(self) -> Check:
         check = self.check.get()
         check.stop_viewing()
         self.check.save()
         self.machine.move_to_park()
+        return check
 
-    def view_item(self, key: ViewableItemAndView | ViewableItemKey):
+    def view_item(self, key: ViewableItemAndView | ViewableItemKey) -> Check:
         check = self.check.get()
 
         item, view, position = check.start_viewing(key)
@@ -54,7 +56,7 @@ class Service:
 
         if position is None:
             self.move_to_park()
-            return
+            return check
 
         default_nozzle = check.item_default_nozzle(item)
 
@@ -66,7 +68,9 @@ class Service:
             case "nozzle":
                 self.machine.move_nozzle(default_nozzle, position)
 
-    def confirm(self):
+        return check
+
+    def confirm(self) -> Check:
         check = self.check.get()
 
         if check.is_viewing:

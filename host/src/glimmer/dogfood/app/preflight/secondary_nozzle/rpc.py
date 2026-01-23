@@ -51,34 +51,34 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    def get(self) -> Check:
+    async def get(self) -> Check:
         check = self.service.check.get()
         return Check.from_model(check)
 
     @rpc.method
     def start(self) -> Check:
-        self.service.start()
-        return self.get()
+        check = self.service.start()
+        return Check.from_model(check)
 
     @rpc.method
     def move_to_reference(self) -> Check:
-        self.service.move_to_reference()
-        return self.get()
+        check = self.service.move_to_reference()
+        return Check.from_model(check)
 
     @rpc.method
     def measure(self) -> Check:
-        self.service.measure()
-        return self.get()
+        check = self.service.measure()
+        return Check.from_model(check)
 
     @rpc.method
     def adjust_position(self, *, position: Vec2 | Vec3) -> Check:
-        self.service.adjust_position(position)
-        return self.get()
+        check = self.service.adjust_position(position)
+        return Check.from_model(check)
 
     @rpc.method
     def adjust_options(self, *, options: measurement.NozzleOptions) -> Check:
-        self.service.adjust_options(options)
-        return self.get()
+        check = self.service.adjust_options(options)
+        return Check.from_model(check)
 
     @rpc.method
     def confirm_measured(self) -> Check:

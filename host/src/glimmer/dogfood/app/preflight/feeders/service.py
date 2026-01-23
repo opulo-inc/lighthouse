@@ -25,7 +25,7 @@ class Service:
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
+    def start(self) -> Check:
         check = self.check.get()
         check.start_checking_presence()
         self.check.save()
@@ -35,10 +35,13 @@ class Service:
         check.finish_checking_presence(present_feeders=present_feeders)
         self.check.save()
 
-    def start_checking(self):
+        return check
+
+    def start_checking(self) -> Check:
         check = self.check.get()
         check.start_checking_feeders()
         self.check.save()
+        return check
 
     @property
     def current_feeder(self) -> FeederService | None:
@@ -60,14 +63,14 @@ class Service:
 
         return service
 
-    def confirm(self):
+    def confirm(self) -> Check:
         check = self.check.get()
         check.confirm()
         self.check.save()
         self._notify_done()
         return check
 
-    def skip(self):
+    def skip(self) -> Check:
         check = self.check.get()
         check.skip()
         self.check.save()

@@ -23,7 +23,7 @@ class Service:
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
+    def start(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -38,7 +38,9 @@ class Service:
         )
         self.check.save()
 
-    def move_to_reference(self):
+        return check
+
+    def move_to_reference(self) -> Check:
         check = self.check.get()
         position = check.start_moving_to_reference()
         self.check.save()
@@ -49,13 +51,16 @@ class Service:
         check.finish_moving_to_reference()
         self.check.save()
 
-    def adjust_position(self, position: Vec3):
+        return check
+
+    def adjust_position(self, position: Vec3) -> Check:
         check = self.check.get()
         check.adjust_position(position)
         self.machine.move_primary_nozzle_uncalibrated(position)
         self.check.save()
+        return check
 
-    def confirm(self):
+    def confirm(self) -> Check:
         check = self.check.get()
         check.confirm()
         self.machine.confirm_primary_nozzle_offset(check.offset)
@@ -63,7 +68,7 @@ class Service:
         self._notify_done()
         return check
 
-    def skip(self):
+    def skip(self) -> Check:
         check = self.check.get()
         check.skip()
         self.check.save()

@@ -43,24 +43,24 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    def get(self) -> Check:
+    async def get(self) -> Check:
         check = self.service.check.get()
         return Check.from_model(check)
 
     @rpc.method
     def start(self) -> Check:
-        self.service.start()
-        return self.get()
+        check = self.service.start()
+        return Check.from_model(check)
 
     @rpc.method
     def move_to_park(self) -> Check:
-        self.service.move_to_park()
-        return self.get()
+        check = self.service.move_to_park()
+        return Check.from_model(check)
 
     @rpc.method
     def view_item(self, key: m.ViewableItemKey) -> Check:
-        self.service.view_item(key)
-        return self.get()
+        check = self.service.view_item(key)
+        return Check.from_model(check)
 
     @rpc.method
     def confirm(self) -> Check:

@@ -52,24 +52,24 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    def get(self) -> Check:
+    async def get(self) -> Check:
         check = self.service.check.get()
         return Check.from_model(check)
 
     @rpc.method
     def start(self) -> Check:
-        self.service.start()
-        return self.get()
+        check = self.service.start()
+        return Check.from_model(check)
 
     @rpc.method
     def prepare(self) -> Check:
-        self.service.prepare()
-        return self.get()
+        check = self.service.prepare()
+        return Check.from_model(check)
 
     @rpc.method
     def home(self) -> Check:
-        self.service.home()
-        return self.get()
+        check = self.service.home()
+        return Check.from_model(check)
 
     @rpc.method
     def confirm(self) -> Check:

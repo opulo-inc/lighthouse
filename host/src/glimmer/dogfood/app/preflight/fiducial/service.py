@@ -22,10 +22,11 @@ class Service:
     machine: Final[IMachine]
     image_saver: Final[ImageSaver | None] = None
 
-    def start(self):
-        pass
+    def start(self) -> Check:
+        check = self.check.get()
+        return check
 
-    def move_to_start(self):
+    def move_to_start(self) -> Check:
         check = self.check.get()
         start_position = check.start_moving_to_start()
         self.check.save()
@@ -35,7 +36,9 @@ class Service:
         check.finish_moving_to_start()
         self.check.save()
 
-    def measure(self):
+        return check
+
+    def measure(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -60,24 +63,28 @@ class Service:
         # move back to starting position if needed
         self.machine.move_head(position)
 
-    def adjust_position(self, position: Vec2):
+        return check
+
+    def adjust_position(self, position: Vec2) -> Check:
         check = self.check.get()
         position = check.adjust_position(position)
         self.check.save()
         self.machine.move_head(position)
+        return check
 
-    def adjust_options(self, options: measurement.FiducialOptions):
+    def adjust_options(self, options: measurement.FiducialOptions) -> Check:
         check = self.check.get()
         check.adjust_options(options=options)
         self.check.save()
+        return check
 
-    def confirm_measured(self):
+    def confirm_measured(self) -> Check:
         check = self.check.get()
         check.confirm_measured()
         self.check.save()
         return check
 
-    def confirm_manual(self):
+    def confirm_manual(self) -> Check:
         check = self.check.get()
         check.confirm_manual()
         self.check.save()

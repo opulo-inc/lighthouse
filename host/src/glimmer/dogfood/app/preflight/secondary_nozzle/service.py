@@ -26,7 +26,7 @@ class Service:
     image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
+    def start(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -40,7 +40,9 @@ class Service:
             initial_offset=offset,
         )
 
-    def move_to_reference(self):
+        return check
+
+    def move_to_reference(self) -> Check:
         check = self.check.get()
         reference_position = check.start_moving_to_reference()
         self.check.save()
@@ -51,7 +53,9 @@ class Service:
         check.finish_moving_to_reference()
         self.check.save()
 
-    def measure(self):
+        return check
+
+    def measure(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -76,24 +80,28 @@ class Service:
         # move back to the starting position if needed
         self.machine.move_secondary_nozzle_uncalibrated(position)
 
-    def adjust_position(self, position: Vec2 | Vec3):
+        return check
+
+    def adjust_position(self, position: Vec2 | Vec3) -> Check:
         check = self.check.get()
         position = check.adjust_position(position)
         self.machine.move_secondary_nozzle_uncalibrated(position)
         self.check.save()
+        return check
 
-    def adjust_options(self, options: measurement.NozzleOptions):
+    def adjust_options(self, options: measurement.NozzleOptions) -> Check:
         check = self.check.get()
         check.adjust_options(options=options)
         self.check.save()
+        return check
 
-    def confirm_measured(self):
+    def confirm_measured(self) -> Check:
         check = self.check.get()
         confirmed_offset = check.confirm_measured()
         self._confirm(confirmed_offset)
         return check
 
-    def confirm_manual(self):
+    def confirm_manual(self) -> Check:
         check = self.check.get()
         confirmed_offset = check.confirm_manual()
         self._confirm(confirmed_offset)
@@ -104,7 +112,7 @@ class Service:
         self.check.save()
         self._notify_done()
 
-    def skip(self):
+    def skip(self) -> Check:
         check = self.check.get()
         check.skip()
         self.check.save()

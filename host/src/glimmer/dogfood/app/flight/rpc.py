@@ -60,7 +60,7 @@ class Controller:
         return self.runner.flight
 
     @rpc.method
-    def get(self) -> Flight:
+    async def get(self) -> Flight:
         return Flight.from_runner(self.runner)
 
     # Autonomous operation

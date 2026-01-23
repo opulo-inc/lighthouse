@@ -98,7 +98,7 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    def get(self) -> Preflight:
+    async def get(self) -> Preflight:
         preflight = self.service.preflight.get()
         return Preflight.from_model(preflight)
 

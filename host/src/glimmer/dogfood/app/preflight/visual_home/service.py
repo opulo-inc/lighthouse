@@ -26,7 +26,7 @@ class Service:
     image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
+    def start(self) -> Check:
         check = self.check.get()
 
         rough_position = self.machine.get_visual_home_position()
@@ -39,7 +39,9 @@ class Service:
 
         self.check.save()
 
-    def move_to_initial(self):
+        return check
+
+    def move_to_initial(self) -> Check:
         check = self.check.get()
 
         initial_position = check.start_moving_to_initial()
@@ -50,7 +52,9 @@ class Service:
         check.finish_moving_to_initial()
         self.check.save()
 
-    def measure(self):
+        return check
+
+    def measure(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -75,18 +79,22 @@ class Service:
         # move back to the starting position if needed
         self.machine.move_head_uncalibrated(position)
 
-    def adjust_position(self, position: Vec2):
+        return check
+
+    def adjust_position(self, position: Vec2) -> Check:
         check = self.check.get()
         check.adjust_position(position)
         self.machine.move_head_uncalibrated(position)
         self.check.save()
+        return check
 
-    def adjust_options(self, options: measurement.FiducialOptions):
+    def adjust_options(self, options: measurement.FiducialOptions) -> Check:
         check = self.check.get()
         check.adjust_options(options=options)
         self.check.save()
+        return check
 
-    def confirm_measured(self):
+    def confirm_measured(self) -> Check:
         check = self.check.get()
         confirmed_position = check.confirm_measured()
 
@@ -95,7 +103,7 @@ class Service:
         self._notify_done()
         return check
 
-    def confirm_manual(self):
+    def confirm_manual(self) -> Check:
         check = self.check.get()
         confirmed_position = check.confirm_manual()
 
@@ -104,7 +112,7 @@ class Service:
         self._notify_done()
         return check
 
-    def skip(self):
+    def skip(self) -> Check:
         check = self.check.get()
         check.skip()
         self.check.save()

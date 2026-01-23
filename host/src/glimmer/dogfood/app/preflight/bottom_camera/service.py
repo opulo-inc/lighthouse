@@ -26,7 +26,7 @@ class Service:
     image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
+    def start(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -39,7 +39,9 @@ class Service:
         )
         self.check.save()
 
-    def move_to_initial(self):
+        return check
+
+    def move_to_initial(self) -> Check:
         check = self.check.get()
         start_position = check.start_moving_to_initial()
         self.check.save()
@@ -49,7 +51,9 @@ class Service:
         check.finish_moving_to_initial()
         self.check.save()
 
-    def measure_position(self):
+        return check
+
+    def measure_position(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -73,30 +77,36 @@ class Service:
 
         self.machine.move_bottom_camera_nozzle(position)
 
-    def adjust_position(self, position: Vec2 | Vec3):
+        return check
+
+    def adjust_position(self, position: Vec2 | Vec3) -> Check:
         check = self.check.get()
         position = check.adjust_position(position)
         self.machine.move_bottom_camera_nozzle(position)
         self.check.save()
+        return check
 
-    def adjust_options(self, options: measurement.NozzleOptions):
+    def adjust_options(self, options: measurement.NozzleOptions) -> Check:
         check = self.check.get()
         check.adjust_options(options=options)
         self.check.save()
+        return check
 
-    def confirm_measured_position(self):
+    def confirm_measured_position(self) -> Check:
         check = self.check.get()
         confirmed_position = check.confirm_measured_position()
         self.machine.confirm_bottom_camera_position(confirmed_position)
         self.check.save()
+        return check
 
-    def confirm_manual_position(self):
+    def confirm_manual_position(self) -> Check:
         check = self.check.get()
         confirmed_position = check.confirm_manual_position()
         self.machine.confirm_bottom_camera_position(confirmed_position)
         self.check.save()
+        return check
 
-    def measure_pixels_per_mm(self):
+    def measure_pixels_per_mm(self) -> Check:
         check = self.check.get()
         machine = self.machine
 
@@ -118,7 +128,9 @@ class Service:
         # Move back to the central position after measuring.
         machine.move_bottom_camera_nozzle(check.position)
 
-    def confirm_measured_pixels_per_mm(self):
+        return check
+
+    def confirm_measured_pixels_per_mm(self) -> Check:
         check = self.check.get()
         pixels_per_mm = check.confirm_measured_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
@@ -126,7 +138,7 @@ class Service:
         self._notify_done()
         return check
 
-    def confirm_manual_pixels_per_mm(self):
+    def confirm_manual_pixels_per_mm(self) -> Check:
         check = self.check.get()
         pixels_per_mm = check.confirm_manual_pixels_per_mm()
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
@@ -134,7 +146,7 @@ class Service:
         self._notify_done()
         return check
 
-    def skip(self):
+    def skip(self) -> Check:
         check = self.check.get()
         check.skip()
         self.check.save()
