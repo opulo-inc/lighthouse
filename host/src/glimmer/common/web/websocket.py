@@ -215,7 +215,6 @@ class Connection[T: AbstractHandler]:
             if self.log_messages:
                 log.debug(logging.shorten(f"{msg.data}"))
 
-            # TODO: Tasks created within a task group will accumulate over time and lead to OOM.
             _ = tg.create_task(relay_msg(msg))
 
     async def _sender(self):
