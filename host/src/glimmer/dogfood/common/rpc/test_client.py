@@ -10,14 +10,11 @@ from dataclasses import dataclass, field
 from typing import Any, Final, cast, overload
 
 from glimmer.common import jsonrpc
+from glimmer.dogfood.common import web
 
 from .captured_notifications import CapturedNotifications
 from .service import Service
 from .test_service import TestService
-
-
-def _counter():
-    return itertools.count(0)
 
 
 @dataclass(repr=False, slots=True)
@@ -26,14 +23,14 @@ class TestClient:
     server."""
 
     service: Final[TestService]
-    notifications: CapturedNotifications = field(default_factory=lambda: CapturedNotifications())
-    id_: Iterator[int] = field(default_factory=_counter)
+    notifications: Final[CapturedNotifications] = field(default_factory=CapturedNotifications)
+    id_: Final[Iterator[int]] = field(default_factory=itertools.count)
 
     def __post_init__(self):
         self.service.on_notify.add_listener(self.notifications.add)
 
     async def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
-        response = await self.service.router.dispatch(
+        response = await self.service.dispatcher.dispatch(
             jsonrpc.Request(
                 id=next(self.id_),
                 method=method,
@@ -79,19 +76,24 @@ class TestClient:
 
 
 @dataclass(repr=False, slots=True)
-class LiveTestClient:
-    """Test client to use with a full, running `rpc.Service` instance."""
+class ServerTestClient:
+    """Test client to use with a full, running `web.Server` and `rpc.Service` instance.
 
+    NOTE: This still doesn't use actual network connections, it just runs the server's event loop, so it does bypass
+    some layers of the stack, including serialization/deserialization and transport.
+    """
+
+    server: Final[web.Server]
     service: Final[Service]
-    notifications: CapturedNotifications = field(default_factory=lambda: CapturedNotifications())
-    id_: Iterator[int] = field(default_factory=_counter)
+    notifications: Final[CapturedNotifications] = field(default_factory=CapturedNotifications)
+    id_: Final[Iterator[int]] = field(default_factory=itertools.count)
 
     def __post_init__(self):
         self.service.on_notify.add_listener(self.notifications.add)
 
     def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
-        response = self.service.server.run_in_loop(
-            self.service.router.dispatch(
+        response = self.server.run_in_loop(
+            self.service.dispatcher.dispatch(
                 jsonrpc.Request(
                     id=next(self.id_),
                     method=method,

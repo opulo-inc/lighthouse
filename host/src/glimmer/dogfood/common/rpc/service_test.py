@@ -1,0 +1,86 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import asyncio
+import threading
+
+import aiohttp
+import pytest
+
+from glimmer.common import jsonrpc
+from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common.web import Server
+
+from .service import Service
+
+
+@pytest.fixture
+def server() -> Server:
+    return Server()
+
+
+@pytest.fixture
+def service(server: Server) -> Service:
+    return Service.create_with_server(server)
+
+
+def test_empty_lifespan(server: Server, service: Service):
+    with lifespan(server, service):
+        pass
+
+
+def test_wrap_sync_preserves_typeinfo(service: Service):
+    def sync_fn(a: int, b: str) -> bool:
+        return True
+
+    wrapped = service.register_method(sync_fn)
+
+    assert wrapped.name == "sync_fn"
+    assert "a" in wrapped.model.model_fields
+    assert "b" in wrapped.model.model_fields
+
+
+@pytest.mark.asyncio
+async def test_concurrency(server: Server, service: Service):
+    # This test checks that async requests can run concurrently with sync requests, and that sync requests must run
+    # sequentially.
+    entered_sync = threading.Event()
+    entered_async = threading.Event()
+
+    def sync_fn() -> str:
+        entered_sync.set()
+        assert entered_async.wait(5)
+        return "ok"
+
+    async def async_fn() -> str:
+        assert entered_sync.wait(5)
+        entered_async.set()
+        return "ok"
+
+    service.register_method(sync_fn, name="sync")
+    service.register_method(async_fn, name="async")
+
+    async def fetch(session: aiohttp.ClientSession, id: int, method: str):
+        async with session.post("/rpc", data=jsonrpc.Request(id=id, method=method).encode()) as resp:
+            text = await resp.text()
+            decoded = jsonrpc.Response.decode(text)
+            decoded.raise_for_error()
+            return decoded.id
+
+    with lifespan(server, service):
+        async with aiohttp.ClientSession(base_url=server.url) as session:
+            # NOTE: TaskGroup is used to ensure that the tasks get scheduled in the order created, as `as_completed`
+            # can start the tasks in any order.
+            async with asyncio.TaskGroup() as tg:
+                req1 = tg.create_task(fetch(session, 1, "sync"))
+                req2 = tg.create_task(fetch(session, 2, "async"))
+                req3 = tg.create_task(fetch(session, 3, "sync"))
+
+                ids = []
+                async for task in asyncio.as_completed((req1, req2, req3)):
+                    ids.append(await task)
+
+    assert ids == [2, 1, 3], "async request should complete before sync requests"

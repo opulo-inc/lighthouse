@@ -5,13 +5,13 @@
 from .captured_notifications import CapturedNotifications
 from .marks import controller, method
 from .service import Registrar, Service
-from .test_client import LiveTestClient, TestClient
+from .test_client import ServerTestClient, TestClient
 from .test_service import TestService
 
 __all__ = [
     "CapturedNotifications",
-    "LiveTestClient",
     "Registrar",
+    "ServerTestClient",
     "Service",
     "TestClient",
     "TestService",

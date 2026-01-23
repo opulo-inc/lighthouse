@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from types import FunctionType
+from collections.abc import Iterable
+from types import FunctionType, MethodType
 from typing import Final, overload
 
 from glimmer.common import marks
@@ -32,3 +33,19 @@ def method(__target: marks.Markable | None = None, /, **kwargs):
     if __target is None:
         return method_marker(**kwargs)
     return method_marker(__target)
+
+
+def iter_controller_methods(controller: object) -> Iterable[tuple[str, MethodType]]:
+    marker = controller_marker.get(controller.__class__)
+    if marker:
+        prefix = marker.kwargs.get("prefix")
+    else:
+        prefix = None
+
+    for name, fn, mark in method_marker.methods(type(controller)):
+        method = MethodType(fn, controller)
+
+        name_ = mark.kwargs.get("name", name)
+        prefixed_name = ".".join(filter(None, (prefix, name_)))
+
+        yield prefixed_name, method
