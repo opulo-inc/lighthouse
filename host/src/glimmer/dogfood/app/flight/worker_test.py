@@ -40,9 +40,14 @@ def test_resume_pause():
             # Notify here so that the test knows we've started the loop, important for checking resume state.
             cond.notify()
 
-            logging.warn("loop waiting...", count=count, max_count=max_count)
+            logging.debug("loop waiting...", count=count, max_count=max_count)
+
             can_continue = cond.wait_for(lambda: count < max_count, timeout=5)
-            logging.warn("loop awake", can_continue=can_continue, count=count, max_count=max_count)
+
+            logging.debug("loop awake", can_continue=can_continue, count=count, max_count=max_count)
+
+            assert can_continue
+
             count += 1
             cond.notify()
 
