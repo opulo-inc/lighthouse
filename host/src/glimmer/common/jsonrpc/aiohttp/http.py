@@ -4,18 +4,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from aiohttp import web
 
-from .router import Router
+from .dispatcher import Dispatcher
 
 
 @dataclass(repr=False, slots=True)
-class HTTPJSONRPCPlugin:
+class Plugin:
     """Plugin for aiohttp that handles JSON-RPC over HTTP."""
 
-    router: Router = field(default_factory=Router)
+    dispatcher: Dispatcher
 
     def setup(self, app: web.Application, path: str = "/rpc"):
         app.add_routes(
@@ -26,12 +26,12 @@ class HTTPJSONRPCPlugin:
 
     async def handle_rpc(self, request: web.Request) -> web.Response:
         msg = await request.text()
-        resp = await self.router.dispatch(msg)
+        resp = await self.dispatcher.dispatch(msg)
 
         if resp is None:
             return web.Response()
 
-        msg = resp.encode_or_raise()
+        msg = resp.encode()
 
         return web.Response(
             body=msg,

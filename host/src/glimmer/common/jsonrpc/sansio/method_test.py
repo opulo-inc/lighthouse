@@ -12,7 +12,7 @@ import pytest
 from .errors import (
     ConflictingParameterBindingError,
     InvalidParameterNameError,
-    InvalidParametersStructureError,
+    InvalidParameterStructureError,
     InvalidParameterValueError,
     MissingParameterAnnotationError,
 )
@@ -133,7 +133,7 @@ def test_validate_invocation_errors():
     with pytest.raises(InvalidParameterNameError):
         _ = m.bind(None)
 
-    with pytest.raises(InvalidParametersStructureError):
+    with pytest.raises(InvalidParameterStructureError):
         _ = m.bind(["hello", "world"])
 
     with pytest.raises(InvalidParameterNameError):

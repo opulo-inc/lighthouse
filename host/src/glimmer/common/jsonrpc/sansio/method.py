@@ -16,7 +16,7 @@ import pydantic
 from .errors import (
     ConflictingParameterBindingError,
     InvalidParameterNameError,
-    InvalidParametersStructureError,
+    InvalidParameterStructureError,
     InvalidParameterValueError,
     InvalidSyncInvocationError,
     InvalidValidationModelError,
@@ -87,8 +87,8 @@ class Method:
             case ParameterBinding.BY_POSITION:
                 match parameter_values:
                     case Mapping():
-                        raise InvalidParametersStructureError(
-                            fn=self.name, expected="array (sequence)", actual=args_type_name
+                        raise InvalidParameterStructureError(
+                            method=self.name, expected="array (sequence)", actual=args_type_name
                         )
                     case Sequence():
                         args = parameter_values
@@ -99,8 +99,8 @@ class Method:
                     case Mapping():
                         kwargs = parameter_values
                     case Sequence():
-                        raise InvalidParametersStructureError(
-                            fn=self.name, expected="object (mapping)", actual=args_type_name
+                        raise InvalidParameterStructureError(
+                            method=self.name, expected="object (mapping)", actual=args_type_name
                         )
                     case None:
                         pass
@@ -126,7 +126,7 @@ class Method:
         try:
             bound = self.signature.bind(*args, **kwargs)
         except TypeError as err:
-            raise InvalidParameterNameError(fn=self.name, message=f"{err}") from err
+            raise InvalidParameterNameError(method=self.name, message=f"{err}") from err
 
         return bound
 
@@ -142,7 +142,7 @@ class Method:
         try:
             validated = self.model.model_validate(bound.arguments)
         except pydantic.ValidationError as err:
-            raise InvalidParameterValueError(fn=self.name, message=f"{err}") from err
+            raise InvalidParameterValueError(method=self.name, message=f"{err}") from err
 
         # Since Pydantic will do type coercion, the values in bound need to be updated with the possibly coerced values.
         for k in validated.model_fields_set:
@@ -163,7 +163,10 @@ class Method:
         if self.is_async:
             return await typing.cast(AsyncMethodFn, self.fn)(*bound.args, **bound.kwargs)
 
+        # NOTE: Running sync functions like this can block the loop. This is allowed for the time being, but probably
+        # should at least emit a warning if not be disallowed altogether.
         fn = typing.cast(SyncMethodFn, self.fn)
+
         return fn(*bound.args, **bound.kwargs)
 
 

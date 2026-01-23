@@ -9,10 +9,10 @@ from pydantic import ValidationError
 from .errors import (
     EncodeError,
     InvalidParametersError,
-    InvalidRequestError,
-    JSONRPCError,
     MethodNotFoundError,
     ParseError,
+    RequestError,
+    RPCError,
 )
 from .messages import Error, Notification, Request, Response, unset
 from .types import ErrorCode
@@ -52,60 +52,39 @@ def test_request():
 
 def test_request_decode():
     # Regular request, no params
-    req = Request.decode_or_raise('{"jsonrpc":"2.0","id":123,"method":"hello"}')
+    req = Request.decode('{"jsonrpc":"2.0","id":123,"method":"hello"}')
     assert req.id == 123
     assert req.method == "hello"
     assert req.params is None
     assert not req.is_notification
 
     # String id
-    req = Request.decode_or_raise('{"jsonrpc":"2.0","id":"123","method":"hello"}')
+    req = Request.decode('{"jsonrpc":"2.0","id":"123","method":"hello"}')
     assert req.id == "123"
 
     # Positional parameters
-    req = Request.decode_or_raise('{"jsonrpc":"2.0","id":123,"method":"hello","params":["a",1,null]}')
+    req = Request.decode('{"jsonrpc":"2.0","id":123,"method":"hello","params":["a",1,null]}')
     assert req.params == ["a", 1, None]
 
     # Named parameters
-    req = Request.decode_or_raise('{"jsonrpc":"2.0","id":123,"method":"hello","params":{"a":1,"2":"two","three":null}}')
+    req = Request.decode('{"jsonrpc":"2.0","id":123,"method":"hello","params":{"a":1,"2":"two","three":null}}')
     assert req.params == {"a": 1, "2": "two", "three": None}
 
     # Single dict as positional parameter
-    req = Request.decode_or_raise('{"jsonrpc":"2.0","id":123,"method":"hello","params":[{"a":1}]}')
+    req = Request.decode('{"jsonrpc":"2.0","id":123,"method":"hello","params":[{"a":1}]}')
     assert req.params == [{"a": 1}]
 
     # Notification
-    req = Request.decode_or_raise('{"jsonrpc":"2.0","method":"hello"}')
+    req = Request.decode('{"jsonrpc":"2.0","method":"hello"}')
     assert req.is_notification
 
     # Invalid json
     with pytest.raises(ParseError):
-        _ = Request.decode_or_raise('{"jsonrpc...')
+        _ = Request.decode('{"jsonrpc...')
 
     # Invalid JSON-RPC field
-    with pytest.raises(InvalidRequestError, match="jsonrpc field must be"):
-        _ = Request.decode_or_raise('{"jsonrpc":"1","id":123,"method":"hello"}')
-
-
-def test_request_create():
-    # Already a request
-    req = Request(id=123, method="hello")
-    assert Request.create(req) is req
-
-    # Valid JSON
-    assert Request.create('{"jsonrpc":"2.0","id":123,"method":"hello"}') == Request(id=123, method="hello")
-
-    # Invalid JSON
-    result = Request.create("{...")
-    assert isinstance(result, Response)
-    assert isinstance(result.error, Error)
-    assert result.error.code == ErrorCode.PARSE_ERROR
-
-    # Valid JSON, invalid fields
-    result = Request.create("{}")
-    assert isinstance(result, Response)
-    assert isinstance(result.error, Error)
-    assert result.error.code == ErrorCode.INVALID_REQUEST
+    with pytest.raises(InvalidParametersError, match="jsonrpc field must be"):
+        _ = Request.decode('{"jsonrpc":"1","id":123,"method":"hello"}')
 
 
 def test_notification():
@@ -175,53 +154,48 @@ def test_response_encode():
 
 
 def test_response_encode_invalid():
-    resp = Response(id=123, result=ValueError("uh oh"))
-    result = resp.encode()
-    assert isinstance(result, EncodeError)
+    with pytest.raises(EncodeError):
+        Response(id=123, result=ValueError("uh oh")).encode()
 
 
 def test_response_create():
-    # Notification, should always return None
-    assert Response.create(req=Notification(method="any", params=[]), result=RuntimeError()) is None
-
     # Already a response, should set the id and return.
     req = Request(method="hello", id=42)
-    assert Response.create(req=req, result=Response(id=0, result="world")) == Response(id=42, result="world")
+    assert Response.create(request=req, result=Response(id=0, result="world")) == Response(id=42, result="world")
 
-    # Request errors
-    result = Response.create(req=req, result=ParseError(reason="oops"))
+    result = Response.create(request=None, result=ParseError(reason="oops"))
     assert result is not None
     assert isinstance(result.error, Error)
     assert result.error.code == ErrorCode.PARSE_ERROR
 
-    result = Response.create(req=req, result=InvalidRequestError(reason="oops"))
+    result = Response.create(request=req, result=RequestError("oops"))
     assert result is not None
     assert isinstance(result.error, Error)
     assert result.error.code == ErrorCode.INVALID_REQUEST
 
-    result = Response.create(req=req, result=InvalidParametersError())
+    result = Response.create(request=req, result=InvalidParametersError(reason="oops"))
     assert result is not None
     assert isinstance(result.error, Error)
     assert result.error.code == ErrorCode.INVALID_PARAMS
 
-    result = Response.create(req=req, result=MethodNotFoundError(method="hello"))
+    result = Response.create(request=req, result=MethodNotFoundError(method="hello"))
     assert result is not None
     assert isinstance(result.error, Error)
     assert result.error.code == ErrorCode.METHOD_NOT_FOUND
 
     # User errors
-    result = Response.create(req=req, result=JSONRPCError(msg="oops"))
+    result = Response.create(request=req, result=RPCError(msg="oops"))
     assert result is not None
     assert isinstance(result.error, Error)
     assert result.error.code == ErrorCode.INTERNAL_ERROR
 
     # Unexpected errors
-    result = Response.create(req=req, result=RuntimeError("oops"))
+    result = Response.create(request=req, result=RuntimeError("oops"))
     assert result is not None
     assert isinstance(result.error, Error)
     assert result.error.code == ErrorCode.INTERNAL_ERROR
 
     # Regular data
-    result = Response.create(req=req, result=dict(hello="world"))
+    result = Response.create(request=req, result=dict(hello="world"))
     assert result is not None
     assert result.result == dict(hello="world")
