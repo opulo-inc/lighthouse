@@ -41,7 +41,7 @@ def create_app():
 def test_run(patched_loop):
     app, startup, cleanup = create_app()
 
-    runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=asyncio.CancelledError()), port=81222)
+    runner = WebAppRunner(app=app, idle=mock.AsyncMock(side_effect=asyncio.CancelledError()), port=81222)
     task = patched_loop.create_task(runner())
 
     with pytest.raises(asyncio.CancelledError):
@@ -61,7 +61,7 @@ def test_run_with_startup_errors(patched_loop: asyncio.AbstractEventLoop):
 
     patched_loop.create_server = mock.Mock(side_effect=RuntimeError())
 
-    runner = WebAppRunner(app)
+    runner = WebAppRunner(app=app)
     task = patched_loop.create_task(runner())
 
     with pytest.raises(RuntimeError):
@@ -74,7 +74,7 @@ def test_run_with_startup_errors(patched_loop: asyncio.AbstractEventLoop):
 def test_run_with_inner_error(patched_loop: asyncio.AbstractEventLoop):
     app, startup, cleanup = create_app()
 
-    runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=RuntimeError()))
+    runner = WebAppRunner(app=app, idle=mock.AsyncMock(side_effect=RuntimeError()))
     task = patched_loop.create_task(runner())
 
     with pytest.raises(RuntimeError):
@@ -95,7 +95,7 @@ def test_run_cancels_pending_tasks(patched_loop: asyncio.AbstractEventLoop):
 
     app.on_startup.append(on_startup)
 
-    runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=web.GracefulExit()))
+    runner = WebAppRunner(app=app, idle=mock.AsyncMock(side_effect=web.GracefulExit()))
 
     with pytest.raises(web.GracefulExit):
         asyncio.run(runner())

@@ -4,11 +4,15 @@
 
 import asyncio
 import threading
+from dataclasses import dataclass, field
 
 from aiohttp import web
 from loglady import Logger
 
+from glimmer.common.aio.types import AsyncFunction
 
+
+@dataclass(repr=False, slots=True, frozen=True, kw_only=True)
 class WebAppRunner:
     """Helper to run a aiohttp webapp in its own contained task.
 
@@ -16,24 +20,15 @@ class WebAppRunner:
     separate thread.
     """
 
-    def __init__(
-        self,
-        app: web.Application,
-        *,
-        host="0.0.0.0",
-        port=8080,
-        idle=None,
-        log: Logger | None = None,
-        shutdown_timeout=0.5,
-    ):
-        super().__init__()
-        self.app = app
-        self.host = host
-        self.port = port
-        self.idle = idle
-        self.log = log
-        self.shutdown_timeout = shutdown_timeout
-        self.ready = asyncio.Event()
+    app: web.Application
+    host: str = "0.0.0.0"
+    port: int = 8080
+    idle: AsyncFunction[[], None] | None = None
+    log: Logger | None = None
+    shutdown_timeout: float = 0.5
+
+    async_ready: asyncio.Event = field(init=False, default_factory=asyncio.Event)
+    sync_ready: threading.Event = field(init=False, default_factory=threading.Event)
 
     async def __call__(self):
         is_main_thread = threading.current_thread() == threading.main_thread()
@@ -56,7 +51,8 @@ class WebAppRunner:
             if self.log:
                 self.log.info(f"serving on {site.name}")
 
-            self.ready.set()
+            self.async_ready.set()
+            self.sync_ready.set()
 
             while True:
                 if self.idle is None:
@@ -81,4 +77,5 @@ class WebAppRunner:
 
             await site.stop()
             await runner.cleanup()
-            self.ready.clear()
+            self.async_ready.clear()
+            self.sync_ready.clear()
