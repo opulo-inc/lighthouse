@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import asyncio
+import concurrent.futures
 from asyncio.runners import _cancel_all_tasks  # type: ignore
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -10,10 +11,10 @@ from typing import override
 
 from glimmer.common.threading import BaseThread
 
-from .types import AsyncCoroutine, EitherFuture
+from .types import AsyncCoroutine
 
 
-@dataclass
+@dataclass(repr=False)
 class RunnerThread(BaseThread):
     """A basic worker thread that handles running an asyncio event loop.
 
@@ -65,15 +66,10 @@ class RunnerThread(BaseThread):
     def stop(self, timeout: float | None = None):
         if self._main_task and self.loop and not self.loop.is_closed():
             _ = self.loop.call_soon_threadsafe(self._main_task.cancel)
-
-        try:
-            super().stop(timeout=timeout)
-        finally:
-            # Release references
-            del self._main_task
+        super().stop(timeout=timeout)
 
     def run_in_loop[T](self, coro: AsyncCoroutine[T]) -> T:
         return self.run_in_loop_future(coro).result()
 
-    def run_in_loop_future[T](self, coro: AsyncCoroutine[T]) -> EitherFuture[T]:
+    def run_in_loop_future[T](self, coro: AsyncCoroutine[T]) -> concurrent.futures.Future[T]:
         return asyncio.run_coroutine_threadsafe(coro, self.loop)
