@@ -41,7 +41,7 @@ def main():
     # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
     log.info("creating web and rpc server...")
     web_ = web.Server()
-    rpc_ = rpc.Service(server=web_)
+    rpc_ = rpc.Service.create_with_server(web_)
 
     app.web.setup(app_, web_)
     app.rpc.setup(app_, rpc_)
