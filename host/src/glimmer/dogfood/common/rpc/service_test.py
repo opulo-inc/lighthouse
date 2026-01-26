@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 
 import aiohttp
 import pytest
@@ -43,6 +44,14 @@ def test_wrap_sync_preserves_typeinfo(service: Service):
     assert "b" in wrapped.model.model_fields
 
 
+async def fetch(session: aiohttp.ClientSession, id: int, method: str) -> jsonrpc.Response:
+    async with session.post("/rpc", data=jsonrpc.Request(id=id, method=method).encode()) as resp:
+        text = await resp.text()
+        decoded = jsonrpc.Response.decode(text)
+        decoded.raise_for_error()
+        return decoded
+
+
 @pytest.mark.asyncio
 async def test_concurrency(server: Server, service: Service):
     # This test checks that async requests can run concurrently with sync requests, and that sync requests must run
@@ -63,13 +72,6 @@ async def test_concurrency(server: Server, service: Service):
     service.register_method(sync_fn, name="sync")
     service.register_method(async_fn, name="async")
 
-    async def fetch(session: aiohttp.ClientSession, id: int, method: str):
-        async with session.post("/rpc", data=jsonrpc.Request(id=id, method=method).encode()) as resp:
-            text = await resp.text()
-            decoded = jsonrpc.Response.decode(text)
-            decoded.raise_for_error()
-            return decoded.id
-
     with lifespan.enter(server, service):
         async with aiohttp.ClientSession(base_url=server.url) as session:
             # NOTE: TaskGroup is used to ensure that the tasks get scheduled in the order created, as `as_completed`
@@ -81,6 +83,37 @@ async def test_concurrency(server: Server, service: Service):
 
                 ids = []
                 async for task in asyncio.as_completed((req1, req2, req3)):
-                    ids.append(await task)
+                    ids.append((await task).id)
 
     assert ids == [2, 1, 3], "async request should complete before sync requests"
+
+
+@pytest.mark.asyncio
+async def test_busy(server: Server, service: Service):
+    can_exit = threading.Event()
+
+    def sync_method():
+        time.sleep(0)
+        can_exit.wait(5)
+
+    with lifespan.enter(server, service):
+        service.register_method(sync_method)
+
+        async with aiohttp.ClientSession(base_url=server.url) as session:
+            resp = await fetch(session, 1, "host.get")
+            status = resp.result_as(dict)
+            assert status["busy"] is False
+
+            sync_task = asyncio.create_task(fetch(session, 2, "sync_method"))
+            await asyncio.sleep(0)  # yield to allow sync_method to start
+
+            resp = await fetch(session, 3, "host.get")
+            status = resp.result_as(dict)
+            assert status["busy"] is True
+
+            can_exit.set()
+            await sync_task
+
+            resp = await fetch(session, 3, "host.get")
+            status = resp.result_as(dict)
+            assert status["busy"] is False

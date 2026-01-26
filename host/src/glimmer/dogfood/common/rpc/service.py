@@ -7,7 +7,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Protocol, override
+from typing import Final, Protocol, override
 
 import aiohttp.web
 
@@ -15,10 +15,13 @@ from glimmer.common import jsonrpc, logging
 from glimmer.common.aio.types import AsyncCoroutine, SyncFuture
 from glimmer.common.events import Emitter
 from glimmer.common.jsonrpc import aiohttp as aiojsonrpc
+from glimmer.common.time_ext import time_ms
 from glimmer.dogfood.common import lifespan, web
 from glimmer.dogfood.common.background import Scheduler
 
+from . import host_controller
 from .marks import iter_controller_methods
+from .tracker import Tracker
 
 
 class Registrar(Protocol):
@@ -38,10 +41,13 @@ class Service(lifespan.SupportsLifespan, Registrar):
     NOTE: This must run on the same thread as the webapp.
     NOTE: If `None`, notifications will only be sent via `on_notify`.
     """
-
     routes: dict[str, jsonrpc.AsyncMethod] = field(default_factory=dict)
+
+    start_ms: Final[int] = field(init=False, default_factory=lambda: time_ms())
+    log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
+
+    blocking_tracker: Final[Tracker] = field(init=False, default_factory=Tracker)
     dispatcher: aiojsonrpc.Dispatcher = field(init=False)
-    log: logging.Logger = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
 
     on_notify: Emitter[jsonrpc.Notification] = field(init=False, default_factory=Emitter)
     """Event for when a notification is sent via `notify()`, fired before it's sent to any connected clients. This is useful for logging, metrics, and tests."""
@@ -62,12 +68,18 @@ class Service(lifespan.SupportsLifespan, Registrar):
             shutdown_timeout=1,
         )
 
+        host_controller.setup(self)
+
     @classmethod
     def create_with_server(cls, server: web.Server) -> Service:
         return cls(
             webapp=server.app,
             create_notify_task=server.run_in_loop_future,
         )
+
+    @property
+    def client_count(self) -> int:
+        return self._ws.connections.connection_count
 
     @override
     def lifespan(self):
@@ -81,7 +93,9 @@ class Service(lifespan.SupportsLifespan, Registrar):
 
     def register_method(self, fn: jsonrpc.MethodFn, name: str | None = None) -> jsonrpc.AsyncMethod:
         if not inspect.iscoroutinefunction(fn):
-            fn = self._scheduler.wrap(fn)
+            wrapped = self._scheduler.wrap(fn)
+            wrapped_tracked = self.blocking_tracker.wrap(wrapped, name or fn.__name__)
+            fn = wrapped_tracked
 
         method = jsonrpc.AsyncMethod.create(fn=fn, name=name)
 
