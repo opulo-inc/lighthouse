@@ -55,6 +55,7 @@ class Service:
                     return builder(AdvanceOutcome.STARTED_FLIGHT)
                 case sequencer.Action.FINISH_FLIGHT:
                     flight.finish()
+                    context.notify_done(flight.outcome)
                     return builder(AdvanceOutcome.FINISHED_FLIGHT)
                 case _:
                     pass
@@ -287,7 +288,8 @@ class Service:
             if discard_if_needed:
                 self._cancel_current_placement_locked(context)
 
-            flight.cancel()
+            if flight.cancel():
+                context.notify_done(flight.outcome)
 
             return flight
 

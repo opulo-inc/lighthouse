@@ -17,13 +17,20 @@ from glimmer.dogfood.app.preflight import (
     secondary_nozzle,
     visual_home,
 )
+from glimmer.dogfood.app.rpc import AppState
 from glimmer.dogfood.common import rpc
 from glimmer.pnp import PickAndPlace
 from glimmer.simulator import Simulator
 
 
 def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
+    result = client.call("app.get", result_type=AppState)
+    assert result.mode == "idle", "app should start in idle mode"
+
     client.call("app.start_preflight")
+
+    result = client.call("app.get", result_type=AppState)
+    assert result.mode == "preflight", "app should now be in preflight mode"
 
     result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
 
@@ -276,6 +283,10 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     assert result.is_done is True, "preflight should be done"
     assert result.outcome == "completed", "preflight should be completed"
 
+    # Check that the app is now in flight
+    result = client.call("app.get", result_type=AppState)
+    assert result.mode == "flight", "app should now be in flight mode"
+
 
 def test_optional_homing_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator):
     pnp.set_homed()
@@ -295,6 +306,10 @@ def test_optional_homing_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, s
 
     client.call("preflight.visual_home.skip")
     client.call("preflight.cancel")
+
+    # App should now be back in idle after cancel
+    result = client.call("app.get", result_type=AppState)
+    assert result.mode == "idle", "app should be idle after cancelling preflight"
 
 
 def test_dependent_homing_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator):

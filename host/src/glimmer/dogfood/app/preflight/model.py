@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.common.statemachine import StateEnum
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.preflight import (
     boards,
@@ -35,7 +35,6 @@ type Step = (
 
 
 class Outcome(StateEnum):
-    NOT_DONE = enum.auto()
     COMPLETED = enum.auto()
     CANCELLED = enum.auto()
 
@@ -44,7 +43,7 @@ class Outcome(StateEnum):
 class Preflight:
     job: Final[Job]
 
-    outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)
+    outcome: Outcome | None = field(init=False, default=None)
 
     mechanical_home: mechanical_home.Check = field(init=False, default_factory=mechanical_home.Check)
     visual_home: visual_home.Check = field(init=False, default_factory=visual_home.Check)
@@ -105,17 +104,22 @@ class Preflight:
         if self.is_done:
             return False
 
-        return self.complete()
+        self.complete()
+        return True
 
     def complete(self):
-        self.outcome = self.outcome.transition(
-            Outcome.NOT_DONE,
-            Outcome.COMPLETED,
-            (self.is_all_steps_done, "all steps must be done to complete preflight"),
-        )
+        if not self.is_all_steps_done:
+            msg = "all steps must be done to complete preflight"
+            raise InvalidStateError(msg)
+
+        self._set_outcome(Outcome.COMPLETED)
 
     def cancel(self):
-        self.outcome = self.outcome.transition(
-            Outcome.NOT_DONE,
-            Outcome.CANCELLED,
-        )
+        self._set_outcome(Outcome.CANCELLED)
+
+    def _set_outcome(self, outcome: Outcome):
+        if self.outcome is not None:
+            msg = "preflight is already done"
+            raise InvalidStateError(msg)
+
+        self.outcome = outcome

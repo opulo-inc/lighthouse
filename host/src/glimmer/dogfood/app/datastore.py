@@ -11,6 +11,7 @@ from typing import Final
 from glimmer.dogfood.common.background import Scheduler
 
 from . import flight, job, preflight
+from .repository import Repository
 
 
 @dataclass
@@ -19,6 +20,7 @@ class Datastore:
     scheduler: Scheduler | None
 
     job: job.IRepository
+    app: Repository = field(init=False)
     preflight: preflight.Repository = field(init=False)
     flight: flight.Repository = field(init=False)
 
@@ -34,6 +36,7 @@ class Datastore:
         )
 
     def __post_init__(self):
+        self.app = Repository()
         self.preflight = preflight.Repository(job=self.job)
         self.flight = flight.Repository(job=self.job)
 

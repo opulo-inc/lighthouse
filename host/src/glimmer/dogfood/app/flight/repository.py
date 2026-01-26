@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job
 
 from . import models
@@ -20,6 +21,9 @@ from . import models
 class Repository(ChangeNotifier):
     job: Final[job.IRepository]
 
+    on_new: Emitter = field(init=False, default_factory=Emitter)
+    on_done: Emitter[models.Outcome] = field(init=False, default_factory=Emitter)
+
     _flight: models.Flight | None = field(init=False, default=None)
     _lock: threading.Lock = field(init=False, default_factory=threading.Lock)
 
@@ -27,6 +31,7 @@ class Repository(ChangeNotifier):
         # TODO: Check that there is not already an active flight
         with self._lock:
             self._flight = models.Flight(job=self.job.get())
+        self.on_new.fire()
         return self._flight
 
     def get(self) -> models.Flight:
@@ -38,14 +43,18 @@ class Repository(ChangeNotifier):
     @contextmanager
     def exclusive(self) -> Generator[ExclusiveContext]:
         with self._lock:
+            flight = self.get()
+            context = ExclusiveContext(
+                flight=flight,
+                checkpoint=self._checkpoint,
+            )
+
             try:
-                flight = self.get()
-                yield ExclusiveContext(
-                    flight=flight,
-                    checkpoint=self._checkpoint,
-                )
+                yield context
             finally:
                 self._save()
+                if context.pending_notify_done is not None:
+                    self.on_done.fire(context.pending_notify_done)
 
     def _checkpoint(self):
         self._save()
@@ -54,10 +63,14 @@ class Repository(ChangeNotifier):
         self.notify_listeners()
 
 
-@dataclass(kw_only=True, slots=True, repr=False, frozen=True)
+@dataclass(kw_only=True, slots=True, repr=False)
 class ExclusiveContext:
     flight: Final[models.Flight]
     checkpoint: Final[Callable[[], None]]
+    pending_notify_done: models.Outcome | None = None
+
+    def notify_done(self, outcome: models.Outcome | None) -> None:
+        self.pending_notify_done = outcome
 
 
 class RepositoryError(RuntimeError):

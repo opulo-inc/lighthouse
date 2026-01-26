@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Final, override
 
 from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job
 
 from . import (
@@ -37,6 +38,9 @@ class Repository(ChangeNotifier):
     secondary_nozzle: CheckRepository[secondary_nozzle.Check] = field(init=False)
     visual_home: CheckRepository[visual_home.Check] = field(init=False)
 
+    on_new: Emitter = field(init=False, default_factory=Emitter)
+    on_done: Emitter[model.Outcome] = field(init=False, default_factory=Emitter)
+
     _preflight: model.Preflight | None = field(init=False, default=None)
 
     def __post_init__(self):
@@ -52,6 +56,7 @@ class Repository(ChangeNotifier):
     def new(self) -> model.Preflight:
         self._preflight = model.Preflight(job=self.job.get())
         self.save()
+        self.on_new.fire()
         return self._preflight
 
     def get(self) -> model.Preflight:
@@ -62,6 +67,11 @@ class Repository(ChangeNotifier):
 
     def save(self):
         self.notify_listeners()
+
+    def notify_done(self, outcome: model.Outcome | None) -> None:
+        if outcome is None:
+            return
+        self.on_done.fire(outcome)
 
 
 class RepositoryError(RuntimeError):

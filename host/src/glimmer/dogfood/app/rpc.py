@@ -12,6 +12,7 @@ from glimmer.dogfood.common import rpc
 
 from . import flight, job, preflight
 from .app import App
+from .repository import AppState
 
 
 def setup(app: App, rpc: rpc.Service):
@@ -49,6 +50,10 @@ def setup(app: App, rpc: rpc.Service):
 @dataclass(kw_only=True, repr=False, slots=True)
 class AppController:
     app: Final[App]
+
+    @rpc.method
+    async def get(self) -> AppState:
+        return self.app.datastore.app.get()
 
     @rpc.method
     def start_preflight(self) -> None:

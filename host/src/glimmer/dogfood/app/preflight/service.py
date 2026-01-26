@@ -179,6 +179,7 @@ class Service:
 
         if preflight.try_complete():
             self.preflight.save()
+            self.preflight.notify_done(preflight.outcome)
             return None
 
         current_step = self.current_step()
@@ -194,6 +195,7 @@ class Service:
         preflight = self.preflight.get()
         preflight.cancel()
         self.preflight.save()
+        self.preflight.notify_done(preflight.outcome)
 
 
 class AlreadyStartedError(RuntimeError):

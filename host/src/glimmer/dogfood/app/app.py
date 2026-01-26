@@ -11,6 +11,7 @@ from typing import Final
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
+from glimmer.dogfood.app.repository import Mode
 from glimmer.dogfood.common import lifespan
 from glimmer.dogfood.common.background import Scheduler, Schedulers
 from glimmer.machineio import IMachineIO
@@ -155,7 +156,11 @@ class App:
             stack.enter(self.flight_runner)
 
             self.log.success("startup complete")
+
+            self._setup_events()
+
             yield
+
             self.log.info("shutting down...")
 
         self.log.success("shutdown complete")
@@ -174,6 +179,43 @@ class App:
         self.feeders.initialize()
 
         yield
+
+    def _change_mode(self, new_mode: Mode):
+        app = self.datastore.app.get()
+        app.mode = new_mode
+        self.datastore.app.save()
+
+    def _setup_events(self):
+        ds = self.datastore
+
+        def handle_preflight_new():
+            self.log.info("changing mode to preflight...")
+            self._change_mode(Mode.PREFLIGHT)
+
+        ds.preflight.on_new.add_listener(handle_preflight_new)
+
+        def handle_preflight_done(outcome: preflight.model.Outcome):
+            match outcome:
+                case preflight.model.Outcome.COMPLETED:
+                    self.log.info("preflight completed, starting flight...")
+                    self.start_flight()
+                case preflight.model.Outcome.CANCELLED:
+                    self.log.info("preflight cancelled, returning to idle...")
+                    self._change_mode(Mode.IDLE)
+
+        ds.preflight.on_done.add_listener(handle_preflight_done)
+
+        def handle_flight_new():
+            self.log.info("changing mode to flight...")
+            self._change_mode(Mode.FLIGHT)
+
+        ds.flight.on_new.add_listener(handle_flight_new)
+
+        def handle_flight_done(outcome: flight.models.Outcome):
+            self.log.info("flight done, returning to idle...")
+            self._change_mode(Mode.IDLE)
+
+        ds.flight.on_done.add_listener(handle_flight_done)
 
     def start_preflight(self) -> preflight.Service:
         self.datastore.preflight.new()
