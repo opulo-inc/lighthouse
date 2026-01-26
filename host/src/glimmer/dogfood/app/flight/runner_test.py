@@ -12,7 +12,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Err
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app.feeders.values import FeederError
-from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common import lifespan
 
 from .machine import IMachine, create_machine_stub
 from .models import PlacementOutcome, PlacementState
@@ -60,7 +60,7 @@ def test_basics(runner: Runner):
 
     runner.on_advance.add_listener(lambda result: emitted_results.append(result))
 
-    with lifespan(runner):
+    with lifespan.enter(runner):
         assert runner.state == State.PAUSED
         runner.resume()
 
@@ -90,7 +90,7 @@ def test_basics(runner: Runner):
 
 
 def test_pause_resume(runner: Runner):
-    with lifespan(runner):
+    with lifespan.enter(runner):
         assert runner.state == State.PAUSED
 
         runner.resume()
@@ -122,7 +122,7 @@ def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
     pstub.method(machine.feed).side_effect = feed_stub
     pstub.method(machine.pick).side_effect = RuntimeError("Should not be called")
 
-    with lifespan(runner):
+    with lifespan.enter(runner):
         runner.resume()
 
         feed_entered.wait()
@@ -148,7 +148,7 @@ def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
 def test_pause_on_failure(runner: Runner, machine: IMachine):
     pstub.method(machine.feed).return_value = Err(FeederError("test failure"))
 
-    with lifespan(runner):
+    with lifespan.enter(runner):
         runner.resume()
 
         wait_state(runner, State.PAUSED)
@@ -182,7 +182,7 @@ def test_pause_on_failure(runner: Runner, machine: IMachine):
 
 
 def test_pause_on_placement(runner: Runner):
-    with lifespan(runner):
+    with lifespan.enter(runner):
         runner.pause_points.add(placement="R1", state=PlacementState.PICKED)
         runner.resume()
 

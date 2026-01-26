@@ -10,7 +10,7 @@ import pytest
 
 from glimmer.common import logging
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common import lifespan
 
 from .worker import State, Worker, WorkerError
 
@@ -21,7 +21,7 @@ def test_basic_lifespan():
 
     worker = Worker(loop=loop)
 
-    with lifespan(worker):
+    with lifespan.enter(worker):
         assert worker.state == State.PAUSED, "worker should start paused"
 
     assert worker.state == State.STOPPED, "worker should be stopped after lifespan"
@@ -56,7 +56,7 @@ def test_resume_pause():
     captured_events = []
     worker.on_state_changed.add_listener(lambda state: captured_events.append(state))
 
-    with lifespan(worker):
+    with lifespan.enter(worker):
         assert count == 0, "no loops should have run until the first call to resume"
 
         worker.resume()
@@ -127,8 +127,8 @@ def test_error_in_loop():
     worker.on_state_changed.add_listener(lambda state: captured_events.append(state))
     worker.on_error.add_listener(lambda err: captured_errors.append(err))
 
-    with pytest.raises(WorkerError) as err:  # noqa: PT012, SIM117
-        with lifespan(worker):
+    with pytest.raises(ExceptionGroup) as err:  # noqa: PT012, SIM117
+        with lifespan.enter(worker):
             worker.resume()
 
             t = Timeout(1)
@@ -139,7 +139,7 @@ def test_error_in_loop():
             else:
                 pytest.fail("worker did not error as expected")
 
-    assert err.value.__cause__ is worker.error
+    assert isinstance(err.value.exceptions[0], WorkerError)
 
     assert worker.state == State.STOPPED
 

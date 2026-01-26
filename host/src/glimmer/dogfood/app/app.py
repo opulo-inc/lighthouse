@@ -11,8 +11,8 @@ from typing import Final
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
+from glimmer.dogfood.common import lifespan
 from glimmer.dogfood.common.background import Scheduler, Schedulers
-from glimmer.dogfood.common.lifespan import StartupShutdownLifespan, lifespan
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
@@ -145,21 +145,18 @@ class App:
     def lifespan(self):
         self.log.info("starting...")
 
-        with lifespan(
-            self.schedulers,
-            StartupShutdownLifespan(self.machineio),
-            StartupShutdownLifespan(self.cameraio),
-            self._persistence_lifespan,
-            self.images.lifespan,
-            self._feeders_lifespan,
-            self.flight_runner.lifespan,
-        ):
-            self.log.success("startup complete")
+        with lifespan.Stack() as stack:
+            stack.enter(self.schedulers)
+            stack.enter(lifespan.StartupShutdown(self.machineio))
+            stack.enter(lifespan.StartupShutdown(self.cameraio))
+            stack.enter(self._persistence_lifespan)
+            stack.enter(self.images)
+            stack.enter(self._feeders_lifespan)
+            stack.enter(self.flight_runner)
 
-            try:
-                yield
-            finally:
-                self.log.info("shutting down...")
+            self.log.success("startup complete")
+            yield
+            self.log.info("shutting down...")
 
         self.log.success("shutdown complete")
 

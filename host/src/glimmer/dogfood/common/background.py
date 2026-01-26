@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Protocol, cast, override
 
 from glimmer.common import logging
-from glimmer.dogfood.common.lifespan import SupportsLifespan, lifespan
+from glimmer.dogfood.common import lifespan
 
 
 def default_exception_handler(context: ExceptionContext):
@@ -36,7 +36,7 @@ def default_exception_handler(context: ExceptionContext):
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
-class Schedulers(SupportsLifespan):
+class Schedulers(lifespan.SupportsLifespan):
     _schedulers: dict[str, Scheduler] = field(repr=False, init=False, default_factory=dict)
     _started: bool = False
 
@@ -55,14 +55,14 @@ class Schedulers(SupportsLifespan):
         self._started = True
 
         try:
-            with lifespan(*self._schedulers.values()):
+            with lifespan.enter(*self._schedulers.values()):
                 yield self
         finally:
             self._schedulers.clear()
 
 
 @dataclass(kw_only=True, slots=True)
-class Scheduler(SupportsLifespan):
+class Scheduler(lifespan.SupportsLifespan):
     name: str = "default"
     concurrency: int = 1
     shutdown_timeout: float | None = None

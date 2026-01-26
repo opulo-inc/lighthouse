@@ -11,7 +11,7 @@ import aiohttp
 import pytest
 
 from glimmer.common import jsonrpc
-from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common import lifespan
 from glimmer.dogfood.common.web import Server
 
 from .service import Service
@@ -28,7 +28,7 @@ def service(server: Server) -> Service:
 
 
 def test_empty_lifespan(server: Server, service: Service):
-    with lifespan(server, service):
+    with lifespan.enter(server, service):
         pass
 
 
@@ -70,7 +70,7 @@ async def test_concurrency(server: Server, service: Service):
             decoded.raise_for_error()
             return decoded.id
 
-    with lifespan(server, service):
+    with lifespan.enter(server, service):
         async with aiohttp.ClientSession(base_url=server.url) as session:
             # NOTE: TaskGroup is used to ensure that the tasks get scheduled in the order created, as `as_completed`
             # can start the tasks in any order.

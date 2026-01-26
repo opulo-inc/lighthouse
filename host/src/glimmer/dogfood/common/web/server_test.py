@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common import lifespan
 
 from .server import Server
 
@@ -12,7 +12,7 @@ from .server import Server
 def test_empty_lifespan():
     # This test can catch gremlins that appear in startup/shutdown
     server = Server()
-    with lifespan(server):
+    with lifespan.enter(server):
         pass
 
     assert server.is_running is False

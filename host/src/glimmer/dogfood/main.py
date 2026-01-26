@@ -6,8 +6,7 @@ import code
 
 from glimmer.common import app_paths, logging
 from glimmer.common.system_info import system_info
-from glimmer.dogfood.common import rpc, web
-from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common import lifespan, rpc, web
 
 from . import app
 
@@ -46,10 +45,15 @@ def main():
     app.web.setup(app_, web_)
     app.rpc.setup(app_, rpc_)
 
-    log.info("starting app...")
+    with lifespan.Stack() as stack:
+        log.info("starting app...")
+        stack.enter(app_)
 
-    with lifespan(app_, web_, rpc_):
-        log.success("app is alive :)")
+        log.info("starting web and rpc...")
+        stack.enter(web_)
+        stack.enter(rpc_)
+
+        log.success("app is alive and ready:)")
 
         logging.flush()
 

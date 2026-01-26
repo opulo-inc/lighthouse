@@ -13,8 +13,7 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.dogfood import app as app_pkg
-from glimmer.dogfood.common import rpc, web
-from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common import lifespan, rpc, web
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 from glimmer.simulator import BackgroundShell, CameraIOShell, MachineIOShell, Simulator
@@ -83,9 +82,15 @@ def create_context(
         web_ = web.Server()
         rpc_ = rpc.Service.create_with_server(web_)
 
-        with lifespan(app, web_, rpc_):
+        with lifespan.Stack() as stack:
+            stack.enter(app)
+            stack.enter(web_)
+            stack.enter(rpc_)
+
             app_pkg.rpc.setup(app, rpc_)
+
             client = rpc.ServerTestClient(web_, rpc_)
+
             yield Context(
                 config_path=config_path,
                 simulator=simulator,

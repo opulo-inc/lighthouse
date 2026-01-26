@@ -10,7 +10,7 @@ from typing import Final, Literal, override
 
 from glimmer.common import logging
 from glimmer.common.events import Emitter
-from glimmer.dogfood.common.lifespan import SupportsLifespan, lifespan
+from glimmer.dogfood.common import lifespan
 
 from .pause_points import FailurePoint, PausePoint, PausePoints
 from .service import AdvanceOutcome, AdvanceResult, Service
@@ -18,7 +18,7 @@ from .worker import State, Worker
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
-class Runner(SupportsLifespan):
+class Runner(lifespan.SupportsLifespan):
     create_flight: Final[Callable[[], Service]]
 
     advance_result: AdvanceResult | None = field(init=False, default=None, repr=False)
@@ -42,7 +42,7 @@ class Runner(SupportsLifespan):
 
     @override
     def lifespan(self):
-        with lifespan(self._worker):
+        with lifespan.enter(self._worker):
             yield
 
     @property

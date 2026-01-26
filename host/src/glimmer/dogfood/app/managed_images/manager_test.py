@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from glimmer.common import canvas2d
-from glimmer.dogfood.common.lifespan import lifespan
+from glimmer.dogfood.common import lifespan
 
 from .manager import Manager
 
@@ -50,7 +50,7 @@ def test_basics(tmp_path: Path):
 def test_lifespan(tmp_path: Path):
     manager = Manager(root=tmp_path, max_in_memory=10)
 
-    with lifespan(manager):
+    with lifespan.enter(manager):
         ref1 = manager.save(canvas2d.ImageBitmap.create(1, 1))
         ref2 = manager.save(canvas2d.ImageBitmap.create(2, 2))
         ref3 = manager.save(canvas2d.ImageBitmap.create(3, 3))

@@ -15,9 +15,8 @@ from glimmer.common import jsonrpc, logging
 from glimmer.common.aio.types import AsyncCoroutine, SyncFuture
 from glimmer.common.events import Emitter
 from glimmer.common.jsonrpc import aiohttp as aiojsonrpc
-from glimmer.dogfood.common import web
+from glimmer.dogfood.common import lifespan, web
 from glimmer.dogfood.common.background import Scheduler
-from glimmer.dogfood.common.lifespan import SupportsLifespan, lifespan
 
 from .marks import iter_controller_methods
 
@@ -31,7 +30,7 @@ type TaskCreator = Callable[[AsyncCoroutine[None]], SyncFuture[None]]
 
 
 @dataclass(repr=False, slots=True)
-class Service(SupportsLifespan, Registrar):
+class Service(lifespan.SupportsLifespan, Registrar):
     webapp: aiohttp.web.Application
     create_notify_task: TaskCreator | None = None
     """Used to schedule the async function to send notifications to clients.
@@ -72,7 +71,7 @@ class Service(SupportsLifespan, Registrar):
 
     @override
     def lifespan(self):
-        with lifespan(self._scheduler):
+        with lifespan.enter(self._scheduler):
             yield self
 
     @override
