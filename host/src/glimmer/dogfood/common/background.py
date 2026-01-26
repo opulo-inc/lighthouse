@@ -68,12 +68,17 @@ class Scheduler(lifespan.SupportsLifespan):
     shutdown_timeout: float | None = None
     exception_handler: ExceptionHandler = default_exception_handler
     log: logging.Logger = field(init=False, repr=False)
+
     _executor: ThreadPoolExecutor | None = field(init=False, repr=False, default=None)
     _pending: set[Future] = field(init=False, repr=False, default_factory=set)
-    _context_token: contextvars.Token | None = field(init=False, repr=False, default=None)
 
     def __post_init__(self):
         self.log = logging.bind(prefix=f"background.scheduler:{self.name}")
+
+    @property
+    def pending_count(self):
+        """Return the number of pending jobs, this might be incorrect since it does not lock the internal set."""
+        return len(self._pending)
 
     def spawn[**P, R](self, func: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs) -> Job[R]:
         if not self._executor:
