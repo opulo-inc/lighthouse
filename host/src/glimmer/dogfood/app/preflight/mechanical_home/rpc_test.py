@@ -81,7 +81,7 @@ async def test_not_homed_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = client.notifications.pluck("mechanical_home", type=Check)
+    notified = client.notifications.pluck(type=Check)
     notified_states = [c.state for c in notified]
 
     assert notified_states == [

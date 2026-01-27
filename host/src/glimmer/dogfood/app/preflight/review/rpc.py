@@ -28,7 +28,10 @@ def setup(
     )
 
     def handle_changed():
-        rpc.notify("preflight.review", dict(review=Check.from_model(repository.get())))
+        rpc.notify(
+            "preflight.review",
+            [Check.from_model(repository.get())],
+        )
 
     repository.add_listener(handle_changed)
 

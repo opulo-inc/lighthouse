@@ -33,11 +33,7 @@ def setup(
     def handle_changed():
         rpc.notify(
             "preflight.visual_home",
-            dict(
-                visual_home=Check.from_model(
-                    repository.get(),
-                ),
-            ),
+            [Check.from_model(repository.get())],
         )
 
     repository.add_listener(handle_changed)

@@ -24,7 +24,7 @@ def setup(app: App, rpc: rpc.Service):
     def handle_changed():
         rpc.notify(
             "app",
-            dict(app=app.datastore.app.get()),
+            [app.datastore.app.get()],
         )
 
     app.datastore.app.add_listener(handle_changed)

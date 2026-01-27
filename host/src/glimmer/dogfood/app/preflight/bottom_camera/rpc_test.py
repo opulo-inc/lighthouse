@@ -140,7 +140,7 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
     )
 
     # Check notifications
-    notified = client.notifications.pluck("bottom_camera", type=Check)
+    notified = client.notifications.pluck(type=Check)
     notified_states = [c.state for c in notified]
 
     assert notified_states == [

@@ -103,7 +103,7 @@ async def test_basic_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = client.notifications.pluck("visual_home", type=Check)
+    notified = client.notifications.pluck(type=Check)
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
@@ -218,7 +218,7 @@ async def test_measure_fail_and_retry_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified_states = [c.state for c in client.notifications.pluck("visual_home", type=Check)]
+    notified_states = [c.state for c in client.notifications.pluck(type=Check)]
 
     assert notified_states == [
         "started",

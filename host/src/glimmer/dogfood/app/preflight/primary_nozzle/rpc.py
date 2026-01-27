@@ -32,9 +32,7 @@ def setup(
     def handle_changed():
         rpc.notify(
             "preflight.primary_nozzle",
-            dict(
-                primary_nozzle=Check.from_model(repository.get()),
-            ),
+            [Check.from_model(repository.get())],
         )
 
     repository.add_listener(handle_changed)

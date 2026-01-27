@@ -28,7 +28,10 @@ def setup(
     )
 
     def handle_changed():
-        rpc.notify("job", dict(job=Job.from_model(repository.get())))
+        rpc.notify(
+            "job",
+            [Job.from_model(repository.get())],
+        )
 
     repository.add_listener(handle_changed)
 

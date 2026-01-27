@@ -99,7 +99,7 @@ async def test_basic_flow(
     assert check.outcome == Outcome.COMPLETED
 
     # Check notifications
-    notified = client.notifications.pluck("primary_nozzle", type=Check)
+    notified = client.notifications.pluck(type=Check)
     notified_states = [n.state for n in notified]
 
     assert notified_states == [

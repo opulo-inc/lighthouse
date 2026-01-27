@@ -39,17 +39,13 @@ def setup(
 
         rpc.notify(
             "preflight.feeders",
-            dict(
-                feeders=Check.from_model(check),
-            ),
+            [Check.from_model(check)],
         )
 
         if check.current_feeder:
             rpc.notify(
                 "preflight.feeder",
-                dict(
-                    feeder=FeederCheck.from_model(check.current_feeder),
-                ),
+                [FeederCheck.from_model(check.current_feeder)],
             )
 
     repository.add_listener(handle_changed)

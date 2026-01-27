@@ -34,9 +34,7 @@ def setup(
     def handle_changed():
         rpc.notify(
             "preflight.mechanical_home",
-            dict(
-                mechanical_home=Check.from_model(repository.get()),
-            ),
+            [Check.from_model(repository.get())],
         )
 
     repository.add_listener(handle_changed)
@@ -52,8 +50,9 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    async def get(self) -> Check:
-        check = self.service.check.get()
+    async def get(self) -> Check | None:
+        if (check := self.service.check.optional()) is None:
+            return None
         return Check.from_model(check)
 
     @rpc.method

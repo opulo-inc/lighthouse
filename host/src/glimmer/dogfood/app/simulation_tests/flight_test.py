@@ -62,7 +62,7 @@ class Helper:
         return self.client.call("flight.advance", result_type=flight.rpc.AdvanceResult)
 
     def advance_notifications(self) -> Iterable[tuple[str, str | None, str | None]]:
-        all_notifs = self.client.notifications.pluck("flight", type=flight.rpc.Flight)
+        all_notifs = self.client.notifications.pluck(type=flight.rpc.Flight)
         advance_notifs = (result for notif in all_notifs if (result := notif.advance_result) is not None)
         tupled = ((notif.status, notif.board, notif.placement) for notif in advance_notifs)
         unique = unique_justseen(tupled)

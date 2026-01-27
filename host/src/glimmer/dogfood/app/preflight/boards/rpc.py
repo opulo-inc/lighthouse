@@ -54,9 +54,7 @@ def setup(
 
         rpc.notify(
             "preflight.boards",
-            dict(
-                boards=Check.from_model(check),
-            ),
+            [Check.from_model(check)],
         )
 
         if not (board := check.current_board):
@@ -64,9 +62,7 @@ def setup(
 
         rpc.notify(
             "preflight.board",
-            dict(
-                board=BoardCheck.from_model(board),
-            ),
+            [BoardCheck.from_model(board)],
         )
 
         if not (fiducial_ := check.current_board.current_fiducial):
@@ -74,9 +70,7 @@ def setup(
 
         rpc.notify(
             "preflight.fiducial",
-            dict(
-                fiducial=fiducial.rpc.Check.from_model(fiducial_),
-            ),
+            [fiducial.rpc.Check.from_model(fiducial_)],
         )
 
     repository.add_listener(handle_changed)

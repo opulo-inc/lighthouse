@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -58,7 +59,7 @@ class CapturedNotifications:
 
     def pluck[T = Any](
         self,
-        name: str,
+        name: str | int = 0,
         *,
         method: str | None = None,
         type: type[T] | None = None,
@@ -74,13 +75,20 @@ class CapturedNotifications:
                 if method is not None and notification.method != method:
                     continue
 
-                if not isinstance(notification.params, dict):
-                    continue
+                value = None
+                params = notification.params
 
-                if name not in notification.params:
-                    continue
+                match name, params:
+                    case str(), Mapping():
+                        value = params.get(name)
+                    case int(), Sequence():
+                        with suppress(IndexError):
+                            value = params[name]
+                    case _:
+                        continue
 
-                value = notification.params[name]
+                if value is None:
+                    continue
 
                 if type is None:
                     yield value

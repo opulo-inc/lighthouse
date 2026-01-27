@@ -67,9 +67,7 @@ def client(check, create_service) -> rpc.TestClient:
     def handle_changed():
         rpc_service.notify(
             "preflight.fiducial",
-            dict(
-                fiducial=Check.from_model(check.get()),
-            ),
+            [Check.from_model(check.get())],
         )
 
     check.add_listener(handle_changed)
@@ -122,7 +120,7 @@ async def test_basic_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = client.notifications.pluck("fiducial", type=Check)
+    notified = client.notifications.pluck(type=Check)
     notified_states = [n.state for n in notified]
 
     assert notified_states == [

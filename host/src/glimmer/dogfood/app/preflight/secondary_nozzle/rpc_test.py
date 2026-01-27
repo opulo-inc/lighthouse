@@ -117,7 +117,7 @@ async def test_basic_flow(
     )
 
     # Check notifications
-    notified = client.notifications.pluck("secondary_nozzle", type=Check)
+    notified = client.notifications.pluck(type=Check)
     notified_states = [n.state for n in notified]
     assert notified_states == [
         "moving_to_reference",

@@ -41,7 +41,7 @@ def setup(
     def handle_changed():
         rpc.notify(
             "preflight",
-            dict(preflight=Preflight.from_model(repository.get())),
+            [Preflight.from_model(repository.get())],
         )
 
     repository.add_listener(handle_changed)

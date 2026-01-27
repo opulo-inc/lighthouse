@@ -42,7 +42,7 @@ def setup(
     def handle_changed(*args, **kwargs):
         rpc.notify(
             "flight",
-            dict(flight=Flight.from_runner(runner)),
+            [Flight.from_runner(runner)],
         )
 
     repository.add_listener(handle_changed)
