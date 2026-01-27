@@ -51,7 +51,7 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Check | None:
-        if (check := self.service.check.optional()) is None:
+        if (check := self.service.get()) is None:
             return None
         return Check.from_model(check)
 

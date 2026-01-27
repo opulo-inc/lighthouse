@@ -8,11 +8,10 @@ from collections.abc import Callable
 
 import pytest
 
-from glimmer.common import jsonrpc
 from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood.app.preflight.check import RepositoryStub
 from glimmer.dogfood.common import rpc
 
 from . import model
@@ -32,8 +31,8 @@ def feeders(example_job: job.RepositoryStub) -> list[job.Feeder]:
 
 
 @pytest.fixture
-def check(feeders: list[job.Feeder]) -> CheckRepositoryStub:
-    return CheckRepositoryStub(
+def check(feeders: list[job.Feeder]) -> RepositoryStub:
+    return RepositoryStub(
         value=model.Check.create(
             feeders=feeders,
         )
@@ -41,7 +40,7 @@ def check(feeders: list[job.Feeder]) -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub, example_job) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: RepositoryStub, example_job) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
@@ -129,9 +128,8 @@ async def test_check_all_flow(
     assert check.is_all_feeders_done is True, "all feeders should be marked done"
     generated_output.save(check.state, check, numbered=True)
 
-    # Trying to get an individual feeder should now raise an error.
-    with pytest.raises(jsonrpc.RPCError):
-        await client.call_with_response("preflight.feeder.get")
+    # Trying to get the current feeder should return None
+    assert (await client.call_with_response("preflight.feeder.get")).result is None
 
     check = await client.call("preflight.feeders.confirm", result_type=Check)
 

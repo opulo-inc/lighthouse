@@ -49,42 +49,42 @@ def setup(
     mechanical_home.rpc.setup(
         rpc=rpc,
         repository=repository.mechanical_home,
-        create_service=lambda: create_service().mechanical_home(),
+        create_service=lambda: create_service().mechanical_home,
     )
     visual_home.rpc.setup(
         rpc=rpc,
         repository=repository.visual_home,
-        create_service=lambda: create_service().visual_home(),
+        create_service=lambda: create_service().visual_home,
     )
     primary_nozzle.rpc.setup(
         rpc=rpc,
         repository=repository.primary_nozzle,
-        create_service=lambda: create_service().primary_nozzle(),
+        create_service=lambda: create_service().primary_nozzle,
     )
     bottom_camera.rpc.setup(
         rpc=rpc,
         repository=repository.bottom_camera,
-        create_service=lambda: create_service().bottom_camera(),
+        create_service=lambda: create_service().bottom_camera,
     )
     secondary_nozzle.rpc.setup(
         rpc=rpc,
         repository=repository.secondary_nozzle,
-        create_service=lambda: create_service().secondary_nozzle(),
+        create_service=lambda: create_service().secondary_nozzle,
     )
     feeders.rpc.setup(
         rpc=rpc,
         repository=repository.feeders,
-        create_service=lambda: create_service().feeders(),
+        create_service=lambda: create_service().feeders,
     )
     boards.rpc.setup(
         rpc=rpc,
         repository=repository.boards,
-        create_service=lambda: create_service().boards(),
+        create_service=lambda: create_service().boards,
     )
     review.rpc.setup(
         rpc=rpc,
         repository=repository.review,
-        create_service=lambda: create_service().review(),
+        create_service=lambda: create_service().review,
     )
 
 
@@ -98,8 +98,10 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    async def get(self) -> Preflight:
-        preflight = self.service.preflight.get()
+    async def get(self) -> Preflight | None:
+        preflight = self.service.preflight.optional()
+        if preflight is None:
+            return None
         return Preflight.from_model(preflight)
 
     @rpc.method

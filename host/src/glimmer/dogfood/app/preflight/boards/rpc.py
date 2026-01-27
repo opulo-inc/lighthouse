@@ -36,16 +36,9 @@ def setup(
         ),
     )
 
-    def create_fiducial_service() -> fiducial.Service:
-        service = create_service().current_fiducial
-        if service is None:
-            msg = "No current fiducial"
-            raise RuntimeError(msg)
-        return service
-
     rpc.register(
         controller=fiducial.rpc.Controller(
-            create_service=create_fiducial_service,
+            create_service=lambda: create_service().current_board.current_fiducial,
         ),
     )
 
@@ -86,8 +79,9 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    async def get(self) -> Check:
-        check = self.service.check.get()
+    async def get(self) -> Check | None:
+        if (check := self.service.get()) is None:
+            return None
         return Check.from_model(check)
 
     @rpc.method
@@ -118,15 +112,12 @@ class BoardController:
 
     @property
     def service(self) -> BoardService:
-        board = self.create_service().current_board
-        if not board:
-            msg = "No current board"
-            raise RuntimeError(msg)
-        return board
+        return self.create_service().current_board
 
     @rpc.method
-    async def get(self) -> BoardCheck:
-        board = self.service.board
+    async def get(self) -> BoardCheck | None:
+        if (board := self.service.get()) is None:
+            return None
         return BoardCheck.from_model(board)
 
     @rpc.method

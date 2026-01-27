@@ -11,8 +11,7 @@ import pytest
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check import Outcome
-from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood.app.preflight.check import Outcome, RepositoryStub
 from glimmer.dogfood.common import rpc
 
 from . import model
@@ -34,12 +33,12 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check() -> CheckRepositoryStub:
-    return CheckRepositoryStub(value=model.Check())
+def check() -> RepositoryStub:
+    return RepositoryStub(value=model.Check())
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: RepositoryStub) -> Callable[[], Service]:
     def factory():
         return Service(machine=machine, check=check)
 
@@ -99,8 +98,8 @@ async def test_basic_flow(
     assert check.outcome == Outcome.COMPLETED
 
     # Check notifications
-    notified = client.notifications.pluck(type=Check)
-    notified_states = [n.state for n in notified]
+    notified = list(client.notifications.pluck(type=Check))
+    notified_states = [c.state for c in notified]
 
     assert notified_states == [
         "started",

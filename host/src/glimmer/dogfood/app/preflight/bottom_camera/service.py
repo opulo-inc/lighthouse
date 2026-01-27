@@ -10,13 +10,13 @@ from typing import Final
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.managed_images import ImageSaver
-from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check_repository import ICheckRepository
+from glimmer.dogfood.app.preflight import check, measurement
 
 from .machine import IMachine
 from .model import Check, State
 
-type Repository = ICheckRepository[Check]
+type Repository = check.IRepository[Check]
+type ExclusiveContext = check.ExclusiveContext[Check]
 
 
 @dataclass(kw_only=True, slots=True)
@@ -26,130 +26,154 @@ class Service:
     image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
+    def get(self) -> Check | None:
+        return self.check.optional()
+
     def start(self) -> Check:
-        check = self.check.get()
-        machine = self.machine
+        with self.check.exclusive() as ctx:
+            check = ctx.check
 
-        position = machine.get_bottom_camera_position()
-        pixels_per_mm = machine.get_bottom_camera_pixels_per_mm()
+            machine = self.machine
 
-        check.start(
-            position=position,
-            pixels_per_mm=pixels_per_mm,
-        )
-        self.check.save()
+            position = machine.get_bottom_camera_position()
+            pixels_per_mm = machine.get_bottom_camera_pixels_per_mm()
 
-        return check
+            check.start(
+                position=position,
+                pixels_per_mm=pixels_per_mm,
+            )
+
+            return check
 
     def move_to_initial(self) -> Check:
-        check = self.check.get()
+        with self.check.exclusive() as ctx:
+            return self._move_to_initial_locked(ctx)
+
+    def _move_to_initial_locked(self, ctx: ExclusiveContext) -> Check:
+        check = ctx.check
+
         start_position = check.start_moving_to_initial()
-        self.check.save()
+        ctx.checkpoint()
 
         self.machine.move_bottom_camera_nozzle(start_position)
 
         check.finish_moving_to_initial()
-        self.check.save()
 
         return check
 
     def measure_position(self) -> Check:
-        check = self.check.get()
-        machine = self.machine
+        with self.check.exclusive() as ctx:
+            check = ctx.check
 
-        if check.state == State.STARTED:
-            self.move_to_initial()
+            if check.state == State.STARTED:
+                check = self._move_to_initial_locked(ctx)
+                ctx.checkpoint()
 
-        start_position = check.start_measuring_position()
-        self.check.save()
+            start_position = check.start_measuring_position()
+            ctx.checkpoint()
 
-        result = machine.measure_bottom_camera_position(
-            starting_position=start_position.xy,
-            options=check.options,
-        )
+            result = self.machine.measure_bottom_camera_position(
+                starting_position=start_position.xy,
+                options=check.options,
+            )
 
-        if self.image_saver:
-            result = measurement.save_result_image(self.image_saver, result)
+            if self.image_saver:
+                result = measurement.save_result_image(self.image_saver, result)
 
-        _, position = check.finish_measuring_position(result)
+            _, position = check.finish_measuring_position(result)
+            ctx.checkpoint()
 
-        self.check.save()
+            self.machine.move_bottom_camera_nozzle(position)
 
-        self.machine.move_bottom_camera_nozzle(position)
-
-        return check
+            return check
 
     def adjust_position(self, position: Vec2 | Vec3) -> Check:
-        check = self.check.get()
-        position = check.adjust_position(position)
-        self.machine.move_bottom_camera_nozzle(position)
-        self.check.save()
-        return check
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            position = check.adjust_position(position)
+
+            self.machine.move_bottom_camera_nozzle(position)
+
+            return check
 
     def adjust_options(self, options: measurement.NozzleOptions) -> Check:
-        check = self.check.get()
-        check.adjust_options(options=options)
-        self.check.save()
-        return check
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            check.adjust_options(options=options)
+
+            return check
 
     def confirm_measured_position(self) -> Check:
-        check = self.check.get()
-        confirmed_position = check.confirm_measured_position()
-        self.machine.confirm_bottom_camera_position(confirmed_position)
-        self.check.save()
-        return check
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            confirmed_position = check.confirm_measured_position()
+            self.machine.confirm_bottom_camera_position(confirmed_position)
+
+            return check
 
     def confirm_manual_position(self) -> Check:
-        check = self.check.get()
-        confirmed_position = check.confirm_manual_position()
-        self.machine.confirm_bottom_camera_position(confirmed_position)
-        self.check.save()
-        return check
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            confirmed_position = check.confirm_manual_position()
+
+            self.machine.confirm_bottom_camera_position(confirmed_position)
+
+            return check
 
     def measure_pixels_per_mm(self) -> Check:
-        check = self.check.get()
-        machine = self.machine
+        with self.check.exclusive() as ctx:
+            check = ctx.check
 
-        check.start_measuring_pixels_per_mm()
-        self.check.save()
+            check.start_measuring_pixels_per_mm()
+            ctx.checkpoint()
 
-        result = machine.measure_bottom_camera_pixels_per_mm(
-            starting_position=check.position.xy,
-            options=check.options,
-        )
+            result = self.machine.measure_bottom_camera_pixels_per_mm(
+                starting_position=check.position.xy,
+                options=check.options,
+            )
 
-        if self.image_saver:
-            result = measurement.save_result_image(self.image_saver, result)
+            if self.image_saver:
+                result = measurement.save_result_image(self.image_saver, result)
 
-        check.finish_measuring_pixels_per_mm(result)
+            check.finish_measuring_pixels_per_mm(result)
+            ctx.checkpoint()
 
-        self.check.save()
+            # Move back to the central position after measuring.
+            self.machine.move_bottom_camera_nozzle(check.position)
 
-        # Move back to the central position after measuring.
-        machine.move_bottom_camera_nozzle(check.position)
-
-        return check
+            return check
 
     def confirm_measured_pixels_per_mm(self) -> Check:
-        check = self.check.get()
-        pixels_per_mm = check.confirm_measured_pixels_per_mm()
-        self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
-        self.check.save()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            pixels_per_mm = check.confirm_measured_pixels_per_mm()
+
+            self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
+
         self._notify_done()
         return check
 
     def confirm_manual_pixels_per_mm(self) -> Check:
-        check = self.check.get()
-        pixels_per_mm = check.confirm_manual_pixels_per_mm()
-        self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
-        self.check.save()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            pixels_per_mm = check.confirm_manual_pixels_per_mm()
+
+            self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
+
         self._notify_done()
         return check
 
     def skip(self) -> Check:
-        check = self.check.get()
-        check.skip()
-        self.check.save()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+            check.skip()
+
         self._notify_done()
         return check
 

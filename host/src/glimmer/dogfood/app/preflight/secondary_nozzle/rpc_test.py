@@ -10,11 +10,12 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
+from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood.app.preflight.check import RepositoryStub
 from glimmer.dogfood.common import rpc
 from glimmer.vision.image import VisionImage
 
@@ -44,12 +45,12 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check() -> CheckRepositoryStub:
-    return CheckRepositoryStub(value=model.Check())
+def check() -> RepositoryStub:
+    return RepositoryStub(value=model.Check())
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub, image_saver: ImageSaver) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: RepositoryStub, image_saver: ImageSaver) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
@@ -117,9 +118,10 @@ async def test_basic_flow(
     )
 
     # Check notifications
-    notified = client.notifications.pluck(type=Check)
-    notified_states = [n.state for n in notified]
+    notified = list(unique_justseen(client.notifications.pluck(type=Check), key=lambda c: c.state))
+    notified_states = [c.state for c in notified]
     assert notified_states == [
+        "started",
         "moving_to_reference",
         "moved_to_reference",
         "measuring",

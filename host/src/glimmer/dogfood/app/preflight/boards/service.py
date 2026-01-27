@@ -5,18 +5,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from typing import Final, override
 
 from glimmer.common.change_notifier import ChangeNotifier
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.managed_images import ImageSaver
-from glimmer.dogfood.app.preflight import fiducial
-from glimmer.dogfood.app.preflight.check_repository import ICheckRepository
+from glimmer.dogfood.app.preflight import check, fiducial
 
 from .model import BoardCheck, BoardState, Check, State
 
-type Repository = ICheckRepository[Check]
+type Repository = check.IRepository[Check]
+type ExclusiveContext = check.ExclusiveContext[Check]
 
 
 @dataclass(kw_only=True, slots=True)
@@ -27,158 +28,153 @@ class Service:
     image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self):
-        check = self.check.get()
+    current_board: BoardService = field(init=False)
 
-        if check.state == State.INITIAL:
-            self.start_checking()
+    def __post_init__(self):
+        self.current_board = BoardService(
+            check=self.check,
+            job=self.job,
+            machine=self.machine,
+            image_saver=self.image_saver,
+        )
 
-        return check
+    @property
+    def current_fiducial(self) -> fiducial.Service:
+        return self.current_board.current_fiducial
 
-    def start_checking(self):
-        check = self.check.get()
+    def get(self) -> Check | None:
+        return self.check.optional()
+
+    def start(self) -> Check:
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            if check.state == State.INITIAL:
+                check = self._start_checking_locked(ctx)
+
+            return check
+
+    def start_checking(self) -> Check:
+        with self.check.exclusive() as ctx:
+            return self._start_checking_locked(ctx)
+
+    def _start_checking_locked(self, ctx: ExclusiveContext) -> Check:
+        check = ctx.check
 
         check.start_checking_boards()
 
-        self.check.save()
-
-        self.advance()
-
         return check
 
-    @property
-    def current_board(self) -> BoardService | None:
-        check = self.check.get()
-        if not check.is_checking_boards:
-            return None
-
-        board_check = check.current_board
-
-        if board_check is None:
-            return None
-
-        service = BoardService(
-            boards=self.check,
-            job=self.job,
-            board=board_check,
-            machine=self.machine,
-            image_saver=self.image_saver,
-            on_done=self._handle_board_done,
-        )
-
-        return service
-
-    @property
-    def current_fiducial(self) -> fiducial.Service | None:
-        current_board = self.current_board
-
-        if current_board is None:
-            return None
-
-        return current_board.current_fiducial
-
-    def _handle_board_done(self):
-        self.advance()
-
-    def advance(self) -> None | BoardService:
-        current_board = self.current_board
-
-        if current_board is None:
-            return None
-
-        current_board.start()
-
-        return current_board
-
     def skip(self):
-        check = self.check.get()
-        check.skip()
-        self.check.save()
-        self._notify_done()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+            check.skip()
+
+        if self.on_done is not None:
+            self.on_done()
+
         return check
 
     def confirm(self):
-        check = self.check.get()
-        check.confirm()
-        self.check.save()
-        self._notify_done()
-        return check
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+            check.confirm()
 
-    def _notify_done(self):
         if self.on_done is not None:
             self.on_done()
+
+        return check
 
 
 @dataclass(kw_only=True, slots=True)
 class BoardService:
-    board: Final[BoardCheck]
-    boards: Final[Repository]
+    check: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[fiducial.IMachine]
     image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self) -> BoardCheck:
-        if self.board.state == BoardState.INITIAL:
-            return self.start_checking()
-        return self.board
+    current_fiducial: fiducial.Service = field(init=False)
 
-    def start_checking(self) -> BoardCheck:
-        self.board.start_checking_fiducials()
-        self.boards.save()
-        return self.board
-
-    @property
-    def current_fiducial(self) -> fiducial.Service | None:
-        check = self.board
-
-        if not check.is_checking_fiducials:
-            return None
-
-        fiducial_ = check.current_fiducial
-
-        if fiducial_ is None:
-            return None
-
-        service = fiducial.Service(
+    def __post_init__(self):
+        self.current_fiducial = fiducial.Service(
             check=_FiducialRepository(
-                self.boards,
-                fiducial_,
+                self.check,
             ),
             machine=self.machine,
             image_saver=self.image_saver,
         )
 
-        return service
+    def get(self) -> BoardCheck | None:
+        if (check := self.check.optional()) is None:
+            return None
+        return check.current_board
+
+    def start(self) -> BoardCheck:
+        with self.check.exclusive() as ctx:
+            return self._start_locked(ctx)
+
+    def _start_locked(self, ctx):
+        board = ctx.check.expect_current_board
+
+        if board.state == BoardState.INITIAL:
+            return self._start_checking_locked(ctx)
+
+        return board
+
+    def start_checking(self):
+        with self.check.exclusive() as ctx:
+            return self._start_checking_locked(ctx)
+
+    def _start_checking_locked(self, ctx: ExclusiveContext) -> BoardCheck:
+        board = ctx.check.expect_current_board
+        board.start_checking_fiducials()
+        return board
 
     def skip(self):
-        self.board.skip()
-        self.boards.save()
-        self._notify_done()
-        return self.board
+        with self.check.exclusive() as ctx:
+            board = ctx.check.expect_current_board
+            board.skip()
+
+        return board
 
     def confirm(self):
-        self.board.confirm()
-        self.boards.save()
-        self.job.save()
-        self._notify_done()
-        return self.board
+        with self.check.exclusive() as ctx:
+            board = ctx.check.expect_current_board
+            board.confirm()
 
-    def _notify_done(self):
-        if self.on_done is not None:
-            self.on_done()
+        self.job.save()
+
+        return board
 
 
 @dataclass
-class _FiducialRepository(ChangeNotifier, ICheckRepository):
-    _parent: Final[ICheckRepository[Check]]
-    _fiducial: Final[fiducial.Check]
+class _FiducialRepository(ChangeNotifier, check.IRepository[fiducial.Check]):
+    boards: Final[Repository]
+
+    @override
+    def optional(self):
+        if (boards := self.boards.optional()) is None:
+            return None
+        if (board := boards.current_board) is None:
+            return None
+        return board.current_fiducial
 
     @override
     def get(self):
-        return self._fiducial
+        boards = self.boards.get()
+        board = boards.expect_current_board
+        return board.expect_current_fiducial
 
     @override
-    def save(self) -> None:
-        self._parent.save()
-        self.notify_listeners()
+    @contextmanager
+    def exclusive(self):
+        with self.boards.exclusive() as boards_context:
+            value = self.get()
+
+            context = check.ExclusiveContext(
+                check=value,
+                checkpoint=boards_context.checkpoint,
+            )
+
+            yield context

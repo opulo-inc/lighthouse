@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
 from glimmer.common.geometry import Vec3
-from glimmer.common.statemachine import StateEnum
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app.job import Feeder
 from glimmer.dogfood.app.preflight import check
 
@@ -73,6 +73,13 @@ class Check(check.Check):
                 return feeder
 
         return None
+
+    @property
+    def expect_current_feeder(self) -> FeederCheck:
+        if (feeder := self.current_feeder) is None:
+            msg = "expected a current feeder"
+            raise InvalidStateError(msg)
+        return feeder
 
     def start_checking_presence(self):
         for feeder in self.feeders:

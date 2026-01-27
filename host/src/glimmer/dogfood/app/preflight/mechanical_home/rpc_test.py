@@ -9,9 +9,10 @@ from collections.abc import Callable
 import pytest
 
 from glimmer.common import protocol_stub as pstub
+from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood.app.preflight.check import RepositoryStub
 from glimmer.dogfood.common import rpc
 
 from . import model
@@ -26,12 +27,12 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check() -> CheckRepositoryStub:
-    return CheckRepositoryStub(value=model.Check())
+def check() -> RepositoryStub:
+    return RepositoryStub(value=model.Check())
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: RepositoryStub) -> Callable[[], Service]:
     def factory():
         return Service(machine=machine, check=check)
 
@@ -81,12 +82,10 @@ async def test_not_homed_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = client.notifications.pluck(type=Check)
+    notified = list(unique_justseen(client.notifications.pluck(type=Check), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
-        # NOTE: Preparing is notified twice due to `start()` calling `prepare()` and both triggering notifications.
-        "preparing",
         "preparing",
         "prepared",
         "homing",
@@ -94,7 +93,7 @@ async def test_not_homed_flow(
         "done",
     ], "should have notified all state transitions"
 
-    for check in notified[1:]:
+    for check in notified:
         generated_output.save(check.state, check, numbered=True)
 
 

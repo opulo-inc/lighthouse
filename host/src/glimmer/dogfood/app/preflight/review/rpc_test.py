@@ -11,7 +11,7 @@ import pytest
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood.app.preflight.check import RepositoryStub
 from glimmer.dogfood.common import rpc
 
 from . import model
@@ -46,8 +46,8 @@ def ready_job(example_job: job.RepositoryStub) -> job.Job:
 
 
 @pytest.fixture
-def check(ready_job) -> CheckRepositoryStub:
-    return CheckRepositoryStub(
+def check(ready_job) -> RepositoryStub:
+    return RepositoryStub(
         value=model.Check(
             job=ready_job,
         )
@@ -55,7 +55,7 @@ def check(ready_job) -> CheckRepositoryStub:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: CheckRepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, check: RepositoryStub) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,

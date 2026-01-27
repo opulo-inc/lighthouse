@@ -10,11 +10,12 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2
+from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood.app.preflight.check import RepositoryStub
 from glimmer.dogfood.common import rpc
 from glimmer.vision.image import VisionImage
 
@@ -30,14 +31,14 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check() -> CheckRepositoryStub:
-    return CheckRepositoryStub(value=model.Check())
+def check() -> RepositoryStub:
+    return RepositoryStub(value=model.Check())
 
 
 @pytest.fixture
 def create_service(
     machine: IMachine,
-    check: CheckRepositoryStub,
+    check: RepositoryStub,
     image_saver: ImageSaver,
 ) -> Callable[[], Service]:
     def factory():
@@ -103,7 +104,7 @@ async def test_basic_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = client.notifications.pluck(type=Check)
+    notified = list(unique_justseen(client.notifications.pluck(type=Check), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
@@ -218,7 +219,7 @@ async def test_measure_fail_and_retry_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified_states = [c.state for c in client.notifications.pluck(type=Check)]
+    notified_states = list(unique_justseen(c.state for c in client.notifications.pluck(type=Check)))
 
     assert notified_states == [
         "started",

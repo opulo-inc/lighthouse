@@ -5,17 +5,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job
-from glimmer.dogfood.app.preflight.check_repository import ICheckRepository
+from glimmer.dogfood.app.preflight import check
 
 from .machine import IMachine
 from .model import Check, FeederCheck
 
-type Repository = ICheckRepository[Check]
+type Repository = check.IRepository[Check]
 
 
 @dataclass(kw_only=True, slots=True)
@@ -25,55 +25,52 @@ class Service:
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
-    def start(self) -> Check:
-        check = self.check.get()
-        check.start_checking_presence()
-        self.check.save()
+    current_feeder: FeederService = field(init=False)
 
-        present_feeders = self.machine.initialize_feeders()
-
-        check.finish_checking_presence(present_feeders=present_feeders)
-        self.check.save()
-
-        return check
-
-    def start_checking(self) -> Check:
-        check = self.check.get()
-        check.start_checking_feeders()
-        self.check.save()
-        return check
-
-    @property
-    def current_feeder(self) -> FeederService | None:
-        check = self.check.get()
-        if not check.is_checking:
-            return None
-
-        feeder_ = check.current_feeder
-
-        if feeder_ is None:
-            return None
-
-        service = FeederService(
-            feeders=self.check,
+    def __post_init__(self):
+        self.current_feeder = FeederService(
+            check=self.check,
             job=self.job,
-            feeder=feeder_,
             machine=self.machine,
         )
 
-        return service
+    def get(self) -> Check | None:
+        return self.check.optional()
+
+    def start(self) -> Check:
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            check.start_checking_presence()
+            ctx.checkpoint()
+
+            present_feeders = self.machine.initialize_feeders()
+
+            check.finish_checking_presence(present_feeders=present_feeders)
+
+            return check
+
+    def start_checking(self) -> Check:
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+
+            check.start_checking_feeders()
+
+            return check
 
     def confirm(self) -> Check:
-        check = self.check.get()
-        check.confirm()
-        self.check.save()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+            check.confirm()
+
         self._notify_done()
         return check
 
     def skip(self) -> Check:
-        check = self.check.get()
-        check.skip()
-        self.check.save()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+            check.skip()
+
         self._notify_done()
         return check
 
@@ -84,48 +81,68 @@ class Service:
 
 @dataclass(kw_only=True, slots=True)
 class FeederService:
-    feeder: Final[FeederCheck]
-    feeders: Final[Repository]
+    check: Final[Repository]
     job: Final[job.IRepository]
     machine: Final[IMachine]
 
-    def start(self):
-        self.check_presence()
+    def get(self) -> FeederCheck | None:
+        if (check := self.check.optional()) is None:
+            return None
+        return check.current_feeder
 
-    def check_presence(self):
-        check = self.feeder
+    def start(self) -> FeederCheck:
+        return self.check_presence()
 
-        check.start_checking_presence()
-        self.feeders.save()
+    def check_presence(self) -> FeederCheck:
+        with self.check.exclusive() as ctx:
+            feeder = ctx.check.expect_current_feeder
 
-        is_present = self.machine.check_feeder_presence(feeder=check.feeder.name)
+            feeder.start_checking_presence()
+            ctx.checkpoint()
 
-        check.finish_checking_presence(is_present=is_present)
+            is_present = self.machine.check_feeder_presence(feeder=feeder.feeder.name)
 
-    def check_pick_position(self):
-        check = self.feeder
+            feeder.finish_checking_presence(is_present=is_present)
 
-        check.set_default_pick_position(self.machine.get_default_pick_position())
+            return feeder
 
-        nozzle, position = check.start_moving_to_pick_position()
-        self.feeders.save()
+    def check_pick_position(self) -> FeederCheck:
+        with self.check.exclusive() as ctx:
+            feeder = ctx.check.expect_current_feeder
 
-        self.machine.move_nozzle(nozzle, position)
+            feeder.set_default_pick_position(self.machine.get_default_pick_position())
 
-        check.finish_moving_to_pick_position()
+            nozzle, position = feeder.start_moving_to_pick_position()
+            ctx.checkpoint()
 
-    def adjust_pick_position(self, position: Vec3):
-        nozzle, position = self.feeder.adjust_pick_position(position)
-        self.machine.move_nozzle(nozzle, position)
-        self.feeders.save()
+            self.machine.move_nozzle(nozzle, position)
 
-    def confirm_pick_position(self):
-        self.feeder.confirm()
-        self.feeders.save()
-        self.job.save()
-        return self.feeder
+            feeder.finish_moving_to_pick_position()
 
-    def skip(self):
-        self.feeder.skip()
-        self.feeders.save()
-        return self.feeder
+            return feeder
+
+    def adjust_pick_position(self, position: Vec3) -> FeederCheck:
+        with self.check.exclusive() as ctx:
+            feeder = ctx.check.expect_current_feeder
+
+            nozzle, position = feeder.adjust_pick_position(position)
+
+            self.machine.move_nozzle(nozzle, position)
+
+            return feeder
+
+    def confirm_pick_position(self) -> FeederCheck:
+        with self.check.exclusive() as ctx:
+            feeder = ctx.check.expect_current_feeder
+
+            feeder.confirm()
+            self.job.save()
+
+            return feeder
+
+    def skip(self) -> FeederCheck:
+        with self.check.exclusive() as ctx:
+            feeder = ctx.check.expect_current_feeder
+            feeder.skip()
+
+            return feeder

@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
-from typing import Protocol
 
-from glimmer.dogfood.app.preflight.check_repository import ICheckRepository
-
-from .model import Check
+class PreflightError(RuntimeError):
+    pass
 
 
-class IRepository(ICheckRepository[Check], Protocol):
+class RepositoryError(PreflightError):
+    pass
+
+
+class StepNotCurrentError(PreflightError):
     pass

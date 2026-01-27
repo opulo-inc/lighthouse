@@ -8,12 +8,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.dogfood.app.preflight.check_repository import ICheckRepository
+from glimmer.dogfood.app.preflight import check
 
 from .machine import IMachine
 from .model import CalibrationInfo, Check, ViewableItemAndView, ViewableItemKey
 
-type Repository = ICheckRepository[Check]
+type Repository = check.IRepository[Check]
+type ExclusiveContext = check.ExclusiveContext[Check]
 
 
 @dataclass(kw_only=True, slots=True)
@@ -34,50 +35,62 @@ class Service:
             workplane_z=self.machine.get_workplane_z(),
         )
 
+    def get(self) -> Check | None:
+        return self.check.optional()
+
     def start(self) -> Check:
-        check = self.check.get()
-        check.start(calibration_info=self.calibration_info)
-        self.check.save()
-        return check
+        with self.check.exclusive() as ctx:
+            check = ctx.check
+            check.start(calibration_info=self.calibration_info)
+            return check
 
     def move_to_park(self) -> Check:
-        check = self.check.get()
+        with self.check.exclusive() as ctx:
+            return self._move_to_park_locked(ctx)
+
+    def _move_to_park_locked(self, ctx: ExclusiveContext) -> Check:
+        check = ctx.check
+
         check.stop_viewing()
-        self.check.save()
+        ctx.checkpoint()
+
         self.machine.move_to_park()
+
         return check
 
     def view_item(self, key: ViewableItemAndView | ViewableItemKey) -> Check:
-        check = self.check.get()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
 
-        item, view, position = check.start_viewing(key)
+            item, view, position = check.start_viewing(key)
 
-        self.check.save()
+            ctx.checkpoint()
 
-        if position is None:
-            self.move_to_park()
+            if position is None:
+                self._move_to_park_locked(ctx)
+                return check
+
+            default_nozzle = check.item_default_nozzle(item)
+
+            match view:
+                case "head":
+                    self.machine.move_head(position.xy)
+                case "left" | "right":
+                    self.machine.move_nozzle(view, position)
+                case "nozzle":
+                    self.machine.move_nozzle(default_nozzle, position)
+
             return check
 
-        default_nozzle = check.item_default_nozzle(item)
-
-        match view:
-            case "head":
-                self.machine.move_head(position.xy)
-            case "left" | "right":
-                self.machine.move_nozzle(view, position)
-            case "nozzle":
-                self.machine.move_nozzle(default_nozzle, position)
-
-        return check
-
     def confirm(self) -> Check:
-        check = self.check.get()
+        with self.check.exclusive() as ctx:
+            check = ctx.check
 
-        if check.is_viewing:
-            self.move_to_park()
+            if check.is_viewing:
+                self._move_to_park_locked(ctx)
+                ctx.checkpoint()
 
-        check.confirm()
-        self.check.save()
+            check.confirm()
 
         if self.on_done:
             self.on_done()

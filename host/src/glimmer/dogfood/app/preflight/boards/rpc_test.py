@@ -10,7 +10,7 @@ import pytest
 
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check_repository import CheckRepositoryStub
+from glimmer.dogfood.app.preflight.check import RepositoryStub
 from glimmer.dogfood.app.preflight.fiducial.machine import IMachine, create_machine_stub
 from glimmer.dogfood.common import rpc
 
@@ -25,12 +25,12 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check(example_job: job.RepositoryStub) -> CheckRepositoryStub:
-    return CheckRepositoryStub(value=model.Check.create(boards=list(example_job.get().enabled_boards)))
+def check(example_job: job.RepositoryStub) -> RepositoryStub:
+    return RepositoryStub(value=model.Check.create(boards=list(example_job.get().enabled_boards)))
 
 
 @pytest.fixture
-def confirmed_boards(check: CheckRepositoryStub) -> None:
+def confirmed_boards(check: RepositoryStub) -> None:
     boards = [board_check.board for board_check in check.value.boards]
 
     for board in boards:
@@ -50,7 +50,7 @@ def confirmed_boards(check: CheckRepositoryStub) -> None:
 @pytest.fixture
 def create_service(
     machine: IMachine,
-    check: CheckRepositoryStub,
+    check: RepositoryStub,
     example_job: job.RepositoryStub,
 ) -> Callable[[], Service]:
     def factory():

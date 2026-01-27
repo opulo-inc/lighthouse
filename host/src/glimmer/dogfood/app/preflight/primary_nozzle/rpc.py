@@ -48,8 +48,9 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    async def get(self) -> Check:
-        check = self.service.check.get()
+    async def get(self) -> Check | None:
+        if (check := self.service.get()) is None:
+            return None
         return Check.from_model(check)
 
     @rpc.method

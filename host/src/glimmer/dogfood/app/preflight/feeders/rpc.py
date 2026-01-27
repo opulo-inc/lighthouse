@@ -61,8 +61,9 @@ class Controller:
         return self.create_service()
 
     @rpc.method
-    async def get(self) -> Check:
-        check = self.service.check.get()
+    async def get(self) -> Check | None:
+        if (check := self.service.get()) is None:
+            return None
         return Check.from_model(check)
 
     @rpc.method
@@ -93,47 +94,43 @@ class FeederController:
 
     @property
     def service(self) -> FeederService:
-        feeder = self.create_service().current_feeder
-        if not feeder:
-            msg = "No current feeder"
-            # TODO: Use an RPC error type
-            raise RuntimeError(msg)
-        return feeder
+        return self.create_service().current_feeder
 
     @rpc.method
-    def get(self) -> FeederCheck:
-        feeder = self.service.feeder
+    def get(self) -> FeederCheck | None:
+        if (feeder := self.service.get()) is None:
+            return None
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def start(self) -> FeederCheck:
-        self.service.start()
-        return self.get()
+        feeder = self.service.start()
+        return FeederCheck.from_model(feeder)
 
     @rpc.method
     def check_presence(self) -> FeederCheck:
-        self.service.check_presence()
-        return self.get()
+        feeder = self.service.check_presence()
+        return FeederCheck.from_model(feeder)
 
     @rpc.method
     def check_pick_position(self) -> FeederCheck:
-        self.service.check_pick_position()
-        return self.get()
+        feeder = self.service.check_pick_position()
+        return FeederCheck.from_model(feeder)
 
     @rpc.method
     def adjust_pick_position(self, position: Vec3) -> FeederCheck:
-        self.service.adjust_pick_position(position)
-        return self.get()
+        feeder = self.service.adjust_pick_position(position)
+        return FeederCheck.from_model(feeder)
 
     @rpc.method
     def confirm_pick_position(self) -> FeederCheck:
-        check = self.service.confirm_pick_position()
-        return FeederCheck.from_model(check)
+        feeder = self.service.confirm_pick_position()
+        return FeederCheck.from_model(feeder)
 
     @rpc.method
     def skip(self) -> FeederCheck:
-        check = self.service.skip()
-        return FeederCheck.from_model(check)
+        feeder = self.service.skip()
+        return FeederCheck.from_model(feeder)
 
 
 class Check(Schema, frozen=True):

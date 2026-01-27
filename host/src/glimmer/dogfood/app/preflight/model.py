@@ -105,6 +105,7 @@ class Preflight:
             return False
 
         self.complete()
+
         return True
 
     def complete(self):

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.dogfood.app.managed_images import ImageSaver
@@ -12,7 +12,6 @@ from glimmer.dogfood.app.preflight import (
     boards,
     bottom_camera,
     feeders,
-    fiducial,
     mechanical_home,
     primary_nozzle,
     review,
@@ -21,7 +20,7 @@ from glimmer.dogfood.app.preflight import (
 )
 
 from .machine import Machine
-from .repository import Repository
+from .repository import ExclusiveContext, Repository
 
 type CheckService = (
     boards.Service
@@ -41,77 +40,58 @@ class Service:
     machine: Final[Machine]
     image_saver: Final[ImageSaver | None] = None
 
-    def mechanical_home(self) -> mechanical_home.Service:
-        self._check_current_step(mechanical_home.Check)
-        return mechanical_home.Service(
+    mechanical_home: mechanical_home.Service = field(init=False)
+    visual_home: visual_home.Service = field(init=False)
+    primary_nozzle: primary_nozzle.Service = field(init=False)
+    bottom_camera: bottom_camera.Service = field(init=False)
+    secondary_nozzle: secondary_nozzle.Service = field(init=False)
+    feeders: feeders.Service = field(init=False)
+    boards: boards.Service = field(init=False)
+    review: review.Service = field(init=False)
+
+    def __post_init__(self):
+        self.mechanical_home = mechanical_home.Service(
             check=self.preflight.mechanical_home,
             machine=self.machine.mechanical_home,
             on_done=self._handle_step_done,
         )
-
-    def visual_home(self) -> visual_home.Service:
-        self._check_current_step(visual_home.Check)
-        return visual_home.Service(
+        self.visual_home = visual_home.Service(
             check=self.preflight.visual_home,
             machine=self.machine.visual_home,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
-
-    def primary_nozzle(self) -> primary_nozzle.Service:
-        self._check_current_step(primary_nozzle.Check)
-        return primary_nozzle.Service(
+        self.primary_nozzle = primary_nozzle.Service(
             check=self.preflight.primary_nozzle,
             machine=self.machine.primary_nozzle,
             on_done=self._handle_step_done,
         )
-
-    def bottom_camera(self) -> bottom_camera.Service:
-        self._check_current_step(bottom_camera.Check)
-        return bottom_camera.Service(
+        self.bottom_camera = bottom_camera.Service(
             check=self.preflight.bottom_camera,
             machine=self.machine.bottom_camera,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
-
-    def secondary_nozzle(self) -> secondary_nozzle.Service:
-        self._check_current_step(secondary_nozzle.Check)
-        return secondary_nozzle.Service(
+        self.secondary_nozzle = secondary_nozzle.Service(
             check=self.preflight.secondary_nozzle,
             machine=self.machine.secondary_nozzle,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
-
-    def feeders(self) -> feeders.Service:
-        self._check_current_step(feeders.Check)
-        return feeders.Service(
+        self.feeders = feeders.Service(
             check=self.preflight.feeders,
             job=self.preflight.job,
             machine=self.machine.feeders,
             on_done=self._handle_step_done,
         )
-
-    def boards(self) -> boards.Service:
-        self._check_current_step(boards.Check)
-        return boards.Service(
+        self.boards = boards.Service(
             check=self.preflight.boards,
             job=self.preflight.job,
             machine=self.machine.boards,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
-
-    def fiducial(self) -> fiducial.Service:
-        fid = self.boards().current_fiducial
-        if not fid:
-            raise StepNotCurrentError()
-        return fid
-
-    def review(self) -> review.Service:
-        self._check_current_step(review.Check)
-        return review.Service(
+        self.review = review.Service(
             check=self.preflight.review,
             machine=self.machine.review,
             on_done=self._handle_step_done,
@@ -120,14 +100,12 @@ class Service:
     def _handle_step_done(self):
         self.advance()
 
-    def _check_current_step(self, step_type: type):
-        preflight = self.preflight.get()
-        step = preflight.current_step
-        if not isinstance(step, step_type):
-            raise StepNotCurrentError()
-
     def current_step(self) -> CheckService | None:
-        preflight = self.preflight.get()
+        preflight = self.preflight.optional()
+
+        if preflight is None:
+            return None
+
         step = preflight.current_step
 
         if step is None:
@@ -135,51 +113,55 @@ class Service:
 
         match step:
             case mechanical_home.Check():
-                return self.mechanical_home()
+                return self.mechanical_home
 
             case visual_home.Check():
-                return self.visual_home()
+                return self.visual_home
 
             case primary_nozzle.Check():
-                return self.primary_nozzle()
+                return self.primary_nozzle
 
             case bottom_camera.Check():
-                return self.bottom_camera()
+                return self.bottom_camera
 
             case secondary_nozzle.Check():
-                return self.secondary_nozzle()
+                return self.secondary_nozzle
 
             case feeders.Check():
-                return self.feeders()
+                return self.feeders
 
             case boards.Check():
-                return self.boards()
+                return self.boards
 
             case review.Check():
-                return self.review()
+                return self.review
 
     def start(self) -> CheckService:
-        preflight = self.preflight.get()
-        current_step = preflight.current_step
+        with self.preflight.exclusive() as ctx:
+            preflight = ctx.preflight
+            current_step = preflight.current_step
 
-        if not isinstance(current_step, mechanical_home.Check):
-            raise AlreadyStartedError()
+            if not isinstance(current_step, mechanical_home.Check):
+                raise AlreadyStartedError()
 
-        if current_step.state != mechanical_home.State.INITIAL:
-            raise AlreadyStartedError()
+            if current_step.state != mechanical_home.State.INITIAL:
+                raise AlreadyStartedError()
 
-        service = self.advance()
-        if service is None:
-            raise AlreadyStartedError()
+            service = self._advance_locked(ctx)
+            if service is None:
+                raise AlreadyStartedError()
 
         return service
 
     def advance(self) -> CheckService | None:
-        preflight = self.preflight.get()
+        with self.preflight.exclusive() as ctx:
+            self._advance_locked(ctx)
+
+    def _advance_locked(self, ctx: ExclusiveContext) -> CheckService | None:
+        preflight = ctx.preflight
 
         if preflight.try_complete():
-            self.preflight.save()
-            self.preflight.notify_done(preflight.outcome)
+            ctx.notify_done = preflight.outcome
             return None
 
         current_step = self.current_step()
@@ -192,15 +174,12 @@ class Service:
         return current_step
 
     def cancel(self):
-        preflight = self.preflight.get()
-        preflight.cancel()
-        self.preflight.save()
-        self.preflight.notify_done(preflight.outcome)
+        with self.preflight.exclusive() as ctx:
+            preflight = ctx.preflight
+            preflight.cancel()
+
+            ctx.notify_done = preflight.outcome
 
 
 class AlreadyStartedError(RuntimeError):
-    pass
-
-
-class StepNotCurrentError(RuntimeError):
     pass

@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
-from glimmer.common.statemachine import StateEnum
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app.job.models import Board
 from glimmer.dogfood.app.preflight import check, fiducial
 from glimmer.pnp.board_pose import BoardPose
@@ -72,14 +72,35 @@ class Check(check.Check):
 
         return None
 
+    @property
+    def expect_current_board(self) -> BoardCheck:
+        if (board := self.current_board) is None:
+            msg = "no current board"
+            raise InvalidStateError(msg)
+        return board
+
     def start_checking_boards(self):
         self.state = State.CHECKING_BOARDS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
+        self.advance()
+
+    def advance(self):
+        if self.state != State.CHECKING_BOARDS:
+            return
+
+        if self.is_all_boards_done:
+            self.finish_checking_boards()
+            return
+
+        if (current_board := self.current_board) is None:
+            return
+
+        if current_board.state == BoardState.INITIAL:
+            current_board.start_checking_fiducials()
 
     def _handle_board_done(self, board: BoardCheck):
-        if self.state == State.CHECKING_BOARDS and self.is_all_boards_done:
-            self.finish_checking_boards()
+        self.advance()
 
     def finish_checking_boards(self):
         self.state = self.state.transition(
@@ -179,6 +200,13 @@ class BoardCheck(check.Check):
                 return fiducial_
 
         return None
+
+    @property
+    def expect_current_fiducial(self) -> fiducial.Check:
+        if (fiducial := self.current_fiducial) is None:
+            msg = "no current fiducial"
+            raise InvalidStateError(msg)
+        return fiducial
 
     def start_checking_fiducials(self):
         self.state = BoardState.CHECKING_FIDUCIALS
