@@ -22,12 +22,9 @@ class FireEvent[**T](Protocol):
     def __call__(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
 
+@dataclass(kw_only=True, slots=True, repr=False)
 class Emitter[**T]:
-    _listeners: _ListenerSet[EventCallback]
-
-    def __init__(self):
-        super().__init__()
-        self._listeners = _ListenerSet(frozenset())
+    _listeners: _ListenerSet[EventCallback] = field(init=False, default_factory=lambda: _ListenerSet())
 
     @classmethod
     def pair(cls) -> tuple[Event[T], FireEvent[T]]:
@@ -71,6 +68,7 @@ class Emitter[**T]:
         self._listeners.discard(listener)
 
 
+@dataclass(kw_only=True, slots=True, repr=False)
 class OneShotEmitter[**T](Emitter[T]):
     @override
     def fire(self, *args: T.args, **kwargs: T.kwargs):
