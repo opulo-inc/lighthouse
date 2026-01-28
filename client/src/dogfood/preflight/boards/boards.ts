@@ -6,17 +6,17 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
 
+import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
-import { makeButtons } from "../components/buttons";
+import "./board";
 import type { BoardCheckWithoutFiducials, Check } from "./schema";
 import { actions, store } from "./store";
-
-import "./board";
 
 @element
 export class PfBoards extends GlimmerElement {
@@ -31,19 +31,27 @@ export class PfBoards extends GlimmerElement {
     @watch(store.leaves.boards)
     accessor _boards!: BoardCheckWithoutFiducials[];
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: actions.skip,
-            variant: "secondary",
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            recheck: {
+                action: actions.startChecking,
+                variant: "accent",
+            },
+            confirm: {
+                action: actions.confirm,
+            },
         },
-        recheck: {
-            action: actions.startChecking,
-            variant: "accent",
+        {
+            busy: () => this._hostBusy,
         },
-        confirm: {
-            action: actions.confirm,
-        },
-    });
+    );
 
     protected override render() {
         const { _state, _isOptional, _boards: _checkBoards, _buttons } = this;

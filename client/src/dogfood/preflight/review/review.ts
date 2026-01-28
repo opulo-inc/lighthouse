@@ -5,15 +5,16 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
+import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
-import Formatters from "@glimmer/dogfood/common/formatters";
+import { defineButtons } from "../components/buttons";
 import "../components/camera-preview";
 import { baseStepStyles } from "../components/step-layout";
 
-import tableStyles from "@glimmer/elements/table/table.styles";
-import { makeButtons } from "../components/buttons";
 import type {
     Board,
     CalibrationInfo,
@@ -50,39 +51,47 @@ export class PfReview extends GlimmerElement {
     @watch(store.leaves.calibration_info)
     accessor _calibrationInfo!: CalibrationInfo;
 
-    private _buttons = makeButtons(this, {
-        park: {
-            action: actions.moveToPark,
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            park: {
+                action: actions.moveToPark,
+            },
+            parkAndReturn: {
+                title: "Park & return",
+                action: actions.moveToPark,
+                variant: "success",
+            },
+            showInCamera: {
+                title: "Camera",
+                action: this._showInCamera,
+                variant: "secondary",
+            },
+            showWithLeftNozzle: {
+                title: "Left nozzle",
+                action: this._showWithLeftNozzle,
+                variant: "secondary",
+            },
+            showWithRightNozzle: {
+                title: "Right nozzle",
+                action: this._showWithRightNozzle,
+                variant: "secondary",
+            },
+            confirm: {
+                title: "Start flight",
+                action: actions.confirm,
+                variant: "success",
+            },
         },
-        parkAndReturn: {
-            title: "Park & return",
-            action: actions.moveToPark,
-            variant: "success",
+        {
+            busy: () => this._hostBusy,
         },
-        showInCamera: {
-            title: "Camera",
-            action: this._showInCamera,
-            variant: "secondary",
-        },
-        showWithLeftNozzle: {
-            title: "Left nozzle",
-            action: this._showWithLeftNozzle,
-            variant: "secondary",
-        },
-        showWithRightNozzle: {
-            title: "Right nozzle",
-            action: this._showWithRightNozzle,
-            variant: "secondary",
-        },
-        confirm: {
-            title: "Start flight",
-            action: actions.confirm,
-            variant: "success",
-        },
-    });
+    );
 
     protected override render(): unknown {
-        const { _state, _buttons } = this;
+        const { _state, _buttons: buttons } = this;
 
         const parts = {
             initial: () => html`<p>Initializing...</p>`,
@@ -91,12 +100,12 @@ export class PfReview extends GlimmerElement {
             done: () => html`<p>Done!</p>`,
         }[_state];
 
-        return html` <df-step-layout title="Review"> ${parts()} ${_buttons.cancelAndBusy()} </df-step-layout> `;
+        return html` <df-step-layout title="Review"> ${parts()} ${buttons.cancelAndBusy()} </df-step-layout> `;
     }
 
     private _renderReady() {
         const {
-            _buttons,
+            _buttons: buttons,
             _job: { boards, feeders },
             _calibrationInfo,
         } = this;
@@ -113,8 +122,8 @@ export class PfReview extends GlimmerElement {
             calibrationTable,
             feedersTable,
             boardTables,
-            _buttons.park(),
-            _buttons.confirm(),
+            buttons.park(),
+            buttons.confirm(),
         ];
     }
 
@@ -447,16 +456,16 @@ export class PfReview extends GlimmerElement {
     }
 
     private *_renderCurrentItem() {
-        const { _buttons, _currentKey, _currentItem, _currentView } = this;
+        const { _buttons: buttons, _currentKey, _currentItem, _currentView } = this;
 
         if (!_currentKey || !_currentItem || !_currentView) return nothing;
 
         const [viewItemType, ..._] = _currentKey;
 
-        yield _buttons.showWithLeftNozzle(_currentView !== "left");
-        yield _buttons.showWithRightNozzle(_currentView !== "right");
-        yield _buttons.showInCamera(_currentView !== "head");
-        yield _buttons.parkAndReturn();
+        yield buttons.showWithLeftNozzle(_currentView !== "left");
+        yield buttons.showWithRightNozzle(_currentView !== "right");
+        yield buttons.showInCamera(_currentView !== "head");
+        yield buttons.parkAndReturn();
 
         if (_currentView === "head") {
             yield html`<df-camera-preview slot="camera" show-top></df-camera-preview>`;

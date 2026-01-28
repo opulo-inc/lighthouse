@@ -5,6 +5,7 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
@@ -13,7 +14,7 @@ import { baseStepStyles } from "../components/step-layout";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import { makeButtons } from "../components/buttons";
+import { defineButtons } from "../components/buttons";
 
 import type { Check } from "./schema";
 import { actions, store } from "./store";
@@ -43,23 +44,31 @@ export class PfPrimaryNozzle extends GlimmerElement {
     @watch(store.leaves.position)
     accessor _position!: Vec3;
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: actions.skip,
-            variant: "secondary",
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            continue: {
+                action: actions.moveToReference,
+            },
+            confirm: {
+                action: actions.confirm,
+                title: "Confirm",
+                variant: "success",
+            },
         },
-        continue: {
-            action: actions.moveToReference,
+        {
+            busy: () => this._hostBusy,
         },
-        confirm: {
-            action: actions.confirm,
-            title: "Confirm",
-            variant: "success",
-        },
-    });
+    );
 
     override render() {
-        const { _state, _buttons, _name, _position, _initialOffset, _offset } = this;
+        const { _state, _name, _position, _initialOffset, _offset, _buttons } = this;
 
         const joggerPart = html`<df-jogger-xyz
             .position=${_position}

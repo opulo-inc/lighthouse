@@ -6,15 +6,16 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
+import type { Vec3 } from "@glimmer/dogfood/common/geometry";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
 import "../../components/host-error";
-import { makeButtons } from "../components/buttons";
+import { defineButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { FeederCheck } from "./schema";
 import { feederActions, feederStore } from "./store";
 
@@ -46,37 +47,45 @@ export class PfFeeder extends GlimmerElement {
     @watch(feederStore.leaves.photon_address)
     accessor _photonAddress!: string | null;
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: feederActions.skip,
-            variant: "secondary",
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: feederActions.skip,
+                variant: "secondary",
+            },
+            continueToCheckPresence: {
+                title: "Continue",
+                action: feederActions.checkPresence,
+            },
+            retryCheckPresence: {
+                title: "Retry",
+                action: feederActions.checkPresence,
+            },
+            recheckPresence: {
+                title: "Recheck",
+                action: feederActions.checkPresence,
+            },
+            continueToCheckPickPosition: {
+                title: "Continue",
+                variant: "success",
+                action: feederActions.checkPickPosition,
+            },
+            confirmPickPosition: {
+                action: feederActions.confirmPickPosition,
+                title: "Confirm",
+                variant: "success",
+            },
         },
-        continueToCheckPresence: {
-            title: "Continue",
-            action: feederActions.checkPresence,
+        {
+            busy: () => this._hostBusy,
         },
-        retryCheckPresence: {
-            title: "Retry",
-            action: feederActions.checkPresence,
-        },
-        recheckPresence: {
-            title: "Recheck",
-            action: feederActions.checkPresence,
-        },
-        continueToCheckPickPosition: {
-            title: "Continue",
-            variant: "success",
-            action: feederActions.checkPickPosition,
-        },
-        confirmPickPosition: {
-            action: feederActions.confirmPickPosition,
-            title: "Confirm",
-            variant: "success",
-        },
-    });
+    );
 
     protected override render() {
-        const { _state, _buttons, _name, _pickPosition, _nozzle } = this;
+        const { _state, _name, _pickPosition, _nozzle, _buttons } = this;
 
         const joggerPart = html`<df-jogger-xyz
             .position=${_pickPosition}

@@ -5,22 +5,22 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
-import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/host-error";
 import type { MeasureError, NozzleOptions, XYResult } from "../common/measurement";
-import { makeButtons } from "../components/buttons";
+import { defineButtons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { Check } from "./schema";
-import { actions, store } from "./store";
+import { actions, promises, store } from "./store";
 
 @element
 export class DfCheckSecondaryNozzle extends GlimmerElement {
@@ -53,34 +53,43 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
     @watch(store.leaves.result)
     accessor _result!: XYResult | null;
 
-    private _busyKeeper = new BusyKeeper(this, { onBusy: false, onIdle: true });
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: actions.skip,
-            variant: "secondary",
+    @watch(promises.leaves.busy)
+    accessor _promisesBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            redo: {
+                action: actions.measure,
+                variant: "accent",
+            },
+            continue: {
+                action: actions.measure,
+            },
+            retry: {
+                action: actions.measure,
+            },
+            confirmManual: {
+                action: actions.confirmManual,
+                title: "Manual",
+                variant: "danger",
+            },
+            confirmMeasured: {
+                action: actions.confirmMeasured,
+                title: "Confirm",
+                variant: "success",
+            },
         },
-        redo: {
-            action: actions.measure,
-            variant: "accent",
+        {
+            busy: () => this._hostBusy,
         },
-        continue: {
-            action: actions.measure,
-        },
-        retry: {
-            action: actions.measure,
-        },
-        confirmManual: {
-            action: actions.confirmManual,
-            title: "Manual",
-            variant: "danger",
-        },
-        confirmMeasured: {
-            action: actions.confirmMeasured,
-            title: "Confirm",
-            variant: "success",
-        },
-    });
+    );
 
     protected override render(): unknown {
         const { _state, _name, _result, _position, _initialOffset, _offset, _options, _buttons } = this;
@@ -206,7 +215,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
-        const canUpdateValues = this._busyKeeper.isIdle;
+        const canUpdateValues = !this._promisesBusy;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
@@ -244,6 +253,6 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
 
         const options = { ...this._options, ...formData };
 
-        return await this._busyKeeper.track(actions.adjustOptions(options));
+        return await actions.adjustOptions(options);
     }
 }

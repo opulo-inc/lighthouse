@@ -5,23 +5,22 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import type { Vec2 } from "@glimmer/dogfood/common/geometry";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
-import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-
 import "../../components/host-error";
 import type { FiducialOptions, MeasureError, XYResult } from "../common/measurement";
-import { makeButtons } from "../components/buttons";
+import { defineButtons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { FiducialCheck } from "./schema";
-import { fiducialActions, fiducialStore } from "./store";
+import { fiducialActions, fiducialPromises, fiducialStore } from "./store";
 
 @element
 export class PfFiducial extends GlimmerElement {
@@ -54,37 +53,46 @@ export class PfFiducial extends GlimmerElement {
     @watch(fiducialStore.leaves.options)
     accessor _options!: FiducialOptions;
 
-    private _busyKeeper = new BusyKeeper(this, { onBusy: false, onIdle: true });
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: fiducialActions.skip,
-            variant: "secondary",
+    @watch(fiducialPromises.leaves.busy)
+    accessor _promisesBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: fiducialActions.skip,
+                variant: "secondary",
+            },
+            redo: {
+                action: fiducialActions.measure,
+                variant: "accent",
+            },
+            continue: {
+                action: fiducialActions.measure,
+            },
+            retry: {
+                action: fiducialActions.measure,
+            },
+            confirmManual: {
+                action: fiducialActions.confirmManual,
+                title: "Manual",
+                variant: "danger",
+            },
+            confirmMeasured: {
+                action: fiducialActions.confirmMeasured,
+                title: "Confirm",
+                variant: "success",
+            },
         },
-        redo: {
-            action: fiducialActions.measure,
-            variant: "accent",
+        {
+            busy: () => this._hostBusy,
         },
-        continue: {
-            action: fiducialActions.measure,
-        },
-        retry: {
-            action: fiducialActions.measure,
-        },
-        confirmManual: {
-            action: fiducialActions.confirmManual,
-            title: "Manual",
-            variant: "danger",
-        },
-        confirmMeasured: {
-            action: fiducialActions.confirmMeasured,
-            title: "Confirm",
-            variant: "success",
-        },
-    });
+    );
 
     protected override render(): unknown {
-        const { _state, _isOptional, _result, _position, _options, _buttons, _boardName: _board_name, _name } = this;
+        const { _state, _isOptional, _result, _position, _options, _boardName: _board_name, _name, _buttons } = this;
 
         const sidebarParts = [
             this._renderInfo(),
@@ -210,7 +218,7 @@ export class PfFiducial extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
-        const canUpdateValues = this._busyKeeper.isIdle;
+        const canUpdateValues = !this._promisesBusy;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
@@ -256,6 +264,6 @@ export class PfFiducial extends GlimmerElement {
 
         const options = { ...this._options, ...formData };
 
-        return await this._busyKeeper.track(fiducialActions.adjustOptions(options));
+        return await fiducialActions.adjustOptions(options);
     }
 }

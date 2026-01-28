@@ -5,14 +5,15 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
+import type { Result } from "@glimmer/dogfood/common/result";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
 import "../../components/host-error";
-import { makeButtons } from "../components/buttons";
+import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { Result } from "@glimmer/dogfood/common/result";
 import type { Check } from "./schema";
 import { actions, store } from "./store";
 
@@ -29,34 +30,42 @@ export class PfMechanicalHome extends GlimmerElement {
     @watch(store.leaves.is_optional)
     accessor _isOptional!: boolean;
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: actions.skip,
-            variant: "success",
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "success",
+            },
+            prepare: {
+                title: "continue",
+                action: actions.prepare,
+            },
+            home: {
+                title: "continue",
+                action: actions.home,
+            },
+            retry: {
+                action: actions.prepare,
+            },
+            redo: {
+                action: actions.prepare,
+                variant: "accent",
+            },
+            confirm: {
+                action: actions.confirm,
+                variant: "success",
+            },
         },
-        prepare: {
-            title: "continue",
-            action: actions.prepare,
+        {
+            busy: () => this._hostBusy,
         },
-        home: {
-            title: "continue",
-            action: actions.home,
-        },
-        retry: {
-            action: actions.prepare,
-        },
-        redo: {
-            action: actions.prepare,
-            variant: "accent",
-        },
-        confirm: {
-            action: actions.confirm,
-            variant: "success",
-        },
-    });
+    );
 
     protected override render(): unknown {
-        const { _buttons, _state, _result, _isOptional } = this;
+        const { _state, _result, _isOptional, _buttons } = this;
 
         const parts = {
             initial: html`<p>initializing...</p>`,

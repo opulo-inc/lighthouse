@@ -11,12 +11,13 @@ import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
 
-import { makeButtons } from "../components/buttons";
+import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { BoardCheck, FiducialCheck } from "./schema";
 import { boardActions, boardStore } from "./store";
 
+import { hostStore } from "@glimmer/dogfood/stores";
 import "./fiducial";
 
 @element
@@ -41,19 +42,27 @@ export class PfBoard extends GlimmerElement {
     @watch(boardStore.leaves.fiducials)
     accessor _fiducials!: FiducialCheck[];
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: boardActions.skip,
-            variant: "secondary",
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: boardActions.skip,
+                variant: "secondary",
+            },
+            recheck: {
+                action: boardActions.startChecking,
+                variant: "accent",
+            },
+            confirm: {
+                action: boardActions.confirm,
+            },
         },
-        recheck: {
-            action: boardActions.startChecking,
-            variant: "accent",
+        {
+            busy: () => this._hostBusy,
         },
-        confirm: {
-            action: boardActions.confirm,
-        },
-    });
+    );
 
     protected override render(): unknown {
         const { _state, _isOptional, _buttons } = this;

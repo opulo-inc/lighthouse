@@ -5,21 +5,21 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
-import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
+import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/host-error";
 import type { MeasureError, NozzleOptions, ScalarResult, XYResult } from "../common/measurement";
-import { makeButtons } from "../components/buttons";
+import { defineButtons } from "../components/buttons";
 import "../components/camera-preview";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { Check } from "./schema";
-import { actions, store } from "./store";
+import { actions, promises, store } from "./store";
 
 @element
 export class PfBottomCamera extends GlimmerElement {
@@ -49,51 +49,59 @@ export class PfBottomCamera extends GlimmerElement {
     @watch(store.leaves.pixels_per_mm_result)
     accessor _pixelsPerMMResult!: ScalarResult | null;
 
-    private _busyKeeper = new BusyKeeper(this, { onBusy: false, onIdle: true });
+    @watch(hostStore.leaves.busy)
+    accessor _hostBusy!: boolean;
 
-    private _buttons = makeButtons(this, {
-        skip: {
-            action: actions.skip,
-            variant: "secondary",
+    @watch(promises.leaves.busy)
+    accessor _promisesBusy!: boolean;
+
+    private _buttons = defineButtons(
+        {
+            skip: {
+                action: actions.skip,
+                variant: "secondary",
+            },
+            start: {
+                action: actions.moveToInitial,
+                variant: "accent",
+            },
+            confirmMeasuredPosition: {
+                action: actions.confirmMeasuredPosition,
+                title: "Confirm",
+                variant: "success",
+            },
+            confirmManualPosition: {
+                action: actions.confirmManualPosition,
+                title: "Manual",
+                variant: "danger",
+            },
+            retryMeasurePosition: {
+                action: actions.measurePosition,
+                title: "Retry",
+            },
+            confirmMeasuredPixelsPerMM: {
+                action: actions.confirmMeasuredPixelsPerMM,
+                title: "Confirm",
+                variant: "success",
+            },
+            confirmManualPixelsPerMM: {
+                action: actions.confirmManualPixelsPerMM,
+                title: "Keep",
+                variant: "danger",
+            },
+            retryMeasurePixelsPerMM: {
+                action: actions.measurePixelsPerMM,
+                title: "Retry",
+            },
         },
-        start: {
-            action: actions.moveToInitial,
-            variant: "accent",
+        {
+            busy: () => this._hostBusy,
         },
-        confirmMeasuredPosition: {
-            action: actions.confirmMeasuredPosition,
-            title: "Confirm",
-            variant: "success",
-        },
-        confirmManualPosition: {
-            action: actions.confirmManualPosition,
-            title: "Manual",
-            variant: "danger",
-        },
-        retryMeasurePosition: {
-            action: actions.measurePosition,
-            title: "Retry",
-        },
-        confirmMeasuredPixelsPerMM: {
-            action: actions.confirmMeasuredPixelsPerMM,
-            title: "Confirm",
-            variant: "success",
-        },
-        confirmManualPixelsPerMM: {
-            action: actions.confirmManualPixelsPerMM,
-            title: "Keep",
-            variant: "danger",
-        },
-        retryMeasurePixelsPerMM: {
-            action: actions.measurePixelsPerMM,
-            title: "Retry",
-        },
-    });
+    );
 
     override render() {
         const {
             _state,
-            _buttons,
             _initialPosition,
             _position,
             _pixelsPerMM,
@@ -101,6 +109,7 @@ export class PfBottomCamera extends GlimmerElement {
             _options,
             _positionResult,
             _pixelsPerMMResult,
+            _buttons,
         } = this;
 
         const cameraPart = this._renderCamera(
@@ -272,7 +281,7 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
-        const canUpdateValues = this._busyKeeper.isIdle;
+        const canUpdateValues = !this._promisesBusy;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
@@ -310,6 +319,6 @@ export class PfBottomCamera extends GlimmerElement {
 
         const options = { ...this._options, ...formData };
 
-        return await this._busyKeeper.track(actions.adjustOptions(options));
+        return await actions.adjustOptions(options);
     }
 }

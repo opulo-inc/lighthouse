@@ -8,7 +8,7 @@ import { createHostStore } from "@glimmer/dogfood/stores";
 
 import type { Check, ViewableItemKey } from "./schema";
 
-const { store, call } = createHostStore<Check>("preflight.review", {
+const { store, promises, call } = createHostStore<Check>("preflight.review", {
     job: {
         feeders: [],
         parts: [],
@@ -30,7 +30,7 @@ const { store, call } = createHostStore<Check>("preflight.review", {
     outcome: "not_done",
 });
 
-export { store };
+export { promises, store };
 
 export const actions = {
     async start() {

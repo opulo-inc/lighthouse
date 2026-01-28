@@ -7,7 +7,8 @@
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { createHostStore } from "@glimmer/dogfood/stores";
 
-import type { MeasureFiducialOptions } from "../visual-home/schema";
+import type { FiducialOptions } from "../common/measurement";
+
 import { type BoardCheck, type Check, type FiducialCheck } from "./schema";
 
 const { store, call } = createHostStore<Check>("preflight.boards", {
@@ -69,7 +70,11 @@ export const boardActions = {
     },
 };
 
-const { store: fiducialStore, call: fiducialCall } = createHostStore<FiducialCheck>("preflight.fiducial", {
+const {
+    store: fiducialStore,
+    call: fiducialCall,
+    promises: fiducialPromises,
+} = createHostStore<FiducialCheck>("preflight.fiducial", {
     name: "",
     board_name: "",
     board_position: [0, 0],
@@ -88,7 +93,7 @@ const { store: fiducialStore, call: fiducialCall } = createHostStore<FiducialChe
     outcome: "not_done",
 });
 
-export { fiducialStore };
+export { fiducialPromises, fiducialStore };
 
 export const fiducialActions = {
     async start() {
@@ -103,7 +108,7 @@ export const fiducialActions = {
     async adjustPosition(position: Vec2) {
         return await fiducialCall("adjust_position", { position });
     },
-    async adjustOptions(options: MeasureFiducialOptions) {
+    async adjustOptions(options: FiducialOptions) {
         return await fiducialCall("adjust_options", { options });
     },
     async confirmMeasured() {

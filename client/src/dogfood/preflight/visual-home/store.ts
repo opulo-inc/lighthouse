@@ -7,9 +7,10 @@
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { createHostStore } from "@glimmer/dogfood/stores";
 
-import type { Check, MeasureFiducialOptions } from "./schema";
+import type { FiducialOptions } from "../common/measurement";
+import type { Check } from "./schema";
 
-const { store, call } = createHostStore<Check>("preflight.visual_home", {
+const { store, promises, call } = createHostStore<Check>("preflight.visual_home", {
     state: "initial",
     initial_position: null,
     measured_position: null,
@@ -25,7 +26,7 @@ const { store, call } = createHostStore<Check>("preflight.visual_home", {
     outcome: "not_done",
 });
 
-export { store };
+export { promises, store };
 
 export const actions = {
     async get() {
@@ -40,7 +41,7 @@ export const actions = {
     async measure() {
         return await call("measure");
     },
-    async adjustOptions(options: MeasureFiducialOptions) {
+    async adjustOptions(options: FiducialOptions) {
         return await call("adjust_options", { options });
     },
     async adjustPosition(position: Vec2) {

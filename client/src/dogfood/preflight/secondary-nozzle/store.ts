@@ -7,10 +7,10 @@
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { createHostStore } from "@glimmer/dogfood/stores";
 
-import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
+import type { NozzleOptions } from "../common/measurement";
 import type { Check } from "./schema";
 
-const { store, call } = createHostStore<Check>("preflight.secondary_nozzle", {
+const { store, call, promises } = createHostStore<Check>("preflight.secondary_nozzle", {
     state: "initial",
     name: "",
     reference_position: [0, 0, 0],
@@ -28,7 +28,7 @@ const { store, call } = createHostStore<Check>("preflight.secondary_nozzle", {
     outcome: "not_done",
 });
 
-export { store };
+export { promises, store };
 
 export const actions = {
     async start() {
@@ -43,7 +43,7 @@ export const actions = {
         return await call("measure");
     },
 
-    async adjustOptions(options: MeasureNozzleOptions) {
+    async adjustOptions(options: NozzleOptions) {
         return await call("adjust_options", { options });
     },
 
