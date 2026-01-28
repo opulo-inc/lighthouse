@@ -87,7 +87,10 @@ async def test_check_all_flow(
     assert check.current_feeder == "photon:1", "should be checking the first feeder"
     assert all(feeder.is_present is False for feeder in check.feeders), "no feeders should be marked present yet"
     assert all(feeder.is_optional is False for feeder in check.feeders), "all feeders should be required"
-    generated_output.save(check.state, check, numbered=True)
+
+    # Save all notified states up to this point
+    for n in client.notifications.pluck(type=Check):
+        generated_output.save(n.state, n, numbered=True)
 
     assert pstub.method(machine.initialize_feeders).was_called is True, (
         "should've invoked machine to initialize feeders"
@@ -114,7 +117,7 @@ async def test_check_all_flow(
         assert feeder.state == "checking_pick_position"
         generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
 
-        check = await client.call("preflight.feeder.adjust_pick_position", dict(position=(n, n * 2, n * 3)))
+        feeder = await client.call("preflight.feeder.adjust_pick_position", dict(position=(n, n * 2, n * 3)))
         generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
 
         await client.call("preflight.feeder.confirm_pick_position")

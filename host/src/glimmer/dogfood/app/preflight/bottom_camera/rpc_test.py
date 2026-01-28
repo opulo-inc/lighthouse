@@ -161,7 +161,7 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
 
 
 @pytest.mark.asyncio
-async def test_manual_flow(client: rpc.TestClient, machine: IMachine):
+async def test_manual_flow(client: rpc.TestClient, machine: IMachine, generated_output: GeneratedOutputFixture):
     await client.call("preflight.bottom_camera.start", result_type=Check)
     await client.call("preflight.bottom_camera.move_to_initial", result_type=Check)
 
@@ -177,6 +177,7 @@ async def test_manual_flow(client: rpc.TestClient, machine: IMachine):
     assert check.state == "position_failed"
     assert is_err(check.position_result)
     assert check.position == INITIAL_POSITION, "position should remain at the initial position after failed measurement"
+    generated_output.save(check.state, check)
 
     manual_position = Vec3(15, 25, 3)
 
@@ -188,6 +189,7 @@ async def test_manual_flow(client: rpc.TestClient, machine: IMachine):
 
     assert check.state == "position_modified"
     assert check.position == manual_position, "position should be updated to the manually adjusted position"
+    generated_output.save(check.state, check)
 
     await client.call("preflight.bottom_camera.confirm_manual_position", result_type=Check)
 
@@ -202,6 +204,7 @@ async def test_manual_flow(client: rpc.TestClient, machine: IMachine):
     assert check.pixels_per_mm == INITIAL_PIXELS_PER_MM, (
         "pixels_per_mm should remain at the initial value after failed measurement"
     )
+    generated_output.save(check.state, check)
 
     check = await client.call("preflight.bottom_camera.confirm_manual_pixels_per_mm", result_type=Check)
 

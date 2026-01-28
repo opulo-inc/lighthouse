@@ -108,6 +108,7 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
 
     # Step through other views to generate example data
     all_views = (
+        ("visual_home", "head"),
         ("visual_home", "left"),
         ("visual_home", "right"),
         ("bottom_camera", "head"),
