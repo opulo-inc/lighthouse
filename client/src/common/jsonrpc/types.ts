@@ -28,7 +28,7 @@ export interface IConnectionEvents {
 export interface IConnectionMethods {
     connect(): PromiseLike<void>;
     close(): void;
-    call<T>(method: string, params?: RequestParams): PromiseLike<T>;
+    call<T>(method: string, params?: RequestParams): Promise<T>;
     subscribe<T>(name: string, callback: NotificationCallback<T>): IDisposable;
 }
 
