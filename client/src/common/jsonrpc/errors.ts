@@ -46,10 +46,12 @@ export class ConnectionError extends Error {
 
 export class CallError extends Error {
     constructor(
+        public method: string,
         public code: number,
-        public override message: string,
+        public errMessage: string,
         public data?: unknown,
     ) {
+        const message = `${method} ${code}: ${errMessage}`;
         super(message, {});
     }
 }

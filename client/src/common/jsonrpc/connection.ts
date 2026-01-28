@@ -16,7 +16,7 @@ export class Connection extends ConnectionBase implements IConnection {
     public reconnectInterval: number = 200;
 
     protected _idCount: number = 0;
-    protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
+    protected _pendingCalls: Map<number, { request: Request; promise: DeferredPromise<any> }> = new Map();
     protected _socket?: WebSocket;
     protected _reconnectAttempts = 0;
     protected _log: LogCallback | undefined;
@@ -66,28 +66,28 @@ export class Connection extends ConnectionBase implements IConnection {
             return promise;
         }
 
-        const id = ++this._idCount;
-        this._pendingCalls.set(id, promise);
-
-        this._sendRequest(id, method, params ?? []);
+        this._sendRequest(method, params ?? [], promise);
 
         return promise;
     }
 
     /* Internal methods */
 
-    protected _sendRequest(id: number, method: string, params: RequestParams) {
+    protected _sendRequest(method: string, params: RequestParams, promise: DeferredPromise<any>) {
         if (!this._socket) {
             this._log?.(`not connected, dropping call to ${method}`);
             return;
         }
 
+        const id = ++this._idCount;
         const request = {
             jsonrpc: "2.0",
             method: method,
             id: id,
             params: params,
         };
+
+        this._pendingCalls.set(id, { request, promise });
 
         const encoded = JSON.stringify(request);
 
@@ -147,16 +147,23 @@ export class Connection extends ConnectionBase implements IConnection {
             this._onResponseRecv.fire(response);
         }
 
-        const promise = this._pendingCalls.get(id);
+        const { request, promise } = this._pendingCalls.get(id) ?? {};
         this._pendingCalls.delete(id);
 
-        if (!promise) {
+        if (!request || !promise) {
             this._log?.(`no request found for response ${id}`);
             return;
         }
 
         if (response.error) {
-            promise.reject(new CallError(response.error.code, response.error.message ?? "", response.error.data));
+            promise.reject(
+                new CallError(
+                    response.method ?? request?.method ?? "unknown",
+                    response.error.code,
+                    response.error.message ?? "",
+                    response.error.data,
+                ),
+            );
         } else {
             promise.resolve(response.result);
         }

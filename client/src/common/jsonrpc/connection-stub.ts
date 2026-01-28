@@ -41,7 +41,7 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
     }
 
     call<T>(method: string, params?: RequestParams): Promise<T> {
-        console.log("invoked RPC", { method, params });
+        console.log("RPC Call", { method, params });
 
         const promise = new DeferredPromise<T>();
 
@@ -84,7 +84,14 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
         }
 
         if (response.error) {
-            promise.reject(new CallError(response.error.code, response.error.message ?? "", response.error.data));
+            promise.reject(
+                new CallError(
+                    response.method ?? "unknown",
+                    response.error.code,
+                    response.error.message ?? "",
+                    response.error.data,
+                ),
+            );
         } else {
             promise.resolve(response.result);
         }
