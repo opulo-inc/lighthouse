@@ -10,16 +10,9 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { classMap, element, html } from "@glimmer/lit";
 
 import Formatters from "../common/formatters";
-import type { Board, Feeder, Part } from "../job/schema";
-import {
-    setBoardEnabled,
-    setFeederEnabled,
-    setFiducialEnabled,
-    setPlacementEnabled,
-    startFlight,
-    startPreflight,
-    store,
-} from "./store";
+import { actions as appActions } from "../stores/app";
+import type { Board, Feeder, Part } from "./schema";
+import { actions, store } from "./store";
 
 @element
 export class DfSetupJob extends GlimmerElement {
@@ -73,11 +66,11 @@ export class DfSetupJob extends GlimmerElement {
     }
 
     private _handleStartPreflightClick = async () => {
-        await startPreflight();
+        await appActions.startPreflight();
     };
 
     private _handleStartFlightClick = async () => {
-        await startFlight();
+        await appActions.startFlight();
     };
 
     private _renderBoardTable(board: Board) {
@@ -228,21 +221,21 @@ export class DfSetupJob extends GlimmerElement {
                 {
                     const { boardName } = dataset;
                     if (!boardName) return;
-                    await setBoardEnabled(boardName, checked);
+                    await actions.setBoardEnabled(boardName, checked);
                 }
                 break;
             case "fiducial.enabled":
                 {
                     const { boardName, fiducialName } = dataset;
                     if (!boardName || !fiducialName) return;
-                    await setFiducialEnabled(boardName, fiducialName, checked);
+                    await actions.setFiducialEnabled(boardName, fiducialName, checked);
                 }
                 break;
             case "placement.enabled":
                 {
                     const { boardName, placementName } = dataset;
                     if (!boardName || !placementName) return;
-                    await setPlacementEnabled(boardName, placementName, checked);
+                    await actions.setPlacementEnabled(boardName, placementName, checked);
                 }
                 break;
             default:
@@ -323,7 +316,7 @@ export class DfSetupJob extends GlimmerElement {
         if (!feederName || !action) {
             return;
         }
-        await setFeederEnabled(feederName, checked);
+        await actions.setFeederEnabled(feederName, checked);
     };
 
     private _renderPartsTable(parts: Part[]) {
