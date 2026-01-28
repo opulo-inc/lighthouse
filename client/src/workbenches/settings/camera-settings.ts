@@ -9,14 +9,14 @@ import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, live, nothing, property, query, state, type TemplateResult } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
-import { cameraioStore, type CameraConfig } from "@glimmer/stores/cameraio";
+import { cameraioStore, type CameraConfig, type CameraName } from "@glimmer/stores/cameraio";
 
 @element
 export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
     _cameraio = useStore(this, cameraioStore);
 
     @property()
-    which?: "top" | "bottom" | "vision";
+    which?: CameraName;
 
     private get _config(): CameraConfig | null {
         if (!this.which) {
@@ -49,9 +49,6 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
                 break;
             case "external":
                 driverForm = this._renderExternalForm(config);
-                break;
-            case "virtual":
-                driverForm = this._renderVirtualForm(config);
                 break;
         }
 
@@ -148,12 +145,6 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
     private _renderExternalForm(driver: CameraConfig) {
         return html`<gl-field label="URL">
             <gl-text-input name="url" .value=${live(driver.url ?? "")}></gl-text-input>
-        </gl-field>`;
-    }
-
-    private _renderVirtualForm(driver: CameraConfig) {
-        return html`<gl-field label="Port">
-            <gl-text-input name="port" type="number" .value=${live(driver.port ?? "")}></gl-text-input>
         </gl-field>`;
     }
 

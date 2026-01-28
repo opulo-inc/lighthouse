@@ -7,7 +7,7 @@
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, ifDefined, nothing, property } from "@glimmer/lit";
-import { cameraioStore } from "@glimmer/stores/cameraio";
+import { cameraioStore, type CameraName } from "@glimmer/stores/cameraio";
 import { fixupHostname } from "@glimmer/stores/connection";
 
 import styles from "./camera-preview.styles";
@@ -19,7 +19,7 @@ export class GlSettingsWorkbenchCameraPreview extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @property()
-    which?: "top" | "bottom" | "vision";
+    which?: CameraName;
 
     _cameraio = useStore(this, cameraioStore);
 

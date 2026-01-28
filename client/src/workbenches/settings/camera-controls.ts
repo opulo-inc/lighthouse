@@ -8,7 +8,13 @@ import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement, GlSlider, GlTextInput } from "@glimmer/elements";
 import { element, html, live, nothing, property, query } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
-import { cameraioStore, iterControls, type CameraState, type ControlValues } from "@glimmer/stores/cameraio";
+import {
+    cameraioStore,
+    iterControls,
+    type CameraName,
+    type CameraState,
+    type ControlValues,
+} from "@glimmer/stores/cameraio";
 import cameraControlsStyles from "./camera-controls.styles";
 
 @element
@@ -18,7 +24,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
     _cameraio = useStore(this, cameraioStore);
 
     @property()
-    which?: "top" | "bottom" | "vision";
+    which?: CameraName;
 
     private get _camera(): CameraState | null {
         if (!this.which) {

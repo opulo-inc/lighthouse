@@ -8,14 +8,14 @@ import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, live, nothing, property, query } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
-import { cameraioStore, type CameraTransforms } from "@glimmer/stores/cameraio";
+import { cameraioStore, type CameraName, type CameraTransforms } from "@glimmer/stores/cameraio";
 
 @element
 export class GlSettingsWorkbenchCameraTransforms extends GlimmerElement {
     _cameraio = useStore(this, cameraioStore);
 
     @property()
-    which?: "top" | "bottom" | "vision";
+    which?: CameraName;
 
     private get _transforms(): CameraTransforms | null {
         if (!this.which) {

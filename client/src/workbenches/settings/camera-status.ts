@@ -7,7 +7,7 @@
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, property } from "@glimmer/lit";
-import { cameraioStore } from "@glimmer/stores/cameraio";
+import { cameraioStore, type CameraName } from "@glimmer/stores/cameraio";
 
 import "./camera-controls";
 import "./camera-settings";
@@ -15,7 +15,7 @@ import "./camera-settings";
 @element
 export class GlSettingsWorkbenchCameraStatus extends GlimmerElement {
     @property()
-    which?: "top" | "bottom" | "vision";
+    which?: CameraName;
 
     _cameraio = useStore(this, cameraioStore);
 
