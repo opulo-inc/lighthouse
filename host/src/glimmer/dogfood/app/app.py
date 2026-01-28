@@ -202,6 +202,8 @@ class App:
                 case preflight.model.Outcome.CANCELLED:
                     self.log.info("preflight cancelled, returning to idle...")
                     self._change_mode(Mode.IDLE)
+                case preflight.model.Outcome.NOT_DONE:
+                    return
 
         ds.preflight.on_done.add_listener(handle_preflight_done)
 
