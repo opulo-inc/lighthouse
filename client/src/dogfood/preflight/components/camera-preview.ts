@@ -6,20 +6,23 @@
 
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, GlMenu } from "@glimmer/elements";
-import { attribute, booleanAttribute, element, html, ref } from "@glimmer/lit";
+import { attribute, booleanAttribute, element, html, nothing, ref } from "@glimmer/lit";
 import { cameraioStore, type CameraName } from "@glimmer/stores/cameraio";
 
 import styles from "./camera-preview.styles";
 
 import { primitiveColors } from "@glimmer/design-tokens";
+import { resolveHostUrl } from "@glimmer/stores/connection";
 import "@glimmer/workbenches/settings/camera-preview";
+
+type ViewName = CameraName | "vision";
 
 @element
 export class DfCameraPreview extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
-    selected?: CameraName | null;
+    selected?: ViewName | null;
 
     @booleanAttribute()
     showTop: boolean = false;
@@ -30,38 +33,55 @@ export class DfCameraPreview extends GlimmerElement {
     @booleanAttribute()
     showVision: boolean = false;
 
+    @attribute()
+    visionImageUrl?: string | null;
+
     @booleanAttribute()
     showCrosshair: boolean = true;
 
     get viewNames() {
         const { showTop, showBottom, showVision } = this;
-        const viewNames: CameraName[] = ([
+        const viewNames: ViewName[] = ([
             showTop ? "top" : null,
             showBottom ? "bottom" : null,
             showVision ? "vision" : null,
-        ].filter((v) => v != null) as CameraName[]) || ["top"];
+        ].filter((v) => v != null) as ViewName[]) || ["top"];
         return viewNames;
     }
 
-    get selectedOrDefault(): CameraName {
+    get selectedOrDefault(): ViewName {
         const { selected, viewNames } = this;
         return selected ?? viewNames[0] ?? "top";
     }
 
+    get resolvedVisionImageUrl(): URL | null {
+        const { visionImageUrl } = this;
+        return visionImageUrl ? resolveHostUrl(visionImageUrl) : null;
+    }
+
     _cameras = useSelector(
         this,
-        cameraioStore.select(({ top, bottom, vision }) => ({ top, bottom, vision })),
+        cameraioStore.select(({ top, bottom }) => ({ top, bottom })),
     );
 
     override render() {
-        const { showTop, showBottom, showVision, viewNames, selectedOrDefault } = this;
+        const { showTop, showBottom, showVision, resolvedVisionImageUrl, selectedOrDefault } = this;
 
-        const views = viewNames.map(
-            (viewName) =>
-                html`<gl-settings-workbench-camera-preview
-                    which=${viewName}
-                    ?hidden=${selectedOrDefault != viewName}></gl-settings-workbench-camera-preview>`,
-        );
+        const views = [
+            showTop
+                ? html`<gl-settings-workbench-camera-preview
+                      which="top"
+                      ?hidden=${selectedOrDefault != "top"}></gl-settings-workbench-camera-preview>`
+                : nothing,
+            showBottom
+                ? html`<gl-settings-workbench-camera-preview
+                      which="bottom"
+                      ?hidden=${selectedOrDefault != "bottom"}></gl-settings-workbench-camera-preview>`
+                : nothing,
+            showVision && resolvedVisionImageUrl
+                ? html`<img part="vision-image" src=${resolvedVisionImageUrl.href} />`
+                : nothing,
+        ];
 
         return html`
             <gl-contain-aspect-ratio aspect-ratio="16/9">
@@ -102,7 +122,7 @@ export class DfCameraPreview extends GlimmerElement {
                             horizontal
                             selected=${selectedOrDefault}
                             @change=${({ target }: Event) =>
-                                (this.selected = (target as GlMenu)?.selected as CameraName)}>
+                                (this.selected = (target as GlMenu)?.selected as ViewName)}>
                             <gl-menu-item value="top" ?hidden=${!showTop}>
                                 <gl-icon slot="icon">face_down</gl-icon>
                                 Top
@@ -125,15 +145,26 @@ export class DfCameraPreview extends GlimmerElement {
     private _handleSaveClick() {
         const selected = this.selectedOrDefault;
         const cameras = this._cameras.get();
-        const camera = cameras[selected];
-        const snapshotUrl = camera.snapshot_url;
 
-        if (!snapshotUrl) {
+        let imageUrl = null;
+
+        switch (selected) {
+            case "top":
+            case "bottom":
+                imageUrl = cameras[selected].snapshot_url;
+                break;
+            case "vision":
+                imageUrl = this.resolvedVisionImageUrl?.href;
+                break;
+        }
+
+        if (!imageUrl) {
+            console.error(`no image URL available for view: ${selected}`);
             return;
         }
 
         const anchor = document.createElement("a");
-        anchor.href = snapshotUrl;
+        anchor.href = imageUrl;
         anchor.download = `${selected}.jpg`;
         anchor.target = "_blank";
         anchor.type = "image/jpeg";

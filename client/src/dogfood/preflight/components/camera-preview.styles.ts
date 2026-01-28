@@ -29,6 +29,12 @@ export default css`
             grid-area: 1 / 1;
         }
 
+        [part="vision-image"] {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
         [part="crosshair-overlay"] {
             z-index: 2;
             width: 100%;
