@@ -198,7 +198,7 @@ async def test_optional_skip_individual_flow(
         feeder = await client.call("preflight.feeder.get", result_type=FeederCheck)
         assert feeder.name == name
         assert feeder.is_optional is True
-        generated_output.save(f"{check.state}-{n}-optional", feeder, numbered=True)
+        generated_output.save(f"optional-{n}-{check.state}", feeder)
 
         await client.call("preflight.feeder.skip")
 
