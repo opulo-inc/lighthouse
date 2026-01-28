@@ -30,21 +30,26 @@ class Service:
     def start(self) -> Check:
         with self.check.exclusive() as ctx:
             check = ctx.check
+            check.start()
             return check
 
-    def move_to_start(self) -> Check:
+    def move_to_initial(self) -> Check:
         with self.check.exclusive() as ctx:
-            return self._move_to_start_locked(ctx)
+            return self._move_to_initial_locked(ctx)
 
-    def _move_to_start_locked(self, ctx: ExclusiveContext) -> Check:
+    def _move_to_initial_locked(self, ctx: ExclusiveContext) -> Check:
         check = ctx.check
 
-        start_position = check.start_moving_to_start()
+        if check.state == State.INITIAL:
+            check.start()
+            ctx.checkpoint()
+
+        start_position = check.start_moving_to_initial()
         ctx.checkpoint()
 
         self.machine.move_head(start_position)
 
-        check.finish_moving_to_start()
+        check.finish_moving_to_initial()
 
         return check
 
@@ -53,7 +58,7 @@ class Service:
             check = ctx.check
 
             if check.state == State.INITIAL:
-                check = self._move_to_start_locked(ctx)
+                check = self._move_to_initial_locked(ctx)
                 ctx.checkpoint()
 
             position = check.start_measuring()

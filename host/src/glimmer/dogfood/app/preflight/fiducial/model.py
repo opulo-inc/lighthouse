@@ -20,10 +20,13 @@ class State(StateEnum):
     INITIAL = enum.auto()
     """Not yet started"""
 
-    MOVING_TO_START = enum.auto()
+    STARTED = enum.auto()
+    """Waiting on operator to start measurement or skip if optional"""
+
+    MOVING_TO_INITIAL = enum.auto()
     """Moving to the rough position"""
 
-    MOVED_TO_START = enum.auto()
+    MOVED_TO_INITIAL = enum.auto()
     """Finished moving to the rough position, ready to measure"""
 
     MEASURING = enum.auto()
@@ -52,16 +55,12 @@ class Check(check.Check):
     fiducial: Final[Fiducial]
     on_done: Callable[[Check], None] | None = field(repr=False, default=None)
 
-    initial_position: Vec2 = field(init=False)
-    position: Vec2 = field(init=False)
+    initial_position: Vec2 = field(init=False, default_factory=Vec2.zero)
+    position: Vec2 = field(init=False, default_factory=Vec2.zero)
     is_optional: bool = field(default=False, init=False)
     was_manual: bool = field(default=False, init=False)
     state: State = field(init=False, default=State.INITIAL)
     result: measurement.XYResult | None = field(init=False, default=None)
-
-    def __post_init__(self):
-        self.position = self.initial_position = self.fiducial.pose.world_position
-        self.is_optional = self.fiducial.confirmed_position is not None
 
     @property
     def name(self):
@@ -81,20 +80,25 @@ class Check(check.Check):
             margin=self.fiducial.margin,
         )
 
-    def start_moving_to_start(self) -> Vec2:
-        self.state = State.MOVING_TO_START
+    def start(self):
+        self.state = self.state.transition(State.INITIAL, State.STARTED)
+        self.position = self.initial_position = self.fiducial.pose.world_position
+        self.is_optional = self.fiducial.confirmed_position is not None
+
+    def start_moving_to_initial(self) -> Vec2:
+        self.state = State.MOVING_TO_INITIAL
         return self.initial_position
 
-    def finish_moving_to_start(self):
+    def finish_moving_to_initial(self):
         self.state = self.state.transition(
-            State.MOVING_TO_START,
-            State.MOVED_TO_START,
+            State.MOVING_TO_INITIAL,
+            State.MOVED_TO_INITIAL,
         )
 
     def start_measuring(self) -> Vec2:
         self.is_optional = False
         self.state = self.state.transition(
-            (State.MOVED_TO_START, *_ADJUSTABLE_STATES),
+            (State.MOVED_TO_INITIAL, *_ADJUSTABLE_STATES),
             State.MEASURING,
         )
         self.is_optional = False
@@ -148,7 +152,7 @@ class Check(check.Check):
 
     def confirm_manual(self) -> Vec2:
         self.state = self.state.transition(
-            (State.MOVED_TO_START, *_ADJUSTABLE_STATES),
+            (State.MOVED_TO_INITIAL, *_ADJUSTABLE_STATES),
             State.DONE,
         )
 
@@ -164,7 +168,7 @@ class Check(check.Check):
 
     def skip(self):
         self.state = self.state.transition(
-            State.INITIAL,
+            State.STARTED,
             State.DONE,
             (self.is_optional, "must be optional"),
         )

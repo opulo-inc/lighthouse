@@ -121,7 +121,7 @@ async def test_check_all_flow(
             assert fiducial_service is not None
 
             fiducial_service.start()
-            fiducial_service.move_to_start()
+            fiducial_service.move_to_initial()
             fiducial_service.confirm_manual()
 
         board = await client.call("preflight.board.get", result_type=BoardCheck)

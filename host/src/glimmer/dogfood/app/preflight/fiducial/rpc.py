@@ -39,8 +39,8 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def move_to_start(self) -> Check:
-        check = self.service.move_to_start()
+    def move_to_initial(self) -> Check:
+        check = self.service.move_to_initial()
         return Check.from_model(check)
 
     @rpc.method

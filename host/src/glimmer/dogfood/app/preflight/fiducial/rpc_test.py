@@ -39,7 +39,7 @@ def fiducial(example_job: job.RepositoryStub) -> job.Fiducial:
 
 
 @pytest.fixture
-def check(fiducial: job.Fiducial) -> RepositoryStub:
+def check(fiducial: job.Fiducial) -> RepositoryStub[model.Check]:
     return RepositoryStub(
         value=model.Check(
             fiducial=fiducial,
@@ -94,9 +94,9 @@ async def test_basic_flow(
     assert check.state == "initial"
 
     await client.call("preflight.fiducial.start", result_type=Check)
-    check = await client.call("preflight.fiducial.move_to_start", result_type=Check)
+    check = await client.call("preflight.fiducial.move_to_initial", result_type=Check)
 
-    assert check.state == "moved_to_start"
+    assert check.state == "moved_to_initial"
 
     pstub.method(machine.measure_fiducial_position).return_value = Ok(
         measurement.XYMeasurement(
@@ -125,9 +125,9 @@ async def test_basic_flow(
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
-        "initial",
-        "moving_to_start",
-        "moved_to_start",
+        "started",
+        "moving_to_initial",
+        "moved_to_initial",
         "measuring",
         "measured",
         "done",
@@ -145,7 +145,7 @@ async def test_measure_fail_and_retry_flow(
 ):
     # Runs through a workflow where the initial measurement fails, then is retried successfully
     await client.call("preflight.fiducial.start", result_type=Check)
-    await client.call("preflight.fiducial.move_to_start", result_type=Check)
+    await client.call("preflight.fiducial.move_to_initial", result_type=Check)
 
     pstub.method(machine.measure_fiducial_position).return_value = Err(
         measurement.Error(
@@ -186,7 +186,7 @@ async def test_measure_fail_and_retry_flow(
 async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMachine):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
     await client.call("preflight.fiducial.start", result_type=Check)
-    await client.call("preflight.fiducial.move_to_start", result_type=Check)
+    await client.call("preflight.fiducial.move_to_initial", result_type=Check)
 
     pstub.method(machine.measure_fiducial_position).return_value = Err(
         measurement.Error(
@@ -209,3 +209,29 @@ async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMa
     assert check.was_manual is True
     assert check.is_done is True
     assert check.outcome == "completed"
+
+
+@pytest.fixture
+def confirmed_fiducial(check: RepositoryStub[model.Check]) -> None:
+    fiducial = check.get().fiducial
+    fiducial.confirmed_position = fiducial.position
+    check.value = model.Check(
+        fiducial=fiducial,
+    )
+
+
+@pytest.mark.asyncio
+async def test_optional_skip_flow(
+    confirmed_fiducial,
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
+    check = await client.call("preflight.fiducial.start", result_type=Check)
+
+    assert check.state == "started"
+    assert check.is_optional is True, "should be optional"
+    generated_output.save("optional", check)
+
+    check = await client.call("preflight.fiducial.skip", result_type=Check)
+    assert check.state == "done", "should be done after skipping"
+    assert check.outcome == "skipped"
