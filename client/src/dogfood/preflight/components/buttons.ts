@@ -48,7 +48,7 @@ export function defineButtons<K extends string>(definitions: Definitions<K>, con
         ...buttons,
         cancel: cancelButton,
         busyIndicator,
-        cancelAndBusy: () => [cancelButton(), busyIndicator],
+        cancelAndBusy: () => [cancelButton(), busyIndicator()],
     };
 
     return definedButtons;
