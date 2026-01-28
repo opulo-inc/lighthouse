@@ -17,12 +17,12 @@
       ],
       "state": "initial",
       "initial_position": [
-        15.75,
-        31.0
+        0.0,
+        0.0
       ],
       "position": [
-        15.75,
-        31.0
+        0.0,
+        0.0
       ],
       "options": {
         "light_sensitivity": 0.25,
@@ -30,7 +30,7 @@
         "margin": 0.25
       },
       "result": null,
-      "is_optional": true,
+      "is_optional": false,
       "was_manual": false,
       "is_done": false,
       "outcome": "not_done"
@@ -44,12 +44,12 @@
       ],
       "state": "initial",
       "initial_position": [
-        9.25,
-        15.25
+        0.0,
+        0.0
       ],
       "position": [
-        9.25,
-        15.25
+        0.0,
+        0.0
       ],
       "options": {
         "light_sensitivity": 0.25,
@@ -57,7 +57,7 @@
         "margin": 0.25
       },
       "result": null,
-      "is_optional": true,
+      "is_optional": false,
       "was_manual": false,
       "is_done": false,
       "outcome": "not_done"
@@ -71,12 +71,12 @@
       ],
       "state": "initial",
       "initial_position": [
-        31.0,
-        15.4
+        0.0,
+        0.0
       ],
       "position": [
-        31.0,
-        15.4
+        0.0,
+        0.0
       ],
       "options": {
         "light_sensitivity": 0.25,
@@ -84,7 +84,7 @@
         "margin": 0.25
       },
       "result": null,
-      "is_optional": true,
+      "is_optional": false,
       "was_manual": false,
       "is_done": false,
       "outcome": "not_done"

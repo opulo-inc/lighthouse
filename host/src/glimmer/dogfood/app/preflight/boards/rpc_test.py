@@ -25,12 +25,12 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check(example_job: job.RepositoryStub) -> RepositoryStub:
+def check(example_job: job.RepositoryStub) -> RepositoryStub[model.Check]:
     return RepositoryStub(value=model.Check.create(boards=list(example_job.get().enabled_boards)))
 
 
 @pytest.fixture
-def confirmed_boards(check: RepositoryStub) -> None:
+def confirmed_boards(check: RepositoryStub[model.Check]) -> None:
     boards = [board_check.board for board_check in check.value.boards]
 
     for board in boards:
@@ -198,7 +198,7 @@ async def test_optional_skip_individual_flow(
 
         assert board.is_ready_for_flight is True
         assert board.is_optional is True
-        generated_output.save(f"{check.state}-{n}-optional", board)
+        generated_output.save(f"optional-{n}-{board.state}", board)
 
         await client.call("preflight.board.skip")
 

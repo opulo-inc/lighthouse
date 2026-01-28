@@ -17,12 +17,12 @@
       ],
       "state": "initial",
       "initial_position": [
-        315.75,
-        231.0
+        0.0,
+        0.0
       ],
       "position": [
-        315.75,
-        231.0
+        0.0,
+        0.0
       ],
       "options": {
         "light_sensitivity": 0.25,
@@ -44,12 +44,12 @@
       ],
       "state": "initial",
       "initial_position": [
-        309.25,
-        215.25
+        0.0,
+        0.0
       ],
       "position": [
-        309.25,
-        215.25
+        0.0,
+        0.0
       ],
       "options": {
         "light_sensitivity": 0.25,
@@ -71,12 +71,12 @@
       ],
       "state": "initial",
       "initial_position": [
-        331.0,
-        215.4
+        0.0,
+        0.0
       ],
       "position": [
-        331.0,
-        215.4
+        0.0,
+        0.0
       ],
       "options": {
         "light_sensitivity": 0.25,
