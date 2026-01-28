@@ -95,7 +95,7 @@ export class PfVisualHome extends GlimmerElement {
                 name="head"></df-jogger-xy>`,
         ];
 
-        const cameraPart = this._renderCamera(_state == "measured" || _state == "failed", _result?.error);
+        const cameraPart = this._renderCamera(_state == "measured" || _state == "failed", _result);
 
         const parts = {
             initial: html`<p>Initializing...</p>`,
@@ -149,8 +149,16 @@ export class PfVisualHome extends GlimmerElement {
         return html`<df-step-layout title="Visual home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
-    private _renderCamera(showVision: boolean, error?: MeasureError | null) {
-        return html`<df-camera-preview slot="camera" show-top show-vision selected=${showVision ? "vision" : "top"}>
+    private _renderCamera(showVision: boolean, result: XYResult | null) {
+        const error = result?.error;
+        const imageUrl = result?.value?.image_url;
+
+        return html`<df-camera-preview
+            slot="camera"
+            show-top
+            show-vision
+            vision-image-url=${imageUrl}
+            selected=${showVision ? "vision" : "top"}>
             ${error
                 ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
                 : nothing}
