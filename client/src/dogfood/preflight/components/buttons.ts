@@ -8,50 +8,53 @@ import type { SemanticColorName } from "@glimmer/design-tokens";
 
 import { mapValues } from "@glimmer/common/object";
 import { uppercaseFirstLetter } from "@glimmer/common/string";
-import { SelectorController } from "@glimmer/common/yrsa";
-import { html, LitElement, nothing } from "@glimmer/lit";
+import { html, nothing } from "@glimmer/lit";
 
-import { hostStore } from "../../stores";
 import { actions } from "../preflight/store";
 
-type ButtonAction = () => Promise<unknown>;
+export type Action = () => Promise<unknown>;
 
-type PartialButtonDefinition = {
-    action: ButtonAction;
+export type Definition = {
+    action: Action;
     name?: string;
     title?: string;
     variant?: SemanticColorName;
     location?: "left" | "right";
 };
 
-export type Buttons<K extends string> = Record<K, RenderButton> & {
+export type Definitions<K extends string> = Record<K, Definition>;
+
+type Render = (enabled?: boolean) => unknown;
+
+export type Buttons<K extends string> = Record<K, Render> & {
+    cancel: Render;
     cancelAndBusy: () => unknown;
-    cancel: RenderButton;
     busyIndicator: () => unknown;
 };
 
-export function makeButtons<K extends string>(
-    host: LitElement,
-    definitions: Record<K, Omit<PartialButtonDefinition, "name">>,
-): Buttons<K> {
-    new SelectorController(host, hostStore.leaves.busy());
+type Context = {
+    busy: () => boolean;
+};
 
+export function defineButtons<K extends string>(definitions: Definitions<K>, context: Context): Buttons<K> {
     const buttons = mapValues(definitions, (definition, key) =>
-        makeButton({ name: key, variant: "primary", location: "right", ...definition }),
+        build({ name: key, variant: "primary", location: "right", ...definition }, context),
     );
 
-    const cancelButton = makeButton(cancelButtonDefinition());
+    const cancelButton = build(cancelDef(), context);
+    const busyIndicator = () => renderBusy(context);
 
-    return {
+    const definedButtons = {
         ...buttons,
-        cancelAndBusy: () => [cancelButton(), renderRusyIndicator()],
         cancel: cancelButton,
-        busyIndicator: renderRusyIndicator,
+        busyIndicator,
+        cancelAndBusy: () => [cancelButton(), busyIndicator],
     };
-}
-export type RenderButton = (enabled?: boolean) => unknown;
 
-export function makeButton(definition: PartialButtonDefinition): RenderButton {
+    return definedButtons;
+}
+
+function build(definition: Definition, context: Context): Render {
     const actionName = definition.action.name;
     const { name, title, variant, location, action } = {
         name: actionName,
@@ -62,7 +65,7 @@ export function makeButton(definition: PartialButtonDefinition): RenderButton {
     };
 
     return (enabled: boolean = true) => {
-        const isBusy = hostStore.get().busy;
+        const isBusy = context.busy();
         const disabled = !enabled || isBusy;
 
         return html`<gl-button
@@ -76,7 +79,7 @@ export function makeButton(definition: PartialButtonDefinition): RenderButton {
     };
 }
 
-function cancelButtonDefinition(): PartialButtonDefinition {
+function cancelDef(): Definition {
     return {
         action: actions.cancel,
         title: "cancel",
@@ -85,7 +88,7 @@ function cancelButtonDefinition(): PartialButtonDefinition {
     };
 }
 
-function renderRusyIndicator(): unknown {
-    const isBusy = hostStore.get().busy;
+function renderBusy(context: Context): unknown {
+    const isBusy = context.busy();
     return isBusy ? html`<gl-button slot="right" variant="ghost" loading inert></gl-button>` : nothing;
 }
