@@ -113,7 +113,7 @@ export type CameraTransforms = {
 };
 
 export type CameraConfig = {
-    type: "null" | "external" | "virtual" | "ustreamer";
+    type: "null" | "external" | "ustreamer";
     url: string | null;
     device: string | null;
     port: number | null;
@@ -197,11 +197,10 @@ export function makeCameraSettings(): CameraSettings {
 export type CameraIOState = {
     top: CameraState;
     bottom: CameraState;
-    vision: CameraState;
     devices: DeviceInfo[];
 };
 
-export type CameraName = "top" | "bottom" | "vision";
+export type CameraName = "top" | "bottom";
 
 export type CameraIOActions = {
     initialize: () => void;
@@ -223,7 +222,6 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
     return {
         top: makeCameraState(),
         bottom: makeCameraState(),
-        vision: makeCameraState(),
         devices: [],
         initialize: () => {
             subscribeOnConnect<[CameraIOState]>(
