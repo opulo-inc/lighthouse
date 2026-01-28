@@ -141,4 +141,7 @@ class CheckRepository[T](ChangeNotifier, check.IRepository):
                 checkpoint=parent_context.checkpoint,
             )
 
-            yield context
+            try:
+                yield context
+            finally:
+                self.notify_listeners()
