@@ -39,9 +39,11 @@ def setup(
     )
 
     def handle_changed():
+        if (preflight := repository.optional()) is None:
+            return
         rpc.notify(
             "preflight",
-            [Preflight.from_model(repository.get())],
+            [Preflight.from_model(preflight)],
         )
 
     repository.add_listener(handle_changed)

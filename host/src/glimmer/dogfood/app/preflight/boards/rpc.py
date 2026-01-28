@@ -43,7 +43,8 @@ def setup(
     )
 
     def handle_changed():
-        check = repository.get()
+        if (check := repository.optional()) is None:
+            return
 
         rpc.notify(
             "preflight.boards",
@@ -58,7 +59,7 @@ def setup(
             [BoardCheck.from_model(board)],
         )
 
-        if not (fiducial_ := check.current_board.current_fiducial):
+        if not (fiducial_ := board.current_fiducial):
             return
 
         rpc.notify(

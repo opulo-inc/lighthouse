@@ -30,9 +30,11 @@ def setup(
     )
 
     def handle_changed():
+        if (check := repository.optional()) is None:
+            return
         rpc.notify(
             "preflight.primary_nozzle",
-            [Check.from_model(repository.get())],
+            [Check.from_model(check)],
         )
 
     repository.add_listener(handle_changed)

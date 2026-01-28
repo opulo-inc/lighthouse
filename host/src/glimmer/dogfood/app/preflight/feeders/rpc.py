@@ -35,18 +35,21 @@ def setup(
     )
 
     def handle_changed():
-        check = repository.get()
+        if (check := repository.optional()) is None:
+            return
 
         rpc.notify(
             "preflight.feeders",
             [Check.from_model(check)],
         )
 
-        if check.current_feeder:
-            rpc.notify(
-                "preflight.feeder",
-                [FeederCheck.from_model(check.current_feeder)],
-            )
+        if (feeder := check.current_feeder) is None:
+            return
+
+        rpc.notify(
+            "preflight.feeder",
+            [FeederCheck.from_model(feeder)],
+        )
 
     repository.add_listener(handle_changed)
 
@@ -97,7 +100,7 @@ class FeederController:
         return self.create_service().current_feeder
 
     @rpc.method
-    def get(self) -> FeederCheck | None:
+    async def get(self) -> FeederCheck | None:
         if (feeder := self.service.get()) is None:
             return None
         return FeederCheck.from_model(feeder)
