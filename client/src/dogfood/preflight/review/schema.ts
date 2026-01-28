@@ -8,20 +8,9 @@
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { Board, Feeder, Fiducial, Job, Placement } from "@glimmer/dogfood/job/schema";
 
-/* See host/src/glimmer/dogfood/app/preflight/review/schema.py */
+/* See host/src/glimmer/dogfood/app/preflight/review/rpc.py */
 
 export type { Board, Feeder, Fiducial, Job, Placement };
-
-export type ViewableItem = "visual_home" | "bottom_camera" | Feeder | Fiducial | Placement;
-
-export type ViewableItemKey =
-    | "visual_home"
-    | "bottom_camera"
-    | ["feeder", string]
-    | ["fiducial", string, string]
-    | ["placement", string, string];
-
-export type ItemView = "head" | ["nozzle", string];
 
 export type CalibrationInfo = {
     visual_home_position: Vec2;
@@ -32,16 +21,22 @@ export type CalibrationInfo = {
     workplane_z: number;
 };
 
-export type Review = {
+export type View = "head" | "nozzle" | "left" | "right";
+export type ViewableItemKey =
+    | ["visual_home", View]
+    | ["bottom_camera", View]
+    | ["feeder", string, View]
+    | ["fiducial", string, string, View]
+    | ["placement", string, string, View];
+export type ViewableItem = "visual_home" | "bottom_camera" | Feeder | Fiducial | Placement;
+
+export type Check = {
     job: Job;
     state: "initial" | "ready" | "viewing_item" | "done";
-    current_view: ItemView | null;
-    current_item_key: ViewableItemKey | null;
+    current_view: View | null;
+    current_key: ViewableItemKey | null;
     current_item: ViewableItem | null;
     calibration_info: CalibrationInfo;
-    was_started: boolean;
-    was_completed: boolean;
-    was_skipped: boolean;
-    was_cancelled: boolean;
     is_done: boolean;
+    outcome: "not_done" | "skipped" | "completed";
 };

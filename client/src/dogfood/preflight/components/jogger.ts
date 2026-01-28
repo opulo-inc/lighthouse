@@ -31,16 +31,16 @@ abstract class DfJoggerBase<PositionT extends Vec2 | Vec3 | XYR> extends Glimmer
 
     protected joggerController: JoggerController<PositionT> = new JoggerController(this);
 
-    abstract handlePositionChanged(values: AxisValues): Promise<void>;
+    abstract handlePositionChanged(values: AxisValues): Promise<unknown>;
 }
 
 @customElement("df-jogger-xy")
 export class DfJoggerXY extends DfJoggerBase<Vec2> {
     @dotProperty()
-    position?: Vec2;
+    position?: Vec2 | null;
 
     @dotProperty()
-    adjustPosition!: (position: Vec2) => Promise<void>;
+    adjustPosition!: (position: Vec2) => Promise<unknown>;
 
     protected override render() {
         const [x, y] = this.position ?? [0, 0];

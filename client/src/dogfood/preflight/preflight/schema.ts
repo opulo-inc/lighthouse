@@ -8,10 +8,14 @@
 
 export type Preflight = {
     current_step: string | null;
-    steps: StepRecord[];
+    steps: Step[];
+    outcome: "cancelled" | "completed" | "not_done";
+    is_cancelled: boolean;
+    is_completed: boolean;
+    is_done: boolean;
 };
 
-export type StepRecord = {
+export type Step = {
     name: string;
     state: "not_started" | "in_progress" | "skipped" | "completed";
 };

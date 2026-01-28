@@ -8,17 +8,17 @@ import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
 
-import { store, type StepRecord } from "./store";
+import { store, type Step } from "./store";
 import styles from "./styles";
 
-import "../check-boards";
-import "../check-bottom-camera";
-import "../check-feeders";
-import "../check-mechanical-home";
-import "../check-primary-nozzle";
-import "../check-secondary-nozzle";
-import "../check-visual-home";
+import "../boards";
+import "../bottom-camera";
+import "../feeders";
+import "../mechanical-home";
+import "../primary-nozzle";
 import "../review";
+import "../secondary-nozzle";
+import "../visual-home";
 
 @element
 export class DfPreflight extends GlimmerElement {
@@ -28,7 +28,7 @@ export class DfPreflight extends GlimmerElement {
     accessor _currentStep!: string | null;
 
     @watch(store.leaves.steps)
-    accessor _steps!: StepRecord[];
+    accessor _steps!: Step[];
 
     override render() {
         const { _currentStep, _steps } = this;
@@ -42,16 +42,16 @@ export class DfPreflight extends GlimmerElement {
         </gl-workbench-layout>`;
     }
 
-    private _renderSideNavItem({ state, name }: StepRecord) {
+    private _renderSideNavItem({ state, name }: Step) {
         const title =
             {
-                check_mechanical_home: "Mechanical home",
-                check_visual_home: "Visual home",
-                check_primary_nozzle: "Primary nozzle",
-                check_bottom_camera: "Bottom camera",
-                check_secondary_nozzle: "Secondary nozzle",
-                check_feeders: "Feeders",
-                check_boards: "Boards",
+                mechanical_home: "Mechanical home",
+                visual_home: "Visual home",
+                primary_nozzle: "Primary nozzle",
+                bottom_camera: "Bottom camera",
+                secondary_nozzle: "Secondary nozzle",
+                feeders: "Feeders",
+                boards: "Boards",
                 review: "Review",
             }[name] ?? name;
 
@@ -73,22 +73,22 @@ export class DfPreflight extends GlimmerElement {
         }
 
         switch (current) {
-            case "check_mechanical_home":
-                return html`<df-check-mechanical-home></df-check-mechanical-home>`;
-            case "check_visual_home":
-                return html`<df-check-visual-home></df-check-visual-home>`;
-            case "check_primary_nozzle":
-                return html`<df-check-primary-nozzle></df-check-primary-nozzle>`;
-            case "check_secondary_nozzle":
-                return html`<df-check-secondary-nozzle></df-check-secondary-nozzle>`;
-            case "check_bottom_camera":
-                return html`<df-check-bottom-camera></df-check-bottom-camera>`;
-            case "check_feeders":
-                return html`<df-check-feeders></df-check-feeders>`;
-            case "check_boards":
-                return html`<df-check-boards></df-check-boards>`;
+            case "mechanical_home":
+                return html`<pf-mechanical-home></pf-mechanical-home>`;
+            case "visual_home":
+                return html`<pf-visual-home></pf-visual-home>`;
+            case "primary_nozzle":
+                return html`<pf-primary-nozzle></pf-primary-nozzle>`;
+            case "secondary_nozzle":
+                return html`<pf-secondary-nozzle></pf-secondary-nozzle>`;
+            case "bottom_camera":
+                return html`<pf-bottom-camera></pf-bottom-camera>`;
+            case "feeders":
+                return html`<pf-feeders></pf-feeders>`;
+            case "boards":
+                return html`<pf-boards></pf-boards>`;
             case "review":
-                return html`<df-review-preflight></df-review-preflight>`;
+                return html`<pf-review></pf-review>`;
             default:
                 return html`<div>unknown step ${current}</div>`;
         }
