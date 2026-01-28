@@ -6,11 +6,12 @@
 
 import { attribute, customElement, dotProperty, hold, html, ifDefined, nothing, property } from "@glimmer/lit";
 
-import { BusyKeeper } from "@glimmer/dogfood/common/busy-keeper";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
+import * as PromisesStore from "@glimmer/dogfood/stores/promises";
 import { ButtonClickEvent, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
 
+import { SelectorController } from "@glimmer/common/yrsa";
 import styles from "./jogger.styles";
 
 export type XYR = [Vec2, number];
@@ -59,7 +60,7 @@ export class DfJoggerXYZ extends DfJoggerBase<Vec3> {
     position?: Vec3;
 
     @dotProperty()
-    adjustPosition!: (position: Vec3) => Promise<void>;
+    adjustPosition!: (position: Vec3) => Promise<unknown>;
 
     protected override render() {
         const [x, y, z] = this.position ?? [0, 0, 0];
@@ -96,10 +97,14 @@ type Direction = -1 | 0 | 1;
 class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     pendingValues: AxisValues | null = null;
     private _form: HTMLFormElement | null = null;
-    private _busyKeeper: BusyKeeper;
+    private _promises: PromisesStore.Store;
+    private _track: PromisesStore.Tracker;
 
     constructor(public readonly host: DfJoggerBase<PositionT>) {
-        this._busyKeeper = new BusyKeeper(host, { onBusy: true, onIdle: true });
+        const { store, track } = PromisesStore.create();
+        this._promises = store;
+        this._track = track;
+        new SelectorController(host, this._promises.leaves.busy());
     }
 
     render(axes: Partial<Record<Axis, number | null>>) {
@@ -232,7 +237,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     }
 
     get isMoving(): boolean {
-        return this._busyKeeper.isBusy;
+        return this._promises.get().busy;
     }
 
     get form(): HTMLFormElement {
@@ -334,7 +339,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
         }
         this.pendingValues = values;
 
-        await this._busyKeeper.track(this.host.handlePositionChanged(values));
+        await this._track(this.host.handlePositionChanged(values));
     }
 }
 
