@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { useSelector, watch } from "@glimmer/common/yrsa";
 import "@glimmer/components/connecting-to-host";
 import "@glimmer/components/shell";
 import { GlimmerElement } from "@glimmer/elements";
@@ -12,11 +12,11 @@ import { element, html } from "@glimmer/lit";
 import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
 
 import { cameraioStore } from "@glimmer/stores/cameraio";
-import { frameworkStore } from "./stores/framework";
+import { store, type App } from "./stores/app";
 
-import "./flight";
+// import "./flight";
+import "./job";
 import "./preflight";
-import "./setup-job";
 
 import appStyles from "./app.styles";
 
@@ -29,15 +29,12 @@ export class GlDogfoodApp extends GlimmerElement {
         connectionStore.select(({ state, error }) => ({ state, error })),
     );
 
-    private _appState = useSelector(
-        this,
-        frameworkStore.select((state) => state),
-    );
+    @watch(store.leaves.mode)
+    accessor _mode!: App["mode"];
 
     override connectedCallback(): void {
         (async () => {
             await initializeWithDefaultConnection().connect();
-            frameworkStore.get().initialize();
             cameraioStore.get().initialize();
         })().catch((error) => {
             console.error(error);
@@ -81,23 +78,22 @@ export class GlDogfoodApp extends GlimmerElement {
     }
 
     private _renderActivity() {
-        const { activities } = this._appState.get();
+        const mode = this._mode;
 
-        if (activities["/main/setup_job"]) {
-            return html`<df-setup-job></df-setup-job>`;
+        switch (mode) {
+            case "idle":
+                return html`<df-setup-job></df-setup-job>`;
+            case "preflight":
+                return html`<df-preflight></df-preflight>`;
+            case "flight":
+                return html`<df-flight></df-flight>`;
+            default:
+                return this._renderState();
         }
-        if (activities["/main/preflight"]) {
-            return html`<df-preflight></df-preflight>`;
-        }
-        if (activities["/main/flight"]) {
-            return html`<df-flight></df-flight>`;
-        }
-
-        return this._renderState();
     }
 
     private _renderState() {
-        const state = this._appState.get();
+        const state = store.get();
         return html`<pre>${JSON.stringify(state, null, 2)}</pre>`;
     }
 }
