@@ -37,6 +37,9 @@ class Handlers:
         except RuntimeError as err:
             raise web.HTTPServerError(text=f"Internal error: {err!s}") from err
 
+        if not ref.path.exists():
+            raise web.HTTPNotFound(text=f"Image {ulid} not found on disk, expected at {ref.path!s}")
+
         cache_headers = {
             "cache-control": "max-age=31536000, immutable",
         }
