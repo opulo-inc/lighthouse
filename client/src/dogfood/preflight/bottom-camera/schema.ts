@@ -5,8 +5,7 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { ScalarMeasurementResult, XYMeasurementResult } from "../common/measurement-schema";
+import type { NozzleOptions, ScalarResult, XYResult } from "../common/measurement";
 
 /* See host/src/glimmer/dogfood/app/preflight/bottom_camera/rpc.py */
 
@@ -29,9 +28,9 @@ export type Check = {
     initial_pixels_per_mm: number;
     position: Vec3;
     pixels_per_mm: number;
-    options: MeasureNozzleOptions;
-    position_result: XYMeasurementResult | null;
-    pixels_per_mm_result: ScalarMeasurementResult | null;
+    options: NozzleOptions;
+    position_result: XYResult | null;
+    pixels_per_mm_result: ScalarResult | null;
     is_done: boolean;
     outcome: "not_done" | "skipped" | "completed";
 };

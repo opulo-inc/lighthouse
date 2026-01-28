@@ -5,10 +5,7 @@
  */
 
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-import type { MeasureFiducialOptions } from "../common/measure-fiducial-options";
-import type { MeasureError, XYMeasurementResult } from "../common/measurement-schema";
-
-export type { MeasureError, MeasureFiducialOptions, XYMeasurementResult };
+import type { FiducialOptions, XYResult } from "../common/measurement";
 
 /* See host/src/glimmer/dogfood/app/preflight/visual_home/rpc.py */
 
@@ -25,8 +22,8 @@ export type Check = {
         | "done";
     initial_position: Vec2 | null;
     measured_position: Vec2 | null;
-    options: MeasureFiducialOptions;
-    result: XYMeasurementResult | null;
+    options: FiducialOptions;
+    result: XYResult | null;
     is_optional: boolean;
     was_manual: boolean;
     is_done: boolean;

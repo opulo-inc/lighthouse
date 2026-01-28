@@ -13,8 +13,7 @@ import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/host-error";
-import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { MeasureError, ScalarMeasurementResult, XYMeasurementResult } from "../common/measurement-schema";
+import type { MeasureError, NozzleOptions, ScalarResult, XYResult } from "../common/measurement";
 import { makeButtons } from "../components/buttons";
 import "../components/camera-preview";
 import { baseStepStyles } from "../components/step-layout";
@@ -42,13 +41,13 @@ export class PfBottomCamera extends GlimmerElement {
     accessor _pixelsPerMM!: number;
 
     @watch(store.leaves.options)
-    accessor _options!: MeasureNozzleOptions;
+    accessor _options!: NozzleOptions;
 
     @watch(store.leaves.position_result)
-    accessor _positionResult!: XYMeasurementResult | null;
+    accessor _positionResult!: XYResult | null;
 
     @watch(store.leaves.pixels_per_mm_result)
-    accessor _pixelsPerMMResult!: ScalarMeasurementResult | null;
+    accessor _pixelsPerMMResult!: ScalarResult | null;
 
     private _busyKeeper = new BusyKeeper(this, { onBusy: false, onIdle: true });
 
@@ -272,7 +271,7 @@ export class PfBottomCamera extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private _renderDetectionOptions({ light_sensitivity, diameter }: MeasureNozzleOptions) {
+    private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
         const canUpdateValues = this._busyKeeper.isIdle;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">

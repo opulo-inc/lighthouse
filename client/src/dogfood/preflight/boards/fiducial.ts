@@ -14,13 +14,12 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 
 import "../../components/host-error";
+import type { FiducialOptions, MeasureError, XYResult } from "../common/measurement";
 import { makeButtons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { MeasureFiducialOptions } from "../common/measure-fiducial-options";
-import type { MeasureError, XYMeasurementResult } from "../common/measurement-schema";
 import type { FiducialCheck } from "./schema";
 import { fiducialActions, fiducialStore } from "./store";
 
@@ -44,7 +43,7 @@ export class PfFiducial extends GlimmerElement {
     accessor _isOptional!: boolean;
 
     @watch(fiducialStore.leaves.result)
-    accessor _result!: XYMeasurementResult | null;
+    accessor _result!: XYResult | null;
 
     @watch(fiducialStore.leaves.initial_position)
     accessor _initialPosition!: Vec2 | null;
@@ -53,7 +52,7 @@ export class PfFiducial extends GlimmerElement {
     accessor _position!: Vec2 | null;
 
     @watch(fiducialStore.leaves.options)
-    accessor _options!: MeasureFiducialOptions;
+    accessor _options!: FiducialOptions;
 
     private _busyKeeper = new BusyKeeper(this, { onBusy: false, onIdle: true });
 
@@ -210,7 +209,7 @@ export class PfFiducial extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private _renderDetectionOptions({ light_sensitivity, diameter, margin }: MeasureFiducialOptions) {
+    private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
         const canUpdateValues = this._busyKeeper.isIdle;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">

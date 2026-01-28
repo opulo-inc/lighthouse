@@ -5,8 +5,7 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import type { MeasureNozzleOptions } from "../common/measure-nozzle-options";
-import type { XYMeasurementResult } from "../common/measurement-schema";
+import type { NozzleOptions, XYResult } from "../common/measurement";
 
 /* See host/src/glimmer/dogfood/app/preflight/secondary_nozzle/rpc.py */
 
@@ -27,8 +26,8 @@ export type Check = {
     initial_position: Vec3;
     position: Vec3;
     offset: Vec3;
-    options: MeasureNozzleOptions;
-    result: XYMeasurementResult | null;
+    options: NozzleOptions;
+    result: XYResult | null;
     was_manual: boolean;
     is_done: boolean;
     outcome: "not_done" | "skipped" | "completed";
