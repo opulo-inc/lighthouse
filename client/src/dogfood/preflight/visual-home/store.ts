@@ -12,6 +12,7 @@ import type { Check } from "./schema";
 
 const { store, promises, call } = createHostStore<Check>("preflight.visual_home", {
     state: "initial",
+    position: null,
     initial_position: null,
     measured_position: null,
     options: {

@@ -36,6 +36,9 @@ export class PfVisualHome extends GlimmerElement {
     @watch(store.leaves.result)
     accessor _result!: XYResult | null;
 
+    @watch(store.leaves.position)
+    accessor _position!: Vec2;
+
     @watch(store.leaves.initial_position)
     accessor _initialPosition!: Vec2;
 
@@ -84,18 +87,11 @@ export class PfVisualHome extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const {
-            _state,
-            _isOptional,
-            _result,
-            _initialPosition,
-            _measuredPosition: _position,
-            _options,
-            _buttons,
-        } = this;
+        const { _state, _isOptional, _result, _initialPosition, _measuredPosition, _position, _options, _buttons } =
+            this;
 
         const sidebarParts = [
-            this._renderInfo(_state == "measured", _initialPosition, _position),
+            this._renderInfo(_state == "measured", _position, _initialPosition, _measuredPosition),
             this._renderDetectionOptions(_options),
             html`<df-jogger-xy
                 slot="sidebar"
@@ -174,18 +170,30 @@ export class PfVisualHome extends GlimmerElement {
         </df-camera-preview>`;
     }
 
-    private _renderInfo(isDetected: boolean, initialPosition: Vec2 | null, position: Vec2 | null) {
-        const [rx, ry] = initialPosition ?? [0, 0];
+    private _renderInfo(
+        isDetected: boolean,
+        position: Vec2 | null,
+        initialPosition: Vec2 | null,
+        measuredPosition: Vec2 | null,
+    ) {
+        const [ix, iy] = initialPosition ?? [0, 0];
+        const [mx, my] = measuredPosition ?? [0, 0];
         const [x, y] = position ?? [0, 0];
         return html`<gl-panel slot="sidebar" title="Visual home" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Initial position">
                     <label for="x">X</label>
-                    <gl-text-input name="x" readonly value="${Formatters.mm(rx)}"></gl-text-input>
+                    <gl-text-input name="x" readonly value="${Formatters.mm(ix)}"></gl-text-input>
                     <label for="y">Y</label>
-                    <gl-text-input name="y" readonly value="${Formatters.mm(ry)}" suffix="mm"></gl-text-input>
+                    <gl-text-input name="y" readonly value="${Formatters.mm(iy)}" suffix="mm"></gl-text-input>
                 </gl-field>
                 <gl-field label="Measured position">
+                    <label for="x">X</label>
+                    <gl-text-input name="x" readonly value="${Formatters.mm(mx)}"></gl-text-input>
+                    <label for="y">Y</label>
+                    <gl-text-input name="y" readonly value="${Formatters.mm(my)}" suffix="mm"></gl-text-input>
+                </gl-field>
+                <gl-field label="Position">
                     <label for="x">X</label>
                     <gl-text-input name="x" readonly value="${Formatters.mm(x)}"></gl-text-input>
                     <label for="y">Y</label>

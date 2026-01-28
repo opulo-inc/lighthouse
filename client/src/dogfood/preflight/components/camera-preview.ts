@@ -79,7 +79,10 @@ export class DfCameraPreview extends GlimmerElement {
                       ?hidden=${selectedOrDefault != "bottom"}></gl-settings-workbench-camera-preview>`
                 : nothing,
             showVision && resolvedVisionImageUrl
-                ? html`<img part="vision-image" src=${resolvedVisionImageUrl.href} />`
+                ? html`<img
+                      part="vision-image"
+                      src=${resolvedVisionImageUrl.href}
+                      ?hidden=${selectedOrDefault != "vision"} />`
                 : nothing,
         ];
 

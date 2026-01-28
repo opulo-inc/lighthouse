@@ -20,6 +20,7 @@ export type Check = {
         | "failed"
         | "modified"
         | "done";
+    position: Vec2 | null;
     initial_position: Vec2 | null;
     measured_position: Vec2 | null;
     options: FiducialOptions;
