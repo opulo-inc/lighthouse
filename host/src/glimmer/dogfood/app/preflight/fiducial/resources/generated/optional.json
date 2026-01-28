@@ -5,7 +5,7 @@
     15.75,
     31.0
   ],
-  "state": "moving_to_start",
+  "state": "started",
   "initial_position": [
     315.75,
     231.0
@@ -20,7 +20,7 @@
     "margin": 0.25
   },
   "result": null,
-  "is_optional": false,
+  "is_optional": true,
   "was_manual": false,
   "is_done": false,
   "outcome": "not_done"
