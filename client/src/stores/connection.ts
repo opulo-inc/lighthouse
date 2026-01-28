@@ -165,3 +165,17 @@ export function fixupHostname(url: URL | string): URL {
 
     return modified;
 }
+
+export function resolveHostUrl(url: URL | string): URL {
+    const hostUrlStr = connectionStore.get().url;
+    if (!hostUrlStr) {
+        throw new Error("Cannot resolve host URL: not connected");
+    }
+    const hostUrl = new URL(hostUrlStr);
+    const modified = new URL(url, window.location.href);
+
+    modified.hostname = hostUrl.hostname;
+    modified.port = hostUrl.port;
+
+    return modified;
+}
