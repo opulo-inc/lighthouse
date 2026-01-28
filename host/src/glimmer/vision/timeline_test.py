@@ -36,16 +36,16 @@ def test_basics(tmp_path):
     assert len(img.timeline) == 5
 
     # Save the timeline and check that it saves everything.
-    img.timeline.save_items(tmp_path / "red.png", unique=False)
+    img.timeline.save_items(tmp_path / "red.png")
 
-    assert (tmp_path / "red-00.png").exists()
-    assert (tmp_path / "red-01.png").exists()
-    assert (tmp_path / "red-02.png").exists()
-    assert (tmp_path / "red-03.png").exists()
-    assert (tmp_path / "red-04.png").exists()
+    assert (tmp_path / "red-000.png").exists()
+    assert (tmp_path / "red-001.png").exists()
+    assert (tmp_path / "red-002.png").exists()
+    assert (tmp_path / "red-003.png").exists()
+    assert (tmp_path / "red-004.png").exists()
 
     # Save the timeline as a single chart.
-    chart = img.timeline.save_chart(tmp_path / "chart.png", unique=False)
+    chart = img.timeline.save_chart(tmp_path / "chart.png")
 
     assert_images("auto", chart)
 

@@ -130,7 +130,7 @@ def test_encode(mime_type: ImageMIMETypeOrAlias, magic: str):
 def test_save_without_ulid(tmp_path):
     img = VisionImage(create_cv_image())
     dst = tmp_path / "test.png"
-    img.save(dst, unique=False)
+    img.save(dst)
     assert dst.exists()
     assert dst.stat().st_size > 0
 
@@ -152,7 +152,7 @@ def test_save_rgb(tmp_path):
     assert img.colorspace == "RGBA"
 
     dst = tmp_path / "test.png"
-    img.save(dst, unique=False)
+    img.save(dst)
 
     loaded = ImageBitmap.load(dst)
 

@@ -26,7 +26,7 @@ from glimmer.common.canvas2d.internals import create_blank_image_data
 from glimmer.common.geometry import BBox2, CameraPose
 
 from . import _opencv_image
-from .save_helpers import log_image_save, make_image_filename
+from .save_helpers import log_image_save
 from .timeline import Timeline
 
 type Colorspace = _opencv_image.Colorspace
@@ -122,8 +122,7 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
         return cls(mat, colorspace=colorspace, name=name, camera_pose=camera_pose)
 
     @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None, *, unique: bool = True):
-        filename = make_image_filename(filename, unique=unique)
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         super().save(filename=filename, quality=quality)
         log_image_save(filename)
 

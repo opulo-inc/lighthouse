@@ -11,7 +11,7 @@ from glimmer.common import canvas2d, logging
 from glimmer.common.pathlib_ext import UniquePath
 
 
-def make_image_filename(
+def make_unique_filename(
     path: canvas2d.FSPathLike | UniquePath, *, unique: bool | ULID = True, number: int | None = None
 ) -> Path | UniquePath:
     if not isinstance(path, UniquePath):

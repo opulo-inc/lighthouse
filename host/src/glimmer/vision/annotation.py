@@ -43,7 +43,7 @@ from glimmer.common.geometry import (
 
 from .drawing import Drawing, DrawingKw
 from .image import VisionImage
-from .save_helpers import log_image_save, make_image_filename
+from .save_helpers import log_image_save
 from .timeline import Checkpoint
 
 type ColorOrAuto = Color | Literal["auto", "last"]
@@ -150,8 +150,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         return self.canvas.to_image()
 
     @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None, *, unique: bool = True):
-        filename = make_image_filename(filename, unique=unique)
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         super().save(filename=filename, quality=quality)
         log_image_save(filename)
 

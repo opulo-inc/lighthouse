@@ -16,7 +16,7 @@ from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.canvas2d.skia import measure_text
 from glimmer.common.geometry import Vec2, Vec2Like
 
-from .save_helpers import log_image_save, make_image_filename
+from .save_helpers import log_image_save
 
 
 class ImageGridChart(ImageEncodingWithToImageMixin):
@@ -245,8 +245,7 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
         return self.canvas.to_image()
 
     @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None, *, unique: bool = True):
-        filename = make_image_filename(filename, unique=unique)
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         super().save(filename=filename, quality=quality)
         log_image_save(filename)
 

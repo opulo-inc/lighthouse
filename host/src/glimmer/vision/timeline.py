@@ -7,11 +7,11 @@ from __future__ import annotations
 import weakref
 from collections.abc import Callable, Generator, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, overload, override
 
 import numpy as np
 from cv2.typing import MatLike
-from ulid import ULID
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
@@ -21,7 +21,7 @@ from glimmer.common.lazy_dict import LazyDict
 
 from . import _opencv_image
 from .image_grid_chart import ImageGridChart
-from .save_helpers import log_image_save, make_image_filename
+from .save_helpers import log_image_save
 
 type TimelineItem = Checkpoint | Annotation
 type TimelineKey = str | int
@@ -219,21 +219,22 @@ class Timeline:
     # Saving / rendering
     #
 
-    def save_items(self, filename: canvas2d.FSPathLike, *, unique: bool = True):
-        """Saves each item in the timeline as a separate image."""
+    def save_items(self, basename: canvas2d.FSPathLike):
+        """Saves each item in the timeline as a separate image, using `{basename}-{index:003}.png` format."""
         # use the same ULID for all items so they're saved together.
-        if unique is True:
-            ulid = ULID()
-        else:
-            ulid = False
+        basename = Path(basename)
 
-        for item in self:
-            item.save(filename, unique=ulid)
+        if not basename.suffix:
+            basename = basename.with_suffix(".png")
 
-    def save_chart(self, filename: canvas2d.FSPathLike, *, unique: bool = True) -> canvas2d.SupportsImageData:
+        for n, item in enumerate(self):
+            filename = basename.with_stem(f"{basename.stem}-{n:03}")
+            item.save(filename)
+
+    def save_chart(self, filename: canvas2d.FSPathLike) -> canvas2d.SupportsImageData:
         """Saves the entire timeline as a single image chart."""
         chart = self.create_chart()
-        chart.save(filename, unique=unique)
+        chart.save(filename)
         return chart
 
     def create_chart(self) -> ImageGridChart:
@@ -305,10 +306,7 @@ class _BaseTimelineItem(ImageEncodingWithToImageMixin):
         self,
         filename: canvas2d.FSPathLike,
         quality: float | None = None,
-        *,
-        unique: bool | ULID = True,
     ):
-        filename = make_image_filename(filename, unique=unique, number=self.num)
         super().save(filename=filename, quality=quality)
         log_image_save(filename)
 
