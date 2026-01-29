@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from .models import PlacementState
 from .pause_points import FailurePoint, PausePoint, PausePoints
+from .placement import PlacementState
 
 
 def test_pause_point_matches() -> None:

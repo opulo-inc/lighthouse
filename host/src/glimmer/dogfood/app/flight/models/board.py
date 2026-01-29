@@ -1,0 +1,102 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final
+
+from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app import job
+
+from .last_action import LastAction, LastActionType
+from .placement import Placement
+
+if TYPE_CHECKING:
+    from .flight import Flight
+
+
+class BoardState(StateEnum):
+    NOT_STARTED = enum.auto()
+    IN_PROGRESS = enum.auto()
+    DONE = enum.auto()
+
+
+class BoardOutcome(StateEnum):
+    CANCELLED = enum.auto()
+    PARTIALLY_COMPLETED = enum.auto()
+    COMPLETED = enum.auto()
+
+
+@dataclass(kw_only=True, slots=True, repr=False)
+class Board:
+    flight: Final[Flight]
+    job: Final[job.Board]
+
+    placements: dict[str, Placement] = field(default_factory=dict, repr=False)
+
+    state: BoardState = field(init=False, default=BoardState.NOT_STARTED)
+    outcome: BoardOutcome | None = field(init=False, default=None)
+
+    def __post_init__(self):
+        self.flight.boards[self.job.name] = self
+
+        for job_placement in self.job.placeable_placements:
+            Placement(flight=self.flight, board=self, job=job_placement)
+
+    @property
+    def is_done(self) -> bool:
+        return self.state == BoardState.DONE
+
+    @property
+    def is_all_placements_done(self) -> bool:
+        return all(placement.is_done for placement in self.placements.values())
+
+    @property
+    def is_finishable(self) -> bool:
+        return self.state == BoardState.IN_PROGRESS and self.is_all_placements_done
+
+    @property
+    def current_placement(self) -> Placement | None:
+        if self.state != BoardState.IN_PROGRESS:
+            return None
+
+        for placement in self.placements.values():
+            if not placement.is_done:
+                return placement
+
+        return None
+
+    def start(self):
+        self.state = self.state.transition(BoardState.NOT_STARTED, BoardState.IN_PROGRESS)
+        self.flight.last_action = LastAction(type=LastActionType.STARTED_BOARD, board=self)
+
+    def finish(self):
+        self.state = self.state.transition(
+            BoardState.IN_PROGRESS,
+            BoardState.DONE,
+            (self.is_all_placements_done, "all placements must be done to complete board"),
+        )
+
+        self.outcome = (
+            BoardOutcome.COMPLETED
+            if all(placement.was_placed for placement in self.placements.values())
+            else BoardOutcome.PARTIALLY_COMPLETED
+        )
+        self.flight.last_action = LastAction(type=LastActionType.FINISHED_BOARD, board=self)
+
+    def cancel(self) -> bool:
+        if self.is_done:
+            return False
+
+        self.state = BoardState.DONE
+        self.outcome = BoardOutcome.CANCELLED
+
+        for placement in self.placements.values():
+            placement.cancel()
+
+        self.flight.last_action = LastAction(type=LastActionType.CANCELLED_BOARD, board=self)
+
+        return True

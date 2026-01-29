@@ -12,8 +12,8 @@ from glimmer.common import logging
 from glimmer.common.events import Emitter
 from glimmer.dogfood.common import lifespan
 
-from .pause_points import FailurePoint, PausePoint, PausePoints
-from .service import AdvanceOutcome, AdvanceResult, Service
+from .models import FailurePoint, LastAction, LastActionType, PausePoint, PausePoints
+from .service import Service
 from .worker import State, Worker
 
 
@@ -21,8 +21,7 @@ from .worker import State, Worker
 class Runner(lifespan.SupportsLifespan):
     create_flight: Final[Callable[[], Service]]
 
-    advance_result: AdvanceResult | None = field(init=False, default=None, repr=False)
-    on_advance: Final[Emitter[AdvanceResult]] = field(default_factory=Emitter, init=False, repr=False)
+    on_advance: Final[Emitter[LastAction]] = field(default_factory=Emitter, init=False, repr=False)
 
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     pause_point: PausePoint | FailurePoint | None = field(init=False, default=None, repr=False)
@@ -61,19 +60,25 @@ class Runner(lifespan.SupportsLifespan):
 
         self.log.debug("advancing flight...")
 
-        result = self.flight.advance()
+        flight = self.flight.advance()
+        result = flight.last_action
 
-        self.log.info(f"flight advanced: {result.outcome.value}")
+        if result is None:
+            self.log.warn("advance() returned None, assuming flight is done")
+            self._worker.pause()
+            return
+
+        self.log.info(f"flight advanced: {result.description}")
 
         self.advance_result = result
         self.on_advance.fire(result)
 
-        if result.outcome == AdvanceOutcome.FLIGHT_DONE:
+        if result.type == LastActionType.FLIGHT_DONE:
             self.log.success("flight is done, pausing worker...")
             self._worker.pause()
             return
 
-        if (placement := result.flight.current_placement) is None:
+        if (placement := flight.current_placement) is None:
             return
 
         pp = self.pause_points.matches(

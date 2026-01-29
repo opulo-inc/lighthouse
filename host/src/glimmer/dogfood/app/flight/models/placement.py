@@ -6,193 +6,21 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field, replace
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok, Result
-from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.pnp.placement_pose import PlacementPose
 
+from .last_action import LastAction, LastActionType
 
-class State(StateEnum):
-    NOT_STARTED = enum.auto()
-    IN_PROGRESS = enum.auto()
-    DONE = enum.auto()
-
-
-class Outcome(StateEnum):
-    CANCELLED = enum.auto()
-    PARTIALLY_COMPLETED = enum.auto()
-    COMPLETED = enum.auto()
-
-
-@dataclass(kw_only=True, slots=True, repr=False)
-class Flight:
-    job: Final[job.Job]
-    boards: dict[str, Board] = field(default_factory=dict, repr=False)
-
-    state: State = field(init=False, default=State.NOT_STARTED)
-    outcome: Outcome | None = field(init=False, default=None)
-
-    def __post_init__(self):
-        for job_board in self.job.enabled_boards:
-            Board(flight=self, job=job_board)
-
-    @property
-    def current_board(self) -> Board | None:
-        if self.state != State.IN_PROGRESS:
-            return None
-
-        for board in self.boards.values():
-            if not board.is_done:
-                return board
-
-        return None
-
-    @property
-    def expect_current_board(self) -> Board:
-        if not (board := self.current_board):
-            msg = "expected current board to be non-none"
-            raise InvalidStateError(msg)
-        return board
-
-    @property
-    def current_placement(self) -> Placement | None:
-        board = self.current_board
-        if board is None:
-            return None
-
-        return board.current_placement
-
-    @property
-    def expect_current_placement(self) -> Placement:
-        if not (placement := self.current_placement):
-            msg = "expected current placement to be non-none"
-            raise InvalidStateError(msg)
-        return placement
-
-    @property
-    def is_done(self) -> bool:
-        return self.state == State.DONE
-
-    @property
-    def is_all_boards_done(self) -> bool:
-        return all(board.is_done for board in self.boards.values())
-
-    @property
-    def is_finishable(self) -> bool:
-        return self.state == State.IN_PROGRESS and self.is_all_boards_done
-
-    def start(self):
-        self.state = self.state.transition(State.NOT_STARTED, State.IN_PROGRESS)
-
-    def cancel(self) -> bool:
-        if self.is_done:
-            return False
-
-        self.state = State.DONE
-        self.outcome = Outcome.CANCELLED
-
-        for board in self.boards.values():
-            board.cancel()
-
-        return True
-
-    def finish(self):
-        self.state = self.state.transition(
-            State.IN_PROGRESS,
-            State.DONE,
-            (self.is_all_boards_done, "all boards must be done to finish flight"),
-        )
-
-        self.outcome = (
-            Outcome.COMPLETED
-            if all(board.outcome == BoardOutcome.COMPLETED for board in self.boards.values())
-            else Outcome.PARTIALLY_COMPLETED
-        )
-
-
-class BoardState(StateEnum):
-    NOT_STARTED = enum.auto()
-    IN_PROGRESS = enum.auto()
-    DONE = enum.auto()
-
-
-class BoardOutcome(StateEnum):
-    CANCELLED = enum.auto()
-    PARTIALLY_COMPLETED = enum.auto()
-    COMPLETED = enum.auto()
-
-
-@dataclass(kw_only=True, slots=True, repr=False)
-class Board:
-    flight: Final[Flight]
-    job: Final[job.Board]
-
-    placements: dict[str, Placement] = field(default_factory=dict, repr=False)
-
-    state: BoardState = field(init=False, default=BoardState.NOT_STARTED)
-    outcome: BoardOutcome | None = field(init=False, default=None)
-
-    def __post_init__(self):
-        self.flight.boards[self.job.name] = self
-
-        for job_placement in self.job.placeable_placements:
-            Placement(flight=self.flight, board=self, job=job_placement)
-
-    @property
-    def is_done(self) -> bool:
-        return self.state == BoardState.DONE
-
-    @property
-    def is_all_placements_done(self) -> bool:
-        return all(placement.is_done for placement in self.placements.values())
-
-    @property
-    def is_finishable(self) -> bool:
-        return self.state == BoardState.IN_PROGRESS and self.is_all_placements_done
-
-    @property
-    def current_placement(self) -> Placement | None:
-        if self.state != BoardState.IN_PROGRESS:
-            return None
-
-        for placement in self.placements.values():
-            if not placement.is_done:
-                return placement
-
-        return None
-
-    def start(self):
-        self.state = self.state.transition(BoardState.NOT_STARTED, BoardState.IN_PROGRESS)
-
-    def finish(self):
-        self.state = self.state.transition(
-            BoardState.IN_PROGRESS,
-            BoardState.DONE,
-            (self.is_all_placements_done, "all placements must be done to complete board"),
-        )
-
-        self.outcome = (
-            BoardOutcome.COMPLETED
-            if all(placement.was_placed for placement in self.placements.values())
-            else BoardOutcome.PARTIALLY_COMPLETED
-        )
-
-    def cancel(self) -> bool:
-        if self.is_done:
-            return False
-
-        self.state = BoardState.DONE
-        self.outcome = BoardOutcome.CANCELLED
-
-        for placement in self.placements.values():
-            placement.cancel()
-
-        return True
+if TYPE_CHECKING:
+    from .board import Board
+    from .flight import Flight
 
 
 class PlacementState(StateEnum):
@@ -340,6 +168,11 @@ class Placement:
             PlacementState.STARTED,
         )
         self.outcome = None
+        self.flight.last_action = LastAction(
+            type=LastActionType.STARTED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
 
     def start_feeding(self, feeder_name: str):
         self.state = self.state.transition(
@@ -354,6 +187,12 @@ class Placement:
         self.state.assert_in(PlacementState.FEEDING)
         self.feed_result = result
         self.feed_count += 1
+
+        self.flight.last_action = LastAction(
+            type=LastActionType.FED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
 
         match result:
             case Ok(fed_part):
@@ -395,6 +234,12 @@ class Placement:
         self.pick_result = result
         self.pick_count += 1
 
+        self.flight.last_action = LastAction(
+            type=LastActionType.PICKED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
+
         match result:
             case Ok():
                 self.state = PlacementState.PICKED
@@ -415,6 +260,7 @@ class Placement:
             PICKED_STATES,
             PlacementState.PICK_FAILED,
         )
+
         self.pick_result = Err(
             PickError(
                 message="marked as failed by operator",
@@ -451,6 +297,12 @@ class Placement:
         self.align_result = result
         self.align_count += 1
 
+        self.flight.last_action = LastAction(
+            type=LastActionType.ALIGNED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
+
         match result:
             case Ok(aligned_part):
                 self.aligned_part = aligned_part
@@ -480,6 +332,12 @@ class Placement:
         assert self.aligned_part is not None
         self.align_result = Ok(self.aligned_part)
 
+        self.flight.last_action = LastAction(
+            type=LastActionType.ALIGNED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
+
     def start_placing(self) -> tuple[job.Part, AlignedPart, PlacementPose]:
         self.state = self.state.transition(
             PLACEABLE_STATES,
@@ -491,6 +349,11 @@ class Placement:
     def finish_placing(self):
         self.state.assert_in(PlacementState.PLACING)
         self.state = PlacementState.PLACED
+        self.flight.last_action = LastAction(
+            type=LastActionType.PLACED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
 
     def start_discarding(self):
         self.state = self.state.transition(
@@ -505,6 +368,11 @@ class Placement:
             PlacementState.DISCARDED,
         )
         self.discard_count += 1
+        self.flight.last_action = LastAction(
+            type=LastActionType.DISCARDED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
 
     def finish(self):
         self.state = self.state.transition(
@@ -512,6 +380,11 @@ class Placement:
             PlacementState.DONE,
         )
         self.outcome = PlacementOutcome.PLACED
+        self.flight.last_action = LastAction(
+            type=LastActionType.FINISHED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
 
     def fail(self, reason: FailedReason):
         self.state = self.state.transition(
@@ -521,6 +394,11 @@ class Placement:
         )
         self.outcome = PlacementOutcome.FAILED
         self.failed_reason = reason
+        self.flight.last_action = LastAction(
+            type=LastActionType.FAILED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
 
     def cancel(self) -> bool:
         if self.is_done:
@@ -528,6 +406,11 @@ class Placement:
 
         self.state = PlacementState.DONE
         self.outcome = PlacementOutcome.CANCELLED
+        self.flight.last_action = LastAction(
+            type=LastActionType.CANCELLED_PLACEMENT,
+            board=self.board,
+            placement=self,
+        )
 
         return True
 

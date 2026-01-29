@@ -4,20 +4,29 @@
 
 from __future__ import annotations
 
-import enum
 from dataclasses import dataclass
-from typing import Final, override
+from typing import Final
 
 from glimmer.common.geometry.angle import Angle
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok
-from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app.managed_images import ImageSaver
 
-from . import sequencer
 from .machine import IMachine
-from .models import AlignResult, Board, DetectionOptions, FailedReason, Flight, Placement
+from .models import (
+    AlignResult,
+    Board,
+    DetectionOptions,
+    FailedReason,
+    Flight,
+    LastAction,
+    LastActionType,
+    NextAction,
+    NextActionType,
+    Placement,
+)
 from .repository import ExclusiveContext, Repository
 
 
@@ -30,84 +39,91 @@ class Service:
     def get(self) -> Flight:
         return self.flight.get()
 
-    def peek(self) -> sequencer.Result:
-        return sequencer.next_action(self.flight.get())
+    def peek(self) -> NextAction | None:
+        flight = self.flight.get()
+        return flight.next_action
 
-    def advance(self) -> AdvanceResult:
+    def advance(self) -> Flight:
         with self.flight.exclusive() as context:
-            flight = context.flight
-            result = sequencer.next_action(flight)
-            builder = _AdvanceResultBuilder(flight=flight)
+            self._advance_locked(context)
+            return context.flight
 
-            match result.action:
-                case sequencer.Action.NONE:
-                    return builder(AdvanceOutcome.FLIGHT_DONE)
-                case sequencer.Action.INVALID:
-                    msg = f"Attempted advance() from invalid state, got: {result.description}"
-                    raise InvalidStateError(msg)
-                case sequencer.Action.TRANSIENT:
-                    msg = f"Attempted advance during transient state, is it being concurrently modified? Got: {result.description}"
-                    raise InvalidStateError(msg)
-                case sequencer.Action.START_FLIGHT:
-                    # NOTE: Simple housekeeping methods like start/complete are called directly, since they aren't
-                    # expected to be available directly to users of the service.
-                    flight.start()
-                    return builder(AdvanceOutcome.STARTED_FLIGHT)
-                case sequencer.Action.FINISH_FLIGHT:
-                    flight.finish()
-                    context.notify_done(flight.outcome)
-                    return builder(AdvanceOutcome.FINISHED_FLIGHT)
-                case _:
-                    pass
+    def _advance_locked(self, context: ExclusiveContext):
+        flight = context.flight
+        action = flight.next_action
 
-            board = builder.board = flight.expect_current_board
+        match action.type:
+            case NextActionType.INVALID:
+                msg = f"Attempted advance() from invalid state, got: {action.description}"
+                raise InvalidStateError(msg)
+            case NextActionType.TRANSIENT:
+                msg = f"Attempted advance during transient state, is it being concurrently modified? Got: {action.description}"
+                raise InvalidStateError(msg)
+            case NextActionType.START_FLIGHT:
+                # NOTE: Simple housekeeping methods like start/complete are called directly, since they aren't
+                # expected to be available directly to users of the service.
+                flight.start()
+                return
+            case NextActionType.FINISH_FLIGHT:
+                flight.finish()
+                context.notify_done(flight.outcome)
+                return
+            case NextActionType.NONE:
+                flight.last_action = LastAction(type=LastActionType.FLIGHT_DONE)
+                return
+            case _:
+                pass
 
-            match result.action:
-                case sequencer.Action.START_BOARD:
-                    board.start()
-                    return builder(AdvanceOutcome.STARTED_BOARD)
-                case sequencer.Action.FINISH_BOARD:
-                    board.finish()
-                    return builder(AdvanceOutcome.FINISHED_BOARD)
-                case sequencer.Action.NEXT_BOARD:
-                    return builder(AdvanceOutcome.BOARD_DONE)
-                case _:
-                    pass
+        board = flight.expect_current_board
 
-            placement = builder.placement = flight.expect_current_placement
+        match action.type:
+            case NextActionType.START_BOARD:
+                board.start()
+                return
+            case NextActionType.FINISH_BOARD:
+                board.finish()
+                return
+            case NextActionType.NEXT_BOARD:
+                # TODO: Should this be handled any differently?
+                return
+            case _:
+                pass
 
-            match result.action:
-                case sequencer.Action.START_PLACEMENT:
-                    placement.start()
-                    return builder(AdvanceOutcome.STARTED_PLACEMENT)
-                case sequencer.Action.FEED:
-                    self._feed_locked(context, placement)
-                    return builder(AdvanceOutcome.FED_PLACEMENT)
-                case sequencer.Action.PICK:
-                    self._pick_locked(context, placement)
-                    return builder(AdvanceOutcome.PICKED_PLACEMENT)
-                case sequencer.Action.ALIGN:
-                    self._align_locked(context, placement)
-                    return builder(AdvanceOutcome.ALIGNED_PLACEMENT)
-                case sequencer.Action.PLACE:
-                    self._place_locked(context, placement)
-                    return builder(AdvanceOutcome.PLACED_PLACEMENT)
-                case sequencer.Action.FAIL:
-                    self._fail_placement_locked(
-                        context,
-                        placement,
-                        reason=result.failed_reason,
-                    )
-                    return builder(AdvanceOutcome.CANCELLED_PLACEMENT)
-                case sequencer.Action.FINISH_PLACEMENT:
-                    placement.finish()
-                    return builder(AdvanceOutcome.FINISHED_PLACEMENT)
-                case sequencer.Action.NEXT_PLACEMENT:
-                    return builder(AdvanceOutcome.PLACEMENT_DONE)
-                case _:
-                    pass
+        placement = flight.expect_current_placement
 
-        msg = f"Unexpected action in advance(), got: {result.description}"
+        match action.type:
+            case NextActionType.START_PLACEMENT:
+                placement.start()
+                return
+            case NextActionType.FEED:
+                self._feed_locked(context, placement)
+                return
+            case NextActionType.PICK:
+                self._pick_locked(context, placement)
+                return
+            case NextActionType.ALIGN:
+                self._align_locked(context, placement)
+                return
+            case NextActionType.PLACE:
+                self._place_locked(context, placement)
+                return
+            case NextActionType.FAIL:
+                self._fail_placement_locked(
+                    context,
+                    placement,
+                    reason=action.failed_reason,
+                )
+                return
+            case NextActionType.FINISH_PLACEMENT:
+                placement.finish()
+                return
+            case NextActionType.NEXT_PLACEMENT:
+                # TODO: Should this be handled any differently?
+                return
+            case _:
+                pass
+
+        msg = f"Unexpected action in advance(), got: {action.description}"
         raise InvalidStateError(msg)
 
     def feed(self) -> Placement:
@@ -391,76 +407,3 @@ class Service:
         placement.fail(reason=reason or FailedReason.OPERATOR)
 
     # TODO: Uncancel/reset?
-
-
-class AdvanceOutcome(StateEnum):
-    STARTED_FLIGHT = enum.auto()
-    STARTED_BOARD = enum.auto()
-    STARTED_PLACEMENT = enum.auto()
-    FED_PLACEMENT = enum.auto()
-    PICKED_PLACEMENT = enum.auto()
-    ALIGNED_PLACEMENT = enum.auto()
-    PLACED_PLACEMENT = enum.auto()
-    FAILED_PLACEMENT = enum.auto()
-    CANCELLED_PLACEMENT = enum.auto()
-    FINISHED_PLACEMENT = enum.auto()
-    FINISHED_BOARD = enum.auto()
-    FINISHED_FLIGHT = enum.auto()
-    PLACEMENT_DONE = enum.auto()
-    BOARD_DONE = enum.auto()
-    FLIGHT_DONE = enum.auto()
-
-
-@dataclass(slots=True, frozen=True)
-class AdvanceResult:
-    outcome: Final[AdvanceOutcome]
-    flight: Final[Flight]
-    board: Final[Board | None] = None
-    placement: Final[Placement | None] = None
-
-    @override
-    def __eq__(self, value: object | AdvanceResultComparable) -> bool:
-        match value:
-            case AdvanceResult():
-                return self.outcome == value.outcome and self.board == value.board and self.placement == value.placement
-            case AdvanceOutcome():
-                return self.outcome == value
-            case (AdvanceOutcome() as outcome, Board() as board):
-                return self.outcome == outcome and self.board == board
-            case (AdvanceOutcome() as outcome, Placement() as placement):
-                return self.outcome == outcome and self.placement == placement
-            case (AdvanceOutcome() as outcome, str() as board_name):
-                return self.outcome == outcome and self.board is not None and self.board.job.name == board_name
-            case (AdvanceOutcome() as outcome, str() as board_name, str() as placement_name):
-                return (
-                    self.outcome == outcome
-                    and self.placement is not None
-                    and self.placement.board.job.name == board_name
-                    and self.placement.job.name == placement_name
-                )
-            case _:
-                raise NotImplementedError()
-
-    @override
-    def __hash__(self) -> int:
-        return hash((self.outcome, self.board, self.placement))
-
-
-type AdvanceResultComparable = (
-    AdvanceResult | AdvanceOutcome | tuple[AdvanceOutcome, Board | Placement | str] | tuple[AdvanceOutcome, str, str]
-)
-
-
-@dataclass(slots=True)
-class _AdvanceResultBuilder:
-    flight: Flight
-    board: Board | None = None
-    placement: Placement | None = None
-
-    def __call__(self, outcome: AdvanceOutcome) -> AdvanceResult:
-        return AdvanceResult(
-            flight=self.flight,
-            outcome=outcome,
-            board=self.board,
-            placement=self.placement,
-        )

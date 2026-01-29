@@ -9,20 +9,15 @@ from dataclasses import dataclass
 
 from loglady import CapturedException
 
-from glimmer.common.geometry.angle import Angle
-from glimmer.common.geometry.vec2 import Vec2
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import feeders
-from glimmer.dogfood.app.flight import sequencer
-from glimmer.dogfood.app.managed_images import ImageRef
+from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.dogfood.common import rpc
 
 from . import models as m
 from . import runner as r
-from . import service as s
-from .pause_points import FailurePoint, PauseableState, PausePoint
 from .repository import Repository
 from .service import Service
 
@@ -80,7 +75,7 @@ class Controller:
         board: str | None = None,
         placement: str | None = None,
         part: str | None = None,
-        state: PauseableState | None = None,
+        state: m.PauseableState | None = None,
     ):
         self.runner.pause_points.add(
             board=board,
@@ -96,7 +91,7 @@ class Controller:
         board: str | None = None,
         placement: str | None = None,
         part: str | None = None,
-        state: PauseableState | None = None,
+        state: m.PauseableState | None = None,
     ):
         self.runner.pause_points.remove(
             board=board,
@@ -112,9 +107,9 @@ class Controller:
     # Step-by-step operation
 
     @rpc.method
-    def advance(self) -> AdvanceResult:
-        result = self.flight.advance()
-        return AdvanceResult.from_result(result)
+    def advance(self) -> LastAction | None:
+        flight = self.flight.advance()
+        return LastAction.from_result(flight.last_action)
 
     @rpc.method
     def cancel(self) -> Flight:
@@ -193,50 +188,75 @@ class Controller:
 class Flight(Schema, frozen=True):
     # Runner state
     runner_state: r.State
-    advance_result: AdvanceResult | None = None
-    pause_point: PausePoint | FailurePoint | None
-    pause_points: Sequence[PausePoint]
+    pause_point: m.PausePoint | m.FailurePoint | None
+    pause_points: Sequence[m.PausePoint]
 
     # Flight model state
     state: m.State
     outcome: m.Outcome | None = None
     boards: Sequence[Board] = ()
     current_board: str | None = None
+    current_board_state: m.BoardState | None = None
     current_placement: str | None = None
-    next_action: SequencerResult | None = None
+    current_placement_state: m.PlacementState | None = None
+    last_action: LastAction | None = None
+    next_action: NextAction | None = None
 
     @classmethod
     def from_runner(cls, runner: r.Runner):
         flight = runner.flight.get()
+
+        current_board = flight.current_board
+        current_placement = flight.current_placement
+
         return cls(
             runner_state=runner.state,
-            advance_result=AdvanceResult.from_result(runner.advance_result)
-            if runner.advance_result is not None
-            else None,
+            last_action=LastAction.from_result(flight.last_action) if flight.last_action is not None else None,
             pause_point=runner.pause_point,
             pause_points=list(runner.pause_points.pause_points),
             state=flight.state,
             outcome=flight.outcome,
             boards=[Board.from_model(board) for board in flight.boards.values()],
-            current_board=flight.current_board.job.name if flight.current_board is not None else None,
-            current_placement=flight.current_placement.job.name if flight.current_placement is not None else None,
-            next_action=SequencerResult.from_result(sequencer.next_action(flight)),
+            current_board=current_board.job.name if current_board is not None else None,
+            current_board_state=current_board.state if current_board is not None else None,
+            current_placement=current_placement.job.name if current_placement is not None else None,
+            current_placement_state=current_placement.state if current_placement is not None else None,
+            next_action=NextAction.from_result(flight.next_action),
         )
 
 
-class SequencerResult(Schema, frozen=True):
+class LastAction(Schema, frozen=True):
+    type: m.LastActionType
+    board: str | None
+    placement: str | None
     description: str
-    action: sequencer.Action
+
+    @classmethod
+    def from_result(cls, result: m.LastAction | None):
+        if result is None:
+            return None
+
+        return cls(
+            type=result.type,
+            board=result.board.job.name if result.board is not None else None,
+            placement=result.placement.job.name if result.placement is not None else None,
+            description=result.description,
+        )
+
+
+class NextAction(Schema, frozen=True):
+    description: str
+    action: m.NextActionType
     board: str | None
     placement: str | None
 
     @classmethod
-    def from_result(cls, result: sequencer.Result):
+    def from_result(cls, action: m.NextAction):
         return cls(
-            description=result.description,
-            action=result.action,
-            board=result.board.job.name if result.board is not None else None,
-            placement=result.placement.job.name if result.placement is not None else None,
+            description=action.description,
+            action=action.type,
+            board=action.board.job.name if action.board is not None else None,
+            placement=action.placement.job.name if action.placement is not None else None,
         )
 
 
@@ -354,7 +374,7 @@ class PickError(Schema, frozen=True):
 type PickResult = Result[None, PickError]
 
 
-def _image_url(image: m.ImageOrRef | None) -> str | None:
+def _image_url(image: ImageOrRef | None) -> str | None:
     match image:
         case ImageRef(url=url):
             return url
@@ -399,20 +419,6 @@ class AlignedPart(Schema, frozen=True):
 
 
 type AlignResult = Result[AlignedPart, AlignError]
-
-
-class AdvanceResult(Schema, frozen=True):
-    status: s.AdvanceOutcome
-    board: str | None
-    placement: str | None
-
-    @classmethod
-    def from_result(cls, result: s.AdvanceResult):
-        return cls(
-            status=result.outcome,
-            board=result.board.job.name if result.board is not None else None,
-            placement=result.placement.job.name if result.placement is not None else None,
-        )
 
 
 Flight.model_rebuild()

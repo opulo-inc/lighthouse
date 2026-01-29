@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
-from .models import PlacementState
+from .placement import PlacementState
 
 # Types of pause points:
 # - failed: something went wrong, automatically pause and wait for operation intervention - this is actually just
