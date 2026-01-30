@@ -4,8 +4,112 @@
 
 ## Pre-release sprints
 
-## December 19th, 2025
 
+## January 30th, 2026
+
+
+The last month of changes have been in service of vastly simplifying the host architecture and implementation and addressing tech debt.
+
+As of right now, this work on the host side is largely complete. Job, preflight, and flight are all functional and have a suite of tests at the service, rpc, and simulation level. There are still minor things to clean up, but the bulk of the work is done. The client is mostly done except for flight, which still needs a bit more work, but is close. I have also fully implemented job persistence- any changes to job data in preflight or flight are persisted.
+
+Summarizing the changes is difficult, so this is a bit long. First, let's talk about why this was necessary. Frankly, I overdid the previous architecture. There were many issues with it, but the biggest ones were:
+
+1. The "framework" approach resulted in state being scattered across various concepts and areas. Activities were stateful and had a navigation stack, services were stateful, often duplicating state within models. Models didn't just implement business logic, they also handled notifications and persistence.
+2. Fura conflated concurrency, commands, and RPCs and did none of them particularly well. Not every service needs to run in a worker, and they often managed their own concurrency seperately from Fura (like `cameraio`). Not every method on a service needs to be available via RPC, but Fura forced this and therefore forced services to expose their data and interfaces using `pydantic` classes, which adds overhead and limits internal usage of services. Fura obscured the lifespan of services, making it difficult to know when a service was available and difficult to shut them down cleanly.
+3. Because of Fura, framework, and other aspects, just implementing `main` was difficult. `glimmer.leash` existed solely *because* the core functionality of Glimmer was difficult to access outside of a Fura/Framework setup. This made things hard to test and hard to reason about.
+
+> Sometimes, developers get hyper-focused on tackling the immediate technical challenges in front of them that it prevents them from reflecting on past decisions. It's like you take a fork in a road, and find you need to climb a mountain. The faster route to your destination may be to backtrack, and take a more direct route without a mountain in the way.
+>
+> - Will McGugan
+
+The newly refactored code does away with framework, Fura, and a few other things. The key concepts are:
+
+- **Models** represent state and business logic. They alone are responsible for the "rules" of the application, and many of them are state machines. They are the core of the application and depend only on other models. Models are regular Python classes (dataclasses) and are not concerned with how they are persisted or serialized.
+- **Repositories** is where all the state *lives*. Repositories are used to store and retrieve model, and are long-lived and stateful. Repositories also control concurrent access to data, providing "transaction"-like primitives.
+- **Services** represent *actions*, *operations*, or *use cases*. These are also called "Use Cases", "Application Services", or the "logic layer" in similar approaches, and are usually disambiguated from *infrastructure services* (like a `machine`). Services carry out actions by using repositories to access domain models, modifying them, and saving them back to the repository. Services can use multiple repositories and other services (including infrastructure services) to carry out their use cases. Services are stateless and emphermal, they should be able to gather all of the information needed to carry out their use case via their dependencies.
+
+These concepts describe the absolute core of the application. The primary interface is through the **services**, and using them should feel pretty natural:
+
+```python
+app = create_app()
+
+with app:
+    job = app.job()
+    # job is a job.Service
+
+    job.load("example.toml")
+    job.set_placement_enabled("ring-light", "D1", enabled=False)
+
+    for placement in job.get().placements:
+        print(" - {placement.name}")
+
+    preflight = app.start_preflight()
+    # preflight is a preflight.Service
+    preflight.mechanical_home.start()
+...
+```
+
+This makes writing tests, adding features, and changing code far easier. It also entirely solves the **leash** use case, as writing scripts that utilize Glimmer's functionality should work exactly as described above.
+
+Building on top of the core, additional concepts are introduced to build out the *external* interface:
+
+- The **Web** layer provides a web server and an RPC service. This part is entirely generic and independent of the application. It manages its own concurrency as it runs in a separate thread. It handles incoming requests and hands them off to *controllers* via *routes*.
+- The **Web interfaces** consist of application-specific **Controllers** that bridge the world between the web layer and the services that form rest of the application. Controllers define specific **methods** that the web layer can route requests to. For example, the `job` controller provides `get()`, `set_placement_enabled()`, etc. Controllers use *services* to actually do stuff, and then use **Schemas** - special purpose data transfer objects - to handle serialization and deserialization to and from domain models.
+
+This part is entirely optional, the application and its services are entirely independent from the layers that expose it to the outside world. The leash use case probably doesn't need Web and RPC, but it could be optionally added at any time. When Glimmer is started as an application, `main` just handles creating and starting the web stuff in addition to the application:
+
+```python
+app = create_app()
+web = create_web()
+
+setup_routes(app, web)
+
+with (app, web):
+    print ("ready!")
+```
+
+Which brings us to `App` and its purpose. App holds all of its repositories in a **Datastore** container and controls the lifespan of external and application services. App provides *factories* to create domain services, providing the services with all of their dependencies. The app, the datastore, and stateful application services have **lifespans**- essentially startup and shutdown hooks, and app handles aggregating the lifespan of everything it owns. This ensures that resources are cleaned up correctly when the app is shut down.
+
+Altogether, this involved removing or repurposing a ton of code and adding a few things:
+
+- Entirely rebuilt flight, simplifying its data model and state machines and vastly simplifying its *worker*.
+- Added a service specifically for keeping track of generated images. This is used for both sending images to the client (via `web`) and for reporting. This allowed me to remove `cameraio`'s "virtual" stream.
+- Added `lifespan`, used to manage startup and shutdown of services. It is similar to `contextlib` and *context managers* but handles exceptions in a way that prevents losing or suppressing exceptions from context managers.
+- Added extremely simple `background.Scheduler` to let services spawn simple, short-lived blocking tasks. The job repository uses this to save changes to disk in the background, for example.
+- Reworked `glimmer/rpc` and bits of Fura into `web.Server` and `rpc.Service`.
+- Reworked `common/jsonrpc` to better support both http and websocket transports and to have explicit separation between async and sync handlers.
+- Removed all of `dogfood/framework`
+- Removed all of `common/fura`. Services now manage their own concurrency.
+- Removed all of `dogfood/main`, superseded by a simple `main.py` and app lifespans.
+- Removed `glimmer/rpc`, superceded by `web.Server` and `rpc.Service`.
+- , it's been replaced by app's image service.
+- Removed `glimmer/leash`, as `App` can be used directly in leash-like contexts.
+- Removed all of the old `glimmer/app` package.
+- Removed `glimmer/subsystems/project`, it hasn't been used since early protoypes.
+- Removed various bits of unused code from `common`:
+  - `aio/periodic.py`
+  - `functools_ext.py`
+  - `protocol_proxy.py`.
+  - `pydantic_ext.py:pluck_matching_attributes`
+  - `registry.py`
+  - `threading/call_queue.py`
+  - `threading/capture.py`
+  - `threading/deferred.py`
+  - `unstructure_converter.py`
+  - Removed `LoopingThreading.pause()` and `resume()`.
+- Removed various bits of unused code from `pnp`:
+  - Most of `_pnp_robots.py`
+  - `board_pose_measurement.py`
+  - `backlash_measurement.py`
+  - `nozzle_mark_offset_calibration.py`
+  - `nozzle_offset_calibration.py`
+  - `simulated_robots.py`
+  - `position_file.py`
+  - `position_file_test.py`
+  - `reference_data.py`
+
+
+## December 19th, 2025
 
 Highlights:
 
