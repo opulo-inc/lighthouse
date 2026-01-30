@@ -265,6 +265,8 @@ class Board(Schema, frozen=True):
     state: m.BoardState
     outcome: m.BoardOutcome | None = None
     placements: Sequence[Placement]
+    world_position: Vec2
+    world_rotation: Angle
 
     @classmethod
     def from_model(cls, board: m.Board):
@@ -273,17 +275,25 @@ class Board(Schema, frozen=True):
             state=board.state,
             outcome=board.outcome,
             placements=[Placement.from_model(p) for p in board.placements.values()],
+            world_position=board.pose.world_position,
+            world_rotation=board.pose.world_rotation,
         )
 
 
 class Placement(Schema, frozen=True):
     board_name: str
     name: str
+    part: str
+    nozzle: str
+    rotation_in_tape: Angle
+    world_position: Vec2
+    world_rotation: Angle
 
     state: m.PlacementState
     outcome: m.PlacementOutcome | None = None
     failed_reason: m.FailedReason | None = None
 
+    feed_result: Result[feeders.FedPart, CapturedException] | None
     pick_position: Vec3 | None = None
     feeder_name: str | None
     fed_part: feeders.FedPart | None
@@ -301,6 +311,15 @@ class Placement(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, placement: m.Placement):
+        if placement.feed_result is None:
+            feed_result = None
+        else:
+            feed_result = map_either(
+                placement.feed_result,
+                lambda fr: fr,
+                lambda err: CapturedException.create(err, stack_limit=5),
+            )
+
         if placement.pick_result is None:
             pick_result = None
         else:
@@ -322,10 +341,16 @@ class Placement(Schema, frozen=True):
         return cls(
             board_name=placement.job.board.name,
             name=placement.job.name,
+            part=placement.part.name,
+            nozzle=placement.part.nozzle,
+            rotation_in_tape=placement.part.rotation_in_tape,
+            world_position=placement.pose.world_position,
+            world_rotation=placement.pose.world_rotation,
             state=placement.state,
             outcome=placement.outcome,
             failed_reason=placement.failed_reason,
             feeder_name=placement.feeder_name,
+            feed_result=feed_result,
             fed_part=placement.fed_part,
             feed_count=placement.feed_count,
             pick_position=placement.pick_position,
@@ -421,4 +446,5 @@ class AlignedPart(Schema, frozen=True):
 type AlignResult = Result[AlignedPart, AlignError]
 
 
+Placement.model_rebuild()
 Flight.model_rebuild()

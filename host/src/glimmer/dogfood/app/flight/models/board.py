@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app import job
+from glimmer.pnp.board_pose import BoardPose
 
 from .last_action import LastAction, LastActionType
 from .placement import Placement
@@ -68,6 +69,10 @@ class Board:
                 return placement
 
         return None
+
+    @property
+    def pose(self) -> BoardPose:
+        return self.job.pose
 
     def start(self):
         self.state = self.state.transition(BoardState.NOT_STARTED, BoardState.IN_PROGRESS)

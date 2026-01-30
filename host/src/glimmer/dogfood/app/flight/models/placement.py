@@ -132,6 +132,10 @@ class Placement:
         return part
 
     @property
+    def pose(self) -> PlacementPose:
+        return self.job.pose
+
+    @property
     def is_in_progress(self) -> bool:
         return self.state not in (
             PlacementState.NOT_STARTED,
