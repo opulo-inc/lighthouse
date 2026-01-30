@@ -59,7 +59,7 @@ class Helper:
         timer.wait_for(lambda: self.get().runner_state == "paused")
 
     def advance(self):
-        return self.client.call("flight.advance", result_type=flight.rpc.AdvanceResult)
+        return self.client.call("flight.advance", result_type=flight.rpc.LastAction)
 
     def advance_notifications(self) -> Iterable[tuple[str, str | None, str | None]]:
         all_notifs = self.client.notifications.pluck(type=flight.rpc.Flight)
