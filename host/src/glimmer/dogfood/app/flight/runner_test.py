@@ -11,14 +11,15 @@ import pytest
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Err
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app.feeders.values import FeederError
+from glimmer.dogfood.app import job
+from glimmer.dogfood.app.feeders import FeederError
 from glimmer.dogfood.common import lifespan
 
 from .machine import IMachine, create_machine_stub
-from .models import FailurePoint, LastActionType, PausePoint, PlacementOutcome, PlacementState
-from .repository import Repository
+from .models import FailurePoint, Flight, LastActionType, PausePoint, PlacementOutcome, PlacementState
 from .runner import Runner, State
 from .service import Service
+from .store import StoreStub
 
 
 @pytest.fixture
@@ -27,16 +28,18 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def repository(example_job) -> Repository:
-    repository = Repository(job=example_job)
-    repository.new()
-    return repository
+def store(example_job: job.Job) -> StoreStub:
+    store = StoreStub(
+        job_=example_job,
+        flight_=Flight(job=example_job),
+    )
+    return store
 
 
 @pytest.fixture
-def flight(repository: Repository, machine: IMachine) -> Service:
+def flight(store: StoreStub, machine: IMachine) -> Service:
     return Service(
-        flight=repository,
+        store=store,
         machine=machine,
     )
 

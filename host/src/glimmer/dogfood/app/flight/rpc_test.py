@@ -10,14 +10,16 @@ import pytest
 
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.timeout import Timeout
+from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import lifespan, rpc
 
+from . import models
 from .machine import IMachine, create_machine_stub
-from .repository import Repository
 from .rpc import Flight, setup
 from .runner import Runner
 from .service import Service
+from .store import StoreStub
 
 # NOTE: Most of these tests are simplified versions of those in runner_test.py and service_test. They mostly serve
 # to exercise the RPC layer and generate usable example data for the client.
@@ -29,16 +31,18 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def repository(example_job) -> Repository:
-    repository = Repository(job=example_job)
-    repository.new()
-    return repository
+def store(example_job: job.Job) -> StoreStub:
+    store = StoreStub(
+        job_=example_job,
+        flight_=models.Flight(job=example_job),
+    )
+    return store
 
 
 @pytest.fixture
-def service(repository: Repository, machine: IMachine) -> Service:
+def service(store: StoreStub, machine: IMachine) -> Service:
     return Service(
-        flight=repository,
+        store=store,
         machine=machine,
     )
 
@@ -54,12 +58,12 @@ def runner(service: Service) -> Generator[Runner]:
 
 
 @pytest.fixture
-def client(repository: Repository, runner: Runner) -> rpc.TestClient:
+def client(store: StoreStub, runner: Runner) -> rpc.TestClient:
     rpc_service = rpc.TestService()
     setup(
         rpc=rpc_service,
         runner=runner,
-        repository=repository,
+        on_flight_saved=store.on_flight_saved.add_listener,
     )
     return rpc.TestClient(rpc_service)
 

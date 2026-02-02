@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from loglady import CapturedException
 
+from glimmer.common.events import Event
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
@@ -18,15 +19,14 @@ from glimmer.dogfood.common import rpc
 
 from . import models as m
 from . import runner as r
-from .repository import Repository
 from .service import Service
 
 
 def setup(
     *,
     rpc: rpc.Registrar,
-    repository: Repository,
     runner: r.Runner,
+    on_flight_saved: Event[m.Flight],
 ):
     rpc.register(
         controller=Controller(
@@ -34,15 +34,15 @@ def setup(
         ),
     )
 
-    def handle_changed(*args, **kwargs):
+    def handle_saved_or_changed(*args, **kwargs):
         rpc.notify(
             "flight",
             [Flight.from_runner(runner)],
         )
 
-    repository.add_listener(handle_changed)
-    runner.on_advance.add_listener(handle_changed)
-    runner.on_pause_point.add_listener(handle_changed)
+    on_flight_saved(handle_saved_or_changed)
+    runner.on_advance.add_listener(handle_saved_or_changed)
+    runner.on_pause_point.add_listener(handle_saved_or_changed)
 
 
 @rpc.controller(prefix="flight")
@@ -183,6 +183,9 @@ class Controller:
     def confirm_aligned(self) -> Placement:
         placement = self.flight.confirm_aligned()
         return Placement.from_model(placement)
+
+    # TODO: Place
+    # TODO: Discard
 
 
 class Flight(Schema, frozen=True):

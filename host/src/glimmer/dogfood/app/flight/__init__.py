@@ -13,13 +13,14 @@ from .models import (
     AlignError,
     AlignResult,
     DetectionOptions,
+    Flight,
     PickError,
     PickFailedReason,
     PickResult,
 )
-from .repository import Repository
 from .runner import Runner
 from .service import Service
+from .store import Store
 
 __all__ = [
     "AlignError",
@@ -27,12 +28,13 @@ __all__ = [
     "AlignedPart",
     "AlignedPartSource",
     "DetectionOptions",
+    "Flight",
     "IMachine",
     "PickError",
     "PickFailedReason",
     "PickResult",
-    "Repository",
     "Runner",
     "Service",
+    "Store",
     "rpc",
 ]
