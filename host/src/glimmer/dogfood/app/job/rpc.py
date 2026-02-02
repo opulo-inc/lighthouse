@@ -13,27 +13,27 @@ from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
 from . import models as m
-from .repository import IRepository
 from .service import Service
+from .store import Store
 
 
 def setup(
     *,
     rpc: rpc.Registrar,
-    repository: IRepository,
+    store: Store,
     create_service: Callable[[], Service],
 ):
     rpc.register(
         controller=Controller(create_service=create_service),
     )
 
-    def handle_changed():
+    def handle_saved(job: m.Job):
         rpc.notify(
             "job",
-            [Job.from_model(repository.get())],
+            [Job.from_model(job)],
         )
 
-    repository.add_listener(handle_changed)
+    store.on_job_saved.add_listener(handle_saved)
 
 
 @rpc.controller(prefix="job")
@@ -47,7 +47,7 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Job:
-        job = self.service.job.get()
+        job = self.service.store.job()
         return Job.from_model(job)
 
     @rpc.method

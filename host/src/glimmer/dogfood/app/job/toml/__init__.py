@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from .repository import Repository
+from .storage import Storage
 
 __all__ = [
-    "Repository",
+    "Storage",
 ]
