@@ -71,10 +71,13 @@ def create_context(
 
         load_simulator_config(simulator, config_path / "simulator.toml")
 
+        settings = app_pkg.Settings(
+            config_path=config_path,
+            state_path=tmp_path / "state",
+        )
+
         app = app_pkg.App.create_with_services(
-            settings=app_pkg.Settings(
-                config_path=config_path,
-            ),
+            settings=settings,
             machineio=machineio,
             cameraio=CameraIOShell(simulator_=simulator),
             pnp=pnp,
