@@ -209,7 +209,7 @@ def _main():
     for circle in result.circles:
         print(f"- {circle:0.4z:s}")
 
-    source.timeline.create_chart().save(args.out, unique=False)
+    source.timeline.create_chart().save(args.out)
 
 
 if __name__ == "__main__":

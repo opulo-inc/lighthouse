@@ -20,7 +20,7 @@ def render_datum_board_example():
 
     rendered = v.render_top()
 
-    rendered.save("datum-board.png", unique=False)
+    rendered.save("datum-board.png")
 
 
 def render_overview_example():
@@ -33,7 +33,7 @@ def render_overview_example():
 
     rendered = v.render_overview()
 
-    rendered.save("overview.png", unique=False)
+    rendered.save("overview.png")
 
 
 def render_nozzle_example():
@@ -45,7 +45,7 @@ def render_nozzle_example():
 
     rendered = v.render_bottom()
 
-    rendered.save("nozzle.png", unique=False)
+    rendered.save("nozzle.png")
 
 
 def render_nozzle_with_part_example():
@@ -59,7 +59,7 @@ def render_nozzle_with_part_example():
 
     rendered = v.render_bottom()
 
-    rendered.save("nozzle-with-part.png", unique=False)
+    rendered.save("nozzle-with-part.png")
 
 
 def render_board_example():
@@ -71,7 +71,7 @@ def render_board_example():
 
     rendered = v.render_board()
 
-    rendered.save("board.png", unique=False)
+    rendered.save("board.png")
 
 
 def render_part_top_example():
@@ -89,7 +89,7 @@ def render_part_top_example():
 
     rendered = v.render_top()
 
-    rendered.save("part-top.png", unique=False)
+    rendered.save("part-top.png")
 
 
 def render_multiview_example():
@@ -131,7 +131,7 @@ def render_board_with_parts_example():
 
     rendered = v.render_board()
 
-    rendered.save("board-with-parts.png", unique=False)
+    rendered.save("board-with-parts.png")
 
 
 def render_profile_example():
@@ -152,7 +152,7 @@ def render_profile_example():
 
     rendered = v.render_profile()
 
-    rendered.save("profile.png", unique=False)
+    rendered.save("profile.png")
 
 
 def render_grab_and_drop_example():

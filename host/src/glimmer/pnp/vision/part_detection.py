@@ -492,7 +492,7 @@ def _main():
     else:
         print(result)
 
-    source.timeline.create_chart().save(args.out, unique=False)
+    source.timeline.create_chart().save(args.out)
 
 
 if __name__ == "__main__":
