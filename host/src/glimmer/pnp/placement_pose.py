@@ -71,11 +71,11 @@ class PlacementPose:
         """Matrices describing transformations from world to local space, a combination of `board` and `local`."""
         return SpatialTransform(forward=self.local.forward @ self.board.forward)
 
-    @property
+    @cached_property
     def world_position(self) -> Vec2:
         return self.board_local.reverse.map_origin()
 
-    @property
+    @cached_property
     def world_rotation(self) -> Angle:
         return self.board_local.reverse.map_direction(Angle())
 
