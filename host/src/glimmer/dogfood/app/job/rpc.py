@@ -8,20 +8,20 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.common.events import Event
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
 from . import models as m
 from .service import Service
-from .store import Store
 
 
 def setup(
     *,
     rpc: rpc.Registrar,
-    store: Store,
     create_service: Callable[[], Service],
+    on_job_saved: Event[m.Job],
 ):
     rpc.register(
         controller=Controller(create_service=create_service),
@@ -33,7 +33,7 @@ def setup(
             [Job.from_model(job)],
         )
 
-    store.on_job_saved.add_listener(handle_saved)
+    on_job_saved(handle_saved)
 
 
 @rpc.controller(prefix="job")

@@ -9,7 +9,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Emitter, Event
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
@@ -27,14 +27,14 @@ from . import (
 )
 from . import model as m
 from .service import Service
-from .store import SavedEvent, Store
+from .store import SavedEvent
 
 
 def setup(
     *,
     rpc: rpc.Registrar,
-    store: Store,
     create_service: Callable[[], Service],
+    on_preflight_saved: Event[SavedEvent],
 ):
     rpc.register(
         controller=Controller(
@@ -56,7 +56,7 @@ def setup(
                 )
             )
 
-    store.on_preflight_saved.add_listener(handle_saved)
+    on_preflight_saved(handle_saved)
 
     mechanical_home.rpc.setup(
         rpc=rpc,

@@ -20,8 +20,8 @@ def client(example_job_store: StoreStub) -> rpc.TestClient:
     service = Service(store=example_job_store)
     setup(
         rpc=rpc_service,
-        store=example_job_store,
         create_service=lambda: service,
+        on_job_saved=example_job_store.on_job_saved.add_listener,
     )
     return rpc.TestClient(rpc_service)
 
