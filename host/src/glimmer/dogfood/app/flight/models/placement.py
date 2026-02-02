@@ -105,6 +105,8 @@ class Placement:
     state: PlacementState = field(init=False, default=PlacementState.NOT_STARTED)
     outcome: PlacementOutcome | None = field(init=False, default=None)
 
+    pose: PlacementPose = field(init=False)
+
     feeder_name: str | None = field(init=False, default=None)
     feed_result: feeders.FeedResult | None = field(init=False, default=None)
     fed_part: feeders.FedPart | None = field(init=False, default=None)
@@ -124,16 +126,15 @@ class Placement:
 
     def __post_init__(self):
         self.board.placements[self.job.name] = self
+        # NOTE: Cache placement pose here to avoid the overhead in recalculating it every time it's accessed, it should
+        # not change during the flight.
+        self.pose = self.job.pose
 
     @property
     def part(self) -> job.Part:
         part = self.job.resolved_part
         assert part is not None, "placement part unexpectedly None"
         return part
-
-    @property
-    def pose(self) -> PlacementPose:
-        return self.job.pose
 
     @property
     def is_in_progress(self) -> bool:
