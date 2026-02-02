@@ -37,23 +37,23 @@ type Check = (
 )
 
 
-class Store(Protocol):
-    on_preflight_saved: Emitter[SavedEvent]
-
-    def preflight(self) -> model.Preflight: ...
-    def job(self) -> job.Job: ...
-
-    @contextmanager
-    def session(self) -> Generator[Session]: ...
-
-
 @dataclass
 class SavedEvent:
     preflight: model.Preflight
     check: check.Check | None = None
 
 
-class Session(Protocol):
+class IStore(Protocol):
+    on_preflight_saved: Emitter[SavedEvent]
+
+    def preflight(self) -> model.Preflight: ...
+    def job(self) -> job.Job: ...
+
+    @contextmanager
+    def session(self) -> Generator[ISession]: ...
+
+
+class ISession(Protocol):
     @property
     def preflight(self) -> model.Preflight: ...
     @property
@@ -65,7 +65,7 @@ class Session(Protocol):
 
 @dataclass
 class CheckStore[C: Check](check.IStore[C]):
-    parent: Store
+    parent: IStore
     getter: Callable[[model.Preflight], C]
 
     @override
@@ -80,7 +80,7 @@ class CheckStore[C: Check](check.IStore[C]):
 
 @dataclass
 class CheckStoreSession[C: Check](check.ISession[C]):
-    parent: Final[Session]
+    parent: Final[ISession]
     store: Final[CheckStore]
 
     @property

@@ -20,7 +20,7 @@ from .model import AppState
 
 
 @dataclass(repr=False, slots=True)
-class Datastore(job.Store, preflight.Store, flight.Store):
+class Datastore(job.IStore, preflight.IStore, flight.IStore):
     persistence_root: Final[Path]
     scheduler: Scheduler | None
 

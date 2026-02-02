@@ -14,23 +14,23 @@ from glimmer.common.events import Emitter
 from .models import Job
 
 
-class Store(Protocol):
+class IStore(Protocol):
     on_job_saved: Emitter[Job]
 
     def job(self) -> Job: ...
 
     @contextmanager
-    def session(self) -> Generator[Session]: ...
+    def session(self) -> Generator[ISession]: ...
 
 
-class Session(Protocol):
+class ISession(Protocol):
     @property
     def job(self) -> Job: ...
     def save_job(self) -> None: ...
 
 
 @dataclass
-class StoreStub(Store):
+class StoreStub(IStore):
     job_: Job
     on_job_saved: Emitter[Job] = field(default_factory=Emitter[Job])
 
@@ -45,7 +45,7 @@ class StoreStub(Store):
 
 
 @dataclass
-class SessionStub(Session):
+class SessionStub(ISession):
     store: StoreStub
 
     @property

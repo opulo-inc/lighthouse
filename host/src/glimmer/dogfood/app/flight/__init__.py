@@ -20,7 +20,7 @@ from .models import (
 )
 from .runner import Runner
 from .service import Service
-from .store import Store
+from .store import IStore
 
 __all__ = [
     "AlignError",
@@ -30,11 +30,11 @@ __all__ = [
     "DetectionOptions",
     "Flight",
     "IMachine",
+    "IStore",
     "PickError",
     "PickFailedReason",
     "PickResult",
     "Runner",
     "Service",
-    "Store",
     "rpc",
 ]

@@ -23,7 +23,7 @@ from . import (
 from .errors import AlreadyStartedError
 from .machine import Machine
 from .model import Preflight
-from .store import CheckStore, SavedEvent, Session, Store
+from .store import CheckStore, ISession, IStore, SavedEvent
 
 type CheckService = (
     boards.Service
@@ -39,7 +39,7 @@ type CheckService = (
 
 @dataclass(kw_only=True)
 class Service:
-    store: Final[Store]
+    store: Final[IStore]
     machine: Final[Machine]
     image_saver: Final[ImageSaver | None] = None
 
@@ -161,7 +161,7 @@ class Service:
         with self.store.session() as session:
             self._advance_locked(session)
 
-    def _advance_locked(self, session: Session) -> CheckService | None:
+    def _advance_locked(self, session: ISession) -> CheckService | None:
         preflight = session.preflight
 
         if preflight.try_complete():

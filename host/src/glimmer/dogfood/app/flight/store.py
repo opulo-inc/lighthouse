@@ -15,17 +15,17 @@ from glimmer.dogfood.app import job
 from . import models
 
 
-class Store(Protocol):
+class IStore(Protocol):
     on_flight_saved: Emitter[models.Flight]
 
     def flight(self) -> models.Flight: ...
     def job(self) -> job.Job: ...
 
     @contextmanager
-    def session(self) -> Generator[Session]: ...
+    def session(self) -> Generator[ISession]: ...
 
 
-class Session(Protocol):
+class ISession(Protocol):
     @property
     def flight(self) -> models.Flight: ...
     @property
@@ -36,7 +36,7 @@ class Session(Protocol):
 
 
 @dataclass
-class StoreStub(Store):
+class StoreStub(IStore):
     job_: job.Job
     flight_: models.Flight
 
@@ -57,7 +57,7 @@ class StoreStub(Store):
 
 
 @dataclass
-class SessionStub(Session):
+class SessionStub(ISession):
     store: StoreStub
 
     @property

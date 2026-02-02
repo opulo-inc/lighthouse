@@ -29,12 +29,12 @@ from .models import (
     NextActionType,
     Placement,
 )
-from .store import Session, Store
+from .store import ISession, IStore
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[Store]
+    store: Final[IStore]
     machine: Final[IMachine]
     image_saver: Final[ImageSaver | None] = None
 
@@ -52,7 +52,7 @@ class Service:
             session.save_flight()
             return session.flight
 
-    def _advance_locked(self, session: Session):
+    def _advance_locked(self, session: ISession):
         flight = session.flight
         action = flight.next_action
 
@@ -135,7 +135,7 @@ class Service:
             placement = flight.expect_current_placement
             return self._feed_locked(session, placement)
 
-    def _feed_locked(self, session: Session, placement: Placement) -> Placement:
+    def _feed_locked(self, session: ISession, placement: Placement) -> Placement:
         part = placement.part
 
         feeder_name = self.machine.feeder_name_for_part(part)
@@ -156,7 +156,7 @@ class Service:
             placement = flight.expect_current_placement
             return self._pick_locked(session, placement)
 
-    def _pick_locked(self, session: Session, placement: Placement) -> Placement:
+    def _pick_locked(self, session: ISession, placement: Placement) -> Placement:
         part, fed, pick_position = placement.start_picking()
         session.save_flight()
 
@@ -209,7 +209,7 @@ class Service:
             placement = flight.expect_current_placement
             return self._align_locked(session, placement)
 
-    def _align_locked(self, session: Session, placement: Placement) -> Placement:
+    def _align_locked(self, session: ISession, placement: Placement) -> Placement:
         part, pose, detection_options = placement.start_aligning()
         session.save_flight()
 
@@ -294,7 +294,7 @@ class Service:
             placement = flight.expect_current_placement
             return self._place_locked(session, placement)
 
-    def _place_locked(self, session: Session, placement: Placement) -> Placement:
+    def _place_locked(self, session: ISession, placement: Placement) -> Placement:
         part, aligned, pose = placement.start_placing()
         session.save_flight()
 
@@ -316,7 +316,7 @@ class Service:
 
     def _discard_locked(
         self,
-        session: Session,
+        session: ISession,
         placement: Placement,
     ) -> Placement:
         part = placement.start_discarding()
@@ -364,7 +364,7 @@ class Service:
 
     def _cancel_board_locked(
         self,
-        session: Session,
+        session: ISession,
         board: Board,
         *,
         discard_if_needed: bool = True,
@@ -401,7 +401,7 @@ class Service:
         with self.store.session() as session:
             return self._cancel_current_placement_locked(session)
 
-    def _cancel_current_placement_locked(self, session: Session) -> Placement | None:
+    def _cancel_current_placement_locked(self, session: ISession) -> Placement | None:
         flight = session.flight
         placement = flight.current_placement
 
@@ -416,7 +416,7 @@ class Service:
 
     def _cancel_placement_locked(
         self,
-        session: Session,
+        session: ISession,
         placement: Placement,
         *,
         discard_if_needed: bool = True,
@@ -434,7 +434,7 @@ class Service:
 
     def _fail_placement_locked(
         self,
-        session: Session,
+        session: ISession,
         placement: Placement,
         reason: FailedReason | None = None,
     ):

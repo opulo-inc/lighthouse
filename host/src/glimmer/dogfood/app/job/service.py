@@ -9,12 +9,12 @@ from typing import Final
 
 from glimmer.common.geometry import Vec3
 
-from .store import Store
+from .store import IStore
 
 
 @dataclass(kw_only=True)
 class Service:
-    store: Final[Store]
+    store: Final[IStore]
 
     def set_feeder_enabled(self, *, feeder_name: str, is_enabled: bool):
         with self.store.session() as session:
