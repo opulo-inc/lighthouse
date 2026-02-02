@@ -33,18 +33,16 @@ class App:
     datastore: Final[Datastore]
     feeders: Final[feeders.FeederServices]
     schedulers: Final[Schedulers]
+    images: Final[managed_images.Manager]
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
 
-    images: managed_images.Manager = field(init=False)
     job: job.Service = field(init=False)
     preflight: preflight.Service = field(init=False)
     flight: flight.Service = field(init=False)
     flight_runner: flight.Runner = field(init=False)
 
     def __post_init__(self):
-        self.images = managed_images.Manager(root=self.settings.state_path / "images")
-
         self.job = job.Service(store=self.datastore)
 
         self.preflight = preflight.Service(
@@ -111,6 +109,7 @@ class App:
         machineio: IMachineIO,
         cameraio: ICameraIO,
         pnp: PickAndPlace,
+        images: managed_images.Manager | None = None,
     ):
         schedulers = Schedulers()
         schedulers.add(
@@ -132,6 +131,9 @@ class App:
             ],
         )
 
+        if images is None:
+            images = managed_images.Manager(root=settings.state_path / "images")
+
         return cls(
             settings=settings,
             machineio=machineio,
@@ -140,6 +142,7 @@ class App:
             datastore=datastore,
             feeders=feeders_,
             schedulers=schedulers,
+            images=images,
         )
 
     def lifespan(self):
