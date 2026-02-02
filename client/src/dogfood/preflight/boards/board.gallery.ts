@@ -14,7 +14,7 @@ import { boardStore } from "./store";
 
 import exampleCheckingFiducials from "./example-data/01-checking_boards-0-checking_fiducials.json";
 import exampleReady from "./example-data/02-checking_boards-0-ready.json";
-import exampleOptional from "./example-data/checking_boards-0-optional.json";
+import exampleOptional from "./example-data/optional-0-ready.json";
 
 const entries = mapValues(
     {

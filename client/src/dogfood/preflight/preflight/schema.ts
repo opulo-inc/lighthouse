@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-/* See host/src/glimmer/dogfood/app/preflight/preflight/schema.py */
+/* See host/src/glimmer/dogfood/app/preflight/rpc.py */
 
 export type Preflight = {
     current_step: string | null;
