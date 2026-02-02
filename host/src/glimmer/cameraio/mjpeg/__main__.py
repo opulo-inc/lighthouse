@@ -34,7 +34,7 @@ def _main():
     _ = app.add_routes(stream.routes())
 
     runner = WebAppRunner(
-        app,
+        app=app,
         log=logging.bind(prefix="runner"),
         host=options.host if options.host else "127.0.0.1",
         port=options.port if options.port else 8080,
