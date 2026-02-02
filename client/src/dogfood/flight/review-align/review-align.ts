@@ -14,7 +14,7 @@ import { element, html, live } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import { emptyDetectionOptions } from "../common/placement-summary";
-import "../components/flight-layout";
+import "../flight-layout";
 
 import styles from "./review-align.styles";
 import { store } from "./store";

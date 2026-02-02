@@ -10,7 +10,7 @@ import type { ButtonClickEvent } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html } from "@glimmer/lit";
 
-import "../components/flight-layout";
+import "../flight-layout";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import styles from "./review-feed.styles";

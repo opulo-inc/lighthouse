@@ -5,43 +5,45 @@
  */
 
 import { humanize } from "@glimmer/common/string";
-import { useSelector } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { ButtonClickEvent } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
-import type { BoardSummary } from "../common/board-summary";
-import type { PlacementSummary } from "../common/placement-summary";
-import extras from "../common/placement-summary-extras";
-import { store } from "../flight/store";
+import { store } from "./store";
 
 import styles from "./placements-table.styles";
+import type { Board, PausePoint, Placement } from "./schema";
 
 @element
 export class DfFlightPlacementsTable extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
-    private boards = useSelector(
-        this,
-        store.select(({ boards }) => boards),
-    );
+    @watch(store.leaves.boards)
+    accessor _boards!: Board[];
 
-    private pausePoints = useSelector(
-        this,
-        store.select(({ placement_pause_points }) => placement_pause_points),
-    );
+    @watch(store.leaves.current_board)
+    accessor _currentBoard!: string | null;
+
+    @watch(store.leaves.current_placement)
+    accessor _currentPlacement!: string | null;
+
+    @watch(store.leaves.pause_points)
+    accessor _pausePoints!: PausePoint[];
 
     override render() {
-        const boards = this.boards.get();
-        return html`${Object.values(boards).map((board) => this._renderBoard(board))}`;
+        const { _boards } = this;
+        return html`${Object.values(_boards).map((board) => this._renderBoard(board))}`;
     }
 
-    private _renderBoard(board: BoardSummary) {
-        const [[x, y], r] = board.world_xyr;
+    private _renderBoard(board: Board) {
+        // TODO
+        const [x, y] = [1, 2];
+        const r = 0;
 
-        const isCancellable = board.state == "not_started" || board.state == "in_progress";
+        const isCancellable = !board.outcome;
 
         return html`<table class="is-full-width" @--button-click=${this._handleBoardTableAction}>
             <tbody>
@@ -50,7 +52,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <th class="name" scope="rowgroup">Board</th>
                     <th class="empty" scope="rowgroup" colspan="1"></th>
                     <th class="empty" scope="rowgroup" colspan="1"></th>
-                    <th class="empty" scope="rowgroup" colspan="1"></th>
+                    <th class="empty" scope="rowgroup" colspan="1" align="right"></th>
                     <th class="x" scope="rowgroup" align="right">X</th>
                     <th class="y" scope="rowgroup" align="right">Y</th>
                     <th class="rotation" scope="rowgroup" align="right">Rotation</th>
@@ -87,43 +89,91 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         </table>`;
     }
 
-    private _renderPlacements(placements: PlacementSummary[]) {
-        const placementPausePoints = this.pausePoints.get();
+    private _renderPlacements(placements: Placement[]) {
+        const { _pausePoints, _currentPlacement, _currentBoard } = this;
 
         const rows = placements.map((placement) => {
-            const { board_name, name, part_name, nozzle, rotation_in_tape, state, world_xyr } = placement;
-            const { feedStatus, pickStatus, alignStatus, isCancellable, isInProgress, humanizedState, getPausePoints } =
-                extras(placement);
+            const {
+                board_name,
+                name,
+                nozzle,
+                part,
+                rotation_in_tape,
+                state,
+                outcome,
+                feed_result,
+                pick_result,
+                align_result,
+                world_position: [x, y],
+                world_rotation,
+            } = placement;
 
-            const pausePoints = getPausePoints(placementPausePoints);
+            const isCurrent = _currentBoard === board_name && _currentPlacement === name;
 
-            const progressIcon = stateProgressIconMap[state];
-            const [[wX, wY], wR] = world_xyr;
+            let stateIcon = "question_mark";
+            let humanState = humanize(state);
 
-            return html`<tr class="placement" data-placement-state=${placement.state} ?data-is-in-progress=${isInProgress}>
+            switch (outcome) {
+                case "cancelled":
+                    stateIcon = "cancel";
+                    humanState = "Cancelled";
+                    break;
+                case "failed":
+                    stateIcon = "warning";
+                    humanState = "Failed";
+                    break;
+                case "placed":
+                    stateIcon = "check";
+                    break;
+                default:
+                    stateIcon = "spin";
+                    switch (state) {
+                        case "not_started":
+                            stateIcon = "check_indeterminate_small";
+                            break;
+
+                        default:
+                            break;
+                    }
+                    break;
+            }
+
+            const isCancellable = outcome == null;
+            const canPauseAtFeed = feed_result == null;
+            const canPauseAtPick = pick_result == null;
+            const canPauseAtAlign = align_result == null;
+
+            // TODO: Handle pause points
+            const pausePoints = {
+                feed: false,
+                pick: false,
+                align: false,
+            };
+
+            return html`<tr class="placement" data-placement-state=${state} data-placement-outcome=${outcome} ?data-is-current=${isCurrent}>
                         <td class="progress-marker">
                             <gl-stack horizontal spacing="3" justify-content="end">
-                                ${isInProgress ? html`<gl-icon class="marker-icon">arrow_forward</gl-icon>` : nothing}
-                                <gl-icon class="state-icon">${progressIcon}</gl-icon>
+                                ${isCurrent ? html`<gl-icon class="marker-icon">arrow_forward</gl-icon>` : nothing}
+                                ${stateIcon === "spin" ? html`<gl-icon class="state-icon" spin></gl-icon>` : html`<gl-icon class="state-icon">${stateIcon}</gl-icon>`}
                             </gl-stack>
                         </td>
                         <td>${name}</td>
-                        <td>${part_name}</td>
-                        <td>${nozzle}</td>
+                        <td>${part}</td>
+                        <td align="right">${nozzle}</td>
                         <td align="right">
                             <code>${Formatters.degrees(rotation_in_tape)}°</code>
                         </td>
                         <td align="right">
-                            <code>${Formatters.mm(wX)}</code>
+                            <code>${Formatters.mm(x)}</code>
                         </td>
                         <td align="right">
-                            <code>${Formatters.mm(wY)}</code>
+                            <code>${Formatters.mm(y)}</code>
                         </td>
                         <td align="right">
-                            <code>${Formatters.degrees(wR)}°</code>
+                            <code>${Formatters.degrees(world_rotation)}°</code>
                         </td>
                         <td align="right">
-                            ${humanizedState}
+                            ${humanState}
                         </td>
                         </td>
                         <td align="right">
@@ -133,10 +183,10 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 data-placement-name="${name}"
                                 data-state-name="feed"
                                 name="pause_after_feed"
-                                icon="measuring_tape"
+                                icon="cookie"
                                 toggle
-                                ?checked=${pausePoints.feed}
-                                ?disabled=${feedStatus == "after"}></gl-button>
+                                ?disabled=${!canPauseAtFeed}
+                                ?checked=${pausePoints.feed}></gl-button>
                             <gl-button
                                 data-action="set-pause-point"
                                 data-board-name="${board_name}"
@@ -145,18 +195,18 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 name="pause_after_pick"
                                 icon="colorize"
                                 toggle
-                                ?checked=${pausePoints.pick}
-                                ?disabled=${pickStatus == "after"}></gl-button>
+                                ?disabled=${!canPauseAtPick}
+                                ?checked=${pausePoints.pick}></gl-button>
                             <gl-button
                                 data-action="set-pause-point"
                                 data-board-name="${board_name}"
                                 data-placement-name="${name}"
                                 data-state-name="align"
                                 name="pause_after_align"
-                                icon="grid_guides"
+                                icon="square_dot"
                                 toggle
-                                ?checked=${pausePoints.align}
-                                ?disabled=${alignStatus == "after"}></gl-button>
+                                ?disabled=${!canPauseAtAlign}
+                                ?checked=${pausePoints.align}></gl-button>
                             <gl-button
                                 data-action="skip-placement"
                                 data-board-name="${board_name}"
@@ -175,7 +225,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <th class="progress-marker" scope="rowgroup"></th>
                     <th class="placement" scope="rowgroup">Placement</th>
                     <th class="part" scope="rowgroup">Part</th>
-                    <th class="nozzle" scope="rowgroup">Nozzle</th>
+                    <th class="nozzle" scope="rowgroup" align="right">Nozzle</th>
                     <th class="rotation_in_tape" scope="rowgroup" align="right">Rotation in tape</th>
                     <th class="x" scope="rowgroup" align="right">X</th>
                     <th class="y" scope="rowgroup" align="right">Y</th>
@@ -194,37 +244,18 @@ export class DfFlightPlacementsTable extends GlimmerElement {
             checked,
         },
     }: ButtonClickEvent) {
-        switch (action) {
-            case "set-pause-point":
-                if (!placementName || !boardName || !stateName) return;
-                return await store
-                    .get()
-                    .setPlacementPausePoint(boardName, placementName, stateName as "feed" | "pick" | "align", checked);
-            case "skip-board":
-                if (!boardName) return;
-                return await store.get().skipBoard(boardName);
-            case "skip-placement":
-                if (!boardName || !placementName) return;
-                return await store.get().skipPlacement(boardName, placementName);
-        }
+        // switch (action) {
+        //     case "set-pause-point":
+        //         if (!placementName || !boardName || !stateName) return;
+        //         return await store
+        //             .get()
+        //             .setPlacementPausePoint(boardName, placementName, stateName as "feed" | "pick" | "align", checked);
+        //     case "skip-board":
+        //         if (!boardName) return;
+        //         return await store.get().skipBoard(boardName);
+        //     case "skip-placement":
+        //         if (!boardName || !placementName) return;
+        //         return await store.get().skipPlacement(boardName, placementName);
+        // }
     }
 }
-
-const stateProgressIconMap = {
-    initial: "pending",
-    feeding: "progress_activity",
-    fed: "progress_activity",
-    feed_failed: "warning",
-    picking: "progress_activity",
-    pick_failed: "warning",
-    picked: "progress_activity",
-    aligning: "progress_activity",
-    align_failed: "warning",
-    aligned: "progress_activity",
-    placing: "progress_activity",
-    place_failed: "warning",
-    placed: "check",
-    discarding: "delete_sweep",
-    discarded: "delete_sweep",
-    cancelled: "cancel",
-} as const;

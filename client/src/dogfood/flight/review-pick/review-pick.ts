@@ -11,7 +11,7 @@ import type { ButtonClickEvent, GlSwitch } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html } from "@glimmer/lit";
 
-import "../components/flight-layout";
+import "../flight-layout";
 
 import styles from "./review-pick.styles";
 import { store } from "./store";
