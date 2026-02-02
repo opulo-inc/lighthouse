@@ -11,7 +11,7 @@ from typing import Final
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
-from glimmer.dogfood.app.repository import Mode
+from glimmer.dogfood.app.model import Mode
 from glimmer.dogfood.common import lifespan
 from glimmer.dogfood.common.background import Scheduler, Schedulers
 from glimmer.machineio import IMachineIO
@@ -45,10 +45,10 @@ class App:
     def __post_init__(self):
         self.images = managed_images.Manager(root=self.settings.state_path / "images")
 
-        self.job = job.Service(job=self.datastore.job)
+        self.job = job.Service(store=self.datastore)
 
         self.preflight = preflight.Service(
-            preflight=self.datastore.preflight,
+            store=self.datastore,
             machine=preflight_machine.create_machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
@@ -57,7 +57,7 @@ class App:
         )
 
         self.flight = flight.Service(
-            flight=self.datastore.flight,
+            store=self.datastore,
             machine=flight_machine.Machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
@@ -120,13 +120,12 @@ class App:
             )
         )
 
-        datastore = Datastore.create(
+        datastore = Datastore(
             settings.config_path,
             scheduler=schedulers.get("fileio"),
         )
 
         feeders_ = feeders.FeederServices(
-            job=datastore.job,
             services=[
                 feeders.DogtreatFeeders(),
                 feeders.PhotonFeeders(photonio=machineio.photonio()),
@@ -174,29 +173,37 @@ class App:
         # TODO: Ensure data is saved on exit?
 
     def _feeders_lifespan(self):
-        self.log.info("configuring feeders...")
-        self.feeders.reconfigure_from_job()
+        self.log.info("configuring feeder services...")
+        self.feeders.reconfigure(list(self.datastore.job().feeders.values()))
+
+        self.log.info("initializing feeder services...")
         self.feeders.initialize()
 
         yield
 
     def _change_mode(self, new_mode: Mode):
-        app = self.datastore.app.get()
-        app.mode = new_mode
-        self.datastore.app.save()
+        self.log.info(f"changing mode to {new_mode}...")
+
+        with self.datastore.session() as s:
+            s.app().mode = new_mode
+            s.save_app()
 
     def _setup_events(self):
         ds = self.datastore
 
-        def handle_preflight_new():
-            self.log.info("changing mode to preflight...")
-            self._change_mode(Mode.PREFLIGHT)
+        def handle_job_saved(job: job.Job):
+            self.log.info("job saved, updating feeder services...")
+            self.feeders.reconfigure(list(job.feeders.values()))
 
-        ds.preflight.on_new.add_listener(handle_preflight_new)
+        ds.on_job_saved.add_listener(handle_job_saved)
 
-        def handle_preflight_done(outcome: preflight.model.Outcome):
-            match outcome:
-                case preflight.model.Outcome.COMPLETED:
+        def handle_preflight_saved(event: preflight.SavedEvent):
+            mode = self.datastore.app().mode
+            if mode != Mode.PREFLIGHT:
+                return
+
+            match event.preflight.outcome:
+                case preflight.Outcome.COMPLETED:
                     self.log.info("preflight completed, starting flight...")
                     self.start_flight()
                 case preflight.model.Outcome.CANCELLED:
@@ -205,25 +212,35 @@ class App:
                 case preflight.model.Outcome.NOT_DONE:
                     return
 
-        ds.preflight.on_done.add_listener(handle_preflight_done)
+        ds.on_preflight_saved.add_listener(handle_preflight_saved)
 
-        def handle_flight_new():
-            self.log.info("changing mode to flight...")
-            self._change_mode(Mode.FLIGHT)
+        def handle_flight_saved(flight: flight.Flight):
+            mode = self.datastore.app().mode
+            if mode != Mode.FLIGHT:
+                return
 
-        ds.flight.on_new.add_listener(handle_flight_new)
+            if flight.outcome is None:
+                return
 
-        def handle_flight_done(outcome: flight.models.Outcome):
             self.log.info("flight done, returning to idle...")
             self._change_mode(Mode.IDLE)
 
-        ds.flight.on_done.add_listener(handle_flight_done)
+        ds.on_flight_saved.add_listener(handle_flight_saved)
 
     def start_preflight(self) -> preflight.Service:
-        self.datastore.preflight.new()
+        with self.datastore.session() as s:
+            s.create_preflight()
+            self._change_mode(Mode.PREFLIGHT)
+            s.save_app()
+
         self.preflight.start()
+
         return self.preflight
 
     def start_flight(self) -> flight.Runner:
-        self.datastore.flight.new()
+        with self.datastore.session() as s:
+            s.create_flight()
+            self._change_mode(Mode.FLIGHT)
+            s.save_app()
+
         return self.flight_runner

@@ -90,12 +90,14 @@ def generated_output(request: pytest.FixtureRequest, generated_output_path: Path
 
 
 @pytest.fixture
-def example_job() -> job.RepositoryStub:
-    source = job.Repository(resources.path("configs/ring-light-two"))
-    source.load()
+def example_job() -> job.Job:
+    return job.toml.Storage(resources.path("configs/ring-light-two")).load()
 
-    return job.RepositoryStub(
-        job_=source.get(),
+
+@pytest.fixture
+def example_job_store(example_job: job.Job) -> job.StoreStub:
+    return job.StoreStub(
+        job_=example_job,
     )
 
 

@@ -206,7 +206,7 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
         client.call("preflight.feeder.adjust_pick_position", dict(position=(1, 2, 3)))
         client.call("preflight.feeder.confirm_pick_position")
 
-        assert app.datastore.job.get().feeders[name].pick_position == (1, 2, 3), (
+        assert app.datastore.job().feeders[name].pick_position == (1, 2, 3), (
             "should have saved the pick position adjustment"
         )
 

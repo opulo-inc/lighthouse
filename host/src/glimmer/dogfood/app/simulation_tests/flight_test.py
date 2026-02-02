@@ -43,7 +43,7 @@ class Helper:
 
     @property
     def job(self):
-        return self.context.app.datastore.job.get()
+        return self.context.app.datastore.job()
 
     def get(self):
         return self.client.call("flight.get", result_type=flight.rpc.Flight)
@@ -63,8 +63,8 @@ class Helper:
 
     def advance_notifications(self) -> Iterable[tuple[str, str | None, str | None]]:
         all_notifs = self.client.notifications.pluck(type=flight.rpc.Flight)
-        advance_notifs = (result for notif in all_notifs if (result := notif.advance_result) is not None)
-        tupled = ((notif.status, notif.board, notif.placement) for notif in advance_notifs)
+        advance_notifs = (result for notif in all_notifs if (result := notif.last_action) is not None)
+        tupled = ((notif.type, notif.board, notif.placement) for notif in advance_notifs)
         unique = unique_justseen(tupled)
         return unique
 
@@ -85,41 +85,41 @@ def test_step_by_step(h: Helper, client: rpc.ServerTestClient):
     assert resp.current_board is None, "there should not be a current board yet"
     assert resp.current_placement is None, "there should not be a current placement yet"
 
-    assert h.advance().status == "started_flight"
+    assert h.advance().type == "started_flight"
 
     resp = h.advance()
-    assert resp.status == "started_board"
+    assert resp.type == "started_board"
     assert resp.board == "ring-light"
 
     placement_names = ("D1", "R1", "U1")
 
     for placement_name in placement_names:
         resp = h.advance()
-        assert resp.status == "started_placement"
+        assert resp.type == "started_placement"
         assert resp.board == "ring-light"
         assert resp.placement == placement_name
 
         resp = h.advance()
-        assert resp.status == "fed_placement"
+        assert resp.type == "fed_placement"
 
         resp = h.advance()
-        assert resp.status == "picked_placement"
+        assert resp.type == "picked_placement"
 
         resp = h.advance()
-        assert resp.status == "aligned_placement"
+        assert resp.type == "aligned_placement"
 
         resp = h.advance()
-        assert resp.status == "placed_placement"
+        assert resp.type == "placed_placement"
 
         resp = h.advance()
-        assert resp.status == "finished_placement"
+        assert resp.type == "finished_placement"
 
     resp = h.advance()
-    assert resp.status == "finished_board"
+    assert resp.type == "finished_board"
     assert resp.board == "ring-light"
 
     resp = h.advance()
-    assert resp.status == "finished_flight"
+    assert resp.type == "finished_flight"
 
     resp = h.get()
     assert resp.state == "done", "flight should be done"

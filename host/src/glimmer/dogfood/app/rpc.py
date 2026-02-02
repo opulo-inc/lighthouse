@@ -11,7 +11,7 @@ from glimmer.dogfood.common import rpc
 
 from . import flight, job, preflight
 from .app import App
-from .repository import AppState
+from .model import AppState
 
 
 def setup(app: App, rpc: rpc.Service):
@@ -21,30 +21,30 @@ def setup(app: App, rpc: rpc.Service):
         AppController(app=app),
     )
 
-    def handle_changed():
+    def handle_app_saved(app_state: AppState):
         rpc.notify(
             "app",
-            [app.datastore.app.get()],
+            [app_state],
         )
 
-    app.datastore.app.add_listener(handle_changed)
+    app.datastore.on_app_saved.add_listener(handle_app_saved)
 
     job.rpc.setup(
         rpc=rpc,
-        repository=app.datastore.job,
         create_service=lambda: app.job,
+        on_job_saved=app.datastore.on_job_saved.add_listener,
     )
 
     preflight.rpc.setup(
         rpc=rpc,
-        repository=app.datastore.preflight,
         create_service=lambda: app.preflight,
+        on_preflight_saved=app.datastore.on_preflight_saved.add_listener,
     )
 
     flight.rpc.setup(
         rpc=rpc,
-        repository=app.datastore.flight,
         runner=app.flight_runner,
+        on_flight_saved=app.datastore.on_flight_saved.add_listener,
     )
 
     log.debug("rpc setup, available methods: ")
@@ -60,7 +60,7 @@ class AppController:
 
     @rpc.method
     async def get(self) -> AppState:
-        return self.app.datastore.app.get()
+        return self.app.datastore.app()
 
     @rpc.method
     def start_preflight(self) -> None:

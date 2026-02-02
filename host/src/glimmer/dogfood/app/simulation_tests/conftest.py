@@ -121,12 +121,11 @@ class Context:
         # Initialize all feeders
         self.app.feeders.initialize_feeders()
 
-        job = self.app.datastore.job.get()
+        with self.app.datastore.session() as s:
+            for feeder in s.job.feeders.values():
+                feeder.is_confirmed = True
 
-        for feeder in job.feeders.values():
-            feeder.is_confirmed = True
-
-        self.app.datastore.job.save()
+            s.save_job()
 
         # Setup pnp state
         self.pnp.set_homed()

@@ -8,8 +8,6 @@ from typing import Final, override
 from glimmer.common.result import Err
 
 # NOTE: We could decouple from job by using a protocol for job feeder and a separate repository protocol, but it's not worth it.
-from glimmer.dogfood.app.job import IRepository as JobRepository
-
 from .feeder_service import BaseFeederService, IFeederService
 from .values import FeedResult, NoFeederForPartError
 
@@ -21,18 +19,6 @@ from .values import FeedResult, NoFeederForPartError
 @dataclass(kw_only=True, slots=True)
 class FeederServices(BaseFeederService):
     services: Final[list[IFeederService]] = field(default_factory=list)
-    job: Final[JobRepository | None] = None
-
-    def __post_init__(self):
-        if self.job:
-            self.job.add_listener(self.reconfigure_from_job)
-
-    def reconfigure_from_job(self):
-        # NOTE: This is currently somewhat inefficient since this run every time the job is saved, even if it doesn't
-        # actually change any feeders.
-        assert self.job is not None
-        feeders = list(self.job.get().feeders.values())
-        self.reconfigure(feeders)
 
     # Queries
 
