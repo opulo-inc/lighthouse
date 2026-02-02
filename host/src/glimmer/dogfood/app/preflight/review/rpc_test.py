@@ -11,7 +11,7 @@ import pytest
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check import RepositoryStub
+from glimmer.dogfood.app.preflight.check import StoreStub
 from glimmer.dogfood.common import rpc
 
 from . import model
@@ -26,52 +26,50 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def ready_job(example_job: job.RepositoryStub) -> job.Job:
-    job = example_job.get()
-
-    for feeder in job.feeders.values():
+def ready_job(example_job: job.Job) -> job.Job:
+    for feeder in example_job.feeders.values():
         feeder.is_initialized = True
         feeder.is_confirmed = True
         feeder.pick_position = Vec3(42, 24, 5)
         assert feeder.is_ready_for_flight
 
-    for board in job.boards.values():
+    for board in example_job.boards.values():
         for fiducial in board.fiducials.values():
             fiducial.confirmed_position = fiducial.pose.world_position
             assert fiducial.is_ready_for_flight
         board.is_pose_confirmed = True
         assert board.is_ready_for_flight
 
-    return job
+    return example_job
 
 
 @pytest.fixture
-def check(ready_job) -> RepositoryStub:
-    return RepositoryStub(
-        value=model.Check(
+def store(ready_job: job.Job) -> StoreStub[model.Check]:
+    return StoreStub(
+        check_=model.Check(
             job=ready_job,
         )
     )
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: RepositoryStub) -> Callable[[], Service]:
+def create_service(machine: IMachine, store: StoreStub[model.Check]) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
-            check=check,
+            store=store,
         )
 
     return factory
 
 
 @pytest.fixture
-def client(check, create_service) -> rpc.TestClient:
+def client(store: StoreStub[model.Check], create_service: Callable[[], Service]) -> rpc.TestClient:
     rpc_service = rpc.TestService()
     setup(
         rpc=rpc_service,
-        repository=check,
         create_service=create_service,
+        on_check_saved=store.on_saved.add_listener,
     )
     return rpc.TestClient(rpc_service)
 

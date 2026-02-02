@@ -13,66 +13,70 @@ from glimmer.dogfood.app.preflight import check
 from .machine import IMachine
 from .model import Check, State
 
-type Repository = check.IRepository[Check]
-type ExclusiveContext = check.ExclusiveContext[Check]
+type Store = check.IStore[Check]
+type Session = check.ISession[Check]
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
     machine: Final[IMachine]
-    check: Final[Repository]
+    store: Final[Store]
     on_done: Final[Callable[[], None]] | None = None
 
-    def get(self) -> Check | None:
-        return self.check.optional()
+    def get(self) -> Check:
+        return self.store.check()
 
     def start(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             was_previously_homed = self.machine.is_mechanically_homed()
 
             check.start(was_previously_homed=was_previously_homed)
-            ctx.checkpoint()
+            session.save_check()
 
             if check.state == State.PREPARING:
-                self._prepare_locked(ctx)
+                self._prepare_locked(session)
 
             return check
 
     def prepare(self) -> Check:
-        with self.check.exclusive() as ctx:
-            return self._prepare_locked(ctx)
+        with self.store.session() as session:
+            return self._prepare_locked(session)
 
-    def _prepare_locked(self, ctx: ExclusiveContext) -> Check:
-        check = ctx.check
+    def _prepare_locked(self, session: Session) -> Check:
+        check = session.check
         check.start_preparing()
-        ctx.checkpoint()
+        session.save_check()
 
         self.machine.prepare_for_mechanical_home()
         check.finish_preparing()
+        session.save_check()
 
         return check
 
     def home(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             if check.state == State.FAILED:
-                check = self._prepare_locked(ctx)
+                check = self._prepare_locked(session)
 
             check.start_homing()
-            ctx.checkpoint()
+            session.save_check()
 
             result = self.machine.mechanical_home()
 
             check.finish_homing(result=result)
+            session.save_check()
+
             return check
 
     def confirm(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
             check.confirm()
+            session.save_check()
 
         if self.on_done:
             self.on_done()
@@ -80,9 +84,10 @@ class Service:
         return check
 
     def skip(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
             check.skip()
+            session.save_check()
 
         if self.on_done:
             self.on_done()

@@ -5,24 +5,26 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.preflight.check import CheckSavedEvent, CheckSavedEventSubscriber, Outcome
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store import NotFoundError
 
 from . import model as m
-from .service import Repository, Service
+from .service import Service
 
 
 def setup(
     *,
     rpc: rpc.Registrar,
-    repository: Repository,
     create_service: Callable[[], Service],
+    on_check_saved: CheckSavedEventSubscriber,
 ):
     rpc.register(
         controller=Controller(
@@ -30,15 +32,16 @@ def setup(
         ),
     )
 
-    def handle_changed():
-        if (check := repository.optional()) is None:
+    def handle_saved(event: CheckSavedEvent):
+        if not isinstance(event.check, m.Check):
             return
+
         rpc.notify(
             "preflight.bottom_camera",
-            [Check.from_model(check)],
+            [Check.from_model(event.check)],
         )
 
-    repository.add_listener(handle_changed)
+    on_check_saved(handle_saved)
 
 
 @rpc.controller(prefix="preflight.bottom_camera")
@@ -52,9 +55,9 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Check | None:
-        if (check := self.service.get()) is None:
-            return None
-        return Check.from_model(check)
+        with suppress(NotFoundError):
+            return Check.from_model(self.service.get())
+        return None
 
     @rpc.method
     def start(self) -> Check:

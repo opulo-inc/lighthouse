@@ -6,15 +6,17 @@ from __future__ import annotations
 
 from . import rpc
 from .machine import Machine, create_machine_stub
-from .model import Preflight
-from .repository import Repository
+from .model import Outcome, Preflight
 from .service import Service
+from .store import SavedEvent, Store
 
 __all__ = [
     "Machine",
+    "Outcome",
     "Preflight",
-    "Repository",
+    "SavedEvent",
     "Service",
+    "Store",
     "create_machine_stub",
     "rpc",
 ]

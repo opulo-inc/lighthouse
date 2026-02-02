@@ -14,55 +14,57 @@ from glimmer.dogfood.app.preflight import check, measurement
 from .machine import IMachine
 from .model import Check, State
 
-type Repository = check.IRepository[Check]
-type ExclusiveContext = check.ExclusiveContext[Check]
+type Store = check.IStore[Check]
+type Session = check.ISession[Check]
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    check: Repository
+    store: Store
     machine: Final[IMachine]
     image_saver: Final[ImageSaver | None] = None
 
-    def get(self) -> Check | None:
-        return self.check.optional()
+    def get(self) -> Check:
+        return self.store.check()
 
     def start(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
             check.start()
+            session.save_check()
             return check
 
     def move_to_initial(self) -> Check:
-        with self.check.exclusive() as ctx:
-            return self._move_to_initial_locked(ctx)
+        with self.store.session() as session:
+            return self._move_to_initial_locked(session)
 
-    def _move_to_initial_locked(self, ctx: ExclusiveContext) -> Check:
-        check = ctx.check
+    def _move_to_initial_locked(self, session: Session) -> Check:
+        check = session.check
 
         if check.state == State.INITIAL:
             check.start()
-            ctx.checkpoint()
+            session.save_check()
 
         start_position = check.start_moving_to_initial()
-        ctx.checkpoint()
+        session.save_check()
 
         self.machine.move_head(start_position)
 
         check.finish_moving_to_initial()
+        session.save_check()
 
         return check
 
     def measure(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             if check.state == State.INITIAL:
-                check = self._move_to_initial_locked(ctx)
-                ctx.checkpoint()
+                check = self._move_to_initial_locked(session)
+                session.save_check()
 
             position = check.start_measuring()
-            ctx.checkpoint()
+            session.save_check()
 
             result = self.machine.measure_fiducial_position(
                 starting_position=position,
@@ -73,7 +75,7 @@ class Service:
                 result = measurement.save_result_image(self.image_saver, result)
 
             _, position = check.finish_measuring(result)
-            ctx.checkpoint()
+            session.save_check()
 
             # move back to starting position if needed
             self.machine.move_head(position)
@@ -81,40 +83,44 @@ class Service:
             return check
 
     def adjust_position(self, position: Vec2) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             position = check.adjust_position(position)
-            ctx.checkpoint()
+            session.save_check()
 
             self.machine.move_head(position)
 
         return check
 
     def adjust_options(self, options: measurement.FiducialOptions) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
             check.adjust_options(options=options)
+            session.save_check()
 
         return check
 
     def confirm_measured(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
             check.confirm_measured()
+            session.save_check()
 
         return check
 
     def confirm_manual(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
             check.confirm_manual()
+            session.save_check()
 
         return check
 
-    def skip(self):
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+    def skip(self) -> Check:
+        with self.store.session() as session:
+            check = session.check
             check.skip()
+            session.save_check()
 
         return check

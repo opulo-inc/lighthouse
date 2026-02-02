@@ -11,7 +11,7 @@ import pytest
 from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check import RepositoryStub
+from glimmer.dogfood.app.preflight.check import StoreStub
 from glimmer.dogfood.common import rpc
 
 from . import model
@@ -26,38 +26,40 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def feeders(example_job: job.RepositoryStub) -> list[job.Feeder]:
-    return list(example_job.get().feeders_for_preflight)
+def feeders(example_job: job.Job) -> list[job.Feeder]:
+    return list(example_job.feeders_for_preflight)
 
 
 @pytest.fixture
-def check(feeders: list[job.Feeder]) -> RepositoryStub:
-    return RepositoryStub(
-        value=model.Check.create(
+def store(feeders: list[job.Feeder]) -> StoreStub[model.Check]:
+    return StoreStub(
+        check_=model.Check.create(
             feeders=feeders,
         )
     )
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: RepositoryStub, example_job) -> Callable[[], Service]:
+def create_service(
+    machine: IMachine,
+    store: StoreStub[model.Check],
+) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
-            check=check,
-            job=example_job,
+            store=store,
         )
 
     return factory
 
 
 @pytest.fixture
-def client(check, create_service) -> rpc.TestClient:
+def client(store, create_service) -> rpc.TestClient:
     rpc_service = rpc.TestService()
     setup(
         rpc=rpc_service,
-        repository=check,
         create_service=create_service,
+        on_check_saved=store.on_saved.add_listener,
     )
     return rpc.TestClient(rpc_service)
 
@@ -76,8 +78,8 @@ async def test_get(client: rpc.TestClient):
 @pytest.mark.asyncio
 async def test_check_all_flow(
     client: rpc.TestClient,
+    store: StoreStub[model.Check],
     machine: IMachine,
-    example_job: job.RepositoryStub,
     generated_output: GeneratedOutputFixture,
 ):
     # Start presence check
@@ -122,7 +124,7 @@ async def test_check_all_flow(
 
         await client.call("preflight.feeder.confirm_pick_position")
 
-        assert example_job.save_count_ == n + 1, "job should be saved after each feeder confirmation"
+        assert store.save_job_count == n + 1, "job should be saved after each feeder confirmation"
 
     # All feeders should now be done.
     check = await client.call("preflight.feeders.get", result_type=Check)

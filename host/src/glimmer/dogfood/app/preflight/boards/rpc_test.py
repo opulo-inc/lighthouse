@@ -10,7 +10,7 @@ import pytest
 
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check import RepositoryStub
+from glimmer.dogfood.app.preflight.check import StoreStub
 from glimmer.dogfood.app.preflight.fiducial.machine import IMachine, create_machine_stub
 from glimmer.dogfood.common import rpc
 
@@ -25,13 +25,17 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check(example_job: job.RepositoryStub) -> RepositoryStub[model.Check]:
-    return RepositoryStub(value=model.Check.create(boards=list(example_job.get().enabled_boards)))
+def store(example_job: job.Job) -> StoreStub[model.Check]:
+    return StoreStub(
+        check_=model.Check.create(
+            boards=list(example_job.enabled_boards),
+        ),
+    )
 
 
 @pytest.fixture
-def confirmed_boards(check: RepositoryStub[model.Check]) -> None:
-    boards = [board_check.board for board_check in check.value.boards]
+def confirmed_boards(store: StoreStub[model.Check]) -> None:
+    boards = [board_check.board for board_check in store.check_.boards]
 
     for board in boards:
         for fiducial in board.fiducials.values():
@@ -42,7 +46,7 @@ def confirmed_boards(check: RepositoryStub[model.Check]) -> None:
 
         assert board.is_ready_for_flight is True
 
-    check.value = model.Check.create(
+    store.check_ = model.Check.create(
         boards=boards,
     )
 
@@ -50,26 +54,24 @@ def confirmed_boards(check: RepositoryStub[model.Check]) -> None:
 @pytest.fixture
 def create_service(
     machine: IMachine,
-    check: RepositoryStub,
-    example_job: job.RepositoryStub,
+    store: StoreStub[model.Check],
 ) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
-            check=check,
-            job=example_job,
+            store=store,
         )
 
     return factory
 
 
 @pytest.fixture
-def client(check, create_service) -> rpc.TestClient:
+def client(store: StoreStub[model.Check], create_service: Callable[[], Service]) -> rpc.TestClient:
     rpc_service = rpc.TestService()
     setup(
         rpc=rpc_service,
-        repository=check,
         create_service=create_service,
+        on_check_saved=store.on_saved.add_listener,
     )
     return rpc.TestClient(rpc_service)
 
@@ -87,7 +89,7 @@ async def test_get(client: rpc.TestClient):
 async def test_check_all_flow(
     client: rpc.TestClient,
     create_service: Callable[[], Service],
-    example_job: job.RepositoryStub,
+    store: StoreStub[model.Check],
     generated_output: GeneratedOutputFixture,
 ):
     check = await client.call("preflight.boards.start", result_type=Check)
@@ -134,7 +136,7 @@ async def test_check_all_flow(
 
         await client.call("preflight.board.confirm")
 
-        assert example_job.save_count_ == n + 1, "job should be saved after each board confirmation"
+        assert store.save_job_count == n + 1, "job should be saved after each board confirmation"
 
     # All boards should now be done.
     check = await client.call("preflight.boards.get", result_type=Check)
@@ -155,7 +157,7 @@ async def test_check_all_flow(
 async def test_skip_all_flow(
     confirmed_boards,
     client: rpc.TestClient,
-    example_job: job.RepositoryStub,
+    store: StoreStub[model.Check],
     generated_output: GeneratedOutputFixture,
 ):
     check = await client.call("preflight.boards.start", result_type=Check)
@@ -171,14 +173,14 @@ async def test_skip_all_flow(
     assert check.outcome == "skipped"
     generated_output.save("skipped", check)
 
-    assert example_job.save_count_ == 0, "job should not be saved when skipping"
+    assert store.save_job_count == 0, "job should not be saved when skipping"
 
 
 @pytest.mark.asyncio
 async def test_optional_skip_individual_flow(
     confirmed_boards,
     client: rpc.TestClient,
-    example_job: job.RepositoryStub,
+    store: StoreStub[model.Check],
     generated_output: GeneratedOutputFixture,
 ):
     check = await client.call("preflight.boards.start", result_type=Check)
@@ -212,4 +214,4 @@ async def test_optional_skip_individual_flow(
     assert check.state == "done"
     assert check.outcome == "completed", "should still be completed as long as the whole check wasn't skipped"
 
-    assert example_job.save_count_ == 0, "job should not be saved when skipping individual boards"
+    assert store.save_job_count == 0, "job should not be saved when skipping individual boards"

@@ -9,9 +9,9 @@ class PreflightError(RuntimeError):
     pass
 
 
-class RepositoryError(PreflightError):
+class StepNotCurrentError(PreflightError):
     pass
 
 
-class StepNotCurrentError(PreflightError):
+class AlreadyStartedError(PreflightError):
     pass

@@ -15,7 +15,7 @@ from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import RepositoryStub
+from glimmer.dogfood.app.preflight.check import StoreStub
 from glimmer.dogfood.common import rpc
 from glimmer.vision.image import VisionImage
 
@@ -45,16 +45,20 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def check() -> RepositoryStub:
-    return RepositoryStub(value=model.Check())
+def store() -> StoreStub[model.Check]:
+    return StoreStub(check_=model.Check())
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: RepositoryStub, image_saver: ImageSaver) -> Callable[[], Service]:
+def create_service(
+    machine: IMachine,
+    store: StoreStub[model.Check],
+    image_saver: ImageSaver,
+) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
-            check=check,
+            store=store,
             image_saver=image_saver,
         )
 
@@ -62,12 +66,12 @@ def create_service(machine: IMachine, check: RepositoryStub, image_saver: ImageS
 
 
 @pytest.fixture
-def client(check, create_service) -> rpc.TestClient:
+def client(store: StoreStub[model.Check], create_service: Callable[[], Service]) -> rpc.TestClient:
     rpc_service = rpc.TestService()
     setup(
         rpc=rpc_service,
-        repository=check,
         create_service=create_service,
+        on_check_saved=store.on_saved.add_listener,
     )
     return rpc.TestClient(rpc_service)
 

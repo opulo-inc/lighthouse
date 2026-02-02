@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
@@ -13,6 +14,7 @@ from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store import NotFoundError
 
 from . import model as m
 from .service import Service
@@ -29,9 +31,9 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Check | None:
-        if (check := self.service.get()) is None:
-            return None
-        return Check.from_model(check)
+        with suppress(NotFoundError):
+            return Check.from_model(self.service.get())
+        return None
 
     @rpc.method
     def start(self) -> Check:

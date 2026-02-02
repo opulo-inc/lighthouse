@@ -14,22 +14,22 @@ from glimmer.dogfood.app.preflight import check
 from .machine import IMachine
 from .model import Check
 
-type Repository = check.IRepository[Check]
-type ExclusiveContext = check.ExclusiveContext[Check]
+type Store = check.IStore[Check]
+type Session = check.ISession[Check]
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    check: Final[Repository]
+    store: Final[Store]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
-    def get(self) -> Check | None:
-        return self.check.optional()
+    def get(self) -> Check:
+        return self.store.check()
 
     def start(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             machine = self.machine
 
@@ -42,38 +42,42 @@ class Service:
                 reference_position=reference,
                 initial_offset=offset,
             )
+            session.save_check()
 
             return check
 
     def move_to_reference(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             position = check.start_moving_to_reference()
-            ctx.checkpoint()
+            session.save_check()
 
             self.machine.clear_primary_nozzle_rotation()
             self.machine.move_primary_nozzle_uncalibrated(position)
 
             check.finish_moving_to_reference()
+            session.save_check()
 
             return check
 
     def adjust_position(self, position: Vec3) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             check.adjust_position(position)
+            session.save_check()
 
             self.machine.move_primary_nozzle_uncalibrated(position)
 
             return check
 
     def confirm(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
+        with self.store.session() as session:
+            check = session.check
 
             check.confirm()
+            session.save_check()
 
             self.machine.confirm_primary_nozzle_offset(check.offset)
 
@@ -83,10 +87,10 @@ class Service:
         return check
 
     def skip(self) -> Check:
-        with self.check.exclusive() as ctx:
-            check = ctx.check
-
+        with self.store.session() as session:
+            check = session.check
             check.skip()
+            session.save_check()
 
         if self.on_done:
             self.on_done()

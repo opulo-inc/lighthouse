@@ -5,15 +5,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from glimmer.common.events import Emitter
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store import NotFoundError
 
 from . import (
     boards,
     bottom_camera,
+    check,
     feeders,
     mechanical_home,
     primary_nozzle,
@@ -22,14 +26,14 @@ from . import (
     visual_home,
 )
 from . import model as m
-from .repository import Repository
 from .service import Service
+from .store import SavedEvent, Store
 
 
 def setup(
     *,
     rpc: rpc.Registrar,
-    repository: Repository,
+    store: Store,
     create_service: Callable[[], Service],
 ):
     rpc.register(
@@ -38,55 +42,61 @@ def setup(
         ),
     )
 
-    def handle_changed():
-        if (preflight := repository.optional()) is None:
-            return
+    on_any_check_saved: Emitter[check.CheckSavedEvent] = Emitter()
+
+    def handle_saved(event: SavedEvent):
         rpc.notify(
             "preflight",
-            [Preflight.from_model(preflight)],
+            [Preflight.from_model(event.preflight)],
         )
+        if event.check is not None:
+            on_any_check_saved.fire(
+                check.CheckSavedEvent(
+                    check=event.check,
+                )
+            )
 
-    repository.add_listener(handle_changed)
+    store.on_preflight_saved.add_listener(handle_saved)
 
     mechanical_home.rpc.setup(
         rpc=rpc,
-        repository=repository.mechanical_home,
         create_service=lambda: create_service().mechanical_home,
+        on_check_saved=on_any_check_saved.add_listener,
     )
     visual_home.rpc.setup(
         rpc=rpc,
-        repository=repository.visual_home,
         create_service=lambda: create_service().visual_home,
+        on_check_saved=on_any_check_saved.add_listener,
     )
     primary_nozzle.rpc.setup(
         rpc=rpc,
-        repository=repository.primary_nozzle,
         create_service=lambda: create_service().primary_nozzle,
+        on_check_saved=on_any_check_saved.add_listener,
     )
     bottom_camera.rpc.setup(
         rpc=rpc,
-        repository=repository.bottom_camera,
         create_service=lambda: create_service().bottom_camera,
+        on_check_saved=on_any_check_saved.add_listener,
     )
     secondary_nozzle.rpc.setup(
         rpc=rpc,
-        repository=repository.secondary_nozzle,
         create_service=lambda: create_service().secondary_nozzle,
+        on_check_saved=on_any_check_saved.add_listener,
     )
     feeders.rpc.setup(
         rpc=rpc,
-        repository=repository.feeders,
         create_service=lambda: create_service().feeders,
+        on_check_saved=on_any_check_saved.add_listener,
     )
     boards.rpc.setup(
         rpc=rpc,
-        repository=repository.boards,
         create_service=lambda: create_service().boards,
+        on_check_saved=on_any_check_saved.add_listener,
     )
     review.rpc.setup(
         rpc=rpc,
-        repository=repository.review,
         create_service=lambda: create_service().review,
+        on_check_saved=on_any_check_saved.add_listener,
     )
 
 
@@ -101,10 +111,8 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Preflight | None:
-        preflight = self.service.preflight.optional()
-        if preflight is None:
-            return None
-        return Preflight.from_model(preflight)
+        with suppress(NotFoundError):
+            return Preflight.from_model(self.service.get())
 
     @rpc.method
     def cancel(self) -> None:

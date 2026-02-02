@@ -16,7 +16,7 @@ from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import RepositoryStub
+from glimmer.dogfood.app.preflight.check import CheckSavedEvent, StoreStub
 from glimmer.dogfood.common import rpc
 from glimmer.vision.image import VisionImage
 
@@ -32,27 +32,31 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def fiducial(example_job: job.RepositoryStub) -> job.Fiducial:
-    board = example_job.get().boards["ring-light"]
+def fiducial(example_job: job.Job) -> job.Fiducial:
+    board = example_job.boards["ring-light"]
     fiducial = board.fiducials["FID1"]
     return fiducial
 
 
 @pytest.fixture
-def check(fiducial: job.Fiducial) -> RepositoryStub[model.Check]:
-    return RepositoryStub(
-        value=model.Check(
+def store(fiducial: job.Fiducial) -> StoreStub[model.Check]:
+    return StoreStub(
+        check_=model.Check(
             fiducial=fiducial,
         )
     )
 
 
 @pytest.fixture
-def create_service(machine: IMachine, check: RepositoryStub, image_saver: ImageSaver) -> Callable[[], Service]:
+def create_service(
+    machine: IMachine,
+    store: StoreStub[model.Check],
+    image_saver: ImageSaver,
+) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
-            check=check,
+            store=store,
             image_saver=image_saver,
         )
 
@@ -60,18 +64,19 @@ def create_service(machine: IMachine, check: RepositoryStub, image_saver: ImageS
 
 
 @pytest.fixture
-def client(check, create_service) -> rpc.TestClient:
+def client(store: StoreStub[model.Check], create_service) -> rpc.TestClient:
     rpc_service = rpc.TestService()
 
     rpc_service.register(Controller(create_service=create_service))
 
-    def handle_changed():
+    def handle_saved(event: CheckSavedEvent):
+        assert isinstance(event.check, model.Check)
         rpc_service.notify(
             "preflight.fiducial",
-            [Check.from_model(check.get())],
+            [Check.from_model(event.check)],
         )
 
-    check.add_listener(handle_changed)
+    store.on_saved.add_listener(handle_saved)
 
     return rpc.TestClient(rpc_service)
 
@@ -212,10 +217,11 @@ async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMa
 
 
 @pytest.fixture
-def confirmed_fiducial(check: RepositoryStub[model.Check]) -> None:
-    fiducial = check.get().fiducial
+def confirmed_fiducial(store: StoreStub[model.Check]) -> None:
+    check = store.check()
+    fiducial = check.fiducial
     fiducial.confirmed_position = fiducial.position
-    check.value = model.Check(
+    store.check_ = model.Check(
         fiducial=fiducial,
     )
 

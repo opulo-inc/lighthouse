@@ -8,7 +8,9 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.dogfood.app.managed_images import ImageSaver
-from glimmer.dogfood.app.preflight import (
+from glimmer.dogfood.common.store import NotFoundError
+
+from . import (
     boards,
     bottom_camera,
     feeders,
@@ -18,9 +20,10 @@ from glimmer.dogfood.app.preflight import (
     secondary_nozzle,
     visual_home,
 )
-
+from .errors import AlreadyStartedError
 from .machine import Machine
-from .repository import ExclusiveContext, Repository
+from .model import Preflight
+from .store import CheckStore, SavedEvent, Session, Store
 
 type CheckService = (
     boards.Service
@@ -36,7 +39,7 @@ type CheckService = (
 
 @dataclass(kw_only=True)
 class Service:
-    preflight: Final[Repository]
+    store: Final[Store]
     machine: Final[Machine]
     image_saver: Final[ImageSaver | None] = None
 
@@ -51,59 +54,60 @@ class Service:
 
     def __post_init__(self):
         self.mechanical_home = mechanical_home.Service(
-            check=self.preflight.mechanical_home,
+            store=CheckStore(self.store, lambda p: p.mechanical_home),
             machine=self.machine.mechanical_home,
             on_done=self._handle_step_done,
         )
         self.visual_home = visual_home.Service(
-            check=self.preflight.visual_home,
+            store=CheckStore(self.store, lambda p: p.visual_home),
             machine=self.machine.visual_home,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.primary_nozzle = primary_nozzle.Service(
-            check=self.preflight.primary_nozzle,
+            store=CheckStore(self.store, lambda p: p.primary_nozzle),
             machine=self.machine.primary_nozzle,
             on_done=self._handle_step_done,
         )
         self.bottom_camera = bottom_camera.Service(
-            check=self.preflight.bottom_camera,
+            store=CheckStore(self.store, lambda p: p.bottom_camera),
             machine=self.machine.bottom_camera,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.secondary_nozzle = secondary_nozzle.Service(
-            check=self.preflight.secondary_nozzle,
+            store=CheckStore(self.store, lambda p: p.secondary_nozzle),
             machine=self.machine.secondary_nozzle,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.feeders = feeders.Service(
-            check=self.preflight.feeders,
-            job=self.preflight.job,
+            store=CheckStore(self.store, lambda p: p.feeders),
             machine=self.machine.feeders,
             on_done=self._handle_step_done,
         )
         self.boards = boards.Service(
-            check=self.preflight.boards,
-            job=self.preflight.job,
+            store=CheckStore(self.store, lambda p: p.boards),
             machine=self.machine.boards,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.review = review.Service(
-            check=self.preflight.review,
+            store=CheckStore(self.store, lambda p: p.review),
             machine=self.machine.review,
             on_done=self._handle_step_done,
         )
+
+    def get(self) -> Preflight:
+        return self.store.preflight()
 
     def _handle_step_done(self):
         self.advance()
 
     def current_step(self) -> CheckService | None:
-        preflight = self.preflight.optional()
-
-        if preflight is None:
+        try:
+            preflight = self.store.preflight()
+        except NotFoundError:
             return None
 
         step = preflight.current_step
@@ -137,9 +141,8 @@ class Service:
                 return self.review
 
     def start(self) -> CheckService:
-        with self.preflight.exclusive() as ctx:
-            preflight = ctx.preflight
-            current_step = preflight.current_step
+        with self.store.session() as session:
+            current_step = session.preflight.current_step
 
             if not isinstance(current_step, mechanical_home.Check):
                 raise AlreadyStartedError()
@@ -147,21 +150,22 @@ class Service:
             if current_step.state != mechanical_home.State.INITIAL:
                 raise AlreadyStartedError()
 
-            service = self._advance_locked(ctx)
+            service = self._advance_locked(session)
+
             if service is None:
                 raise AlreadyStartedError()
 
         return service
 
     def advance(self) -> CheckService | None:
-        with self.preflight.exclusive() as ctx:
-            self._advance_locked(ctx)
+        with self.store.session() as session:
+            self._advance_locked(session)
 
-    def _advance_locked(self, ctx: ExclusiveContext) -> CheckService | None:
-        preflight = ctx.preflight
+    def _advance_locked(self, session: Session) -> CheckService | None:
+        preflight = session.preflight
 
         if preflight.try_complete():
-            ctx.notify_done = preflight.outcome
+            session.save_preflight(SavedEvent(preflight=preflight))
             return None
 
         current_step = self.current_step()
@@ -170,16 +174,12 @@ class Service:
             return None
 
         current_step.start()
+        session.save_preflight(SavedEvent(preflight=preflight))
 
         return current_step
 
     def cancel(self):
-        with self.preflight.exclusive() as ctx:
-            preflight = ctx.preflight
+        with self.store.session() as session:
+            preflight = session.preflight
             preflight.cancel()
-
-            ctx.notify_done = preflight.outcome
-
-
-class AlreadyStartedError(RuntimeError):
-    pass
+            session.save_preflight(SavedEvent(preflight=preflight))
