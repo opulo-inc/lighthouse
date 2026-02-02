@@ -1,0 +1,195 @@
+{
+  "runner_state": "running",
+  "pause_point": null,
+  "pause_points": [],
+  "state": "in_progress",
+  "outcome": null,
+  "boards": [
+    {
+      "name": "ring-light",
+      "state": "in_progress",
+      "outcome": null,
+      "placements": [
+        {
+          "board_name": "ring-light",
+          "name": "D1",
+          "part": "WS2812B",
+          "nozzle": "right",
+          "rotation_in_tape": 180.0,
+          "world_position": [
+            320.0,
+            235.0
+          ],
+          "world_rotation": 0.0,
+          "state": "done",
+          "outcome": "placed",
+          "failed_reason": null,
+          "feed_result": {
+            "value": {
+              "feeder_type": "stub",
+              "feeder_name": "stub_feeder",
+              "part_name": "stub",
+              "pick_position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "pick_position": [
+            1.0,
+            2.0,
+            3.0
+          ],
+          "feeder_name": "stub_feeder",
+          "fed_part": {
+            "feeder_type": "stub",
+            "feeder_name": "stub_feeder",
+            "part_name": "stub",
+            "pick_position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "feed_count": 1,
+          "pick_result": {
+            "value": null
+          },
+          "pick_count": 1,
+          "detection_options": {
+            "light_sensitivity": 0.1,
+            "diameter": 5.4
+          },
+          "aligned_part": {
+            "source": "visual",
+            "reference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              1.0,
+              2.0,
+              0.0
+            ],
+            "offset": [
+              -1.0,
+              -2.0,
+              0.0
+            ],
+            "rotation": 45,
+            "detection_options": null,
+            "image_url": null
+          },
+          "align_result": {
+            "value": {
+              "source": "visual",
+              "reference": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "position": [
+                1.0,
+                2.0,
+                0.0
+              ],
+              "offset": [
+                -1.0,
+                -2.0,
+                0.0
+              ],
+              "rotation": 45,
+              "detection_options": null,
+              "image_url": null
+            }
+          },
+          "align_count": 1,
+          "discard_count": 0
+        },
+        {
+          "board_name": "ring-light",
+          "name": "R1",
+          "part": "R-0805-330R",
+          "nozzle": "left",
+          "rotation_in_tape": 0.0,
+          "world_position": [
+            325.3,
+            236.3
+          ],
+          "world_rotation": 180.0,
+          "state": "started",
+          "outcome": null,
+          "failed_reason": null,
+          "feed_result": null,
+          "pick_position": null,
+          "feeder_name": null,
+          "fed_part": null,
+          "feed_count": 0,
+          "pick_result": null,
+          "pick_count": 0,
+          "detection_options": {
+            "light_sensitivity": 0.25,
+            "diameter": 2.0
+          },
+          "aligned_part": null,
+          "align_result": null,
+          "align_count": 0,
+          "discard_count": 0
+        },
+        {
+          "board_name": "ring-light",
+          "name": "U1",
+          "part": "74AHCT1G32",
+          "nozzle": "left",
+          "rotation_in_tape": 180.0,
+          "world_position": [
+            325.1,
+            233.7
+          ],
+          "world_rotation": 180.0,
+          "state": "not_started",
+          "outcome": null,
+          "failed_reason": null,
+          "feed_result": null,
+          "pick_position": null,
+          "feeder_name": null,
+          "fed_part": null,
+          "feed_count": 0,
+          "pick_result": null,
+          "pick_count": 0,
+          "detection_options": {
+            "light_sensitivity": 0.5,
+            "diameter": 2.0
+          },
+          "aligned_part": null,
+          "align_result": null,
+          "align_count": 0,
+          "discard_count": 0
+        }
+      ],
+      "world_position": [
+        300.0,
+        200.0
+      ],
+      "world_rotation": 0.0
+    }
+  ],
+  "current_board": "ring-light",
+  "current_board_state": "in_progress",
+  "current_placement": "R1",
+  "current_placement_state": "started",
+  "last_action": {
+    "type": "started_placement",
+    "board": "ring-light",
+    "placement": "R1",
+    "description": "Started placement ring-light : R1"
+  },
+  "next_action": {
+    "description": "Feed ring-light : R1",
+    "action": "feed",
+    "board": "ring-light",
+    "placement": "R1"
+  }
+}
