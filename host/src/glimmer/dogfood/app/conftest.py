@@ -59,6 +59,8 @@ class GeneratedOutputFixture:
 
         dst = self.destination / name_
 
+        dst.parent.mkdir(parents=True, exist_ok=True)
+
         if isinstance(value, pydantic.BaseModel):
             out = value.model_dump_json(indent=2)
         else:
