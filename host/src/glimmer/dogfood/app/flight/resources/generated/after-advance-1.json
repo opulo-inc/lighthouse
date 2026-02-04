@@ -7,7 +7,7 @@
   "boards": [
     {
       "name": "ring-light",
-      "state": "not_started",
+      "state": "in_progress",
       "outcome": null,
       "placements": [
         {
@@ -21,15 +21,39 @@
             235.0
           ],
           "world_rotation": 0.0,
-          "state": "not_started",
+          "state": "fed",
           "outcome": null,
           "failed_reason": null,
-          "feed_count": 0,
-          "feeder_name": null,
-          "feed_result": null,
-          "fed_part": null,
+          "feed_count": 1,
+          "feeder_name": "photon:1",
+          "feed_result": {
+            "value": {
+              "feeder_type": "photon",
+              "feeder_name": "photon:1",
+              "part_name": "stub",
+              "pick_position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "fed_part": {
+            "feeder_type": "photon",
+            "feeder_name": "photon:1",
+            "part_name": "stub",
+            "pick_position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
           "pick_count": 0,
-          "pick_position": null,
+          "pick_position": [
+            1.0,
+            2.0,
+            3.0
+          ],
           "pick_result": null,
           "picked_part": null,
           "align_count": 0,
@@ -41,8 +65,8 @@
           "aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
-          "is_skippable": true,
-          "is_cancellable": false
+          "is_skippable": false,
+          "is_cancellable": true
         },
         {
           "board_name": "ring-light",
@@ -114,8 +138,8 @@
         }
       ],
       "is_done": false,
-      "is_skippable": true,
-      "is_cancellable": false,
+      "is_skippable": false,
+      "is_cancellable": true,
       "world_position": [
         300.0,
         200.0
@@ -124,19 +148,19 @@
     }
   ],
   "current_board": "ring-light",
-  "current_board_state": "not_started",
-  "current_placement": null,
-  "current_placement_state": null,
+  "current_board_state": "in_progress",
+  "current_placement": "D1",
+  "current_placement_state": "fed",
   "last_action": {
-    "type": "started_flight",
-    "board": null,
-    "placement": null,
-    "description": "Started flight"
+    "type": "fed_placement",
+    "board": "ring-light",
+    "placement": "D1",
+    "description": "Fed placement ring-light : D1"
   },
   "next_action": {
-    "description": "Start board ring-light",
-    "action": "start_board",
+    "description": "Pick ring-light : D1",
+    "action": "pick",
     "board": "ring-light",
-    "placement": null
+    "placement": "D1"
   }
 }

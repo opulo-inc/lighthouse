@@ -8,7 +8,9 @@ from collections.abc import Generator
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.itertools_ext import unique_justseen
+from glimmer.common.result import Err
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
@@ -21,7 +23,7 @@ from .runner import Runner
 from .service import Service
 from .store import StoreStub
 
-# NOTE: Most of these tests are simplified versions of those in runner_test.py and service_test. They mostly serve
+# NOTE: Most of these tests are simplified versions of those in runner_test.py and service_test.py. They mostly serve
 # to exercise the RPC layer and generate usable example data for the client.
 
 
@@ -78,6 +80,12 @@ async def test_get(client: rpc.TestClient, generated_output: GeneratedOutputFixt
 
     generated_output.save("initial", flight)
 
+
+@pytest.mark.asyncio
+async def test_advance(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    await client.call("flight.advance")
+    await client.call("flight.advance")
+    await client.call("flight.advance")
     await client.call("flight.advance")
     flight = await client.call("flight.get", result_type=Flight)
     generated_output.save("after-advance-1", flight)
@@ -110,3 +118,30 @@ async def test_autonomous_all_ok(client: rpc.TestClient, generated_output: Gener
             ),
         )
         generated_output.save(f"autonomous-all-ok/{n:02}-{suffix}", event)
+
+
+@pytest.mark.asyncio
+async def test_autonomous_all_fail(machine: IMachine, client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    pstub.method(machine.visual_align).return_value = Err(
+        models.AlignError(
+            message="example error",
+        )
+    )
+
+    await client.call("flight.set_pause_on_fail", params=dict(enabled=False))
+    await client.call("flight.resume")
+
+    flight = await wait_state(client, "done")
+
+    assert flight.state == "done"
+    assert flight.outcome == "partially_completed"
+
+    events = unique_justseen(client.notifications.pluck(type=Flight))
+    for n, event in enumerate(events):
+        suffix = "-".join(
+            (
+                event.last_action.type if event.last_action else "none",
+                event.next_action.action if event.next_action else "none",
+            ),
+        )
+        generated_output.save(f"autonomous-all-fail/{n:02}-{suffix}", event)
