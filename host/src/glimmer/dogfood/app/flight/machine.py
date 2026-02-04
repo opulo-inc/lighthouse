@@ -105,7 +105,7 @@ def create_machine_stub() -> IMachine:
     pstub.method(stub.clear_pick).return_value = None
     pstub.method(stub.visual_align).return_value = Ok(
         AlignedPart(
-            by=AlignedBy.VISION,
+            by=AlignedBy.MACHINE,
             nozzle="left",
             reference=Vec3.zero(),
             position=Vec3(1, 2, 0),

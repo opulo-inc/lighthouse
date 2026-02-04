@@ -356,7 +356,7 @@ class Placement:
         self.operator_pick_result = Ok(
             PickedPart(
                 by=PickedBy.OPERATOR,
-                position=self.adjusted_pick_position,
+                position=self.pick_position,
             )
         )
         return self.pick_position
@@ -675,8 +675,8 @@ class DetectionOptions:
 
 
 class AlignedBy(StateEnum):
+    MACHINE = enum.auto()
     OPERATOR = enum.auto()
-    VISION = enum.auto()
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)

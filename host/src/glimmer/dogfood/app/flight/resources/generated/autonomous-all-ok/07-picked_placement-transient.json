@@ -1,7 +1,7 @@
 {
   "runner_state": "running",
-  "pause_point": null,
   "pause_points": [],
+  "paused_on": null,
   "state": "in_progress",
   "outcome": null,
   "boards": [
@@ -80,7 +80,9 @@
           "align_result": null,
           "aligned_part": null,
           "discard_count": 0,
-          "is_discardable": false
+          "is_discardable": false,
+          "is_skippable": false,
+          "is_cancellable": true
         },
         {
           "board_name": "ring-light",
@@ -112,7 +114,9 @@
           "align_result": null,
           "aligned_part": null,
           "discard_count": 0,
-          "is_discardable": false
+          "is_discardable": false,
+          "is_skippable": true,
+          "is_cancellable": false
         },
         {
           "board_name": "ring-light",
@@ -144,7 +148,9 @@
           "align_result": null,
           "aligned_part": null,
           "discard_count": 0,
-          "is_discardable": false
+          "is_discardable": false,
+          "is_skippable": true,
+          "is_cancellable": false
         }
       ],
       "is_done": false,

@@ -1,7 +1,7 @@
 {
   "runner_state": "paused",
-  "pause_point": null,
   "pause_points": [],
+  "paused_on": null,
   "state": "not_started",
   "outcome": null,
   "boards": [
@@ -24,21 +24,25 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
-          "feed_result": null,
-          "pick_position": null,
-          "feeder_name": null,
-          "fed_part": null,
           "feed_count": 0,
-          "pick_result": null,
+          "feeder_name": null,
+          "feed_result": null,
+          "fed_part": null,
           "pick_count": 0,
+          "pick_position": null,
+          "pick_result": null,
+          "picked_part": null,
+          "align_count": 0,
           "detection_options": {
             "light_sensitivity": 0.1,
             "diameter": 5.4
           },
-          "aligned_part": null,
           "align_result": null,
-          "align_count": 0,
-          "discard_count": 0
+          "aligned_part": null,
+          "discard_count": 0,
+          "is_discardable": false,
+          "is_skippable": true,
+          "is_cancellable": false
         },
         {
           "board_name": "ring-light",
@@ -54,21 +58,25 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
-          "feed_result": null,
-          "pick_position": null,
-          "feeder_name": null,
-          "fed_part": null,
           "feed_count": 0,
-          "pick_result": null,
+          "feeder_name": null,
+          "feed_result": null,
+          "fed_part": null,
           "pick_count": 0,
+          "pick_position": null,
+          "pick_result": null,
+          "picked_part": null,
+          "align_count": 0,
           "detection_options": {
             "light_sensitivity": 0.25,
             "diameter": 2.0
           },
-          "aligned_part": null,
           "align_result": null,
-          "align_count": 0,
-          "discard_count": 0
+          "aligned_part": null,
+          "discard_count": 0,
+          "is_discardable": false,
+          "is_skippable": true,
+          "is_cancellable": false
         },
         {
           "board_name": "ring-light",
@@ -84,23 +92,30 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
-          "feed_result": null,
-          "pick_position": null,
-          "feeder_name": null,
-          "fed_part": null,
           "feed_count": 0,
-          "pick_result": null,
+          "feeder_name": null,
+          "feed_result": null,
+          "fed_part": null,
           "pick_count": 0,
+          "pick_position": null,
+          "pick_result": null,
+          "picked_part": null,
+          "align_count": 0,
           "detection_options": {
             "light_sensitivity": 0.5,
             "diameter": 2.0
           },
-          "aligned_part": null,
           "align_result": null,
-          "align_count": 0,
-          "discard_count": 0
+          "aligned_part": null,
+          "discard_count": 0,
+          "is_discardable": false,
+          "is_skippable": true,
+          "is_cancellable": false
         }
       ],
+      "is_done": false,
+      "is_skippable": true,
+      "is_cancellable": false,
       "world_position": [
         300.0,
         200.0

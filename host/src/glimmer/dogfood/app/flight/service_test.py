@@ -86,7 +86,7 @@ FED_PART = feeders.FedPart(
 )
 
 ALIGNED_PART = AlignedPart(
-    by=AlignedBy.VISION,
+    by=AlignedBy.MACHINE,
     nozzle="primary",
     reference=Vec3.zero(),
     position=Vec3(1, 2, 0),
@@ -524,7 +524,7 @@ class TestAlignTakeover:
         assert is_ok(placement.align_result), "should have a successful align result"
 
         assert placement.aligned_part is not None
-        assert placement.aligned_part.by == AlignedBy.VISION, "should now be marked as aligned by vision"
+        assert placement.aligned_part.by == AlignedBy.MACHINE, "should now be marked as aligned by vision"
 
         assert placement.machine_align_result is original_result, "should still be the original result"
 
@@ -595,7 +595,7 @@ class TestAlignTakeover:
 
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
         assert placement.aligned_part is not None
-        assert placement.aligned_part.by == AlignedBy.VISION, "should now be marked as aligned automatically"
+        assert placement.aligned_part.by == AlignedBy.MACHINE, "should now be marked as aligned automatically"
         assert placement.aligned_part.position.xy != new_position, "should use the automatic alignment position"
         assert placement.aligned_part.rotation != new_rotation
         assert placement.operator_align_result is None, "operator align result should be cleared"
@@ -625,7 +625,7 @@ class TestAlignTakeover:
         assert is_ok(placement.align_result), "should have a successful align result"
 
         assert placement.aligned_part is not None
-        assert placement.aligned_part.by == AlignedBy.VISION, "should be marked as automatically aligned"
+        assert placement.aligned_part.by == AlignedBy.MACHINE, "should be marked as automatically aligned"
         used_options = placement.aligned_part.detection_options
         assert used_options is not None
         assert used_options.size == 42, "should have used the updated detection options"

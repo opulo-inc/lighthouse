@@ -131,7 +131,7 @@ class Machine(flight.IMachine):
             return Ok(
                 self._create_aligned_part(
                     part,
-                    source=flight.AlignedBy.VISION,
+                    source=flight.AlignedBy.MACHINE,
                     options=detection_options,
                     image=result.annotated_image,
                 )

@@ -383,6 +383,8 @@ class Placement(Schema, frozen=True):
 
     discard_count: int
     is_discardable: bool
+    is_skippable: bool
+    is_cancellable: bool
 
     @classmethod
     def from_model(cls, placement: m.Placement):
@@ -414,8 +416,8 @@ class Placement(Schema, frozen=True):
             )
 
         return cls(
-            board_name=placement.job.board.name,
-            name=placement.job.name,
+            board_name=placement.board_name,
+            name=placement.name,
             part=placement.part.name,
             nozzle=placement.part.nozzle,
             rotation_in_tape=placement.part.rotation_in_tape,
@@ -436,8 +438,10 @@ class Placement(Schema, frozen=True):
             aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
             align_result=align_result,
             align_count=placement.align_count,
-            is_discardable=placement.is_discardable,
             discard_count=placement.discard_count,
+            is_discardable=placement.is_discardable,
+            is_skippable=placement.is_skippable,
+            is_cancellable=placement.is_cancellable,
         )
 
 
@@ -528,7 +532,7 @@ class AlignError(Schema, frozen=True):
 
 
 class AlignedPart(Schema, frozen=True):
-    source: m.AlignedBy
+    by: m.AlignedBy
     reference: Vec3
     position: Vec3
     offset: Vec3
@@ -539,7 +543,7 @@ class AlignedPart(Schema, frozen=True):
     @classmethod
     def from_model(cls, aligned_part: m.AlignedPart):
         return cls(
-            source=aligned_part.by,
+            by=aligned_part.by,
             reference=aligned_part.reference,
             position=aligned_part.position,
             offset=aligned_part.offset,
