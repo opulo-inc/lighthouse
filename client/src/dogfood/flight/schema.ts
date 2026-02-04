@@ -6,13 +6,14 @@
 
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { Result } from "@glimmer/dogfood/common/result";
+import type { ExceptionInfo } from "../common/exception-info";
 
 /* See host/src/glimmer/dogfood/app/flight/rpc.py */
 
 export type Flight = {
     runner_state: RunnerState;
-    pause_point: PausePoint | FailurePoint | null;
     pause_points: PausePoint[];
+    paused_on: PausedOn | null;
     state: State;
     outcome: Outcome | null;
     boards: Board[];
@@ -43,26 +44,16 @@ export type PausePoint = {
     board: string | null;
     placement: string | null;
     part: string | null;
-    state: PauseableState;
+    type: PausePointType;
 };
 
-type PauseableState =
-    | "started"
-    | "feed_failed"
-    | "fed"
-    | "pick_failed"
-    | "picked"
-    | "align_failed"
-    | "aligned"
-    | "placed"
-    | "discarded"
-    | "done";
+type PausePointType = "started" | "fed" | "picked" | "aligned" | "placed" | "discarded" | "failed";
 
-export type FailurePoint = {
+export type PausedOn = {
+    last_action: LastActionType;
     board: string;
     placement: string;
-    part: string;
-    state: PlacementState;
+    pause_point: PausePoint;
 };
 
 export type LastAction = {
@@ -102,6 +93,7 @@ export type NextAction = {
 export type NextActionType =
     | "none"
     | "transient"
+    | "operator"
     | "invalid"
     | "start_flight"
     | "start_board"
@@ -122,6 +114,11 @@ export type Board = {
     state: BoardState;
     outcome: BoardOutcome;
     placements: Placement[];
+    is_done: boolean;
+    is_skippable: boolean;
+    is_cancellable: boolean;
+    world_position: Vec2;
+    world_rotation: number;
 };
 
 export type BoardState = "not_started" | "in_progress" | "done";
@@ -133,23 +130,33 @@ export type Placement = {
     part: string;
     nozzle: string;
     rotation_in_tape: number;
+
     world_position: Vec2;
     world_rotation: number;
+
     state: PlacementState;
     outcome: PlacementOutcome | null;
     failed_reason: FailedReason;
-    feed_result: FeedResult | null;
-    pick_position: Vec3 | null;
-    feeder_name: string | null;
-    fed_part: FedPart | null;
+
     feed_count: number;
-    pick_result: Result<null> | null;
+    feeder_name: string | null;
+    feed_result: FeedResult | null;
+    fed_part: FedPart | null;
+
     pick_count: number;
-    detection_options: DetectionOptions;
-    aligned_part: AlignedPart | null;
-    align_result: AlignResult | null;
+    pick_position: Vec3 | null;
+    pick_result: PickResult | null;
+    picked_part: PickedPart | null;
+
     align_count: number;
+    detection_options: DetectionOptions;
+    align_result: AlignResult | null;
+    aligned_part: AlignedPart | null;
+
     discard_count: number;
+    is_discardable: boolean;
+    is_skippable: boolean;
+    is_cancellable: boolean;
 };
 
 export type PlacementState =
@@ -157,13 +164,15 @@ export type PlacementState =
     | "started"
     | "feeding"
     | "feed_failed"
+    | "operator_feed"
     | "fed"
     | "picking"
     | "pick_failed"
+    | "operator_pick"
     | "picked"
     | "aligning"
     | "align_failed"
-    | "align_review"
+    | "operator_align"
     | "aligned"
     | "placing"
     | "placed"
@@ -171,7 +180,7 @@ export type PlacementState =
     | "discarded"
     | "done";
 
-export type PlacementOutcome = "cancelled" | "failed" | "placed";
+export type PlacementOutcome = "cancelled" | "skipped" | "failed" | "placed";
 
 export type FailedReason = "feed" | "pick" | "align" | "operator";
 
@@ -182,7 +191,26 @@ export type FedPart = {
     pick_position: Vec3;
 };
 
-export type FeedResult = Result<FedPart>;
+export type FeedError = {
+    message: string;
+    reason: "unknown" | "operator" | "feeder";
+    error: ExceptionInfo | null;
+};
+
+export type FeedResult = Result<FedPart, FeedError>;
+
+export type PickedPart = {
+    by: "machine" | "operator";
+    position: Vec3 | null;
+};
+
+export type PickError = {
+    message: string;
+    reason: "unknown" | "operator" | "machine" | "vacuum";
+    error: ExceptionInfo | null;
+};
+
+export type PickResult = Result<PickedPart, PickError>;
 
 export type DetectionOptions = {
     light_sensitivity: number;
@@ -190,7 +218,7 @@ export type DetectionOptions = {
 };
 
 export type AlignedPart = {
-    source: AlignedPartSource;
+    by: "machine" | "operator";
     reference: Vec3;
     position: Vec3;
     offset: Vec3;
@@ -199,6 +227,10 @@ export type AlignedPart = {
     image_url: string | null;
 };
 
-export type AlignedPartSource = "visual" | "operator";
+export type AlignError = {
+    message: string;
+    error: ExceptionInfo | null;
+    image_url: string | null;
+};
 
-export type AlignResult = Result<AlignedPart>;
+export type AlignResult = Result<AlignedPart, AlignError>;

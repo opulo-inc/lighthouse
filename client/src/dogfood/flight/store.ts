@@ -7,12 +7,12 @@
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { createHostStore } from "@glimmer/dogfood/stores";
 
-import type { Flight } from "./schema";
+import type { DetectionOptions, Flight, PausePoint } from "./schema";
 
 const { store, promises, call } = createHostStore<Flight>("flight", {
     runner_state: "initial",
-    pause_point: null,
     pause_points: [],
+    paused_on: null,
     state: "not_started",
     outcome: null,
     boards: [],
@@ -30,55 +30,88 @@ export const actions = {
     async get() {
         return await call<Flight>("get");
     },
+    /* Autonomous */
     async pause() {
         return await call("pause");
     },
     async resume() {
         return await call("resume");
     },
+    async addPausePoint(pause_point: PausePoint) {
+        return await call("add_pause_point", { pause_point });
+    },
+    async removePausePoint(pause_point: PausePoint) {
+        return await call("remove_pause_point", { pause_point });
+    },
+    /* Step-by-step */
     async advance() {
         return await call("advance");
     },
     async cancel() {
         return await call("cancel");
     },
-    async cancelCurrentBoard() {
-        return await call("cancel");
+    async cancelBoard() {
+        return await call("cancel_board");
     },
-    async cancelBoard(board_name: string) {
-        return await call("cancel_board", { board_name });
+    async cancelPlacement() {
+        return await call("cancel_placement");
     },
-    async cancelCurrentPlacement() {
-        return await call("cancel_current_placement");
+    async skipBoard(board_name: string) {
+        return await call("skip_board", { board_name });
     },
-    async cancelPlacement(board_name: string, placement_name: string) {
-        return await call("cancel_placement", { board_name, placement_name });
+    async skipPlacement(board_name: string, placement_name: string) {
+        return await call("skip_placement", { board_name, placement_name });
     },
-    async feed() {
-        return await call("feed");
+    /* Operator-in-the-loop */
+    async retryFeed() {
+        return await call("retry_feed");
     },
-    async pick() {
-        return await call("pick");
+    async takeoverFeed() {
+        return await call("takeover_feed");
     },
-    async markPickFailed() {
-        return await call("mark_pick_failed");
+    async confirmFed() {
+        return await call("confirm_fed");
+    },
+    async abandonFeed() {
+        return await call("abandon_feed");
+    },
+    async retryPick() {
+        return await call("retry_pick");
+    },
+    async takeoverPick() {
+        return await call("takeover_pick");
+    },
+    async confirmPicked() {
+        return await call("confirm_picked");
+    },
+    async abandonPick() {
+        return await call("abandon_pick");
     },
     async adjustPickPosition(position: Vec3) {
         return await call("adjust_pick_position", { position });
     },
-    async align() {
+    async enableVacuum() {
+        return await call("enable_vacuum");
+    },
+    async disableVacuum() {
+        return await call("disable_vacuum");
+    },
+    async retryAlign() {
         return await call("align");
+    },
+    async takeoverAlign() {
+        return await call("takeover_align");
+    },
+    async confirmAligned() {
+        return await call("confirm_aligned");
+    },
+    async abandonAlign() {
+        return await call("abandon_align");
+    },
+    async adjustDetectionOptions(options: DetectionOptions) {
+        return await call("adjust_detection_options", { options });
     },
     async adjustAlignment(position: Vec2, rotation: number) {
         return await call("adjust_alignment", { position, rotation });
-    },
-    async confirm_aligned() {
-        return await call("confirm_aligned");
-    },
-    async place() {
-        return await call("place");
-    },
-    async discard() {
-        return await call("discard");
     },
 };
