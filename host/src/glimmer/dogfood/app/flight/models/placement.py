@@ -338,8 +338,11 @@ class Placement:
         )
         self.machine_pick_result = None
 
-    def adjust_pick_position(self, position: Vec3):
+    def expect_operator_pick(self):
         self.state.assert_in(PlacementState.OPERATOR_PICK)
+
+    def adjust_pick_position(self, position: Vec3):
+        self.expect_operator_pick()
         self.adjusted_pick_position = position
 
     def confirm_picked(self) -> Vec3 | None:

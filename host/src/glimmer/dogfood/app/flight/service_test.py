@@ -427,6 +427,22 @@ class TestPickTakeover:
         assert h.photon1.pick_position == adjusted_position, "should have updated the pick position"
         assert h.store.save_job_count == 1, "should have saved the job after confirming adjusted pick position"
 
+    def test_ok_then_adjust_then_retry(self, h: Helper, service: Service):
+        # Expectation: After takeover, the operator can adjust the pick position, and then retry automatic picking,
+        # and the automatic pick should use the adjusted pick position.
+        self.setup(h)
+
+        adjusted_position = Vec3(3, 4, 5)
+
+        placement = service.adjust_pick_position(adjusted_position)
+        placement = service.retry_pick()
+
+        assert placement.state == PlacementState.PICKED, "should be marked as picked"
+        assert placement.picked_part is not None
+        assert placement.picked_part.by == PickedBy.MACHINE, "should be marked as machine picked"
+        assert placement.picked_part.position == adjusted_position, "should have the adjusted pick position"
+        assert placement.pick_position == adjusted_position, "should have the adjusted pick position"
+
     def test_ok_then_retry_pick(self, h: Helper, service: Service):
         # Expectation: After takeover, the operator can retry the pick operation.
         self.setup(h)

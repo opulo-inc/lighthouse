@@ -204,10 +204,24 @@ class Service:
             pick_position=pick_position,
         )
 
-        placement.finish_picking(result=result)
+        result = placement.finish_picking(result=result)
         session.save_flight()
 
+        if result:
+            self._maybe_save_pick_position(session, placement)
+
         return placement
+
+    def _maybe_save_pick_position(self, session: ISession, placement: Placement):
+        adjusted_position = placement.adjusted_pick_position
+        feeder_name = placement.feeder_name
+
+        if feeder_name is None or adjusted_position is None:
+            return
+
+        feeder = session.job.feeders[feeder_name]
+        feeder.pick_position = adjusted_position
+        session.save_job()
 
     def retry_pick(self) -> Placement:
         with self._placement_session() as (session, placement):
@@ -224,15 +238,10 @@ class Service:
 
     def confirm_picked(self) -> Placement:
         with self._placement_session() as (session, placement):
-            adjusted_position = placement.confirm_picked()
+            placement.confirm_picked()
             session.save_flight()
 
-            feeder_name = placement.feeder_name
-
-            if adjusted_position is not None and feeder_name is not None:
-                feeder = session.job.feeders[feeder_name]
-                feeder.pick_position = adjusted_position
-                session.save_job()
+            self._maybe_save_pick_position(session, placement)
 
             return placement
 
@@ -240,9 +249,19 @@ class Service:
         with self._placement_session() as (session, placement):
             placement.abandon_pick()
             session.save_flight()
-
             self.machine.clear_pick(placement.part)
+            return placement
 
+    def disable_vacuum(self) -> Placement:
+        return self._set_vacuum(enabled=False)
+
+    def enable_vacuum(self) -> Placement:
+        return self._set_vacuum(enabled=True)
+
+    def _set_vacuum(self, *, enabled: bool):
+        with self._placement_session() as (_, placement):
+            placement.expect_operator_pick()
+            self.machine.set_vacuum_enabled(placement.part.nozzle, enabled=enabled)
             return placement
 
     def adjust_pick_position(self, position: Vec3) -> Placement:

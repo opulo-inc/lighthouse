@@ -43,6 +43,13 @@ class IMachine(Protocol):
         position: Vec3,
     ): ...
 
+    def set_vacuum_enabled(
+        self,
+        nozzle: str,
+        *,
+        enabled: bool,
+    ) -> None: ...
+
     def visual_align(
         self,
         part: job.Part,
@@ -50,6 +57,7 @@ class IMachine(Protocol):
         detection_options: DetectionOptions,
     ) -> AlignResult: ...
 
+    # TODO: This needs to be named better. It's capturing the current part alignment as-is.
     def start_operator_align(
         self,
         part: job.Part,
@@ -93,6 +101,7 @@ def create_machine_stub() -> IMachine:
         )
     )
     pstub.method(stub.move_nozzle).return_value = None
+    pstub.method(stub.set_vacuum_enabled).return_value = None
     pstub.method(stub.clear_pick).return_value = None
     pstub.method(stub.visual_align).return_value = Ok(
         AlignedPart(
