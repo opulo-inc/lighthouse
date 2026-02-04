@@ -93,7 +93,7 @@ async def wait_state(client: rpc.TestClient, *states: str) -> Flight:
 
 
 @pytest.mark.asyncio
-async def test_autonomous(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+async def test_autonomous_all_ok(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
     await client.call("flight.resume")
 
     flight = await wait_state(client, "done")
@@ -109,4 +109,4 @@ async def test_autonomous(client: rpc.TestClient, generated_output: GeneratedOut
                 event.next_action.action if event.next_action else "none",
             ),
         )
-        generated_output.save(f"autonomous-{n:02}-{suffix}", event)
+        generated_output.save(f"autonomous-all-ok/{n:02}-{suffix}", event)
