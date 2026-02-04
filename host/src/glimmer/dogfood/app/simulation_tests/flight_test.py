@@ -235,7 +235,7 @@ def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient, r1_feede
 
     r1_feeder.last_feed_status = "success"
 
-    resp = client.call("flight.feed", result_type=flight.rpc.Placement)
+    resp = client.call("flight.retry_feed", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
     assert resp.state == "fed"
 
@@ -295,17 +295,11 @@ def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient, r1_nozzl
     assert resp.pause_point.state == "picked"
     assert resp.pause_point.placement == "R1"
 
-    resp = client.call("flight.mark_pick_failed", result_type=flight.rpc.Placement)
-    assert resp.name == "R1"
-    assert resp.state == "pick_failed"
-
-    assert r1_nozzle.vacuum_enabled() is False, "nozzle vacuum should be disabled after pick failure"
-
-    # Should let us re-pick now.
-
-    resp = client.call("flight.pick", result_type=flight.rpc.Placement)
+    resp = client.call("flight.retry_pick", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
     assert resp.state == "picked"
+    assert resp.discard_count == 1, "should have discard the first pick"
+    assert resp.pick_count == 2, "should have been picked twice"
 
 
 @pytest.mark.slow
@@ -324,34 +318,37 @@ def test_operator_changes_pick_location(
     new_pick_position = Vec3(1, 2, 3)
     r1_feeder.pick_xyz = new_pick_position
 
+    # Run flight until after R1 is picked.
     client.call("app.start_flight")
     client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="picked"))
     client.call("flight.resume")
-
     h.wait_for_pause()
 
     resp = h.get()
     assert resp.runner_state == "paused"
     assert resp.current_placement == "R1"
 
-    assert r1_nozzle.part() is None, "nozzle should not have a part since the feeder location is wrong"
+    assert r1_nozzle.part() is None, "simulator nozzle should not have a part since the feeder location is wrong"
 
-    resp = client.call("flight.mark_pick_failed", result_type=flight.rpc.Placement)
+    # Now do operator takeover to change the pick location.
+    resp = client.call("flight.takeover_pick", result_type=flight.rpc.Placement)
+    assert resp.state == "operator_pick"
 
+    resp = client.call("flight.disable_vacuum", result_type=flight.rpc.Placement)
     resp = client.call(
         "flight.adjust_pick_position",
         dict(position=new_pick_position),
         result_type=flight.rpc.Placement,
     )
 
-    assert resp.state == "pick_failed", "should still be pick failed"
     assert resp.pick_position == new_pick_position, "adjusted pick position should be set"
     assert r1_nozzle.xyz() == new_pick_position, "nozzle should have moved to new pick position"
 
-    resp = client.call("flight.pick", result_type=flight.rpc.Placement)
+    # Confirm the pick
+    resp = client.call("flight.retry_pick", result_type=flight.rpc.Placement)
     assert resp.state == "picked"
 
-    assert r1_nozzle.part() is not None, "nozzle should have a part because the feeder location was corrected"
+    assert r1_nozzle.part() is not None, "simulator nozzle should have a part because the new pick location is correct"
 
     # Make sure the new pick location is saved to the job and persisted.
     feeder = h.job.feeders["photon:1"]
@@ -393,7 +390,10 @@ def test_operator_changes_detection_options(
     assert resp.pause_point.state == "align_failed"
     assert resp.pause_point.placement == "R1"
 
-    # Change detection options to reasonable values, retry align.
+    # Takeover, change detection options to reasonable values, retry align.
+    resp = client.call("flight.takeover_align", result_type=flight.rpc.Placement)
+    assert resp.state == "operator_align"
+
     resp = client.call(
         "flight.adjust_detection_options",
         dict(
@@ -404,7 +404,7 @@ def test_operator_changes_detection_options(
         ),
     )
 
-    resp = client.call("flight.align", result_type=flight.rpc.Placement)
+    resp = client.call("flight.retry_align", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
     assert resp.detection_options.light_sensitivity == original_light_sensitivity
     assert resp.detection_options.diameter == original_diameter
@@ -438,6 +438,10 @@ def test_operator_adjusts_alignment(
 
     assert aligned is not None, "there should be an aligned part to adjust"
 
+    # Takeover and adjust alignment.
+    resp = client.call("flight.takeover_align", result_type=flight.rpc.Placement)
+    assert resp.state == "operator_align"
+
     new_position = aligned.position.xy + Vec2(0.25, 0.25)
 
     resp = client.call(
@@ -448,12 +452,12 @@ def test_operator_adjusts_alignment(
         ),
         result_type=flight.rpc.Placement,
     )
+    resp = client.call("flight.confirm_aligned", result_type=flight.rpc.Placement)
 
     client.call("flight.resume")
     h.wait_for_state("done")
 
     placement = h.job.boards["ring-light"].placements["R1"]
-
     checked = h.checker.check_placement(
         placement=flight_checker.Placement(pose=placement.pose, part=placement.part or ""),
     )

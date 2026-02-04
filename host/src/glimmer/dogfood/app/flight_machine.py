@@ -60,6 +60,13 @@ class Machine(flight.IMachine):
         self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
         self.pnp.move_nozzle_z(nozzle, z=position.z)
 
+    @override
+    def set_vacuum_enabled(self, nozzle, *, enabled) -> None:
+        if enabled:
+            self.pnp.enable_vacuum(nozzle)
+        else:
+            self.pnp.disable_vacuum(nozzle)
+
     # TODO: There is a bunch of hacking around pnp's interface here, especially around part aligning. Eventually need
     # to clean this up by improving pnp.
     @property
