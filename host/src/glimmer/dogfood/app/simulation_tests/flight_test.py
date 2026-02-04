@@ -227,11 +227,9 @@ def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient, r1_feede
     resp = h.get()
     assert resp.runner_state == "paused"
     assert resp.current_placement == "R1"
-    assert resp.pause_point is not None
-    assert resp.pause_point.state == "feed_failed"
-    assert resp.pause_point.placement == "R1"
-    assert resp.pause_point.board == "ring-light"
-    assert resp.pause_point.part == "R-0805-330R"
+    assert resp.paused_on is not None
+    assert resp.paused_on.placement == "R1"
+    assert resp.paused_on.board == "ring-light"
 
     r1_feeder.last_feed_status = "success"
 
@@ -259,9 +257,8 @@ def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.ServerTestCl
 
     h.wait_for_pause()
     resp = h.get()
-    assert resp.pause_point is not None
-    assert resp.pause_point.state == "feed_failed"
-    assert resp.pause_point.placement == "R1"
+    assert resp.paused_on is not None
+    assert resp.paused_on.placement == "R1"
 
     # Don't clear the feed error, just resume. This should cause the placement to be marked as failed.
 
@@ -283,7 +280,10 @@ def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient, r1_nozzl
     # after picking, as if the operator noticed the pick failed.
 
     client.call("app.start_flight")
-    client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="picked"))
+    client.call(
+        "flight.add_pause_point",
+        dict(pause_point=dict(board="ring-light", placement="R1", type="picked")),
+    )
     client.call("flight.resume")
 
     h.wait_for_pause()
@@ -291,9 +291,8 @@ def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient, r1_nozzl
     resp = h.get()
     assert resp.runner_state == "paused"
     assert resp.current_placement == "R1"
-    assert resp.pause_point is not None
-    assert resp.pause_point.state == "picked"
-    assert resp.pause_point.placement == "R1"
+    assert resp.paused_on is not None
+    assert resp.paused_on.placement == "R1"
 
     resp = client.call("flight.retry_pick", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
@@ -320,7 +319,10 @@ def test_operator_changes_pick_location(
 
     # Run flight until after R1 is picked.
     client.call("app.start_flight")
-    client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="picked"))
+    client.call(
+        "flight.add_pause_point",
+        dict(pause_point=dict(board="ring-light", placement="R1", type="picked")),
+    )
     client.call("flight.resume")
     h.wait_for_pause()
 
@@ -386,9 +388,8 @@ def test_operator_changes_detection_options(
     resp = h.get()
     assert resp.runner_state == "paused"
     assert resp.current_placement == "R1"
-    assert resp.pause_point is not None
-    assert resp.pause_point.state == "align_failed"
-    assert resp.pause_point.placement == "R1"
+    assert resp.paused_on is not None
+    assert resp.paused_on.placement == "R1"
 
     # Takeover, change detection options to reasonable values, retry align.
     resp = client.call("flight.takeover_align", result_type=flight.rpc.Placement)
@@ -425,7 +426,10 @@ def test_operator_adjusts_alignment(
     client: rpc.ServerTestClient,
 ):
     client.call("app.start_flight")
-    client.call("flight.add_pause_point", dict(board="ring-light", placement="R1", state="aligned"))
+    client.call(
+        "flight.add_pause_point",
+        dict(pause_point=dict(board="ring-light", placement="R1", type="aligned")),
+    )
     client.call("flight.resume")
 
     h.wait_for_pause()

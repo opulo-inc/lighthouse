@@ -98,10 +98,18 @@ class Placement:
     # alongside the relevant phase methods for clarity.
 
     def __post_init__(self):
-        self.board.placements[self.job.name] = self
+        self.board.placements[self.name] = self
         # NOTE: Cache placement pose here to avoid the overhead in recalculating it every time it's accessed, it should
         # not change during the flight.
         self.pose = self.job.pose
+
+    @property
+    def name(self) -> str:
+        return self.job.name
+
+    @property
+    def board_name(self) -> str:
+        return self.board.job.name
 
     @property
     def part(self) -> job.Part:
@@ -130,10 +138,13 @@ class Placement:
             PlacementState.STARTED,
         )
         self.outcome = None
+        self._set_last_action(LastActionType.STARTED_PLACEMENT)
+
+    def _set_last_action(self, action_type: LastActionType):
         self.flight.last_action = LastAction(
-            type=LastActionType.STARTED_PLACEMENT,
-            board=self.board,
-            placement=self,
+            type=action_type,
+            board=self.board_name,
+            placement=self.name,
         )
 
     #
@@ -191,11 +202,7 @@ class Placement:
         self.state.assert_in(PlacementState.FEEDING)
         self.feed_count += 1
 
-        self.flight.last_action = LastAction(
-            type=LastActionType.FED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.FED_PLACEMENT)
 
         match result:
             case Ok(fed_part):
@@ -313,11 +320,7 @@ class Placement:
         self.machine_pick_result = result
         self.pick_count += 1
 
-        self.flight.last_action = LastAction(
-            type=LastActionType.PICKED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.PICKED_PLACEMENT)
 
         match result:
             case Ok():
@@ -433,11 +436,7 @@ class Placement:
         self.machine_align_result = result
         self.align_count += 1
 
-        self.flight.last_action = LastAction(
-            type=LastActionType.ALIGNED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
         match result:
             case Ok():
@@ -508,11 +507,7 @@ class Placement:
         # Clear this, since the adjusted aligned part is now reflected in the operator align result.
         self.adjusted_aligned_part = None
 
-        self.flight.last_action = LastAction(
-            type=LastActionType.ALIGNED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
     def abandon_align(self):
         self.state = self.state.transition(
@@ -540,11 +535,7 @@ class Placement:
     def finish_placing(self):
         self.state.assert_in(PlacementState.PLACING)
         self.state = PlacementState.PLACED
-        self.flight.last_action = LastAction(
-            type=LastActionType.PLACED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.PLACED_PLACEMENT)
 
     #
     # Discarding
@@ -569,11 +560,7 @@ class Placement:
             PlacementState.DISCARDED,
         )
         self.discard_count += 1
-        self.flight.last_action = LastAction(
-            type=LastActionType.DISCARDED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.DISCARDED_PLACEMENT)
 
     #
     # Finalizers: cancel, skip, fail, and finish
@@ -593,11 +580,7 @@ class Placement:
 
         self.state = PlacementState.DONE
         self.outcome = PlacementOutcome.CANCELLED
-        self.flight.last_action = LastAction(
-            type=LastActionType.CANCELLED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.CANCELLED_PLACEMENT)
 
     @property
     def is_skippable(self) -> bool:
@@ -621,11 +604,7 @@ class Placement:
         )
         self.outcome = PlacementOutcome.FAILED
         self.failed_reason = reason
-        self.flight.last_action = LastAction(
-            type=LastActionType.FAILED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.FAILED_PLACEMENT)
 
     def finish(self):
         self.state = self.state.transition(
@@ -633,11 +612,7 @@ class Placement:
             PlacementState.DONE,
         )
         self.outcome = PlacementOutcome.PLACED
-        self.flight.last_action = LastAction(
-            type=LastActionType.FINISHED_PLACEMENT,
-            board=self.board,
-            placement=self,
-        )
+        self._set_last_action(LastActionType.FINISHED_PLACEMENT)
 
 
 class FeedFailedReason(StateEnum):

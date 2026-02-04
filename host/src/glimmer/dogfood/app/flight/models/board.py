@@ -43,10 +43,14 @@ class Board:
     outcome: BoardOutcome | None = field(init=False, default=None)
 
     def __post_init__(self):
-        self.flight.boards[self.job.name] = self
+        self.flight.boards[self.name] = self
 
         for job_placement in self.job.placeable_placements:
             Placement(flight=self.flight, board=self, job=job_placement)
+
+    @property
+    def name(self) -> str:
+        return self.job.name
 
     @property
     def is_done(self) -> bool:
@@ -85,7 +89,7 @@ class Board:
 
     def start(self):
         self.state = self.state.transition(BoardState.NOT_STARTED, BoardState.IN_PROGRESS)
-        self.flight.last_action = LastAction(type=LastActionType.STARTED_BOARD, board=self)
+        self.flight.last_action = LastAction(type=LastActionType.STARTED_BOARD, board=self.name)
 
     def finish(self):
         self.state = self.state.transition(
@@ -99,7 +103,7 @@ class Board:
             if all(placement.was_placed for placement in self.placements.values())
             else BoardOutcome.PARTIALLY_COMPLETED
         )
-        self.flight.last_action = LastAction(type=LastActionType.FINISHED_BOARD, board=self)
+        self.flight.last_action = LastAction(type=LastActionType.FINISHED_BOARD, board=self.name)
 
     def skip(self):
         if not self.is_skippable:
@@ -131,5 +135,5 @@ class Board:
 
         self.flight.last_action = LastAction(
             type=LastActionType.CANCELLED_BOARD,
-            board=self,
+            board=self.name,
         )

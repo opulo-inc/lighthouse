@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
+import enum
 from dataclasses import dataclass, field
-from typing import Final, Literal
 
-from .placement import PlacementState
+from glimmer.common.statemachine import StateEnum
+
+from .flight import LastAction, LastActionType
+from .placement import Placement, PlacementState
 
 # Types of pause points:
 # - failed: something went wrong, automatically pause and wait for operation intervention - this is actually just
@@ -19,27 +22,26 @@ from .placement import PlacementState
 # - feeder: pause on any placement with a given feeder at a specific state
 # - conditional: pause when a specific, programmable condition is met?
 
-type PauseableState = Literal[
-    # These states are handled by "review start"
-    PlacementState.STARTED,
-    # These states are handled by "review feed"
-    PlacementState.FEED_FAILED,
-    PlacementState.FED,
-    # These states are handled by "review pick"
-    PlacementState.PICK_FAILED,
-    PlacementState.PICKED,
-    # These states are handled by "review align"
-    PlacementState.ALIGN_FAILED,
-    PlacementState.ALIGNED,
-    # These states are handled by "review place"
-    PlacementState.PLACED,
-    # These states are handled by "review discarded"
-    PlacementState.DISCARDED,
-    # These states are handled by "review complete"
-    PlacementState.DONE,
-]
 
-FAILED_STATES: Final = {
+class PausePointType(StateEnum):
+    STARTED = enum.auto()
+    FED = enum.auto()
+    PICKED = enum.auto()
+    ALIGNED = enum.auto()
+    PLACED = enum.auto()
+    DISCARDED = enum.auto()
+    FAILED = enum.auto()
+
+
+_ACTION_MAP = {
+    LastActionType.STARTED_PLACEMENT: PausePointType.STARTED,
+    LastActionType.FED_PLACEMENT: PausePointType.FED,
+    LastActionType.PICKED_PLACEMENT: PausePointType.PICKED,
+    LastActionType.ALIGNED_PLACEMENT: PausePointType.ALIGNED,
+    LastActionType.PLACED_PLACEMENT: PausePointType.PLACED,
+    LastActionType.DISCARDED_PLACEMENT: PausePointType.DISCARDED,
+}
+_FAILED_STATES = {
     PlacementState.FEED_FAILED,
     PlacementState.PICK_FAILED,
     PlacementState.ALIGN_FAILED,
@@ -51,38 +53,43 @@ class PausePoints:
     pause_points: set[PausePoint] = field(default_factory=set)
     pause_on_fail: bool = True
 
-    def add(
-        self,
-        *,
-        board: str | None = None,
-        placement: str | None = None,
-        part: str | None = None,
-        state: PauseableState | None = None,
-    ) -> PausePoint:
-        pp = PausePoint(board=board, placement=placement, part=part, state=state)
-        self.pause_points.add(pp)
-        return pp
+    def add(self, pause_point):
+        self.pause_points.add(pause_point)
 
-    def remove(
-        self,
-        *,
-        board: str | None = None,
-        placement: str | None = None,
-        part: str | None = None,
-        state: PauseableState | None = None,
-    ) -> None:
-        pp = PausePoint(board=board, placement=placement, part=part, state=state)
-        self.pause_points.remove(pp)
+    def remove(self, pause_point):
+        self.pause_points.remove(pause_point)
 
-    def matches(self, board: str, placement: str, part: str, state: PlacementState) -> PausePoint | FailurePoint | None:
-        if self.pause_on_fail and state in FAILED_STATES:
-            return FailurePoint(board=board, placement=placement, part=part, state=state)
+    def match(self, context: PauseContext) -> PausedOn | None:
+        placement = context.placement
 
-        for pp in self.pause_points:
-            if pp.matches(board=board, placement=placement, part=part, state=state):
-                return pp
+        if placement is None:
+            return None
 
-        return None
+        pp = None
+
+        if self.pause_on_fail and placement.state in _FAILED_STATES:
+            pp = PausePoint(type=PausePointType.FAILED)
+
+        if pp is None:
+            for p in self.pause_points:
+                if p.matches(context):
+                    pp = p
+                    break
+
+        if pp is None:
+            return None
+
+        return PausedOn(
+            pause_point=pp,
+            last_action=context.last_action,
+            placement=placement,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PauseContext:
+    last_action: LastAction
+    placement: Placement | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -90,23 +97,37 @@ class PausePoint:
     board: str | None = None
     placement: str | None = None
     part: str | None = None
-    state: PauseableState | None = None
+    type: PausePointType | None = None
 
-    def matches(self, board: str, placement: str, part: str, state: PlacementState) -> bool:
+    def matches(self, context: PauseContext) -> bool:
+        placement = context.placement
+
+        if placement is None:
+            return False
+
+        return self.matches_values(
+            board=placement.board.job.name,
+            placement=placement.job.name,
+            part=placement.part.name,
+            type=context.last_action.type,
+        )
+
+    def matches_values(self, board: str, placement: str, part: str, type: LastActionType) -> bool:
         if self.board is not None and self.board != board:
             return False
         if self.placement is not None and self.placement != placement:
             return False
         if self.part is not None and self.part != part:
             return False
-        if self.state is not None and self.state != state:  # noqa: SIM103
-            return False
+        if self.type is not None:
+            mapped_type = _ACTION_MAP.get(type)
+            if self.type != mapped_type:
+                return False
         return True
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class FailurePoint:
-    board: str
-    placement: str
-    part: str
-    state: PlacementState
+@dataclass
+class PausedOn:
+    pause_point: PausePoint
+    last_action: LastAction
+    placement: Placement

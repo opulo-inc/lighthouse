@@ -13,10 +13,11 @@ from glimmer.common.result import Err
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.feeders import FeederError
+from glimmer.dogfood.app.flight.models.pause_points import PausePointType
 from glimmer.dogfood.common import lifespan
 
 from .machine import IMachine, create_machine_stub
-from .models import FailurePoint, Flight, LastActionType, PausePoint, PlacementOutcome, PlacementState
+from .models import Flight, LastActionType, PausePoint, PlacementOutcome, PlacementState
 from .runner import Runner, State
 from .service import Service
 from .store import StoreStub
@@ -60,7 +61,7 @@ def wait_state(runner: Runner, *states: State):
 def test_basics(runner: Runner):
     emitted_results = []
 
-    runner.on_advance.add_listener(lambda result: emitted_results.append(result))
+    runner.on_advanced.add_listener(lambda result: emitted_results.append(result))
 
     with lifespan.enter(runner):
         assert runner.state == State.PAUSED
@@ -110,7 +111,7 @@ def test_pause_resume(runner: Runner):
 def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
     emitted_results = []
 
-    runner.on_advance.add_listener(lambda result: emitted_results.append(result))
+    runner.on_advanced.add_listener(lambda result: emitted_results.append(result))
 
     feed_result = pstub.method(machine.feed).return_value
     feed_entered = threading.Event()
@@ -155,11 +156,11 @@ def test_pause_on_failure(runner: Runner, machine: IMachine):
 
         wait_state(runner, State.PAUSED)
 
-        pp = runner.pause_point
-        assert isinstance(pp, FailurePoint)
-        assert pp.board == "ring-light", "should have paused on the first board"
-        assert pp.placement == "D1", "should have paused on the first placement"
-        assert pp.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
+        pp = runner.paused_on
+        assert pp is not None
+        assert pp.placement.board_name == "ring-light", "should have paused on the first board"
+        assert pp.placement.name == "D1", "should have paused on the first placement"
+        assert pp.placement.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
 
         current = runner.flight.get().current_placement
         assert current is not None, "should have a current placement"
@@ -170,12 +171,10 @@ def test_pause_on_failure(runner: Runner, machine: IMachine):
 
         wait_state(runner, State.PAUSED)
 
-        pp = runner.pause_point
-        assert isinstance(pp, FailurePoint)
-
-        assert pp.board == "ring-light", "should have paused on the first board"
-        assert pp.placement == "R1", "should have paused on the second placement"
-        assert pp.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
+        pp = runner.paused_on
+        assert pp is not None
+        assert pp.placement.name == "R1", "should have paused on the second placement"
+        assert pp.placement.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
 
         first_placement = runner.flight.get().boards["ring-light"].placements["D1"]
         assert first_placement.outcome == PlacementOutcome.FAILED, (
@@ -185,14 +184,14 @@ def test_pause_on_failure(runner: Runner, machine: IMachine):
 
 def test_pause_on_placement(runner: Runner):
     with lifespan.enter(runner):
-        runner.pause_points.add(placement="R1", state=PlacementState.PICKED)
+        runner.pause_points.add(PausePoint(placement="R1", type=PausePointType.PICKED))
         runner.resume()
 
         wait_state(runner, State.PAUSED)
 
-        pp = runner.pause_point
-        assert isinstance(pp, PausePoint)
-        assert pp.placement == "R1", "should have paused on placement R1"
+        pp = runner.paused_on
+        assert pp is not None
+        assert pp.placement.name == "R1", "should have paused on placement R1"
 
         current = runner.flight.get().current_placement
         assert current is not None, "should have a current placement"
@@ -202,4 +201,4 @@ def test_pause_on_placement(runner: Runner):
         runner.resume()
         wait_state(runner, State.RUNNING, State.PAUSED)
 
-        assert runner.pause_point is None, "pause point should be cleared after resuming"
+        assert runner.paused_on is None, "paused on should be cleared after resuming"

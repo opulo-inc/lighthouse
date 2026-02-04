@@ -52,8 +52,8 @@ class NextAction:
     Type = NextActionType
 
     type: Final[NextActionType]
-    board: Final[Board | None] = None
-    placement: Final[Placement | None] = None
+    board: Final[str | None] = None
+    placement: Final[str | None] = None
     failed_reason: FailedReason | None = None
     invalid_reason: str | None = None
     transient_state: PlacementState | None = None
@@ -61,9 +61,9 @@ class NextAction:
     @property
     def description(self) -> str:
         if (p := self.placement) is not None:
-            item = f"{p.job.board.name} : {p.job.name}"
+            item = f"{self.board} : {p}"
         elif (b := self.board) is not None:
-            item = f"{b.job.name}"
+            item = f"{b}"
         else:
             item = None
 
@@ -121,8 +121,8 @@ class NextActionBuilder:
     ) -> NextAction:
         return NextAction(
             type=action,
-            board=self.board,
-            placement=self.placement,
+            board=self.board.name if self.board is not None else None,
+            placement=self.placement.name if self.placement is not None else None,
             failed_reason=failed_reason,
             invalid_reason=invalid_reason,
             transient_state=transient_state,

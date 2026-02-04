@@ -6,14 +6,10 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, override
+from typing import Final, override
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.common.string_case import to_sentence_case
-
-if TYPE_CHECKING:
-    from .board import Board
-    from .placement import Placement
 
 
 class LastActionType(StateEnum):
@@ -42,15 +38,16 @@ class LastAction:
     Type = LastActionType
 
     type: Final[LastActionType]
-    board: Final[Board | None] = None
-    placement: Final[Placement | None] = None
+    board: Final[str | None] = None
+    placement: Final[str | None] = None
+    part: Final[str | None] = None
 
     @property
     def description(self):
         if (p := self.placement) is not None:
-            item = f"{p.job.board.name} : {p.job.name}"
+            item = f"{self.board} : {p}"
         elif (b := self.board) is not None:
-            item = f"{b.job.name}"
+            item = f"{b}"
         else:
             item = None
 
@@ -66,18 +63,9 @@ class LastAction:
             case LastActionType():
                 return self.type == value
             case (LastActionType() as action, str() as board_name):
-                return self.type == action and self.board is not None and self.board.job.name == board_name
+                return self.type == action and self.board == board_name
             case (LastActionType() as action, str() as board_name, str() as placement_name):
-                return (
-                    self.type == action
-                    and self.placement is not None
-                    and self.placement.board.job.name == board_name
-                    and self.placement.job.name == placement_name
-                )
-            case (LastActionType() as action, maybe_board):
-                return self.type == action and self.board == maybe_board
-            case (LastActionType() as action, maybe_placement):
-                return self.type == action and self.placement == maybe_placement
+                return self.type == action and self.board == board_name and self.placement == placement_name
             case _:
                 raise NotImplementedError()
 
@@ -86,6 +74,4 @@ class LastAction:
         return hash((self.type, self.board, self.placement))
 
 
-type LastActionComparable = (
-    LastAction | LastActionType | tuple[LastActionType, Board | Placement | str] | tuple[LastActionType, str, str]
-)
+type LastActionComparable = LastAction | LastActionType | tuple[LastActionType, str] | tuple[LastActionType, str, str]

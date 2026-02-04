@@ -8,7 +8,7 @@ from .board import Board, BoardOutcome, BoardState
 from .flight import Flight, Outcome, State
 from .last_action import LastAction, LastActionType
 from .next_action import NextAction, NextActionType
-from .pause_points import FailurePoint, PauseableState, PausePoint, PausePoints
+from .pause_points import PauseContext, PausedOn, PausePoint, PausePoints, PausePointType
 from .placement import (
     AlignedBy,
     AlignedPart,
@@ -38,7 +38,6 @@ __all__ = [
     "BoardState",
     "DetectionOptions",
     "FailedReason",
-    "FailurePoint",
     "FeedError",
     "FeedFailedReason",
     "Flight",
@@ -47,9 +46,11 @@ __all__ = [
     "NextAction",
     "NextActionType",
     "Outcome",
+    "PauseContext",
     "PausePoint",
+    "PausePointType",
     "PausePoints",
-    "PauseableState",
+    "PausedOn",
     "PickError",
     "PickFailedReason",
     "PickResult",

@@ -41,8 +41,8 @@ def setup(
         )
 
     on_flight_saved(handle_saved_or_changed)
-    runner.on_advance.add_listener(handle_saved_or_changed)
-    runner.on_pause_point.add_listener(handle_saved_or_changed)
+    runner.on_advanced.add_listener(handle_saved_or_changed)
+    runner.on_hit_pause_point.add_listener(handle_saved_or_changed)
 
 
 @rpc.controller(prefix="flight")
@@ -74,33 +74,17 @@ class Controller:
     def add_pause_point(
         self,
         *,
-        board: str | None = None,
-        placement: str | None = None,
-        part: str | None = None,
-        state: m.PauseableState | None = None,
+        pause_point: m.PausePoint,
     ):
-        self.runner.pause_points.add(
-            board=board,
-            placement=placement,
-            part=part,
-            state=state,
-        )
+        self.runner.pause_points.add(pause_point)
 
     @rpc.method
     def remove_pause_point(
         self,
         *,
-        board: str | None = None,
-        placement: str | None = None,
-        part: str | None = None,
-        state: m.PauseableState | None = None,
+        pause_point: m.PausePoint,
     ):
-        self.runner.pause_points.remove(
-            board=board,
-            placement=placement,
-            part=part,
-            state=state,
-        )
+        self.runner.pause_points.remove(pause_point)
 
     @rpc.method
     def set_pause_on_fail(self, *, enabled: bool):
@@ -251,8 +235,8 @@ class Controller:
 class Flight(Schema, frozen=True):
     # Runner state
     runner_state: r.State
-    pause_point: m.PausePoint | m.FailurePoint | None
     pause_points: Sequence[m.PausePoint]
+    paused_on: PausedOn | None = None
 
     # Flight model state
     state: m.State
@@ -275,8 +259,8 @@ class Flight(Schema, frozen=True):
         return cls(
             runner_state=runner.state,
             last_action=LastAction.from_result(flight.last_action) if flight.last_action is not None else None,
-            pause_point=runner.pause_point,
             pause_points=list(runner.pause_points.pause_points),
+            paused_on=PausedOn.from_model(runner.paused_on),
             state=flight.state,
             outcome=flight.outcome,
             boards=[Board.from_model(board) for board in flight.boards.values()],
@@ -288,6 +272,25 @@ class Flight(Schema, frozen=True):
         )
 
 
+class PausedOn(Schema, frozen=True):
+    last_action: m.LastActionType
+    board: str
+    placement: str
+    pause_point: m.PausePoint
+
+    @classmethod
+    def from_model(cls, paused_on: m.PausedOn | None):
+        if paused_on is None:
+            return None
+
+        return cls(
+            last_action=paused_on.last_action.type,
+            board=paused_on.placement.board.job.name,
+            placement=paused_on.placement.job.name,
+            pause_point=paused_on.pause_point,
+        )
+
+
 class LastAction(Schema, frozen=True):
     type: m.LastActionType
     board: str | None
@@ -295,15 +298,15 @@ class LastAction(Schema, frozen=True):
     description: str
 
     @classmethod
-    def from_result(cls, result: m.LastAction | None):
-        if result is None:
+    def from_result(cls, action: m.LastAction | None):
+        if action is None:
             return None
 
         return cls(
-            type=result.type,
-            board=result.board.job.name if result.board is not None else None,
-            placement=result.placement.job.name if result.placement is not None else None,
-            description=result.description,
+            type=action.type,
+            board=action.board,
+            placement=action.placement,
+            description=action.description,
         )
 
 
@@ -318,8 +321,8 @@ class NextAction(Schema, frozen=True):
         return cls(
             description=action.description,
             action=action.type,
-            board=action.board.job.name if action.board is not None else None,
-            placement=action.placement.job.name if action.placement is not None else None,
+            board=action.board,
+            placement=action.placement,
         )
 
 

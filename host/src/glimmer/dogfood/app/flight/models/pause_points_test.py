@@ -4,50 +4,31 @@
 
 from __future__ import annotations
 
-from .pause_points import FailurePoint, PausePoint, PausePoints
-from .placement import PlacementState
+from .flight import LastActionType
+from .pause_points import PausePoint, PausePointType
 
 
 def test_pause_point_matches() -> None:
     # Match anything
     pp = PausePoint()
 
-    assert pp.matches("board1", "placement", "part", PlacementState.STARTED)
+    assert pp.matches_values("board1", "placement", "part", LastActionType.STARTED_FLIGHT)
 
     # Match specific board, regardless of other fields
     pp = PausePoint(board="board1")
-    assert pp.matches("board1", "placement", "part", PlacementState.STARTED)
-    assert not pp.matches("board2", "placement", "part", PlacementState.STARTED)
+    assert pp.matches_values("board1", "placement", "part", LastActionType.STARTED_FLIGHT)
+    assert not pp.matches_values("board2", "placement", "part", LastActionType.STARTED_FLIGHT)
 
     # Match specific board and placement, regardless of part/state
     pp = PausePoint(board="board1", placement="placement1")
 
-    assert pp.matches("board1", "placement1", "part", PlacementState.STARTED)
-    assert not pp.matches("board1", "placement2", "part", PlacementState.STARTED)
-    assert not pp.matches("board2", "placement1", "part", PlacementState.STARTED)
+    assert pp.matches_values("board1", "placement1", "part", LastActionType.STARTED_FLIGHT)
+    assert not pp.matches_values("board1", "placement2", "part", LastActionType.STARTED_FLIGHT)
+    assert not pp.matches_values("board2", "placement1", "part", LastActionType.STARTED_FLIGHT)
 
-    # Match specific part and state, regardless of board/placement
-    pp = PausePoint(part="part1", state=PlacementState.STARTED)
-    assert pp.matches("board", "placement", "part1", PlacementState.STARTED)
-    assert pp.matches("board2", "placement2", "part1", PlacementState.STARTED)
-    assert not pp.matches("board", "placement", "part2", PlacementState.STARTED)
-    assert not pp.matches("board", "placement", "part1", PlacementState.FEED_FAILED)
-
-
-def test_pause_points():
-    pps = PausePoints()
-
-    pp1 = pps.add(board="board1", placement="placement", part="part", state=PlacementState.STARTED)
-
-    assert pps.matches("board1", "placement", "part", PlacementState.STARTED) == pp1
-    assert pps.matches("board1", "placement", "part", PlacementState.PLACED) is None
-
-    # Remove the pause point, but use a different instance with the same data. Set semantics should ensure it is removed.
-    pps.pause_points.remove(
-        PausePoint(board="board1", placement="placement", part="part", state=PlacementState.STARTED)
-    )
-
-    assert pps.matches("board1", "placement", "part", PlacementState.STARTED) is None
-
-    fp = pps.matches("board1", "placement", "part", PlacementState.FEED_FAILED)
-    assert isinstance(fp, FailurePoint)
+    # Match specific part and type, regardless of board/placement
+    pp = PausePoint(part="part1", type=PausePointType.STARTED)
+    assert pp.matches_values("board", "placement", "part1", LastActionType.STARTED_PLACEMENT)
+    assert pp.matches_values("board2", "placement2", "part1", LastActionType.STARTED_PLACEMENT)
+    assert not pp.matches_values("board", "placement", "part2", LastActionType.STARTED_BOARD)
+    assert not pp.matches_values("board", "placement", "part1", LastActionType.FED_PLACEMENT)
