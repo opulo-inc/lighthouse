@@ -58,7 +58,7 @@ class Runner(lifespan.SupportsLifespan):
     def _worker_loop(self) -> None:
         self.pause_point = None
 
-        self.log.debug("advancing flight...")
+        self.log.debug("advancing...")
 
         flight = self.flight.advance()
         result = flight.last_action
@@ -68,7 +68,7 @@ class Runner(lifespan.SupportsLifespan):
             self._worker.pause()
             return
 
-        self.log.info(f"flight advanced: {result.description}")
+        self.log.info(f"advanced: {result.description}")
 
         self.advance_result = result
         self.on_advance.fire(result)

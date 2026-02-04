@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, Final
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.geometry.vec3 import Vec3
-from glimmer.common.result import Err, Ok, Result
-from glimmer.common.statemachine import StateEnum
+from glimmer.common.result import Err, Ok, Result, is_ok
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.pnp.placement_pose import PlacementPose
@@ -24,62 +24,41 @@ if TYPE_CHECKING:
 
 
 class PlacementState(StateEnum):
+    # Initial
     NOT_STARTED = enum.auto()
     STARTED = enum.auto()
+    # Feeding
     FEEDING = enum.auto()
     FEED_FAILED = enum.auto()
+    OPERATOR_FEED = enum.auto()
     FED = enum.auto()
+    # Picking
     PICKING = enum.auto()
     PICK_FAILED = enum.auto()
+    OPERATOR_PICK = enum.auto()
     PICKED = enum.auto()
+    # Aligning
     ALIGNING = enum.auto()
     ALIGN_FAILED = enum.auto()
-    ALIGN_REVIEW = enum.auto()
+    OPERATOR_ALIGN = enum.auto()
     ALIGNED = enum.auto()
+    # Placing
     PLACING = enum.auto()
     PLACED = enum.auto()
+    # Discarded
     DISCARDING = enum.auto()
     DISCARDED = enum.auto()
+    # Final
     DONE = enum.auto()
 
 
-FEEDABLE_STATES = {
-    PlacementState.STARTED,
-    PlacementState.FEED_FAILED,
-    # NOTE: Fed is allowed to enable the operator to retry a feed that fails in a way that isn't knowable to
-    # the application.
-    PlacementState.FED,
-    PlacementState.DISCARDED,
-    PlacementState.PICK_FAILED,
-    # NOTE: Once in `PICKED`, the operator must use either discard or mark_pick_failed to be able to re-feed, since there
-    # *might* be a part on the nozzle.
-}
-PICKABLE_STATES = {
-    PlacementState.FED,
-    PlacementState.PICK_FAILED,
-    # NOTE: Like with is_feedable, the operator must use discard or mark_pick_failed to be able to re-feed
-}
-PICKED_STATES = {
-    PlacementState.PICK_FAILED,
-    PlacementState.PICKED,
-    PlacementState.ALIGN_FAILED,
-    PlacementState.ALIGNED,
-}
-ALIGNABLE_STATES = {
-    PlacementState.PICKED,
-    PlacementState.ALIGN_FAILED,
-    PlacementState.ALIGNED,
-    PlacementState.ALIGN_REVIEW,
-}
-PLACEABLE_STATES = {
-    PlacementState.ALIGNED,
-    PlacementState.ALIGN_REVIEW,
-}
 DISCARDABLE_STATES = {
     PlacementState.PICKED,
     PlacementState.PICK_FAILED,
+    PlacementState.OPERATOR_PICK,
     PlacementState.ALIGN_FAILED,
     PlacementState.ALIGNED,
+    PlacementState.OPERATOR_ALIGN,
 }
 
 
@@ -92,8 +71,15 @@ class FailedReason(StateEnum):
 
 class PlacementOutcome(StateEnum):
     PLACED = enum.auto()
+
+    SKIPPED = enum.auto()
+    """The operator chose to skip this placement before it was started."""
+
     CANCELLED = enum.auto()
+    """The operator chose to cancel this placement after it was started."""
+
     FAILED = enum.auto()
+    """The placement failed during automatic operation."""
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
@@ -104,25 +90,12 @@ class Placement:
 
     state: PlacementState = field(init=False, default=PlacementState.NOT_STARTED)
     outcome: PlacementOutcome | None = field(init=False, default=None)
+    failed_reason: FailedReason | None = field(init=False, default=None)
 
     pose: PlacementPose = field(init=False)
 
-    feeder_name: str | None = field(init=False, default=None)
-    feed_result: feeders.FeedResult | None = field(init=False, default=None)
-    fed_part: feeders.FedPart | None = field(init=False, default=None)
-    feed_count: int = field(init=False, default=0)
-
-    adjusted_pick_position: Vec3 | None = field(init=False, default=None)
-    pick_result: PickResult | None = field(init=False, default=None)
-    pick_count: int = field(init=False, default=0)
-
-    adjusted_detection_options: DetectionOptions | None = field(init=False, default=None)
-    align_result: AlignResult | None = field(init=False, default=None)
-    aligned_part: AlignedPart | None = field(init=False, default=None)
-    align_count: int = field(init=False, default=0)
-
-    discard_count: int = field(init=False, default=0)
-    failed_reason: FailedReason | None = field(init=False, default=None)
+    # NOTE: This object keeps a lot of state related to specific phases, so most non-init properties are organized
+    # alongside the relevant phase methods for clarity.
 
     def __post_init__(self):
         self.board.placements[self.job.name] = self
@@ -151,22 +124,6 @@ class Placement:
     def was_placed(self) -> bool:
         return self.outcome == PlacementOutcome.PLACED
 
-    @property
-    def is_discardable(self) -> bool:
-        return self.state in DISCARDABLE_STATES
-
-    @property
-    def is_feedable(self) -> bool:
-        return self.state in FEEDABLE_STATES
-
-    @property
-    def is_pickable(self) -> bool:
-        return self.state in PICKABLE_STATES
-
-    @property
-    def is_alignable(self) -> bool:
-        return self.state in ALIGNABLE_STATES
-
     def start(self):
         self.state = self.state.transition(
             PlacementState.NOT_STARTED,
@@ -179,18 +136,59 @@ class Placement:
             placement=self,
         )
 
+    #
+    # Feeding
+    #
+
+    feed_count: int = field(init=False, default=0)
+    feeder_name: str | None = field(init=False, default=None)
+    """The name of the feeder that will be used to feed the part."""
+    # NOTE: This is set when `start_feeding` is called. This is separate from `feed_result`, which is only set after
+    # `finish_feeding` is called.
+
+    machine_feed_result: FeedResult | None = field(init=False, default=None)
+    operator_feed_result: FeedResult | None = field(init=False, default=None)
+
+    @property
+    def feed_result(self) -> FeedResult | None:
+        """The effective feed result, which is either the operator's takeover result or the machine's feed result."""
+        if self.operator_feed_result is not None:
+            return self.operator_feed_result
+        return self.machine_feed_result
+
+    @property
+    def fed_part(self) -> feeders.FedPart | None:
+        if is_ok(self.feed_result):
+            return self.feed_result.value
+        return None
+
+    def _clear_feed(self):
+        self.machine_feed_result = None
+        self.operator_feed_result = None
+
     def start_feeding(self, feeder_name: str):
         self.state = self.state.transition(
-            FEEDABLE_STATES,
+            (
+                PlacementState.STARTED,
+                PlacementState.FEED_FAILED,
+                PlacementState.FED,
+                PlacementState.OPERATOR_FEED,
+                PlacementState.PICK_FAILED,
+                PlacementState.DISCARDED,
+            ),
             PlacementState.FEEDING,
         )
-        self.feeder_name = feeder_name
-        self.feed_result = None
-        self.fed_part = None
 
+        self._clear_align()
+        # NOTE: Clear the adjusted pick position as well, since a new feeder with a different position may be used.
+        self._clear_pick(clear_pick_position=True)
+        self._clear_feed()
+
+        self.feeder_name = feeder_name
+
+    # TODO: Should this take our own FeedResult instead of feeders.FeedResult?
     def finish_feeding(self, result: feeders.FeedResult) -> bool:
         self.state.assert_in(PlacementState.FEEDING)
-        self.feed_result = result
         self.feed_count += 1
 
         self.flight.last_action = LastAction(
@@ -201,13 +199,65 @@ class Placement:
 
         match result:
             case Ok(fed_part):
-                self.fed_part = fed_part
+                self.machine_feed_result = Ok(fed_part)
                 self.state = PlacementState.FED
                 return True
 
-            case Err():
+            case Err(error):
+                self.machine_feed_result = Err(
+                    FeedError(
+                        message="feeder error",
+                        reason=FeedFailedReason.FEEDER,
+                        error=error,
+                    )
+                )
                 self.state = PlacementState.FEED_FAILED
                 return False
+
+    def takeover_feed(self):
+        self.state = self.state.transition(
+            (
+                PlacementState.FEED_FAILED,
+                PlacementState.FED,
+            ),
+            PlacementState.OPERATOR_FEED,
+        )
+        self.operator_feed_result = None
+
+    def confirm_fed(self):
+        # TODO: Unlike other confirm methods, feed requires a successful fed part to be set to confirm, since there
+        # is otherwise no way for us to know the pick position. If we have the service resolve both feeder name *and*
+        # expected pick position before calling start_feeding, we can allow confirm without a successful fed part here.
+        self.state = self.state.transition(
+            PlacementState.OPERATOR_FEED,
+            PlacementState.FED,
+            (
+                (self.fed_part is not None, "fed part must set to confirm feed"),
+                (is_ok(self.feed_result), "must have successful feed to confirm"),
+            ),
+        )
+        self.operator_feed_result = self.feed_result
+
+    def abandon_feed(self):
+        self.state = self.state.transition(
+            PlacementState.OPERATOR_FEED,
+            PlacementState.FEED_FAILED,
+        )
+        self.operator_feed_result = Err(
+            FeedError(
+                message="abandoned by operator",
+                reason=FeedFailedReason.OPERATOR,
+            )
+        )
+
+    #
+    # Picking
+    #
+
+    pick_count: int = field(init=False, default=0)
+    machine_pick_result: PickResult | None = field(init=False, default=None)
+    operator_pick_result: PickResult | None = field(init=False, default=None)
+    adjusted_pick_position: Vec3 | None = field(init=False, default=None)
 
     @property
     def pick_position(self) -> Vec3 | None:
@@ -217,26 +267,50 @@ class Placement:
             return part.pick_position
         return None
 
-    def adjust_pick_position(self, position: Vec3):
-        self.state.assert_in(*PICKABLE_STATES)
-        self.adjusted_pick_position = position
+    @property
+    def pick_result(self) -> PickResult | None:
+        if self.operator_pick_result is not None:
+            return self.operator_pick_result
+        return self.machine_pick_result
+
+    @property
+    def picked_part(self) -> PickedPart | None:
+        if is_ok(self.pick_result):
+            return self.pick_result.value
+        return None
+
+    def _clear_pick(self, *, clear_pick_position: bool):
+        self.machine_pick_result = None
+        self.operator_pick_result = None
+
+        if clear_pick_position:
+            self.adjusted_pick_position = None
 
     def start_picking(self) -> tuple[job.Part, feeders.FedPart, Vec3]:
         self.state = self.state.transition(
-            PICKABLE_STATES,
+            (
+                PlacementState.FED,
+                PlacementState.OPERATOR_PICK,
+                PlacementState.PICKED,
+                PlacementState.PICK_FAILED,
+                PlacementState.DISCARDED,
+            ),
             PlacementState.PICKING,
         )
-        self.pick_result = None
+
+        self._clear_align()
+        # NOTE: Keep adjusted pick position here, so the operator can adjust the position before retrying automatic
+        # pick.
+        self._clear_pick(clear_pick_position=False)
 
         assert self.fed_part is not None
-        position = self.pick_position
-        assert position is not None
+        assert self.pick_position is not None
 
-        return self.part, self.fed_part, position
+        return self.part, self.fed_part, self.pick_position
 
     def finish_picking(self, result: PickResult) -> bool:
         self.state.assert_in(PlacementState.PICKING)
-        self.pick_result = result
+        self.machine_pick_result = result
         self.pick_count += 1
 
         self.flight.last_action = LastAction(
@@ -254,27 +328,75 @@ class Placement:
                 self.state = PlacementState.PICK_FAILED
                 return False
 
-    def mark_pick_failed(self):
-        """
-        Mark an otherwise successful pick as failed.
-
-        Called by operator action when the pick attempt failed and there is definitely no part on the nozzle. This is
-        distinct from discard, where there might be a part that needs to be removed.
-        """
+    def takeover_pick(self):
         self.state = self.state.transition(
-            PICKED_STATES,
+            (
+                PlacementState.PICK_FAILED,
+                PlacementState.PICKED,
+            ),
+            PlacementState.OPERATOR_PICK,
+        )
+        self.machine_pick_result = None
+
+    def adjust_pick_position(self, position: Vec3):
+        self.state.assert_in(PlacementState.OPERATOR_PICK)
+        self.adjusted_pick_position = position
+
+    def confirm_picked(self) -> Vec3 | None:
+        self.state = self.state.transition(
+            PlacementState.OPERATOR_PICK,
+            PlacementState.PICKED,
+        )
+        self.operator_pick_result = Ok(
+            PickedPart(
+                by=PickedBy.OPERATOR,
+                position=self.adjusted_pick_position,
+            )
+        )
+        return self.pick_position
+
+    def abandon_pick(self):
+        self.state = self.state.transition(
+            PlacementState.OPERATOR_PICK,
             PlacementState.PICK_FAILED,
         )
-
-        self.pick_result = Err(
+        self.operator_pick_result = Err(
             PickError(
-                message="marked as failed by operator",
+                message="abandoned by operator",
                 reason=PickFailedReason.OPERATOR,
             )
         )
 
+    #
+    # Aligning
+    #
+
+    align_count: int = field(init=False, default=0)
+    machine_align_result: AlignResult | None = field(init=False, default=None)
+    operator_align_result: AlignResult | None = field(init=False, default=None)
+
+    adjusted_detection_options: DetectionOptions | None = field(init=False, default=None)
+    adjusted_aligned_part: AlignedPart | None = field(init=False, default=None)
+
+    @property
+    def align_result(self) -> AlignResult | None:
+        """The _effective_ align result, which is either the one confirmed during operator takeover or the vision result."""
+        if self.operator_align_result is not None:
+            return self.operator_align_result
+        return self.machine_align_result
+
+    @property
+    def aligned_part(self) -> AlignedPart | None:
+        """The _effective_ aligned part, which is either the one manipulated during operator takeover or the vision result."""
+        if self.adjusted_aligned_part is not None:
+            return self.adjusted_aligned_part
+        if is_ok(self.align_result):
+            return self.align_result.value
+        return None
+
     @property
     def detection_options(self) -> DetectionOptions:
+        """The detection options to use for alignment, either adjusted by the operator or from the job part."""
         if (options := self.adjusted_detection_options) is not None:
             return options
         return DetectionOptions(
@@ -282,24 +404,30 @@ class Placement:
             light_sensitivity=self.part.light_sensitivity,
         )
 
-    def adjust_detection_options(self, options: DetectionOptions):
-        self.adjusted_detection_options = options
+    def _clear_align(self):
+        self.machine_align_result = None
+        self.operator_align_result = None
+        self.adjusted_aligned_part = None
+        # NOTE: Keep adjusted_detection_options
 
     def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
         self.state = self.state.transition(
-            ALIGNABLE_STATES,
+            (
+                PlacementState.PICKED,
+                PlacementState.ALIGN_FAILED,
+                PlacementState.ALIGNED,
+                PlacementState.OPERATOR_ALIGN,
+            ),
             PlacementState.ALIGNING,
         )
 
-        self.aligned_part = None
-        part = self.part
-        pose = self.job.pose
+        self._clear_align()
 
-        return part, pose, self.detection_options
+        return self.part, self.pose, self.detection_options
 
-    def finish_aligning(self, result: AlignResult):
+    def finish_aligning(self, result: AlignResult) -> tuple[bool, bool]:
         self.state.assert_in(PlacementState.ALIGNING)
-        self.align_result = result
+        self.machine_align_result = result
         self.align_count += 1
 
         self.flight.last_action = LastAction(
@@ -309,33 +437,73 @@ class Placement:
         )
 
         match result:
-            case Ok(aligned_part):
-                self.aligned_part = aligned_part
+            case Ok():
                 self.state = PlacementState.ALIGNED
-                return True
+
+                modified_job = self._writeback_adjusted_detection_options_to_job()
+
+                return True, modified_job
 
             case Err():
                 self.state = PlacementState.ALIGN_FAILED
-                return False
+                return False, False
 
-    def review_align(self, initial: AlignedPart):
+    def _writeback_adjusted_detection_options_to_job(self):
+        if (options := self.adjusted_detection_options) is None:
+            return False
+
+        self.part.size = Vec2(options.diameter, options.diameter)
+        self.part.light_sensitivity = options.light_sensitivity
+
+        # Clear this, since self.detected_options should now read from the job part again, which should be
+        # (effectively) the same.
+        self.adjusted_detection_options = None
+
+        return True
+
+    def takeover_align(self, initial: AlignedPart):
+        # NOTE: initial is required because takeover can happen after a failed align, which doesn't provide any
+        # information about the position/pose of the part. It might make sense for us to have failed aligns also
+        # provide the last pose attempted by vision.
         self.state = self.state.transition(
-            ALIGNABLE_STATES,
-            PlacementState.ALIGN_REVIEW,
+            (PlacementState.ALIGNED, PlacementState.ALIGN_FAILED),
+            PlacementState.OPERATOR_ALIGN,
         )
-        self.aligned_part = initial
+        self.operator_align_result = None
+        self.adjusted_aligned_part = initial
+
+    def expect_operator_align(self):
+        self.state.assert_in(PlacementState.OPERATOR_ALIGN)
+
+    def adjust_detection_options(self, options: DetectionOptions):
+        self.expect_operator_align()
+        self.adjusted_detection_options = options
 
     def adjust_alignment(self, updated: AlignedPart):
-        self.state.assert_in(PlacementState.ALIGN_REVIEW)
-        self.aligned_part = updated
+        self.expect_operator_align()
+        self.adjusted_aligned_part = updated
 
     def confirm_aligned(self):
         self.state = self.state.transition(
-            PlacementState.ALIGN_REVIEW,
+            PlacementState.OPERATOR_ALIGN,
             PlacementState.ALIGNED,
         )
-        assert self.aligned_part is not None
-        self.align_result = Ok(self.aligned_part)
+
+        vision = self.machine_align_result.value if is_ok(self.machine_align_result) else None
+        adjusted = self.adjusted_aligned_part
+
+        assert adjusted is not None
+
+        # Check if the operator didn't actually change anything, in which case preserve the vision result.
+        if vision is not None and adjusted.equivalent_to(vision):
+            confirmed = vision
+        else:
+            confirmed = adjusted
+
+        self.operator_align_result = Ok(confirmed)
+
+        # Clear this, since the adjusted aligned part is now reflected in the operator align result.
+        self.adjusted_aligned_part = None
 
         self.flight.last_action = LastAction(
             type=LastActionType.ALIGNED_PLACEMENT,
@@ -343,9 +511,24 @@ class Placement:
             placement=self,
         )
 
+    def abandon_align(self):
+        self.state = self.state.transition(
+            PlacementState.OPERATOR_ALIGN,
+            PlacementState.ALIGN_FAILED,
+        )
+        self.operator_align_result = Err(
+            AlignError(
+                message="abandoned by operator",
+            )
+        )
+
+    #
+    # Placing
+    #
+
     def start_placing(self) -> tuple[job.Part, AlignedPart, PlacementPose]:
         self.state = self.state.transition(
-            PLACEABLE_STATES,
+            (PlacementState.ALIGNED,),
             PlacementState.PLACING,
         )
         assert self.aligned_part is not None
@@ -359,6 +542,16 @@ class Placement:
             board=self.board,
             placement=self,
         )
+
+    #
+    # Discarding
+    #
+
+    discard_count: int = field(init=False, default=0)
+
+    @property
+    def is_discardable(self) -> bool:
+        return self.state in DISCARDABLE_STATES
 
     def start_discarding(self):
         self.state = self.state.transition(
@@ -379,19 +572,45 @@ class Placement:
             placement=self,
         )
 
-    def finish(self):
-        self.state = self.state.transition(
-            PlacementState.PLACED,
-            PlacementState.DONE,
-        )
-        self.outcome = PlacementOutcome.PLACED
+    #
+    # Finalizers: cancel, skip, fail, and finish
+    #
+
+    @property
+    def is_cancellable(self) -> bool:
+        return self.state not in (PlacementState.NOT_STARTED, PlacementState.DONE)
+
+    def cancel(self):
+        """An operator-initiated action for cancelling a placement that is *in-progress*.
+
+        Use `skip()` for cancelling placements that have not yet started."""
+        if not self.is_cancellable:
+            msg = "can not cancel a placement that is not in progress"
+            raise InvalidStateError(msg)
+
+        self.state = PlacementState.DONE
+        self.outcome = PlacementOutcome.CANCELLED
         self.flight.last_action = LastAction(
-            type=LastActionType.FINISHED_PLACEMENT,
+            type=LastActionType.CANCELLED_PLACEMENT,
             board=self.board,
             placement=self,
         )
 
+    @property
+    def is_skippable(self) -> bool:
+        return self.state == PlacementState.NOT_STARTED
+
+    def skip(self):
+        """Skip is an operator-initiated action for cancelling a placement that has *not yet started*."""
+        if not self.is_skippable:
+            msg = "can not skip a placement that has already started"
+            raise InvalidStateError(msg)
+
+        self.state = PlacementState.DONE
+        self.outcome = PlacementOutcome.SKIPPED
+
     def fail(self, reason: FailedReason):
+        """Fail is a called by `advance()` to mark the placement as failed during automatic operation."""
         self.state = self.state.transition(
             ...,
             PlacementState.DONE,
@@ -405,19 +624,45 @@ class Placement:
             placement=self,
         )
 
-    def cancel(self) -> bool:
-        if self.is_done:
-            return False
-
-        self.state = PlacementState.DONE
-        self.outcome = PlacementOutcome.CANCELLED
+    def finish(self):
+        self.state = self.state.transition(
+            PlacementState.PLACED,
+            PlacementState.DONE,
+        )
+        self.outcome = PlacementOutcome.PLACED
         self.flight.last_action = LastAction(
-            type=LastActionType.CANCELLED_PLACEMENT,
+            type=LastActionType.FINISHED_PLACEMENT,
             board=self.board,
             placement=self,
         )
 
-        return True
+
+class FeedFailedReason(StateEnum):
+    UNKNOWN = enum.auto()
+    OPERATOR = enum.auto()
+    FEEDER = enum.auto()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FeedError:
+    message: str
+    reason: FeedFailedReason = FeedFailedReason.UNKNOWN
+    error: Exception | None = None
+
+
+type FeedResult = Result[feeders.FedPart, FeedError]
+
+
+class PickedBy(StateEnum):
+    MACHINE = enum.auto()
+    OPERATOR = enum.auto()
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class PickedPart:
+    by: PickedBy
+    position: Vec3 | None
+    """The position where the part was picked. This can be None if the operator manually confirmed after a failed machine pick."""
 
 
 class PickFailedReason(StateEnum):
@@ -434,7 +679,7 @@ class PickError:
     error: Exception | None = None
 
 
-type PickResult = Result[None, PickError]
+type PickResult = Result[PickedPart, PickError]
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -451,14 +696,14 @@ class DetectionOptions:
                 return d
 
 
-class AlignedPartSource(StateEnum):
+class AlignedBy(StateEnum):
     OPERATOR = enum.auto()
-    VISUAL = enum.auto()
+    VISION = enum.auto()
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
 class AlignedPart:
-    source: AlignedPartSource = AlignedPartSource.OPERATOR
+    by: AlignedBy
 
     nozzle: str
 
@@ -485,6 +730,14 @@ class AlignedPart:
         return replace(
             self,
             image=image_ref,
+        )
+
+    def equivalent_to(self, other: AlignedPart) -> bool:
+        return (
+            self.nozzle == other.nozzle
+            and self.reference == other.reference
+            and self.position == other.position
+            and self.rotation == other.rotation
         )
 
 

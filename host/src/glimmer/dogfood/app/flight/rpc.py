@@ -58,7 +58,9 @@ class Controller:
     async def get(self) -> Flight:
         return Flight.from_runner(self.runner)
 
+    #
     # Autonomous operation
+    #
 
     @rpc.method
     def pause(self):
@@ -104,7 +106,9 @@ class Controller:
     def set_pause_on_fail(self, *, enabled: bool):
         self.runner.pause_points.pause_on_fail = enabled
 
+    #
     # Step-by-step operation
+    #
 
     @rpc.method
     def advance(self) -> LastAction | None:
@@ -117,43 +121,78 @@ class Controller:
         return Flight.from_runner(self.runner)
 
     @rpc.method
-    def cancel_current_board(self) -> Board:
-        board = self.flight.cancel_current_board()
-        return Board.from_model(board)
+    def cancel_board(self) -> Board | None:
+        board = self.flight.cancel_board()
+        return Board.from_model(board) if board else None
 
     @rpc.method
-    def cancel_board(self, *, board_name: str) -> Board:
-        board = self.flight.cancel_board(board_name=board_name)
-        return Board.from_model(board)
-
-    @rpc.method
-    def cancel_current_placement(self) -> Placement | None:
-        placement = self.flight.cancel_current_placement()
+    def cancel_placement(self) -> Placement | None:
+        placement = self.flight.cancel_placement()
         return Placement.from_model(placement) if placement else None
 
     @rpc.method
-    def cancel_placement(self, *, board_name: str, placement_name: str) -> Placement:
-        placement = self.flight.cancel_placement(
+    def skip_board(self, *, board_name: str) -> Board:
+        board = self.flight.skip_board(board_name=board_name)
+        return Board.from_model(board)
+
+    @rpc.method
+    def skip_placement(self, *, board_name: str, placement_name: str) -> Placement:
+        placement = self.flight.skip_placement(
             board_name=board_name,
             placement_name=placement_name,
         )
         return Placement.from_model(placement)
 
+    #
     # Operator-in-the-loop methods
+    #
+
+    #
+    # Feeding
+    #
 
     @rpc.method
-    def feed(self) -> Placement:
-        placement = self.flight.feed()
+    def retry_feed(self) -> Placement:
+        placement = self.flight.retry_feed()
         return Placement.from_model(placement)
 
     @rpc.method
-    def pick(self) -> Placement:
-        placement = self.flight.pick()
+    def takeover_feed(self) -> Placement:
+        placement = self.flight.takeover_feed()
         return Placement.from_model(placement)
 
     @rpc.method
-    def mark_pick_failed(self) -> Placement:
-        placement = self.flight.mark_pick_failed()
+    def confirm_fed(self) -> Placement:
+        placement = self.flight.confirm_fed()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def abandon_feed(self) -> Placement:
+        placement = self.flight.abandon_feed()
+        return Placement.from_model(placement)
+
+    #
+    # Picking
+    #
+
+    @rpc.method
+    def retry_pick(self) -> Placement:
+        placement = self.flight.retry_pick()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def takeover_pick(self) -> Placement:
+        placement = self.flight.takeover_pick()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def confirm_picked(self) -> Placement:
+        placement = self.flight.confirm_picked()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def abandon_pick(self) -> Placement:
+        placement = self.flight.abandon_pick()
         return Placement.from_model(placement)
 
     @rpc.method
@@ -161,9 +200,28 @@ class Controller:
         placement = self.flight.adjust_pick_position(position=position)
         return Placement.from_model(placement)
 
+    #
+    # Aligning
+    #
+
     @rpc.method
-    def align(self) -> Placement:
-        placement = self.flight.align()
+    def retry_align(self) -> Placement:
+        placement = self.flight.retry_align()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def takeover_align(self) -> Placement:
+        placement = self.flight.takeover_align()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def confirm_aligned(self) -> Placement:
+        placement = self.flight.confirm_aligned()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def abandon_align(self) -> Placement:
+        placement = self.flight.abandon_align()
         return Placement.from_model(placement)
 
     @rpc.method
@@ -178,14 +236,6 @@ class Controller:
             rotation=rotation,
         )
         return Placement.from_model(placement)
-
-    @rpc.method
-    def confirm_aligned(self) -> Placement:
-        placement = self.flight.confirm_aligned()
-        return Placement.from_model(placement)
-
-    # TODO: Place
-    # TODO: Discard
 
 
 class Flight(Schema, frozen=True):
@@ -268,6 +318,9 @@ class Board(Schema, frozen=True):
     state: m.BoardState
     outcome: m.BoardOutcome | None = None
     placements: Sequence[Placement]
+    is_done: bool
+    is_skippable: bool
+    is_cancellable: bool
     world_position: Vec2
     world_rotation: Angle
 
@@ -278,6 +331,9 @@ class Board(Schema, frozen=True):
             state=board.state,
             outcome=board.outcome,
             placements=[Placement.from_model(p) for p in board.placements.values()],
+            is_done=board.is_done,
+            is_skippable=board.is_skippable,
+            is_cancellable=board.is_cancellable,
             world_position=board.pose.world_position,
             world_rotation=board.pose.world_rotation,
         )
@@ -289,28 +345,31 @@ class Placement(Schema, frozen=True):
     part: str
     nozzle: str
     rotation_in_tape: Angle
+
     world_position: Vec2
     world_rotation: Angle
 
     state: m.PlacementState
-    outcome: m.PlacementOutcome | None = None
-    failed_reason: m.FailedReason | None = None
+    outcome: m.PlacementOutcome | None
+    failed_reason: m.FailedReason | None
 
-    feed_result: Result[feeders.FedPart, CapturedException] | None
-    pick_position: Vec3 | None = None
-    feeder_name: str | None
-    fed_part: feeders.FedPart | None
     feed_count: int
+    feeder_name: str | None
+    feed_result: FeedResult | None
+    fed_part: feeders.FedPart | None
 
-    pick_result: PickResult | None
     pick_count: int
+    pick_position: Vec3 | None = None
+    pick_result: PickResult | None
+    picked_part: PickedPart | None
 
-    detection_options: DetectionOptions
-    aligned_part: AlignedPart | None
-    align_result: AlignResult | None
     align_count: int
+    detection_options: DetectionOptions
+    align_result: AlignResult | None
+    aligned_part: AlignedPart | None
 
-    discard_count: int = 0
+    discard_count: int
+    is_discardable: bool
 
     @classmethod
     def from_model(cls, placement: m.Placement):
@@ -320,7 +379,7 @@ class Placement(Schema, frozen=True):
             feed_result = map_either(
                 placement.feed_result,
                 lambda fr: fr,
-                lambda err: CapturedException.create(err, stack_limit=5),
+                FeedError.from_model,
             )
 
         if placement.pick_result is None:
@@ -328,7 +387,7 @@ class Placement(Schema, frozen=True):
         else:
             pick_result = map_either(
                 placement.pick_result,
-                lambda _: None,
+                PickedPart.from_model,
                 PickError.from_model,
             )
 
@@ -358,11 +417,13 @@ class Placement(Schema, frozen=True):
             feed_count=placement.feed_count,
             pick_position=placement.pick_position,
             pick_result=pick_result,
+            picked_part=PickedPart.from_model(placement.picked_part) if placement.picked_part is not None else None,
             pick_count=placement.pick_count,
             detection_options=DetectionOptions.from_model(placement.detection_options),
             aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
             align_result=align_result,
             align_count=placement.align_count,
+            is_discardable=placement.is_discardable,
             discard_count=placement.discard_count,
         )
 
@@ -385,6 +446,35 @@ class DetectionOptions(Schema, frozen=True):
         )
 
 
+class FeedError(Schema, frozen=True):
+    reason: m.FeedFailedReason
+    message: str
+    error: CapturedException | None = None
+
+    @classmethod
+    def from_model(cls, feed_error: m.FeedError):
+        return cls(
+            reason=feed_error.reason,
+            message=feed_error.message,
+            error=CapturedException.create(feed_error.error, stack_limit=5),
+        )
+
+
+type FeedResult = Result[feeders.FedPart, FeedError]
+
+
+class PickedPart(Schema, frozen=True):
+    by: m.PickedBy
+    position: Vec3 | None
+
+    @classmethod
+    def from_model(cls, picked_part: m.PickedPart):
+        return cls(
+            by=picked_part.by,
+            position=picked_part.position,
+        )
+
+
 class PickError(Schema, frozen=True):
     reason: m.PickFailedReason
     message: str
@@ -399,7 +489,7 @@ class PickError(Schema, frozen=True):
         )
 
 
-type PickResult = Result[None, PickError]
+type PickResult = Result[PickedPart, PickError]
 
 
 def _image_url(image: ImageOrRef | None) -> str | None:
@@ -425,7 +515,7 @@ class AlignError(Schema, frozen=True):
 
 
 class AlignedPart(Schema, frozen=True):
-    source: m.AlignedPartSource
+    source: m.AlignedBy
     reference: Vec3
     position: Vec3
     offset: Vec3
@@ -436,7 +526,7 @@ class AlignedPart(Schema, frozen=True):
     @classmethod
     def from_model(cls, aligned_part: m.AlignedPart):
         return cls(
-            source=aligned_part.source,
+            source=aligned_part.by,
             reference=aligned_part.reference,
             position=aligned_part.position,
             offset=aligned_part.offset,

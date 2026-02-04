@@ -8,12 +8,14 @@ from __future__ import annotations
 from . import rpc
 from .machine import IMachine
 from .models import (
+    AlignedBy,
     AlignedPart,
-    AlignedPartSource,
     AlignError,
     AlignResult,
     DetectionOptions,
     Flight,
+    PickedBy,
+    PickedPart,
     PickError,
     PickFailedReason,
     PickResult,
@@ -25,8 +27,8 @@ from .store import IStore
 __all__ = [
     "AlignError",
     "AlignResult",
+    "AlignedBy",
     "AlignedPart",
-    "AlignedPartSource",
     "DetectionOptions",
     "Flight",
     "IMachine",
@@ -34,6 +36,8 @@ __all__ = [
     "PickError",
     "PickFailedReason",
     "PickResult",
+    "PickedBy",
+    "PickedPart",
     "Runner",
     "Service",
     "rpc",

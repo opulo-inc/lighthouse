@@ -35,7 +35,12 @@ class Machine(flight.IMachine):
     def pick(self, part, pick_position):
         try:
             self.pnp.pick_part(part.nozzle, *pick_position)
-            return Ok(None)
+            return Ok(
+                flight.PickedPart(
+                    by=flight.PickedBy.MACHINE,
+                    position=pick_position,
+                )
+            )
         except PickAndPlaceError as err:
             return Err(
                 flight.PickError(
@@ -68,14 +73,14 @@ class Machine(flight.IMachine):
         self,
         part: job.Part,
         *,
-        source: flight.AlignedPartSource,
+        source: flight.AlignedBy,
         options: flight.DetectionOptions | None = None,
         image: ImageOrSupportsToImage | None = None,
     ) -> flight.AlignedPart:
         nozzle_position = self.pnp.nozzle_position(part.nozzle)
         nozzle_rotation = self.pnp.nozzle_rotation(part.nozzle)
         return flight.AlignedPart(
-            source=source,
+            by=source,
             nozzle=part.nozzle,
             reference=self._align_reference,
             position=Vec3(self.pnp.head_position(), nozzle_position.z),
@@ -119,7 +124,7 @@ class Machine(flight.IMachine):
             return Ok(
                 self._create_aligned_part(
                     part,
-                    source=flight.AlignedPartSource.VISUAL,
+                    source=flight.AlignedBy.VISION,
                     options=detection_options,
                     image=result.annotated_image,
                 )
@@ -132,7 +137,7 @@ class Machine(flight.IMachine):
     ) -> flight.AlignedPart:
         return self._create_aligned_part(
             part,
-            source=flight.AlignedPartSource.OPERATOR,
+            source=flight.AlignedBy.OPERATOR,
         )
 
     @override
@@ -141,7 +146,7 @@ class Machine(flight.IMachine):
         self.pnp.rotate_nozzle(part.nozzle, rotation)
         return self._create_aligned_part(
             part,
-            source=flight.AlignedPartSource.OPERATOR,
+            source=flight.AlignedBy.OPERATOR,
         )
 
     @override

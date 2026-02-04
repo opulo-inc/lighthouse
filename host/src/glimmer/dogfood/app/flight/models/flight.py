@@ -133,20 +133,24 @@ class Flight:
                 return builder(NextActionType.PICK)
             case PlacementState.FEED_FAILED:
                 return builder.fail(FailedReason.FEED)
+            case PlacementState.OPERATOR_FEED:
+                return builder(NextActionType.OPERATOR)
             case PlacementState.PICKING as state:
                 return builder.transient(state)
             case PlacementState.PICKED:
                 return builder(NextActionType.ALIGN)
             case PlacementState.PICK_FAILED:
                 return builder.fail(FailedReason.PICK)
+            case PlacementState.OPERATOR_PICK:
+                return builder(NextActionType.OPERATOR)
             case PlacementState.ALIGNING as state:
                 return builder.transient(state)
             case PlacementState.ALIGNED:
                 return builder(NextActionType.PLACE)
             case PlacementState.ALIGN_FAILED:
                 return builder.fail(FailedReason.ALIGN)
-            case PlacementState.ALIGN_REVIEW:
-                return builder(NextActionType.PLACE)
+            case PlacementState.OPERATOR_ALIGN:
+                return builder(NextActionType.OPERATOR)
             case PlacementState.PLACING as state:
                 return builder.transient(state)
             case PlacementState.PLACED:

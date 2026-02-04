@@ -17,8 +17,14 @@ from .placement import FailedReason, Placement, PlacementState
 
 class NextActionType(StateEnum):
     NONE = enum.auto()
-    TRANSIENT = enum.auto()
+
     INVALID = enum.auto()
+    """The system is in an invalid state and cannot continue."""
+
+    OPERATOR = enum.auto()
+    """The operator has taken over; operator must explicitly confirm or abandon to continue."""
+    TRANSIENT = enum.auto()
+    """In the middle of an operator (picking, feeding, etc.), wait for completion."""
 
     START_FLIGHT = enum.auto()
     START_BOARD = enum.auto()
@@ -28,8 +34,10 @@ class NextActionType(StateEnum):
     PICK = enum.auto()
     ALIGN = enum.auto()
     PLACE = enum.auto()
-    # NOTE: Autonomous never directly performs discard, only indirectly through FAIL.
+
+    # NOTE: Autonomous never directly performs discard, only indirectly through abandon or fail states
     # DISCARD = enum.auto()
+    # TODO: Replace with generic abandon? should fail be distinct?
     FAIL = enum.auto()
 
     FINISH_PLACEMENT = enum.auto()
@@ -65,6 +73,8 @@ class NextAction:
         failed_reason = f"({to_sentence_case(self.failed_reason or 'unknown')})"
 
         match self.type:
+            case NextActionType.OPERATOR:
+                parts = ("awaiting operator action",)
             case NextActionType.TRANSIENT:
                 parts = (transient_state, item, "...")
             case NextActionType.INVALID:

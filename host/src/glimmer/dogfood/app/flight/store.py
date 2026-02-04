@@ -39,6 +39,8 @@ class ISession(Protocol):
 class StoreStub(IStore):
     job_: job.Job
     flight_: models.Flight
+    save_job_count: int = field(init=False, default=0)
+    save_flight_count: int = field(init=False, default=0)
 
     on_flight_saved: Emitter[models.Flight] = field(init=False, default_factory=Emitter)
 
@@ -72,8 +74,10 @@ class SessionStub(ISession):
 
     @override
     def save_flight(self) -> None:
+        self.store.save_flight_count += 1
         self.store.on_flight_saved.fire(self.flight)
 
     @override
     def save_job(self) -> None:
+        self.store.save_job_count += 1
         pass

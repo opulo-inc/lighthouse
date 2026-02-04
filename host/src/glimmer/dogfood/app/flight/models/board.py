@@ -8,7 +8,7 @@ import enum
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from glimmer.common.statemachine import StateEnum
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app import job
 from glimmer.pnp.board_pose import BoardPose
 
@@ -26,6 +26,7 @@ class BoardState(StateEnum):
 
 
 class BoardOutcome(StateEnum):
+    SKIPPED = enum.auto()
     CANCELLED = enum.auto()
     PARTIALLY_COMPLETED = enum.auto()
     COMPLETED = enum.auto()
@@ -60,6 +61,14 @@ class Board:
         return self.state == BoardState.IN_PROGRESS and self.is_all_placements_done
 
     @property
+    def is_skippable(self) -> bool:
+        return self.state == BoardState.NOT_STARTED
+
+    @property
+    def is_cancellable(self) -> bool:
+        return self.state == BoardState.IN_PROGRESS
+
+    @property
     def current_placement(self) -> Placement | None:
         if self.state != BoardState.IN_PROGRESS:
             return None
@@ -92,16 +101,35 @@ class Board:
         )
         self.flight.last_action = LastAction(type=LastActionType.FINISHED_BOARD, board=self)
 
-    def cancel(self) -> bool:
-        if self.is_done:
-            return False
+    def skip(self):
+        if not self.is_skippable:
+            msg = "can not skip a board that is already in progress or done"
+            raise InvalidStateError(msg)
+
+        for placement in self.placements.values():
+            placement.skip()
+
+        self.state = BoardState.DONE
+        self.outcome = BoardOutcome.SKIPPED
+
+    def cancel(self):
+        if not self.is_cancellable:
+            msg = "can not cancel a board that is not in progress"
+            raise InvalidStateError(msg)
+
+        if any(placement.is_cancellable for placement in self.placements.values()):
+            msg = "can not cancel board with in-progress placements"
+            raise InvalidStateError(msg)
+
+        for placement in self.placements.values():
+            if placement.is_skippable:
+                placement.skip()
+                continue
 
         self.state = BoardState.DONE
         self.outcome = BoardOutcome.CANCELLED
 
-        for placement in self.placements.values():
-            placement.cancel()
-
-        self.flight.last_action = LastAction(type=LastActionType.CANCELLED_BOARD, board=self)
-
-        return True
+        self.flight.last_action = LastAction(
+            type=LastActionType.CANCELLED_BOARD,
+            board=self,
+        )
