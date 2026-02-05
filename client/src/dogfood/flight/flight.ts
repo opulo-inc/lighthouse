@@ -4,20 +4,21 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { humanize } from "@glimmer/common/string";
 import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
 import "../preflight/components/camera-preview";
-
-import { humanize } from "@glimmer/common/string";
 import "../preflight/components/step-layout";
-import "./flight-layout";
+
 import styles from "./flight.styles";
-import "./placements-table";
 import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerState, State } from "./schema";
 import { promises, selectors, store, type CurrentPlacementActions } from "./store";
+
+import "./operator-feed";
+import "./placements-table";
 
 @element
 export class DfFlight extends GlimmerElement {
@@ -31,6 +32,9 @@ export class DfFlight extends GlimmerElement {
 
     @watch(store.leaves.runner_state)
     accessor _runnerState!: RunnerState;
+
+    @watch(selectors.takeoverScreen)
+    accessor _takeoverScreen!: "feed" | "pick" | "align" | null;
 
     @watch(store.leaves.pause_on_fail)
     accessor _pauseOnFail!: boolean;
@@ -66,12 +70,21 @@ export class DfFlight extends GlimmerElement {
     accessor _outcome!: Outcome | null;
 
     override render() {
-        return html`
-            <df-step-layout>
-                <df-flight-placements-table></df-flight-placements-table>
-                ${this._renderMonitor()} ${this._renderFooterButtons()}
-            </df-step-layout>
-        `;
+        const { _takeoverScreen } = this;
+
+        switch (_takeoverScreen) {
+            case "feed":
+                return html`<df-operator-feed></df-operator-feed>`;
+            case "pick":
+                return html`<df-operator-pick></df-operator-pick>`;
+            case "align":
+                return html`<df-operator-align></df-operator-align>`;
+            default:
+                return html`<df-step-layout>
+                    <df-flight-placements-table></df-flight-placements-table>
+                    ${this._renderMonitor()} ${this._renderFooterButtons()}
+                </df-step-layout>`;
+        }
     }
 
     private _renderMonitor() {

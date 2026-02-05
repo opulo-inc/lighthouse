@@ -73,6 +73,26 @@ export const selectors = {
         }
         return result;
     }),
+    takeoverScreen: store.select((s) => {
+        switch (s.current_placement_state) {
+            case "operator_feed":
+                return "feed";
+            case "operator_pick":
+                return "pick";
+            case "operator_align":
+                return "align";
+            default:
+                return null;
+        }
+    }),
+    currentPlacement: store.select((s) => {
+        /* TODO: This is pretty inefficient, but fine for now */
+        if (!s.current_board || !s.current_placement) return null;
+        const board = s.boards.find((b) => b.name === s.current_board);
+        if (!board) return null;
+        const placement = board.placements.find((p) => p.name === s.current_placement);
+        return placement ?? null;
+    }),
 };
 
 export type CurrentPlacementActions = {

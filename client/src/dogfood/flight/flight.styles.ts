@@ -13,29 +13,6 @@ export default css`
         overflow: hidden;
     }
 
-    gl-field[control-layout="switch"] {
-        --spacing: var(--spacing-3);
-        &::part(label-text) {
-            font-weight: normal;
-        }
-    }
-
-    [part="header"] {
-        min-height: var(--size-container-2);
-
-        df-camera-preview {
-            width: var(--size-container-3);
-        }
-
-        gl-panel {
-            width: var(--size-container-2);
-
-            p {
-                margin: 0;
-            }
-        }
-    }
-
     [part="progress-bar"] {
         &::part(handle) {
             display: none;
@@ -53,9 +30,11 @@ export default css`
 
     [part="monitor-controls"] {
         width: 100%;
+
         gl-stack {
             flex-grow: 1;
         }
+
         gl-button {
             width: 100%;
             &::part(base) {

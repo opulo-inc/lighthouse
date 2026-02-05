@@ -17,6 +17,8 @@ import oneStepExample from "./example-data/after-advance-1.json";
 import cancelledPlacementExample from "./example-data/cancel_placement.json";
 import pausedOnFailExample from "./example-data/paused_on_fail.json";
 import skippedPlacementExample from "./example-data/skip_placement.json";
+import takeoverFeedErrExample from "./example-data/takeover_feed_err.json";
+import takeoverFeedOkExample from "./example-data/takeover_feed_ok.json";
 
 import type { Flight } from "./schema";
 import { store } from "./store";
@@ -113,6 +115,24 @@ export default {
         setup() {
             store.set(store.getInitial());
             store.set(cancelledPlacementExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "takeover feed ok": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(takeoverFeedOkExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "takeover feed err": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(takeoverFeedErrExample as unknown as Flight);
         },
         render({ host }: GalleryContext) {
             return html`<df-flight></df-flight>`;
