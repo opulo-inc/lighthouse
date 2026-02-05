@@ -134,6 +134,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 partially_completed: "warning",
                 not_started: "check_indeterminate_small",
                 in_progress: "downloading",
+                skipped: "block",
             }[(outcome ?? state) as string] ?? "spin";
         return stateIcon === "spin"
             ? html`<gl-icon class="state-icon" spin></gl-icon>`
@@ -164,11 +165,13 @@ export class DfFlightPlacementsTable extends GlimmerElement {
             const isCurrent = _currentBoard === board_name && _currentPlacement === name;
             const humanState = outcome ? humanize(outcome) : humanize(state);
 
-            const canPauseAtFeed = feed_result == null;
-            const canPauseAtPick = pick_result == null;
-            const canPauseAtAlign = align_result == null;
+            const possiblePauses = {
+                fed: !outcome && !feed_result,
+                picked: !outcome && !pick_result,
+                aligned: !outcome && !align_result,
+            };
 
-            const pausePoints = {
+            const enabledPauses = {
                 fed: !!_placementPausePoints[`${board_name}:${name}:fed`],
                 picked: !!_placementPausePoints[`${board_name}:${name}:picked`],
                 aligned: !!_placementPausePoints[`${board_name}:${name}:aligned`],
@@ -201,8 +204,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 name="pause_after_feed"
                                 icon="cookie"
                                 toggle
-                                ?disabled=${!canPauseAtFeed}
-                                ?checked=${pausePoints.fed}></gl-button>
+                                ?disabled=${!possiblePauses.fed}
+                                ?checked=${enabledPauses.fed}></gl-button>
                             <gl-button
                                 data-action="set-pause-point"
                                 data-board-name="${board_name}"
@@ -211,8 +214,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 name="pause_after_pick"
                                 icon="colorize"
                                 toggle
-                                ?disabled=${!canPauseAtPick}
-                                ?checked=${pausePoints.picked}></gl-button>
+                                ?disabled=${!possiblePauses.picked}
+                                ?checked=${enabledPauses.picked}></gl-button>
                             <gl-button
                                 data-action="set-pause-point"
                                 data-board-name="${board_name}"
@@ -221,8 +224,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 name="pause_after_align"
                                 icon="square_dot"
                                 toggle
-                                ?disabled=${!canPauseAtAlign}
-                                ?checked=${pausePoints.aligned}></gl-button>
+                                ?disabled=${!possiblePauses.aligned}
+                                ?checked=${enabledPauses.aligned}></gl-button>
                             <gl-button
                                 data-action="skip-placement"
                                 data-board-name="${board_name}"

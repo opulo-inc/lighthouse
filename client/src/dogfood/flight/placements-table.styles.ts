@@ -28,7 +28,9 @@ export default css`
     [data-board-state="in_progress"] {
         --state-icon-color: var(--color-in-progress);
     }
-    [data-board-outcome="partially_completed"] {
+    [data-board-outcome="partially_completed"],
+    [data-board-outcome="skipped"],
+    [data-placement-outcome="skipped"] {
         --state-icon-color: var(--color-warn);
     }
     [data-board-outcome="cancelled"],

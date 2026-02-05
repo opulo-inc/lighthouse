@@ -14,7 +14,10 @@ import "./flight";
 import autonomousAllFailExamples from "glob:./example-data/autonomous-all-fail/*.json";
 import autonomousAllOkExamples from "glob:./example-data/autonomous-all-ok/*.json";
 import oneStepExample from "./example-data/after-advance-1.json";
+import cancelledPlacementExample from "./example-data/cancel_placement.json";
 import pausedOnFailExample from "./example-data/paused_on_fail.json";
+import skippedPlacementExample from "./example-data/skip_placement.json";
+
 import type { Flight } from "./schema";
 import { store } from "./store";
 
@@ -92,6 +95,24 @@ export default {
         setup() {
             store.set(store.getInitial());
             store.set(pausedOnFailExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "skipped one": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(skippedPlacementExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "cancelled one": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(cancelledPlacementExample as unknown as Flight);
         },
         render({ host }: GalleryContext) {
             return html`<df-flight></df-flight>`;
