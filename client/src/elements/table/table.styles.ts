@@ -98,12 +98,6 @@ export default css`
             > gl-icon {
                 /* TODO: This is needed because gl-icon defaults to inline-block, but I'm not actually sure that's the best value for it. */
                 display: block;
-
-                /* TODO: More hacks... oof */
-                &:only-child {
-                    display: inline-block;
-                    line-height: inherit;
-                }
             }
         }
 

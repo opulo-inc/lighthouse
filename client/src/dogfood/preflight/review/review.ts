@@ -112,7 +112,7 @@ export class PfReview extends GlimmerElement {
 
         const calibrationTable = this._renderCalibrationTable(_calibrationInfo);
         const feedersTable = this._renderFeedersTable(feeders);
-        const boardTables = boards.map((board, index) => this._renderBoardTable(board, index));
+        const boardsTable = this._renderBoardsTable(boards);
 
         return [
             html`<p>
@@ -121,7 +121,7 @@ export class PfReview extends GlimmerElement {
             </p>`,
             calibrationTable,
             feedersTable,
-            boardTables,
+            boardsTable,
             buttons.park(),
             buttons.confirm(),
         ];
@@ -294,165 +294,171 @@ export class PfReview extends GlimmerElement {
         </div>`;
     }
 
-    private _renderBoardTable({ name, rotation, position: [x, y], fiducials, placements }: Board, index: number) {
+    private _renderBoardsTable(boards: Board[]) {
         return html`<div class="table-scroll-x">
-            <table class="board is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
+            <table class="is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
-                    Board
+                    Boards
                 </caption>
-                <tbody>
-                    <tr>
-                        <th scope="rowgroup" class="index">#</th>
-                        <th scope="rowgroup" class="grow name">Board</th>
-                        <th scope="rowgroup"></th>
-                        <th scope="rowgroup"></th>
-                        <th scope="rowgroup"></th>
-                        <th scope="rowgroup"></th>
-                        <th scope="rowgroup" class="position" align="right">Machine position</th>
-                        <th scope="rowgroup" class="actions" align="right"></th>
-                    </tr>
-                    <tr>
-                        <td>${index + 1}</td>
-                        <td class="grow name">${name}</td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td align="right">
-                            ${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(rotation)} °
-                        </td>
-                        <td align="right"></td>
-                    </tr>
-                </tbody>
-                <tbody>
-                    <tr>
-                        <th scope="rowgroup" class="index">#</th>
-                        <th scope="rowgroup" class="grow name">Fiducial</th>
-                        <th scope="rowgroup"></th>
-                        <th scope="rowgroup"></th>
-                        <th scope="rowgroup"></th>
-                        <th scope="rowgroup" class="position" align="right">Board position</th>
-                        <th scope="rowgroup" class="position" align="right">Machine Position</th>
-                        <th scope="rowgroup" class="actions" align="right"></th>
-                    </tr>
-                    ${fiducials.map(
-                        ({ board_name, name, position: [lx, ly], world_position: [wx, wy] }, index) =>
-                            html`<tr>
-                                <td>${index + 1}</td>
-                                <td class="grow name">${name}</td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td align="right">${Formatters.mm(lx)}, ${Formatters.mm(ly)} mm</td>
-                                <td align="right">${Formatters.mm(wx)}, ${Formatters.mm(wy)} mm</td>
-                                <td align="right">
-                                    <gl-button
-                                        name="moveHead"
-                                        title="Move camera to fiducial"
-                                        action
-                                        icon="filter_center_focus"
-                                        data-view-item="fiducial"
-                                        data-view-name="head"
-                                        data-board-name=${board_name}
-                                        data-fiducial-name=${name}></gl-button>
-                                    <gl-button
-                                        name="moveNozzle"
-                                        title="Move left nozzle to fiducial"
-                                        action
-                                        variant="primary"
-                                        icon="distance"
-                                        data-view-item="fiducial"
-                                        data-view-name="left"
-                                        data-board-name=${board_name}
-                                        data-fiducial-name=${name}></gl-button>
-                                    <gl-button
-                                        name="moveNozzle"
-                                        title="Move right nozzle to fiducial"
-                                        action
-                                        variant="accent"
-                                        icon="distance"
-                                        data-view-item="fiducial"
-                                        data-view-name="right"
-                                        data-board-name=${board_name}
-                                        data-fiducial-name=${name}></gl-button>
-                                </td>
-                            </tr>`,
-                    )}
-                </tbody>
-                <tbody>
-                    <tr>
-                        <th scope="rowgroup" class="index">#</th>
-                        <th scope="rowgroup" class="name grow">Placement</th>
-                        <th scope="rowgroup" class="value">Value</th>
-                        <th scope="rowgroup" class="part">Part</th>
-                        <th scope="rowgroup" class="nozzle">Nozzle</th>
-                        <th scope="rowgroup" class="position" align="right">Board position</th>
-                        <th scope="rowgroup" class="position" align="right">Machine position</th>
-                        <th scope="rowgroup" class="actions" align="right"></th>
-                    </tr>
-                    ${placements.map(
-                        (
-                            {
-                                board_name,
-                                name,
-                                part,
-                                value,
-                                nozzle,
-                                position: [lx, ly],
-                                rotation: lr,
-                                world_position: [wx, wy],
-                                world_rotation: wr,
-                            },
-                            index,
-                        ) =>
-                            html`<tr>
-                                <td>${index + 1}</td>
-                                <td class="grow">${name}</td>
-                                <td>${value}</td>
-                                <td>${part}</td>
-                                <td>${nozzle}</td>
-                                <td align="right">
-                                    ${Formatters.mm(lx)}, ${Formatters.mm(ly)} mm, ${Formatters.degrees(lr)} °
-                                </td>
-                                <td align="right">
-                                    ${Formatters.mm(wx)}, ${Formatters.mm(wy)} mm, ${Formatters.degrees(wr)} °
-                                </td>
-                                <td align="right">
-                                    <gl-button
-                                        name="moveHead"
-                                        title="Move camera to placement"
-                                        action
-                                        icon="filter_center_focus"
-                                        data-view-item="placement"
-                                        data-view-name="head"
-                                        data-board-name=${board_name}
-                                        data-placement-name=${name}></gl-button>
-                                    <gl-button
-                                        name="moveNozzle"
-                                        title="Move left nozzle to placement"
-                                        action
-                                        variant="primary"
-                                        icon="distance"
-                                        data-view-item="placement"
-                                        data-view-name="left"
-                                        data-board-name=${board_name}
-                                        data-placement-name=${name}></gl-button>
-                                    <gl-button
-                                        name="moveNozzle"
-                                        title="Move right nozzle to placement"
-                                        action
-                                        variant="accent"
-                                        icon="distance"
-                                        data-view-item="placement"
-                                        data-view-name="right"
-                                        data-board-name=${board_name}
-                                        data-placement-name=${name}></gl-button>
-                                </td>
-                            </tr>`,
-                    )}
-                </tbody>
+                ${boards.map((board, index) => this._renderBoardTable(board, index))}
             </table>
-        </div> `;
+        </div>`;
+    }
+
+    private _renderBoardTable({ name, rotation, position: [x, y], fiducials, placements }: Board, index: number) {
+        return html`
+            <tbody>
+                <tr>
+                    <th scope="rowgroup" class="index">#</th>
+                    <th scope="rowgroup" class="grow name">Board</th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup" class="position" align="right">Machine position</th>
+                    <th scope="rowgroup" class="actions" align="right"></th>
+                </tr>
+                <tr>
+                    <td>${index + 1}</td>
+                    <td class="grow name">${name}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td align="right">
+                        ${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(rotation)} °
+                    </td>
+                    <td align="right"></td>
+                </tr>
+            </tbody>
+            <tbody>
+                <tr>
+                    <th scope="rowgroup" class="index">#</th>
+                    <th scope="rowgroup" class="grow name">Fiducial</th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup" class="position" align="right">Board position</th>
+                    <th scope="rowgroup" class="position" align="right">Machine Position</th>
+                    <th scope="rowgroup" class="actions" align="right"></th>
+                </tr>
+                ${fiducials.map(
+                    ({ board_name, name, position: [lx, ly], world_position: [wx, wy] }, index) =>
+                        html`<tr>
+                            <td>${index + 1}</td>
+                            <td class="grow name">${name}</td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td align="right">${Formatters.mm(lx)}, ${Formatters.mm(ly)} mm</td>
+                            <td align="right">${Formatters.mm(wx)}, ${Formatters.mm(wy)} mm</td>
+                            <td align="right">
+                                <gl-button
+                                    name="moveHead"
+                                    title="Move camera to fiducial"
+                                    action
+                                    icon="filter_center_focus"
+                                    data-view-item="fiducial"
+                                    data-view-name="head"
+                                    data-board-name=${board_name}
+                                    data-fiducial-name=${name}></gl-button>
+                                <gl-button
+                                    name="moveNozzle"
+                                    title="Move left nozzle to fiducial"
+                                    action
+                                    variant="primary"
+                                    icon="distance"
+                                    data-view-item="fiducial"
+                                    data-view-name="left"
+                                    data-board-name=${board_name}
+                                    data-fiducial-name=${name}></gl-button>
+                                <gl-button
+                                    name="moveNozzle"
+                                    title="Move right nozzle to fiducial"
+                                    action
+                                    variant="accent"
+                                    icon="distance"
+                                    data-view-item="fiducial"
+                                    data-view-name="right"
+                                    data-board-name=${board_name}
+                                    data-fiducial-name=${name}></gl-button>
+                            </td>
+                        </tr>`,
+                )}
+            </tbody>
+            <tbody>
+                <tr>
+                    <th scope="rowgroup" class="index">#</th>
+                    <th scope="rowgroup" class="name grow">Placement</th>
+                    <th scope="rowgroup" class="value">Value</th>
+                    <th scope="rowgroup" class="part">Part</th>
+                    <th scope="rowgroup" class="nozzle">Nozzle</th>
+                    <th scope="rowgroup" class="position" align="right">Board position</th>
+                    <th scope="rowgroup" class="position" align="right">Machine position</th>
+                    <th scope="rowgroup" class="actions" align="right"></th>
+                </tr>
+                ${placements.map(
+                    (
+                        {
+                            board_name,
+                            name,
+                            part,
+                            value,
+                            nozzle,
+                            position: [lx, ly],
+                            rotation: lr,
+                            world_position: [wx, wy],
+                            world_rotation: wr,
+                        },
+                        index,
+                    ) =>
+                        html`<tr>
+                            <td>${index + 1}</td>
+                            <td class="grow">${name}</td>
+                            <td>${value}</td>
+                            <td>${part}</td>
+                            <td>${nozzle}</td>
+                            <td align="right">
+                                ${Formatters.mm(lx)}, ${Formatters.mm(ly)} mm, ${Formatters.degrees(lr)} °
+                            </td>
+                            <td align="right">
+                                ${Formatters.mm(wx)}, ${Formatters.mm(wy)} mm, ${Formatters.degrees(wr)} °
+                            </td>
+                            <td align="right">
+                                <gl-button
+                                    name="moveHead"
+                                    title="Move camera to placement"
+                                    action
+                                    icon="filter_center_focus"
+                                    data-view-item="placement"
+                                    data-view-name="head"
+                                    data-board-name=${board_name}
+                                    data-placement-name=${name}></gl-button>
+                                <gl-button
+                                    name="moveNozzle"
+                                    title="Move left nozzle to placement"
+                                    action
+                                    variant="primary"
+                                    icon="distance"
+                                    data-view-item="placement"
+                                    data-view-name="left"
+                                    data-board-name=${board_name}
+                                    data-placement-name=${name}></gl-button>
+                                <gl-button
+                                    name="moveNozzle"
+                                    title="Move right nozzle to placement"
+                                    action
+                                    variant="accent"
+                                    icon="distance"
+                                    data-view-item="placement"
+                                    data-view-name="right"
+                                    data-board-name=${board_name}
+                                    data-placement-name=${name}></gl-button>
+                            </td>
+                        </tr>`,
+                )}
+            </tbody>
+        `;
     }
 
     private *_renderCurrentItem() {

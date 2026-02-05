@@ -10,12 +10,20 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import type { ButtonClickEvent } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, nothing } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 
 import { selectors, store } from "./store";
 
 import styles from "./placements-table.styles";
-import type { Board, PausePoint, Placement } from "./schema";
+import type {
+    Board,
+    BoardOutcome,
+    BoardState,
+    PausePoint,
+    Placement,
+    PlacementOutcome,
+    PlacementState,
+} from "./schema";
 
 @element
 export class DfFlightPlacementsTable extends GlimmerElement {
@@ -35,46 +43,55 @@ export class DfFlightPlacementsTable extends GlimmerElement {
 
     override render() {
         const { _boards } = this;
-        return html`${Object.values(_boards).map((board) => this._renderBoard(board))}`;
+        return html` <div class="table-scroll-x">
+            <table class="is-full-width has-fitted-columns" @--button-click=${this._handleBoardTableAction}>
+                <caption>
+                    Boards
+                </caption>
+                ${_boards.map((board, index) => this._renderBoard(board, index))}
+            </table>
+        </div>`;
     }
 
-    private _renderBoard({
-        name,
-        world_position: [x, y],
-        world_rotation: r,
-        is_cancellable,
-        is_skippable,
-        state,
-        outcome,
-        placements,
-    }: Board) {
+    private _renderBoard(
+        {
+            name,
+            world_position: [x, y],
+            world_rotation: rotation,
+            is_cancellable,
+            is_skippable,
+            state,
+            outcome,
+            placements,
+        }: Board,
+        index: number,
+    ) {
         const humanState = outcome ? humanize(outcome) : humanize(state);
 
-        return html`<table class="is-full-width" @--button-click=${this._handleBoardTableAction}>
-            <tbody>
+        const { _currentBoard, _currentPlacement } = this;
+        const isCurrent = _currentBoard === name && !_currentPlacement;
+
+        return html`<tbody>
                 <tr>
-                    <th class="progress-marker" scope="rowgroup"></th>
-                    <th class="name" scope="rowgroup">Board</th>
-                    <th class="empty" scope="rowgroup" colspan="1"></th>
-                    <th class="empty" scope="rowgroup" colspan="1"></th>
-                    <th class="empty" scope="rowgroup" colspan="1" align="right"></th>
-                    <th class="x" scope="rowgroup" align="right">X</th>
-                    <th class="y" scope="rowgroup" align="right">Y</th>
-                    <th class="rotation" scope="rowgroup" align="right">Rotation</th>
-                    <th class="status" scope="rowgroup" align="right">Status</th>
-                    <th class="actions" scope="rowgroup" align="right"></th>
+                    <th scope="rowgroup" class="index">#</th>
+                    <th scope="rowgroup" class="progress-marker"></th>
+                    <th scope="rowgroup" class="grow name">Board</th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup"></th>
+                    <th scope="rowgroup" class="position" align="right">Position</th>
+                    <th scope="rowgroup" class="status" align="right">Status</th>
+                    <th scope="rowgroup" class="actions" align="right"></th>
                 </tr>
-                <tr>
+                <tr ?data-is-current=${isCurrent}>
+                    <td class="index">${index + 1}</td>
+                    <td class="progress-marker">${this._renderStateIcon(state, outcome)}</td>
+                    <td class="grow name">${name}</td>
                     <td></td>
-                    <td colspan="4">${name}</td>
+                    <td></td>
+                    <td></td>
                     <td align="right">
-                        <code>${Formatters.mm(x)}</code>
-                    </td>
-                    <td align="right">
-                        <code>${Formatters.mm(y)}</code>
-                    </td>
-                    <td align="right">
-                        <code>${Formatters.degrees(r)}°</code>
+                        ${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(rotation)} °
                     </td>
                     <td align="right">${humanState}</td>
                     <td align="right">
@@ -104,14 +121,27 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     </td>
                 </tr>
             </tbody>
-            ${this._renderPlacements(Object.values(placements))}
-        </table>`;
+            ${this._renderPlacements(Object.values(placements))}`;
+    }
+
+    private _renderStateIcon(state: BoardState | PlacementState, outcome: BoardOutcome | PlacementOutcome | null) {
+        const stateIcon =
+            {
+                cancelled: "cancel",
+                failed: "warning",
+                placed: "check",
+                not_started: "check_indeterminate_small",
+                in_progress: "downloading",
+            }[(outcome ?? state) as string] ?? "spin";
+        return stateIcon === "spin"
+            ? html`<gl-icon class="state-icon" spin></gl-icon>`
+            : html`<gl-icon class="state-icon">${stateIcon}</gl-icon>`;
     }
 
     private _renderPlacements(placements: Placement[]) {
         const { _placementsPausePoints: _placementPausePoints, _currentPlacement, _currentBoard } = this;
 
-        const rows = placements.map((placement) => {
+        const rows = placements.map((placement, index) => {
             const {
                 board_name,
                 name,
@@ -130,32 +160,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
             } = placement;
 
             const isCurrent = _currentBoard === board_name && _currentPlacement === name;
-
-            let stateIcon = "question_mark";
             const humanState = outcome ? humanize(outcome) : humanize(state);
-
-            switch (outcome) {
-                case "cancelled":
-                    stateIcon = "cancel";
-                    break;
-                case "failed":
-                    stateIcon = "warning";
-                    break;
-                case "placed":
-                    stateIcon = "check";
-                    break;
-                default:
-                    stateIcon = "spin";
-                    switch (state) {
-                        case "not_started":
-                            stateIcon = "check_indeterminate_small";
-                            break;
-
-                        default:
-                            break;
-                    }
-                    break;
-            }
 
             const canPauseAtFeed = feed_result == null;
             const canPauseAtPick = pick_result == null;
@@ -168,26 +173,18 @@ export class DfFlightPlacementsTable extends GlimmerElement {
             };
 
             return html`<tr class="placement" data-placement-state=${state} data-placement-outcome=${outcome ?? ""} ?data-is-current=${isCurrent}>
+                        <td>${index + 1}</td>
                         <td class="progress-marker">
-                            <gl-stack horizontal spacing="3" justify-content="end">
-                                ${isCurrent ? html`<gl-icon class="marker-icon">arrow_forward</gl-icon>` : nothing}
-                                ${stateIcon === "spin" ? html`<gl-icon class="state-icon" spin></gl-icon>` : html`<gl-icon class="state-icon">${stateIcon}</gl-icon>`}
-                            </gl-stack>
+                            ${this._renderStateIcon(state, outcome)}
                         </td>
-                        <td>${name}</td>
+                        <td class="grow">${name}</td>
                         <td>${part}</td>
                         <td align="right">${nozzle}</td>
                         <td align="right">
                             <code>${Formatters.degrees(rotation_in_tape)}°</code>
                         </td>
                         <td align="right">
-                            <code>${Formatters.mm(x)}</code>
-                        </td>
-                        <td align="right">
-                            <code>${Formatters.mm(y)}</code>
-                        </td>
-                        <td align="right">
-                            <code>${Formatters.degrees(world_rotation)}°</code>
+                            ${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(world_rotation)}°
                         </td>
                         <td align="right">
                             ${humanState}
@@ -255,16 +252,15 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         return html`
             <tbody>
                 <tr>
-                    <th class="progress-marker" scope="rowgroup"></th>
-                    <th class="placement" scope="rowgroup">Placement</th>
-                    <th class="part" scope="rowgroup">Part</th>
-                    <th class="nozzle" scope="rowgroup" align="right">Nozzle</th>
-                    <th class="rotation_in_tape" scope="rowgroup" align="right">Rotation in tape</th>
-                    <th class="x" scope="rowgroup" align="right">X</th>
-                    <th class="y" scope="rowgroup" align="right">Y</th>
-                    <th class="rotation" scope="rowgroup" align="right">Rotation</th>
-                    <th class="status" scope="rowgroup" align="right">Status</th>
-                    <th class="actions" scope="rowgroup" align="right"></th>
+                    <th scope="rowgroup" class="index">#</th>
+                    <th scope="rowgroup" class="progress-marker"></th>
+                    <th scope="rowgroup" class="grow name">Placement</th>
+                    <th scope="rowgroup" class="part">Part</th>
+                    <th scope="rowgroup" class="nozzle" align="right">Nozzle</th>
+                    <th scope="rowgroup" class="rotation_in_tape" align="right">Rotation in tape</th>
+                    <th scope="rowgroup" class="position" align="right">Position</th>
+                    <th scope="rowgroup" class="status" align="right">Status</th>
+                    <th scope="rowgroup" class="actions" align="right"></th>
                 </tr>
                 ${rows}
             </tbody>
