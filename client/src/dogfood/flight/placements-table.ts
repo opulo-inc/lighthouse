@@ -12,7 +12,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
-import { store } from "./store";
+import { selectors, store } from "./store";
 
 import styles from "./placements-table.styles";
 import type { Board, PausePoint, Placement } from "./schema";
@@ -30,8 +30,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
     @watch(store.leaves.current_placement)
     accessor _currentPlacement!: string | null;
 
-    @watch(store.leaves.pause_points)
-    accessor _pausePoints!: PausePoint[];
+    @watch(selectors.placementsPausePoints)
+    accessor _placementsPausePoints!: Record<string, PausePoint>;
 
     override render() {
         const { _boards } = this;
@@ -91,7 +91,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
     }
 
     private _renderPlacements(placements: Placement[]) {
-        const { _pausePoints, _currentPlacement, _currentBoard } = this;
+        const { _placementsPausePoints: _placementPausePoints, _currentPlacement, _currentBoard } = this;
 
         const rows = placements.map((placement) => {
             const {
@@ -143,11 +143,10 @@ export class DfFlightPlacementsTable extends GlimmerElement {
             const canPauseAtPick = pick_result == null;
             const canPauseAtAlign = align_result == null;
 
-            // TODO: Handle pause points
             const pausePoints = {
-                feed: false,
-                pick: false,
-                align: false,
+                fed: !!_placementPausePoints[`${board_name}:${name}:fed`],
+                picked: !!_placementPausePoints[`${board_name}:${name}:picked`],
+                aligned: !!_placementPausePoints[`${board_name}:${name}:aligned`],
             };
 
             return html`<tr class="placement" data-placement-state=${state} data-placement-outcome=${outcome ?? ""} ?data-is-current=${isCurrent}>
@@ -186,7 +185,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 icon="cookie"
                                 toggle
                                 ?disabled=${!canPauseAtFeed}
-                                ?checked=${pausePoints.feed}></gl-button>
+                                ?checked=${pausePoints.fed}></gl-button>
                             <gl-button
                                 data-action="set-pause-point"
                                 data-board-name="${board_name}"
@@ -196,7 +195,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 icon="colorize"
                                 toggle
                                 ?disabled=${!canPauseAtPick}
-                                ?checked=${pausePoints.pick}></gl-button>
+                                ?checked=${pausePoints.picked}></gl-button>
                             <gl-button
                                 data-action="set-pause-point"
                                 data-board-name="${board_name}"
@@ -206,7 +205,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 icon="square_dot"
                                 toggle
                                 ?disabled=${!canPauseAtAlign}
-                                ?checked=${pausePoints.align}></gl-button>
+                                ?checked=${pausePoints.aligned}></gl-button>
                             <gl-button
                                 data-action="skip-placement"
                                 data-board-name="${board_name}"

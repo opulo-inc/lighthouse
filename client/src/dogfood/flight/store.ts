@@ -65,6 +65,14 @@ export const selectors = {
                 return {};
         }
     }),
+    /* A maps of pause points for specific placements at specific states, used for the placements table */
+    placementsPausePoints: store.select((s) => {
+        const result: Record<string, PausePoint> = {};
+        for (const pp of s.pause_points) {
+            result[`${pp.board}:${pp.placement}:${pp.type}`] = pp;
+        }
+        return result;
+    }),
 };
 
 export type CurrentPlacementActions = {

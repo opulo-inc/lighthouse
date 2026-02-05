@@ -62,5 +62,30 @@ export default {
             return html`<df-flight></df-flight>`;
         },
     },
+    "with pause points": {
+        setup() {
+            store.set(store.getInitial());
+            store.set({
+                ...(oneStepExample as unknown as Flight),
+                pause_points: [
+                    {
+                        board: "ring-light",
+                        placement: "R1",
+                        type: "fed",
+                        part: null,
+                    },
+                    {
+                        board: "ring-light",
+                        placement: "U1",
+                        type: "picked",
+                        part: null,
+                    },
+                ],
+            });
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
     ...timelineEntries,
 } satisfies GalleryEntries;
