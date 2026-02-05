@@ -8,8 +8,9 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        width: 100%;
         height: 100%;
+        width: 100%;
+        overflow: hidden;
     }
 
     gl-field[control-layout="switch"] {
@@ -17,10 +18,6 @@ export default css`
         &::part(label-text) {
             font-weight: normal;
         }
-    }
-    gl-button[name="resume"],
-    gl-button[name="pause"] {
-        width: 12ch;
     }
 
     [part="header"] {
@@ -37,5 +34,37 @@ export default css`
                 margin: 0;
             }
         }
+    }
+
+    [part="progress-bar"] {
+        &::part(handle) {
+            display: none;
+        }
+    }
+
+    [part="status-badges"] {
+        gl-badge {
+            gap: 0.25em;
+            align-items: center;
+            width: 100%;
+            height: 2.5em;
+        }
+    }
+
+    [part="monitor-controls"] {
+        width: 100%;
+        gl-stack {
+            flex-grow: 1;
+        }
+        gl-button {
+            width: 100%;
+            &::part(base) {
+                justify-content: flex-start;
+            }
+        }
+    }
+
+    gl-button {
+        min-width: 12ch;
     }
 `;

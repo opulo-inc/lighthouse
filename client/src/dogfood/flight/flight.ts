@@ -7,19 +7,36 @@
 import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html } from "@glimmer/lit";
+import { element, html, nothing } from "@glimmer/lit";
 
 import "../preflight/components/camera-preview";
 
+import { humanize } from "@glimmer/common/string";
+import "../preflight/components/step-layout";
 import "./flight-layout";
 import styles from "./flight.styles";
 import "./placements-table";
-import type { LastAction, NextAction } from "./schema";
-import { store } from "./store";
+import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerState, State } from "./schema";
+import { promises, selectors, store, type CurrentPlacementActions } from "./store";
 
 @element
 export class DfFlight extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
+
+    @watch(promises.leaves.busy)
+    accessor _promisesBusy!: boolean;
+
+    @watch(store.leaves.state)
+    accessor _state!: State;
+
+    @watch(store.leaves.runner_state)
+    accessor _runnerState!: RunnerState;
+
+    @watch(store.leaves.pause_on_fail)
+    accessor _pauseOnFail!: boolean;
+
+    @watch(store.leaves.paused_on)
+    accessor _pausedOn!: PausedOn | null;
 
     @watch(store.leaves.last_action)
     accessor _lastAction!: LastAction | null;
@@ -27,38 +44,264 @@ export class DfFlight extends GlimmerElement {
     @watch(store.leaves.next_action)
     accessor _nextAction!: NextAction | null;
 
+    @watch(selectors.totalPlacementCount)
+    accessor _totalPlacementsCount!: number;
+
+    @watch(selectors.completedPlacementCount)
+    accessor _completedPlacementsCount!: number;
+
+    @watch(store.leaves.current_board)
+    accessor _currentBoard!: string;
+
+    @watch(store.leaves.current_placement)
+    accessor _currentPlacement!: string;
+
+    @watch(store.leaves.current_placement_state)
+    accessor _currentPlacementState!: PlacementState | null;
+
+    @watch(selectors.currentPlacementActions)
+    accessor _currentPlacementActions!: CurrentPlacementActions;
+
+    @watch(store.leaves.outcome)
+    accessor _outcome!: Outcome | null;
+
     override render() {
-        const { _lastAction, _nextAction } = this;
-
-        const camera = html`<df-camera-preview show-bottom show-vision></df-camera-preview>`;
-        const lastAction = html`
-            <gl-panel variant="secondary">
-                <div slot="title">Last action</div>
-                <p>${_lastAction?.description}</p>
-            </gl-panel>
-        `;
-        const nextAction = html`
-            <gl-panel variant="primary">
-                <div slot="title">Next action</div>
-                <p>${_nextAction?.description}</p>
-            </gl-panel>
-        `;
-        const controls = html`
-            <gl-panel>
-                <div slot="title">Controls</div>
-                <gl-button>Resume</gl-button>
-            </gl-panel>
-        `;
-
         return html`
-            <df-flight-layout>
-                <gl-stack horizontal part="header">
-                    ${camera}
-                    <gl-stack> ${lastAction} ${nextAction} </gl-stack>
-                    ${controls}
-                </gl-stack>
+            <df-step-layout>
                 <df-flight-placements-table></df-flight-placements-table>
-            </df-flight-layout>
+                ${this._renderMonitor()} ${this._renderFooterButtons()}
+            </df-step-layout>
         `;
     }
+
+    private _renderMonitor() {
+        const {
+            _lastAction,
+            _nextAction,
+            _completedPlacementsCount,
+            _totalPlacementsCount,
+            _currentBoard,
+            _currentPlacement,
+            _outcome,
+        } = this;
+
+        const _monitorControls = this._renderMonitorControls();
+
+        return html`<gl-panel title="Status" icon="timelapse" slot="sidebar" part="monitor">
+            <gl-stack>
+                <gl-field label="Placements">
+                    <span slot="label-addons">${_completedPlacementsCount} / ${_totalPlacementsCount}</span>
+                    <gl-slider
+                        part="progress-bar"
+                        readonly
+                        min="0"
+                        max=${_totalPlacementsCount}
+                        value=${_completedPlacementsCount}></gl-slider>
+                </gl-field>
+                <gl-field>
+                    <gl-text-input readonly type="output" value=${_currentBoard ?? "no board"}></gl-text-input>
+                    ${_currentPlacement &&
+                    html`<gl-text-input readonly type="output" value=${_currentPlacement ?? ""}></gl-text-input>`}
+                </gl-field>
+                <gl-field>
+                    <gl-stack horizontal part="status-badges" grow="1"> ${this._renderStatusBadges()} </gl-stack>
+                </gl-field>
+                <gl-field label="Last action">
+                    <gl-text-input readonly type="output" value=${_lastAction?.description ?? ""}></gl-text-input>
+                </gl-field>
+                ${_nextAction && _nextAction.type != "none"
+                    ? html`<gl-field label="Next action">
+                          <gl-text-input readonly type="output" value=${_nextAction?.description ?? ""}></gl-text-input>
+                      </gl-field>`
+                    : nothing}
+                ${_outcome &&
+                html`<gl-field label="Outcome">
+                    <gl-text-input readonly type="output" value=${humanize(_outcome)}></gl-text-input>
+                </gl-field>`}
+                ${_monitorControls}
+            </gl-stack>
+        </gl-panel>`;
+    }
+
+    private _renderMonitorControls() {
+        const { _state, _runnerState, _currentBoard, _currentPlacement, _currentPlacementActions: actions } = this;
+
+        if (_state == "done") {
+            return nothing;
+        }
+
+        const isPaused = _runnerState === "paused";
+
+        return html`<gl-field label="Controls" part="monitor-controls">
+            <gl-stack spacing="3">
+                ${[
+                    isPaused && actions.takeoverFeed
+                        ? html`<gl-button name="takeover_feed" variant="primary" icon="person"
+                              >Takeover feed</gl-button
+                          >`
+                        : nothing,
+                    isPaused && actions.takeoverPick
+                        ? html`<gl-button name="takeover_pick" variant="primary" icon="person">
+                              Takeover pick
+                          </gl-button>`
+                        : nothing,
+                    isPaused && actions.takeoverAlign
+                        ? html`<gl-button name="takeover_align" variant="primary" icon="person">
+                              Takeover align
+                          </gl-button>`
+                        : nothing,
+                    isPaused && actions.retryAlign
+                        ? html`<gl-button name="retry_align" variant="accent" quiet icon="square_dot">
+                              Retry align
+                          </gl-button>`
+                        : nothing,
+                    isPaused && actions.retryPick
+                        ? html`<gl-button name="retry_pick" variant="accent" quiet icon="colorize">
+                              Retry pick
+                          </gl-button>`
+                        : nothing,
+                    isPaused && actions.retryFeed
+                        ? html`<gl-button name="retry_feed" variant="accent" quiet icon="cookie">Retry feed</gl-button>`
+                        : nothing,
+                    _currentBoard
+                        ? html`<gl-button name="cancel_board" variant="danger" icon="cancel" quiet
+                              >Cancel board ${_currentBoard}</gl-button
+                          >`
+                        : nothing,
+                    actions.cancel
+                        ? html`<gl-button name="cancel_placement" variant="danger" icon="cancel" quiet
+                              >Cancel placement ${_currentPlacement}</gl-button
+                          >`
+                        : nothing,
+                ]}
+            </gl-stack>
+        </gl-field>`;
+    }
+
+    private _renderStatusBadges() {
+        const state = this._currentPlacementState;
+        const r = this._renderStatusBadge;
+        const r4 = (feed: BadgeState, pick: BadgeState, align: BadgeState, place: BadgeState) => [
+            r("feed", feed),
+            r("pick", pick),
+            r("align", align),
+            r("place", place),
+        ];
+        switch (state) {
+            case null:
+            case undefined:
+                return html`<gl-badge variant="secondary" quiet>no placement</gl-badge>`;
+            case "not_started":
+                return r4("none", "none", "none", "none");
+            case "started":
+                return r4("next", "none", "none", "none");
+            case "feeding":
+                return r4("busy", "none", "none", "none");
+            case "feed_failed":
+                return r4("failed", "none", "none", "none");
+            case "operator_feed":
+                return r("operator feed", "special");
+            case "fed":
+                return r4("done", "next", "none", "none");
+            case "picking":
+                return r4("done", "busy", "none", "none");
+            case "pick_failed":
+                return r4("done", "failed", "none", "none");
+            case "operator_pick":
+                return r("operator pick", "special");
+            case "picked":
+                return r4("done", "done", "next", "none");
+            case "aligning":
+                return r4("done", "done", "busy", "none");
+            case "align_failed":
+                return r4("done", "done", "failed", "none");
+            case "operator_align":
+                return r("operator align", "special");
+            case "aligned":
+                return r4("done", "done", "done", "next");
+            case "placing":
+                return r4("done", "done", "done", "busy");
+            case "placed":
+                return r4("done", "done", "done", "done");
+            case "discarding":
+                return r("discarding", "failed_busy");
+            case "discarded":
+                return r("discarded", "failed");
+            case "done":
+                return r("done", "done");
+        }
+    }
+
+    private _renderStatusBadge(name: string, status: BadgeState) {
+        const { icon, variant, quiet, spin } = {
+            none: { icon: "", variant: "secondary", quiet: true },
+            next: { icon: "pending", variant: "accent", quiet: true },
+            busy: { icon: "progress_activity", variant: "accent", spin: true },
+            failed: { icon: "warning", variant: "danger" },
+            failed_busy: { icon: "warning", variant: "danger", spin: true },
+            done: { icon: "check", variant: "success" },
+            special: { icon: "help", variant: "primary" },
+        }[status];
+        return html`<gl-badge variant=${variant} ?quiet=${quiet}>
+            <gl-icon ?spin=${spin}>${spin ? "" : icon}</gl-icon>
+            <span>${name}</span>
+        </gl-badge>`;
+    }
+
+    private *_renderFooterButtons() {
+        const { _state, _runnerState, _promisesBusy, _pauseOnFail } = this;
+
+        yield html`<gl-button slot="left" name="cancel" variant="ghost">Cancel</gl-button>`;
+
+        if (_promisesBusy) {
+            yield html`<gl-button slot="right" variant="ghost" loading inert></gl-button>`;
+        }
+
+        if (_state === "done") {
+            yield html`<gl-button slot="right" variant="success" quiet inert>Done!</gl-button>`;
+            return;
+        }
+
+        yield html`<gl-button
+            slot="right"
+            name="pause"
+            variant="accent"
+            trailing-icon="play_pause"
+            toggle
+            ?checked=${_pauseOnFail}
+            >Pause on error</gl-button
+        >`;
+
+        switch (_runnerState) {
+            case "initial":
+            case "starting":
+            case "resuming":
+            case "pausing":
+            case "stopping":
+                yield html`<gl-stack horizontal slot="right" align-items="center" spacing="0">
+                    <gl-button variant="ghost" loading inert></gl-button>
+                    <span>${_runnerState}...</span>
+                </gl-stack>`;
+                break;
+            case "running":
+                yield html`<gl-button slot="right" name="pause" variant="primary" icon="pause">Pause</gl-button>`;
+                break;
+            case "paused":
+                yield html`<gl-button slot="right" name="resume" variant="success" trailing-icon="resume"
+                    >Resume</gl-button
+                >`;
+                yield html`<gl-button slot="right" name="advance" variant="primary" trailing-icon="step">
+                    Advance
+                </gl-button>`;
+                break;
+            case "errored":
+                yield html`<gl-button slot="right" variant="danger" quiet inert>Errored</gl-button>`;
+                break;
+            case "stopped":
+                yield html`<gl-button slot="right" variant="ghost" quiet inert>Stopped</gl-button>`;
+                break;
+        }
+    }
 }
+
+type BadgeState = "none" | "next" | "busy" | "failed" | "failed_busy" | "done" | "special";
