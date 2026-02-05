@@ -27,6 +27,56 @@ const { store, promises, call } = createHostStore<Flight>("flight", {
 
 export { promises, store };
 
+export const selectors = {
+    placements: store.select((s) => {
+        return s.boards.flatMap((board) => board.placements);
+    }),
+    /* NOTE: These selectors might be useful to eventually move into the host */
+    totalPlacementCount: store.select((s) => {
+        return s.boards.reduce((count, board) => count + board.placements.length, 0);
+    }),
+    completedPlacementCount: store.select((s) => {
+        return s.boards.reduce((count, board) => {
+            return count + board.placements.filter((placement) => placement.state == "done").length;
+        }, 0);
+    }),
+    currentPlacementActions: store.select((s): CurrentPlacementActions => {
+        const state = s.current_placement_state;
+        switch (state) {
+            case "not_started":
+            case "started":
+            case "feeding":
+            case "picking":
+            case "aligning":
+            case "placing":
+            case "discarding":
+            case "discarded":
+                return { cancel: true };
+            case "fed":
+            case "feed_failed":
+                return { cancel: true, retryFeed: true, takeoverFeed: true };
+            case "picked":
+            case "pick_failed":
+                return { cancel: true, retryFeed: true, retryPick: true, takeoverPick: true };
+            case "aligned":
+            case "align_failed":
+                return { cancel: true, retryFeed: true, retryPick: true, retryAlign: true, takeoverAlign: true };
+            default:
+                return {};
+        }
+    }),
+};
+
+export type CurrentPlacementActions = {
+    cancel?: boolean;
+    retryFeed?: boolean;
+    takeoverFeed?: boolean;
+    retryPick?: boolean;
+    takeoverPick?: boolean;
+    retryAlign?: boolean;
+    takeoverAlign?: boolean;
+};
+
 export const actions = {
     async get() {
         return await call<Flight>("get");
