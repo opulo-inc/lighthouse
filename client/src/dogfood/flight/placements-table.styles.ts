@@ -40,17 +40,22 @@ export default css`
             color: var(--color-cyan-700);
         }
 
-        [data-placement-state="initial"] .state-icon {
-            color: var(--color-slate-700);
+        .state-icon {
+            color: var(--state-icon-color);
         }
-        [data-placement-state="placed"] .state-icon {
-            color: var(--color-green-700);
+
+        [data-placement-state="initial"] {
+            --state-icon-color: var(--color-slate-700);
         }
-        [data-placement-state="cancelled"] .state-icon {
-            color: var(--color-red-700);
+        [data-placement-state$="failed"] {
+            --state-icon-color: var(--color-orange-700);
         }
-        [data-placement-state$="failed"] .state-icon {
-            color: var(--color-orange-700);
+        [data-placement-outcome="failed"],
+        [data-placement-outcome="cancelled"] {
+            --state-icon-color: var(--color-red-600);
+        }
+        [data-placement-outcome="placed"] {
+            --state-icon-color: var(--color-green-700);
         }
         [data-is-current] {
             --bg: var(--color-slate-200);

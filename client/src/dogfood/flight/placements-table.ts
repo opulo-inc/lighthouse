@@ -38,13 +38,17 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         return html`${Object.values(_boards).map((board) => this._renderBoard(board))}`;
     }
 
-    private _renderBoard(board: Board) {
-        const {
-            name,
-            world_position: [x, y],
-            world_rotation: r,
-            is_cancellable,
-        } = board;
+    private _renderBoard({
+        name,
+        world_position: [x, y],
+        world_rotation: r,
+        is_cancellable,
+        is_skippable,
+        state,
+        outcome,
+        placements,
+    }: Board) {
+        const humanState = outcome ? humanize(outcome) : humanize(state);
 
         return html`<table class="is-full-width" @--button-click=${this._handleBoardTableAction}>
             <tbody>
@@ -72,21 +76,35 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <td align="right">
                         <code>${Formatters.degrees(r)}°</code>
                     </td>
-                    <td align="right">${humanize(board.state)}</td>
+                    <td align="right">${humanState}</td>
                     <td align="right">
                         <gl-button
                             data-action="skip-board"
-                            data-board-name="${board.name}"
+                            data-board-name="${name}"
                             name="skip_board"
+                            variant="danger"
+                            icon="block"
                             action
-                            toggle
+                            ?hidden=${!is_skippable}></gl-button>
+                        <gl-button
+                            data-action="cancel-board"
+                            data-board-name="${name}"
+                            name="cancel_board"
                             variant="danger"
                             icon="cancel"
-                            ?disabled=${!is_cancellable}></gl-button>
+                            action
+                            ?hidden=${!is_cancellable}></gl-button>
+                        <gl-button
+                            name="placeholder"
+                            icon="cancel"
+                            action
+                            disabled
+                            variant="ghost"
+                            ?hidden=${is_cancellable || is_skippable}></gl-button>
                     </td>
                 </tr>
             </tbody>
-            ${this._renderPlacements(Object.values(board.placements))}
+            ${this._renderPlacements(Object.values(placements))}
         </table>`;
     }
 
@@ -114,7 +132,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
             const isCurrent = _currentBoard === board_name && _currentPlacement === name;
 
             let stateIcon = "question_mark";
-            const humanState = humanize(state);
+            const humanState = outcome ? humanize(outcome) : humanize(state);
 
             switch (outcome) {
                 case "cancelled":
