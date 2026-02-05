@@ -13,6 +13,7 @@ import type { ExceptionInfo } from "../common/exception-info";
 export type Flight = {
     runner_state: RunnerState;
     pause_points: PausePoint[];
+    pause_on_fail: boolean;
     paused_on: PausedOn | null;
     state: State;
     outcome: Outcome | null;

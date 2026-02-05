@@ -12,6 +12,7 @@ import type { DetectionOptions, Flight, PausePoint } from "./schema";
 const { store, promises, call } = createHostStore<Flight>("flight", {
     runner_state: "initial",
     pause_points: [],
+    pause_on_fail: false,
     paused_on: null,
     state: "not_started",
     outcome: null,

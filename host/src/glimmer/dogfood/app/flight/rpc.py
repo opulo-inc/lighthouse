@@ -236,6 +236,7 @@ class Flight(Schema, frozen=True):
     # Runner state
     runner_state: r.State
     pause_points: Sequence[m.PausePoint]
+    pause_on_fail: bool
     paused_on: PausedOn | None = None
 
     # Flight model state
@@ -260,6 +261,7 @@ class Flight(Schema, frozen=True):
             runner_state=runner.state,
             last_action=LastAction.from_result(flight.last_action) if flight.last_action is not None else None,
             pause_points=list(runner.pause_points.pause_points),
+            pause_on_fail=runner.pause_points.pause_on_fail,
             paused_on=PausedOn.from_model(runner.paused_on),
             state=flight.state,
             outcome=flight.outcome,
