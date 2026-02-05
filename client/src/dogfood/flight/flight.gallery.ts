@@ -11,39 +11,56 @@ import { html } from "@glimmer/lit";
 
 import "./flight";
 
-import autonomousExamples from "glob:./example-data/autonomous-*.json";
+import autonomousAllFailExamples from "glob:./example-data/autonomous-all-fail/*.json";
+import autonomousAllOkExamples from "glob:./example-data/autonomous-all-ok/*.json";
+import oneStepExample from "./example-data/after-advance-1.json";
 import type { Flight } from "./schema";
 import { store } from "./store";
 
-const autonomousExampleKeys = Array.from(Object.keys(autonomousExamples));
+let timelineKeys: string[] = [];
+let timelineKey: string | null | undefined = null;
 
-let currentKey = autonomousExampleKeys[0];
-
-const entries = mapValues(
+const timelineEntries = mapValues(
     {
-        example: autonomousExamples,
+        "autonomous all ok": autonomousAllOkExamples,
+        "autonomous all fail": autonomousAllFailExamples,
     },
-    (data) => ({
-        setup() {},
+    (timeline) => ({
+        setup() {
+            timelineKeys = Array.from(Object.keys(timeline));
+            timelineKey = timelineKeys[0];
+            console.log({ timelineKeys });
+        },
         render({ host }: GalleryContext) {
             const _handleSlider = (e: InputEvent) => {
                 const slider = e.target as GlSlider;
                 const index = slider.value;
-                currentKey = autonomousExampleKeys[index];
+                timelineKey = timelineKeys[index];
                 host.requestUpdate();
             };
 
-            const data = autonomousExamples[currentKey ?? ""];
+            const data = timeline[timelineKey ?? ""];
 
             store.set(store.getInitial());
             store.set(data as unknown as Flight);
 
-            return html` <gl-stack>
-                <gl-slider min="0" max=${autonomousExampleKeys.length - 1} step="1" @input=${_handleSlider}></gl-slider>
+            return html`<gl-stack style="width: 100%; height: 100%; overflow: hidden;">
+                <gl-slider min="0" max=${timelineKeys.length - 1} step="1" @input=${_handleSlider}></gl-slider>
                 <df-flight></df-flight>
             </gl-stack>`;
         },
     }),
 );
 
-export default entries satisfies GalleryEntries;
+export default {
+    "one step": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(oneStepExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    ...timelineEntries,
+} satisfies GalleryEntries;
