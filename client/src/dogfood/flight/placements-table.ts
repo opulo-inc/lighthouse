@@ -83,7 +83,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <th scope="rowgroup" class="status" align="right">Status</th>
                     <th scope="rowgroup" class="actions" align="right"></th>
                 </tr>
-                <tr ?data-is-current=${isCurrent}>
+                <tr data-board-state=${state} data-board-outcome=${outcome ?? ""} ?data-is-current=${isCurrent}>
                     <td class="index">${index + 1}</td>
                     <td class="progress-marker">${this._renderStateIcon(state, outcome)}</td>
                     <td class="grow name">${name}</td>
@@ -130,6 +130,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 cancelled: "cancel",
                 failed: "warning",
                 placed: "check",
+                completed: "check",
+                partially_completed: "warning",
                 not_started: "check_indeterminate_small",
                 in_progress: "downloading",
             }[(outcome ?? state) as string] ?? "spin";

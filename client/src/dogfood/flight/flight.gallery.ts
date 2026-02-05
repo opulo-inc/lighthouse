@@ -14,6 +14,7 @@ import "./flight";
 import autonomousAllFailExamples from "glob:./example-data/autonomous-all-fail/*.json";
 import autonomousAllOkExamples from "glob:./example-data/autonomous-all-ok/*.json";
 import oneStepExample from "./example-data/after-advance-1.json";
+import pausedOnFailExample from "./example-data/paused_on_fail.json";
 import type { Flight } from "./schema";
 import { store } from "./store";
 
@@ -82,6 +83,15 @@ export default {
                     },
                 ],
             });
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "paused on error": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(pausedOnFailExample as unknown as Flight);
         },
         render({ host }: GalleryContext) {
             return html`<df-flight></df-flight>`;

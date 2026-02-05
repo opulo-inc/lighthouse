@@ -100,6 +100,27 @@ async def wait_state(client: rpc.TestClient, *states: str) -> Flight:
         timeout.check()
 
 
+async def wait_runner_state(client: rpc.TestClient, *states: str) -> Flight:
+    timeout = Timeout(1)
+    while True:
+        flight = await client.call("flight.get", result_type=Flight)
+        if flight.runner_state in states:
+            return flight
+        timeout.check()
+
+
+def _save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    events = unique_justseen(client.notifications.pluck(type=Flight))
+    for n, event in enumerate(events):
+        suffix = "-".join(
+            (
+                event.last_action.type if event.last_action else "none",
+                event.next_action.action if event.next_action else "none",
+            ),
+        )
+        generated_output.save(f"{generated_output.test_name}/{n:02}-{suffix}", event)
+
+
 @pytest.mark.asyncio
 async def test_autonomous_all_ok(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
     await client.call("flight.resume")
@@ -109,15 +130,7 @@ async def test_autonomous_all_ok(client: rpc.TestClient, generated_output: Gener
     assert flight.state == "done"
     assert flight.outcome == "completed"
 
-    events = unique_justseen(client.notifications.pluck(type=Flight))
-    for n, event in enumerate(events):
-        suffix = "-".join(
-            (
-                event.last_action.type if event.last_action else "none",
-                event.next_action.action if event.next_action else "none",
-            ),
-        )
-        generated_output.save(f"autonomous-all-ok/{n:02}-{suffix}", event)
+    _save_events(client, generated_output)
 
 
 @pytest.mark.asyncio
@@ -136,12 +149,24 @@ async def test_autonomous_all_fail(machine: IMachine, client: rpc.TestClient, ge
     assert flight.state == "done"
     assert flight.outcome == "partially_completed"
 
-    events = unique_justseen(client.notifications.pluck(type=Flight))
-    for n, event in enumerate(events):
-        suffix = "-".join(
-            (
-                event.last_action.type if event.last_action else "none",
-                event.next_action.action if event.next_action else "none",
-            ),
+    _save_events(client, generated_output)
+
+
+@pytest.mark.asyncio
+async def test_autonomous_pause_on_fail(
+    machine: IMachine, client: rpc.TestClient, generated_output: GeneratedOutputFixture
+):
+    pstub.method(machine.visual_align).return_value = Err(
+        models.AlignError(
+            message="example error",
         )
-        generated_output.save(f"autonomous-all-fail/{n:02}-{suffix}", event)
+    )
+
+    await client.call("flight.set_pause_on_fail", params=dict(enabled=True))
+    await client.call("flight.resume")
+
+    flight = await wait_runner_state(client, "paused")
+
+    assert flight.paused_on is not None
+
+    generated_output.save("paused_on_fail", flight)

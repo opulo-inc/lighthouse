@@ -83,11 +83,18 @@ export class DfFlight extends GlimmerElement {
             _currentBoard,
             _currentPlacement,
             _outcome,
+            _runnerState,
         } = this;
 
         const _monitorControls = this._renderMonitorControls();
 
-        return html`<gl-panel title="Status" icon="timelapse" slot="sidebar" part="monitor">
+        const isRunning = _runnerState == "running";
+
+        return html`<gl-panel title="Overview" icon="timelapse" slot="sidebar" part="monitor">
+            <gl-badge slot="actions" variant=${isRunning ? "success" : "primary"} ?hidden=${!!_outcome}
+                >${humanize(_runnerState)}</gl-badge
+            >
+            <gl-badge slot="actions" variant="secondary" ?hidden=${!_outcome}>Finished</gl-badge>
             <gl-stack>
                 <gl-field label="Placements">
                     <span slot="label-addons">${_completedPlacementsCount} / ${_totalPlacementsCount}</span>
@@ -98,7 +105,7 @@ export class DfFlight extends GlimmerElement {
                         max=${_totalPlacementsCount}
                         value=${_completedPlacementsCount}></gl-slider>
                 </gl-field>
-                <gl-field>
+                <gl-field label="Current">
                     <gl-text-input readonly type="output" value=${_currentBoard ?? "no board"}></gl-text-input>
                     ${_currentPlacement &&
                     html`<gl-text-input readonly type="output" value=${_currentPlacement ?? ""}></gl-text-input>`}
@@ -109,7 +116,7 @@ export class DfFlight extends GlimmerElement {
                 <gl-field label="Last action">
                     <gl-text-input readonly type="output" value=${_lastAction?.description ?? ""}></gl-text-input>
                 </gl-field>
-                ${_nextAction && _nextAction.type != "none"
+                ${!_outcome && _nextAction
                     ? html`<gl-field label="Next action">
                           <gl-text-input readonly type="output" value=${_nextAction?.description ?? ""}></gl-text-input>
                       </gl-field>`
@@ -265,8 +272,9 @@ export class DfFlight extends GlimmerElement {
         yield html`<gl-button
             slot="right"
             name="pause"
-            variant="accent"
-            trailing-icon="play_pause"
+            variant="ghost"
+            icon="close"
+            checked-icon="check"
             toggle
             ?checked=${_pauseOnFail}
             >Pause on error</gl-button
