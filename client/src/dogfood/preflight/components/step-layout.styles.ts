@@ -81,4 +81,10 @@ export default css`
             width: 100%;
         }
     }
+
+    [part="footer"] {
+        gl-button-group {
+            align-items: center;
+        }
+    }
 `;

@@ -5,7 +5,7 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { attribute, css, element, html, SlotPresenceController } from "@glimmer/lit";
+import { attribute, css, element, html, nothing, SlotPresenceController } from "@glimmer/lit";
 
 import styles from "./step-layout.styles";
 
@@ -35,8 +35,7 @@ export class DfStepLayout extends GlimmerElement {
 
         return html`
             <gl-panel part="container">
-                <slot name="title" slot="title">${title}</slot>
-                <gl-icon slot="icon">${icon}</gl-icon>
+                ${title ? html`<slot name="title" slot="title">${title}</slot><gl-icon slot="icon">${icon}</gl-icon>` : nothing}
                 <gl-stack part="body" horizontal spacing="0">
                     <div part="main">
                         <gl-stack part="content" spacing="5">
