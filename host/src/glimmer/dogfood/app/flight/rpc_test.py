@@ -4,13 +4,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 
 import pytest
 
 from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry.angle import Angle
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.itertools_ext import unique_justseen
-from glimmer.common.result import Err
+from glimmer.common.result import Err, Ok
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
@@ -91,25 +93,44 @@ async def test_advance(client: rpc.TestClient, generated_output: GeneratedOutput
     generated_output.save("after-advance-1", flight)
 
 
-async def wait_state(client: rpc.TestClient, *states: str) -> Flight:
+async def wait(client: rpc.TestClient, predicate: Callable[[Flight], bool]) -> Flight:
     timeout = Timeout(1)
     while True:
         flight = await client.call("flight.get", result_type=Flight)
-        if flight.state in states:
+        if predicate(flight):
             return flight
         timeout.check()
 
 
-async def wait_runner_state(client: rpc.TestClient, *states: str) -> Flight:
-    timeout = Timeout(1)
-    while True:
-        flight = await client.call("flight.get", result_type=Flight)
-        if flight.runner_state in states:
-            return flight
-        timeout.check()
+async def wait_done(client: rpc.TestClient) -> Flight:
+    return await wait(client, lambda f: f.state == "done")
 
 
-def _save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+async def wait_paused(client: rpc.TestClient) -> Flight:
+    return await wait(client, lambda f: f.runner_state == "paused")
+
+
+def setup_align_error(machine: IMachine):
+    pstub.method(machine.visual_align).return_value = Err(
+        models.AlignError(
+            message="example error",
+        )
+    )
+
+
+def clear_align_error(machine: IMachine):
+    pstub.method(machine.visual_align).return_value = Ok(
+        models.AlignedPart(
+            by=models.AlignedBy.MACHINE,
+            nozzle="left",
+            reference=Vec3.zero(),
+            position=Vec3(1, 2, 0),
+            rotation=Angle(degrees=0),
+        )
+    )
+
+
+def save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
     events = unique_justseen(client.notifications.pluck(type=Flight))
     for n, event in enumerate(events):
         suffix = "-".join(
@@ -125,48 +146,67 @@ def _save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixtur
 async def test_autonomous_all_ok(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
     await client.call("flight.resume")
 
-    flight = await wait_state(client, "done")
+    flight = await wait_done(client)
 
-    assert flight.state == "done"
     assert flight.outcome == "completed"
 
-    _save_events(client, generated_output)
+    save_events(client, generated_output)
 
 
 @pytest.mark.asyncio
 async def test_autonomous_all_fail(machine: IMachine, client: rpc.TestClient, generated_output: GeneratedOutputFixture):
-    pstub.method(machine.visual_align).return_value = Err(
-        models.AlignError(
-            message="example error",
-        )
-    )
+    setup_align_error(machine)
 
     await client.call("flight.set_pause_on_fail", params=dict(enabled=False))
     await client.call("flight.resume")
 
-    flight = await wait_state(client, "done")
+    flight = await wait_done(client)
 
-    assert flight.state == "done"
     assert flight.outcome == "partially_completed"
 
-    _save_events(client, generated_output)
+    save_events(client, generated_output)
 
 
 @pytest.mark.asyncio
-async def test_autonomous_pause_on_fail(
-    machine: IMachine, client: rpc.TestClient, generated_output: GeneratedOutputFixture
-):
-    pstub.method(machine.visual_align).return_value = Err(
-        models.AlignError(
-            message="example error",
-        )
-    )
+async def test_pause_on_fail(machine: IMachine, client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    setup_align_error(machine)
 
     await client.call("flight.set_pause_on_fail", params=dict(enabled=True))
     await client.call("flight.resume")
 
-    flight = await wait_runner_state(client, "paused")
+    flight = await wait_paused(client)
 
     assert flight.paused_on is not None
 
     generated_output.save("paused_on_fail", flight)
+
+
+@pytest.mark.asyncio
+async def test_skip_placement(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    await client.call("flight.skip_placement", params=dict(board_name="ring-light", placement_name="R1"))
+    await client.call("flight.resume")
+
+    flight = await wait_done(client)
+
+    assert flight.outcome == "partially_completed"
+
+    generated_output.save("skip_placement", flight)
+
+
+@pytest.mark.asyncio
+async def test_cancel_placement(machine: IMachine, client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    setup_align_error(machine)
+
+    await client.call("flight.set_pause_on_fail", params=dict(enabled=True))
+    await client.call("flight.resume")
+
+    flight = await wait_paused(client)
+
+    await client.call("flight.cancel_placement")
+
+    clear_align_error(machine)
+
+    await client.call("flight.resume")
+    flight = await wait_done(client)
+
+    generated_output.save("cancel_placement", flight)
