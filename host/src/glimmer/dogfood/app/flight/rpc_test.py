@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Generator
+from dataclasses import replace
 
 import pytest
 
@@ -14,7 +15,7 @@ from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app import job
+from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import lifespan, rpc
 
@@ -210,3 +211,68 @@ async def test_cancel_placement(machine: IMachine, client: rpc.TestClient, gener
     flight = await wait_done(client)
 
     generated_output.save("cancel_placement", flight)
+
+
+@pytest.mark.asyncio
+async def test_takeover_feed_ok(
+    machine: IMachine,
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
+    await client.call(
+        "flight.add_pause_point",
+        params=dict(pause_point=dict(board="ring-light", placement="R1", type="fed")),
+    )
+    await client.call("flight.resume")
+
+    flight = await wait_paused(client)
+
+    assert flight.current_placement == "R1"
+    assert flight.current_placement_state == "fed"
+
+    await client.call("flight.takeover_feed")
+    flight = await client.call("flight.get", result_type=Flight)
+
+    assert flight.current_placement_state == "operator_feed"
+
+    generated_output.save("takeover_feed_ok", flight)
+
+
+@pytest.mark.asyncio
+async def test_takeover_feed_err(
+    machine: IMachine,
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
+    def feed(part: job.Part):
+        print(part.name)
+        if part.name == "R-0805-330R":
+            return Err(feeders.FeederError("simulated feeder error"))
+        return Ok(
+            replace(
+                feeders.FedPart(
+                    feeder_type="photon",
+                    feeder_name="photon:1",
+                    part_name="stub",
+                    pick_position=Vec3(1, 2, 3),
+                ),
+                part_name=part.name,
+            )
+        )
+
+    pstub.method(machine.feed).side_effect = feed
+
+    await client.call("flight.set_pause_on_fail", params=dict(enabled=True))
+    await client.call("flight.resume")
+
+    flight = await wait_paused(client)
+
+    assert flight.current_placement == "R1"
+    assert flight.current_placement_state == "feed_failed"
+
+    await client.call("flight.takeover_feed")
+    flight = await client.call("flight.get", result_type=Flight)
+
+    assert flight.current_placement_state == "operator_feed"
+
+    generated_output.save("takeover_feed_err", flight)
