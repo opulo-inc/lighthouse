@@ -39,11 +39,12 @@ export class DfFlightPlacementsTable extends GlimmerElement {
     }
 
     private _renderBoard(board: Board) {
-        // TODO
-        const [x, y] = [1, 2];
-        const r = 0;
-
-        const isCancellable = !board.outcome;
+        const {
+            name,
+            world_position: [x, y],
+            world_rotation: r,
+            is_cancellable,
+        } = board;
 
         return html`<table class="is-full-width" @--button-click=${this._handleBoardTableAction}>
             <tbody>
@@ -61,7 +62,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 </tr>
                 <tr>
                     <td></td>
-                    <td colspan="4">${board.name}</td>
+                    <td colspan="4">${name}</td>
                     <td align="right">
                         <code>${Formatters.mm(x)}</code>
                     </td>
@@ -81,7 +82,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                             toggle
                             variant="danger"
                             icon="cancel"
-                            ?disabled=${!isCancellable}></gl-button>
+                            ?disabled=${!is_cancellable}></gl-button>
                     </td>
                 </tr>
             </tbody>
@@ -106,21 +107,21 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 align_result,
                 world_position: [x, y],
                 world_rotation,
+                is_cancellable,
+                is_skippable,
             } = placement;
 
             const isCurrent = _currentBoard === board_name && _currentPlacement === name;
 
             let stateIcon = "question_mark";
-            let humanState = humanize(state);
+            const humanState = humanize(state);
 
             switch (outcome) {
                 case "cancelled":
                     stateIcon = "cancel";
-                    humanState = "Cancelled";
                     break;
                 case "failed":
                     stateIcon = "warning";
-                    humanState = "Failed";
                     break;
                 case "placed":
                     stateIcon = "check";
@@ -138,7 +139,6 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     break;
             }
 
-            const isCancellable = outcome == null;
             const canPauseAtFeed = feed_result == null;
             const canPauseAtPick = pick_result == null;
             const canPauseAtAlign = align_result == null;
@@ -150,7 +150,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 align: false,
             };
 
-            return html`<tr class="placement" data-placement-state=${state} data-placement-outcome=${outcome} ?data-is-current=${isCurrent}>
+            return html`<tr class="placement" data-placement-state=${state} data-placement-outcome=${outcome ?? ""} ?data-is-current=${isCurrent}>
                         <td class="progress-marker">
                             <gl-stack horizontal spacing="3" justify-content="end">
                                 ${isCurrent ? html`<gl-icon class="marker-icon">arrow_forward</gl-icon>` : nothing}
@@ -213,9 +213,25 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                                 data-placement-name="${name}"
                                 name="skip"
                                 variant="danger"
+                                icon="block"
+                                action
+                                ?hidden=${!is_skippable}></gl-button>
+                            <gl-button
+                                data-action="cancel-placement"
+                                data-board-name="${board_name}"
+                                data-placement-name="${name}"
+                                name="skip"
+                                variant="danger"
                                 icon="cancel"
                                 action
-                                ?disabled=${!isCancellable}></gl-button>
+                                ?hidden=${!is_cancellable}></gl-button>
+                            <gl-button
+                                name="placeholder"
+                                icon="cancel"
+                                action
+                                disabled
+                                variant="ghost"
+                                ?hidden=${is_cancellable || is_skippable}></gl-button>
                         </td>
                     </tr> `;
         });
