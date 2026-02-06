@@ -79,7 +79,7 @@ export class DfJoggerXYR extends DfJoggerBase<XYR> {
     position?: XYR;
 
     @dotProperty()
-    adjustPosition!: (position: XYR) => Promise<void>;
+    adjustPosition!: (position: XYR) => Promise<unknown>;
 
     protected override render() {
         const [[x, y], r] = this.position ?? [[0, 0], 0];

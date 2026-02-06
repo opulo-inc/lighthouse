@@ -1,0 +1,144 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import "@glimmer/dogfood/components/host-error";
+import { GlimmerElement } from "@glimmer/elements/base";
+import { element, html, live, nothing } from "@glimmer/lit";
+
+import { watch } from "@glimmer/common/yrsa";
+import "../preflight/components/camera-preview";
+import type { XYR } from "../preflight/components/jogger";
+import "../preflight/components/step-layout";
+import styles from "./operator-align.styles";
+import type { Placement } from "./schema";
+import { actions, selectors } from "./store";
+
+@element
+export class DfOperatorAlign extends GlimmerElement {
+    static override styles = [...GlimmerElement.styles, styles];
+
+    @watch(selectors.currentPlacement)
+    accessor _placement!: Placement;
+
+    override render() {
+        const {
+            _placement: {
+                board_name,
+                name,
+                part,
+                nozzle,
+                rotation_in_tape,
+                feeder_name,
+                align_result,
+                aligned_part,
+                align_count,
+                detection_options,
+                world_rotation,
+            },
+        } = this;
+
+        if (!aligned_part) {
+            return nothing;
+        }
+
+        const error = align_result?.error ?? null;
+
+        const [x, y, _] = aligned_part.position;
+        const r = aligned_part.rotation;
+
+        return html`<df-step-layout title="Operator align">
+            <df-camera-preview slot="camera" show-top show-vision></df-camera-preview>
+
+            <gl-stack slot="bottom" part="controls" horizontal justify-content="center">
+                <gl-panel title="Placement details" icon="memory">
+                    <gl-stack>
+                        <gl-field label="Board">
+                            <gl-text-input readonly value="${board_name}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Placement">
+                            <gl-text-input readonly value="${name}"></gl-text-input>
+                        </gl-field>
+                    </gl-stack>
+                </gl-panel>
+                <df-jogger-xyr .position=${[[x, y], r] as XYR} .adjustPosition=${this._adjustAlignment} title="Adjust">
+                    <gl-stack slot="extras" spacing="3" class="long-buttons"></gl-stack>
+                </df-jogger-xyr>
+                <gl-panel title="Detection options" icon="search">
+                    <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
+                        <gl-stack>
+                            <gl-field label="Light sensitivity">
+                                <gl-slider
+                                    name="light_sensitivity"
+                                    min="0"
+                                    max="2"
+                                    value="${live(detection_options.light_sensitivity.toFixed(2))}"
+                                    step="0.01"></gl-slider>
+                            </gl-field>
+                            <gl-field label="Size">
+                                <gl-text-input
+                                    name="size"
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.01"
+                                    suffix="mm"
+                                    value="${live(detection_options.diameter.toFixed(2))}"></gl-text-input>
+                            </gl-field>
+                        </gl-stack>
+                    </form>
+                </gl-panel>
+            </gl-stack>
+
+            <gl-stack slot="sidebar">
+                <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
+                    <gl-stack spacing="3" class="long-buttons">
+                        <gl-button name="confirm" variant="success" icon="check"> Confirm aligned </gl-button>
+                        <gl-button name="abandon" variant="danger" icon="block"> Abandon align </gl-button>
+                        <gl-button name="retry_pick" variant="accent" quiet icon="square_dot"> Retry align </gl-button>
+                        <gl-button name="retry_pick" variant="accent" quiet icon="colorize"> Retry pick </gl-button>
+                        <gl-button name="retry_feed" variant="accent" quiet icon="cookie"> Retry feed </gl-button>
+                    </gl-stack>
+                </gl-panel>
+                <gl-panel title="Alignment details" icon="square_dot">
+                    ${!error
+                        ? html`<gl-badge slot="actions" variant="success">Success</gl-badge>`
+                        : html`<gl-badge slot="actions" variant="danger">Failed</gl-badge>`}
+                    <gl-stack>
+                        ${!error
+                            ? nothing
+                            : html` <gl-host-error
+                                  title=${error?.message ?? "unknown error"}
+                                  .error=${error?.error}></gl-host-error>`}
+                        <gl-field label="Target rotation">
+                            <gl-text-input readonly value="${world_rotation}" suffix="°"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Part">
+                            <gl-text-input readonly value="${part}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Nozzle">
+                            <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Rotation in tape">
+                            <gl-text-input readonly value="${rotation_in_tape}" suffix="°"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Feeder">
+                            <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Align attempts">
+                            <gl-text-input readonly value="${align_count}"></gl-text-input>
+                        </gl-field>
+                    </gl-stack>
+                </gl-panel>
+            </gl-stack>
+        </df-step-layout>`;
+    }
+
+    private async _handleDetectionOptionsChange(e: Event) {}
+
+    private async _adjustAlignment([position, rotation]: [[number, number], number]) {
+        return await actions.adjustAlignment(position, rotation);
+    }
+}

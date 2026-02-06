@@ -17,6 +17,7 @@ import styles from "./flight.styles";
 import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerState, State } from "./schema";
 import { promises, selectors, store, type CurrentPlacementActions } from "./store";
 
+import "./operator-align";
 import "./operator-feed";
 import "./operator-pick";
 import "./placements-table";

@@ -39,11 +39,12 @@ export class DfStepLayout extends GlimmerElement {
                 <gl-stack part="body" horizontal spacing="0">
                     <div part="main">
                         <gl-stack part="content" spacing="5">
-                            <slot>placeholder</slot>
+                            <slot></slot>
                         </gl-stack>
                         <div part="camera">
                             <slot name="camera"></slot>
                         </div>
+                        <slot name="bottom"></slot>
                     </div>
                     <gl-stack part="sidebar" spacing="3" ?hidden=${!hasSidebar}>
                         <slot name="sidebar"></slot>
