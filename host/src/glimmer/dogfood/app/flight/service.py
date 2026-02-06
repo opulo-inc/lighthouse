@@ -273,6 +273,15 @@ class Service:
 
             return placement
 
+    def move_to_initial_pick_position(self) -> Placement:
+        with self._placement_session() as (_, placement):
+            placement.expect_operator_pick()
+
+            fed_part = placement.fed_part
+            assert fed_part is not None
+
+            return self.adjust_pick_position(position=fed_part.pick_position)
+
     #
     # Aligning
     #

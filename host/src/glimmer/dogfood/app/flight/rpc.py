@@ -185,6 +185,11 @@ class Controller:
         return Placement.from_model(placement)
 
     @rpc.method
+    def move_to_initial_pick_position(self) -> Placement:
+        placement = self.flight.move_to_initial_pick_position()
+        return Placement.from_model(placement)
+
+    @rpc.method
     def enable_vacuum(self) -> Placement:
         placement = self.flight.enable_vacuum()
         return Placement.from_model(placement)
@@ -192,6 +197,11 @@ class Controller:
     @rpc.method
     def disable_vacuum(self) -> Placement:
         placement = self.flight.disable_vacuum()
+        return Placement.from_model(placement)
+
+    @rpc.method
+    def discard(self) -> Placement:
+        placement = self.flight.discard()
         return Placement.from_model(placement)
 
     #
