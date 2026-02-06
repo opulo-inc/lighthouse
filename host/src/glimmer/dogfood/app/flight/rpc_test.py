@@ -14,7 +14,7 @@ from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import lifespan, rpc
 
 from .conftest import Helper
-from .rpc import Flight, setup
+from .rpc import Flight, Placement, setup
 from .runner import Runner
 from .service import Service
 from .store import StoreStub
@@ -277,12 +277,17 @@ async def test_takeover_align_ok(
     assert flight.current_placement == "R1"
     assert flight.current_placement_state == "aligned"
 
-    await client.call("flight.takeover_align")
-    flight = await client.call("flight.get", result_type=Flight)
+    await client.call("flight.takeover_align", result_type=Placement)
 
+    flight = await client.call("flight.get", result_type=Flight)
     assert flight.current_placement_state == "operator_align"
 
     generated_output.save(generated_output.test_name, flight)
+
+    await client.call("flight.adjust_alignment", params=dict(position=[5, 6], rotation=7), result_type=Placement)
+
+    flight = await client.call("flight.get", result_type=Flight)
+    generated_output.save(f"{generated_output.test_name}+adjusted", flight)
 
 
 @pytest.mark.asyncio

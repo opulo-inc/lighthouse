@@ -380,7 +380,7 @@ class Placement:
     align_count: int = field(init=False, default=0)
     machine_align_result: AlignResult | None = field(init=False, default=None)
     operator_align_result: AlignResult | None = field(init=False, default=None)
-
+    aligned_part_at_takeover: AlignedPart | None = field(init=False, default=None)
     adjusted_detection_options: DetectionOptions | None = field(init=False, default=None)
     adjusted_aligned_part: AlignedPart | None = field(init=False, default=None)
 
@@ -394,8 +394,11 @@ class Placement:
     @property
     def aligned_part(self) -> AlignedPart | None:
         """The _effective_ aligned part, which is either the one manipulated during operator takeover or the vision result."""
-        if self.adjusted_aligned_part is not None:
-            return self.adjusted_aligned_part
+        if self.state == PlacementState.OPERATOR_ALIGN:
+            if self.adjusted_aligned_part is not None:
+                return self.adjusted_aligned_part
+            if self.aligned_part_at_takeover is not None:
+                return self.aligned_part_at_takeover
         if is_ok(self.align_result):
             return self.align_result.value
         return None
@@ -414,6 +417,7 @@ class Placement:
         self.machine_align_result = None
         self.operator_align_result = None
         self.adjusted_aligned_part = None
+        self.aligned_part_at_takeover = None
         # NOTE: Keep adjusted_detection_options
 
     def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
@@ -435,6 +439,8 @@ class Placement:
         self.state.assert_in(PlacementState.ALIGNING)
         self.machine_align_result = result
         self.align_count += 1
+        self.adjusted_aligned_part = None
+        self.aligned_part_at_takeover = None
 
         self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
@@ -472,7 +478,8 @@ class Placement:
             PlacementState.OPERATOR_ALIGN,
         )
         self.operator_align_result = None
-        self.adjusted_aligned_part = initial
+        self.aligned_part_at_takeover = initial
+        self.adjusted_aligned_part = None
 
     def expect_operator_align(self):
         self.state.assert_in(PlacementState.OPERATOR_ALIGN)
@@ -483,24 +490,23 @@ class Placement:
 
     def adjust_alignment(self, updated: AlignedPart):
         self.expect_operator_align()
-        self.adjusted_aligned_part = updated
+        self.adjusted_aligned_part = replace(updated, by=AlignedBy.OPERATOR)
 
     def confirm_aligned(self):
+        # Using self.aligned_part will give us either:
+        # - The adjusted aligned part, if the operator adjusted the alignment during takeover
+        # - The aligned part at takeover, if the operator did not adjust the alignment during takeover
+        # - The machine align result, if the operator did not adjust the alignment during takeover and the machine align succeeded
+        # NOTE: Must be accessed before changing the state, since the aligned_part property checks the state to
+        # determine whether to return the adjusted part or the part at takeover.
+        confirmed = self.aligned_part
+
         self.state = self.state.transition(
             PlacementState.OPERATOR_ALIGN,
             PlacementState.ALIGNED,
+            (confirmed is not None, "must have an aligned part to confirm alignment"),
         )
-
-        vision = self.machine_align_result.value if is_ok(self.machine_align_result) else None
-        adjusted = self.adjusted_aligned_part
-
-        assert adjusted is not None
-
-        # Check if the operator didn't actually change anything, in which case preserve the vision result.
-        if vision is not None and adjusted.equivalent_to(vision):
-            confirmed = vision
-        else:
-            confirmed = adjusted
+        assert confirmed is not None
 
         self.operator_align_result = Ok(confirmed)
 

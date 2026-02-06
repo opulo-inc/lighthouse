@@ -321,7 +321,11 @@ class Service:
 
     def takeover_align(self) -> Placement:
         with self._placement_session() as (session, placement):
-            initial = self.machine.start_operator_align(part=placement.part)
+            initial = placement.aligned_part
+
+            if initial is None:
+                initial = self.machine.start_operator_align(part=placement.part)
+
             placement.takeover_align(initial)
 
             session.save_flight()

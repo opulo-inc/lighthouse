@@ -382,6 +382,7 @@ class Placement(Schema, frozen=True):
     detection_options: DetectionOptions
     align_result: AlignResult | None
     aligned_part: AlignedPart | None
+    adjusted_aligned_part: AlignedPart | None
 
     discard_count: int
     is_discardable: bool
@@ -438,6 +439,9 @@ class Placement(Schema, frozen=True):
             pick_count=placement.pick_count,
             detection_options=DetectionOptions.from_model(placement.detection_options),
             aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
+            adjusted_aligned_part=AlignedPart.from_model(placement.adjusted_aligned_part)
+            if placement.adjusted_aligned_part is not None
+            else None,
             align_result=align_result,
             align_count=placement.align_count,
             discard_count=placement.discard_count,
