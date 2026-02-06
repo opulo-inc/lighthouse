@@ -72,6 +72,15 @@ export class DfFlight extends GlimmerElement {
     accessor _outcome!: Outcome | null;
 
     override render() {
+        return html` <gl-workbench-layout>
+            <gl-workbench-header slot="header">
+                <span slot="title">Flight</span>
+            </gl-workbench-header>
+            ${this._renderScreen()}
+        </gl-workbench-layout>`;
+    }
+
+    private _renderScreen() {
         const { _takeoverScreen } = this;
 
         switch (_takeoverScreen) {
