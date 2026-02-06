@@ -153,6 +153,7 @@ export type Placement = {
     detection_options: DetectionOptions;
     align_result: AlignResult | null;
     aligned_part: AlignedPart | null;
+    adjusted_aligned_part: AlignedPart | null;
 
     discard_count: number;
     is_discardable: boolean;

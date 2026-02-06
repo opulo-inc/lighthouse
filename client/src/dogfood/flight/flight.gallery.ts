@@ -18,6 +18,7 @@ import cancelledPlacementExample from "./example-data/cancel_placement.json";
 import pausedOnFailExample from "./example-data/paused_on_fail.json";
 import skippedPlacementExample from "./example-data/skip_placement.json";
 import takeoverAlignErrExample from "./example-data/takeover_align_err.json";
+import takeoverAlignOkAdjustedExample from "./example-data/takeover_align_ok+adjusted.json";
 import takeoverAlignOkExample from "./example-data/takeover_align_ok.json";
 import takeoverFeedErrExample from "./example-data/takeover_feed_err.json";
 import takeoverFeedOkExample from "./example-data/takeover_feed_ok.json";
@@ -164,6 +165,15 @@ export default {
         setup() {
             store.set(store.getInitial());
             store.set(takeoverAlignOkExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "takeover align ok adjusted": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(takeoverAlignOkAdjustedExample as unknown as Flight);
         },
         render({ host }: GalleryContext) {
             return html`<df-flight></df-flight>`;

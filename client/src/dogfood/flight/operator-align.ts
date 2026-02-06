@@ -9,11 +9,12 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, live, nothing } from "@glimmer/lit";
 
 import { watch } from "@glimmer/common/yrsa";
+import { getFormData } from "@glimmer/lit/forms";
 import "../preflight/components/camera-preview";
 import type { XYR } from "../preflight/components/jogger";
 import "../preflight/components/step-layout";
 import styles from "./operator-align.styles";
-import type { Placement } from "./schema";
+import type { DetectionOptions, Placement } from "./schema";
 import { actions, selectors } from "./store";
 
 @element
@@ -37,6 +38,7 @@ export class DfOperatorAlign extends GlimmerElement {
                 align_count,
                 detection_options,
                 world_rotation,
+                adjusted_aligned_part,
             },
         } = this;
 
@@ -44,13 +46,20 @@ export class DfOperatorAlign extends GlimmerElement {
             return nothing;
         }
 
+        const wasAdjusted = !!adjusted_aligned_part;
+        const imageUrl = align_result?.value?.image_url;
         const error = align_result?.error ?? null;
 
         const [x, y, _] = aligned_part.position;
         const r = aligned_part.rotation;
 
         return html`<df-step-layout title="Operator align">
-            <df-camera-preview slot="camera" show-top show-vision></df-camera-preview>
+            <df-camera-preview
+                slot="camera"
+                show-bottom
+                show-vision
+                vision-image-url=${imageUrl ?? ""}
+                selected="${wasAdjusted ? "bottom" : "vision"}"></df-camera-preview>
 
             <gl-stack slot="bottom" part="controls" horizontal justify-content="center">
                 <gl-panel title="Placement details" icon="memory">
@@ -79,7 +88,7 @@ export class DfOperatorAlign extends GlimmerElement {
                             </gl-field>
                             <gl-field label="Size">
                                 <gl-text-input
-                                    name="size"
+                                    name="diameter"
                                     type="number"
                                     min="0"
                                     max="100"
@@ -95,17 +104,29 @@ export class DfOperatorAlign extends GlimmerElement {
             <gl-stack slot="sidebar">
                 <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
                     <gl-stack spacing="3" class="long-buttons">
-                        <gl-button name="confirm" variant="success" icon="check"> Confirm aligned </gl-button>
-                        <gl-button name="abandon" variant="danger" icon="block"> Abandon align </gl-button>
-                        <gl-button name="retry_pick" variant="accent" quiet icon="square_dot"> Retry align </gl-button>
-                        <gl-button name="retry_pick" variant="accent" quiet icon="colorize"> Retry pick </gl-button>
-                        <gl-button name="retry_feed" variant="accent" quiet icon="cookie"> Retry feed </gl-button>
+                        <gl-button variant="success" icon="check" @--button-click=${actions.confirmAligned}>
+                            Confirm aligned
+                        </gl-button>
+                        <gl-button variant="danger" icon="block" @--button-click=${actions.abandonAlign}>
+                            Abandon align
+                        </gl-button>
+                        <gl-button variant="accent" quiet icon="square_dot" @--button-click=${actions.retryAlign}>
+                            Retry align
+                        </gl-button>
+                        <gl-button variant="accent" quiet icon="colorize" @--button-click=${actions.retryPick}>
+                            Retry pick
+                        </gl-button>
+                        <gl-button variant="accent" quiet icon="cookie" @--button-click=${actions.retryFeed}>
+                            Retry feed
+                        </gl-button>
                     </gl-stack>
                 </gl-panel>
                 <gl-panel title="Alignment details" icon="square_dot">
-                    ${!error
-                        ? html`<gl-badge slot="actions" variant="success">Success</gl-badge>`
-                        : html`<gl-badge slot="actions" variant="danger">Failed</gl-badge>`}
+                    ${wasAdjusted
+                        ? html`<gl-badge slot="actions" variant="primary">Adjusted</gl-badge>`
+                        : !error
+                          ? html`<gl-badge slot="actions" variant="success">Success</gl-badge>`
+                          : html`<gl-badge slot="actions" variant="danger">Failed</gl-badge>`}
                     <gl-stack>
                         ${!error
                             ? nothing
@@ -136,7 +157,18 @@ export class DfOperatorAlign extends GlimmerElement {
         </df-step-layout>`;
     }
 
-    private async _handleDetectionOptionsChange(e: Event) {}
+    private async _handleDetectionOptionsChange(e: Event) {
+        const form = (e.target as HTMLElement).closest("form");
+        if (!form || !form.reportValidity) {
+            return;
+        }
+        const formData = getFormData(form, { convertNumbers: true });
+        const options: DetectionOptions = { ...this._placement.detection_options, ...formData };
+
+        console.log({ options });
+
+        await actions.adjustDetectionOptions(options);
+    }
 
     private async _adjustAlignment([position, rotation]: [[number, number], number]) {
         return await actions.adjustAlignment(position, rotation);

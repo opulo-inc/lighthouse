@@ -151,6 +151,7 @@
             },
             "image_url": null
           },
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -253,7 +254,7 @@
             }
           },
           "aligned_part": {
-            "by": "operator",
+            "by": "machine",
             "reference": [
               0.0,
               0.0,
@@ -270,9 +271,16 @@
               0.0
             ],
             "rotation": 45,
-            "detection_options": null,
+            "detection_options": {
+              "size": [
+                2.0,
+                1.2
+              ],
+              "light_sensitivity": 0.25
+            },
             "image_url": null
           },
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": true,
           "is_skippable": false,
@@ -307,6 +315,7 @@
           },
           "align_result": null,
           "aligned_part": null,
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
