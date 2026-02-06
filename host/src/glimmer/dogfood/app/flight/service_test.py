@@ -4,26 +4,21 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-
 import pytest
 
-from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Angle, Vec2, Vec3
-from glimmer.common.result import Err, Ok, is_err, is_err_type, is_ok
+from glimmer.common.result import is_err, is_err_type, is_ok
 from glimmer.common.statemachine import InvalidStateError
-from glimmer.dogfood.app import feeders, job
-from glimmer.dogfood.app.flight.models.placement import DetectionOptions, FeedError, PickedBy, PickedPart, Placement
+from glimmer.dogfood.app.flight.models.placement import DetectionOptions, FeedError, PickedBy
 
-from .machine import IMachine, create_machine_stub
+from .conftest import Helper
+from .machine import IMachine
 from .models import (
     AlignedBy,
-    AlignedPart,
     AlignError,
     BoardOutcome,
     BoardState,
     FailedReason,
-    Flight,
     LastActionType,
     Outcome,
     PickError,
@@ -31,31 +26,7 @@ from .models import (
     PlacementState,
     State,
 )
-from .models.last_action import LastActionComparable
 from .service import Service
-from .store import StoreStub
-
-
-@pytest.fixture
-def machine() -> IMachine:
-    return create_machine_stub()
-
-
-@pytest.fixture
-def store(example_job: job.Job) -> StoreStub:
-    store = StoreStub(
-        job_=example_job,
-        flight_=Flight(job=example_job),
-    )
-    return store
-
-
-@pytest.fixture
-def service(store: StoreStub, machine: IMachine) -> Service:
-    return Service(
-        store=store,
-        machine=machine,
-    )
 
 
 def test_basics(service: Service):
@@ -76,124 +47,6 @@ def test_basics(service: Service):
     flight = service.get()
     assert flight.state == State.DONE
     assert flight.outcome == Outcome.COMPLETED
-
-
-FED_PART = feeders.FedPart(
-    feeder_type="photon",
-    feeder_name="photon:1",
-    part_name="stub",
-    pick_position=Vec3(1, 2, 3),
-)
-
-ALIGNED_PART = AlignedPart(
-    by=AlignedBy.MACHINE,
-    nozzle="primary",
-    reference=Vec3.zero(),
-    position=Vec3(1, 2, 0),
-    rotation=Angle(degrees=45),
-)
-R1_PART_NAME = "R-0805-330R"
-
-
-@dataclass
-class Helper:
-    service: Service
-    machine: IMachine
-    store: StoreStub
-
-    err_on_r1_feed: bool = False
-    err_on_r1_pick: bool = False
-    err_on_r1_align: bool = False
-
-    def __post_init__(self):
-        pstub.method(self.machine.feeder_name_for_part).return_value = "photon:1"
-
-        def feed(part: job.Part):
-            if self.err_on_r1_feed and part.name == R1_PART_NAME:
-                return Err(feeders.FeederError("simulated feeder error"))
-            return Ok(replace(FED_PART, part_name=part.name))
-
-        pstub.method(self.machine.feed).side_effect = feed
-
-        def pick(part: job.Part, pick_position: Vec3):
-            if self.err_on_r1_pick and part.name == R1_PART_NAME:
-                return Err(PickError(message="simulated pick error"))
-            return Ok(PickedPart(by=PickedBy.MACHINE, position=pick_position))
-
-        pstub.method(self.machine.pick).side_effect = pick
-
-        def visual_align(part: job.Part, pose, detection_options: DetectionOptions):
-            if self.err_on_r1_align and part.name == R1_PART_NAME:
-                return Err(AlignError(message="simulated align error"))
-            return Ok(replace(ALIGNED_PART, detection_options=detection_options))
-
-        pstub.method(self.machine.visual_align).side_effect = visual_align
-
-        pstub.method(self.machine.start_operator_align).return_value = replace(
-            ALIGNED_PART,
-            by=AlignedBy.OPERATOR,
-        )
-
-    @property
-    def flight(self) -> Flight:
-        return self.service.get()
-
-    @property
-    def r1(self) -> Placement:
-        return self.flight.boards["ring-light"].placements["R1"]
-
-    @property
-    def u1(self) -> Placement:
-        return self.flight.boards["ring-light"].placements["U1"]
-
-    @property
-    def d1(self) -> Placement:
-        return self.flight.boards["ring-light"].placements["D1"]
-
-    @property
-    def photon1(self) -> job.Feeder:
-        return self.store.job().feeders["photon:1"]
-
-    def advance_until(self, action: LastActionComparable) -> None:
-        while new := self.service.advance().last_action:
-            if new == action:
-                return
-            if new == LastActionType.FLIGHT_DONE:
-                msg = f"flight completed before reaching {action!r}"
-                raise AssertionError(msg)
-
-    def advance_until_finished(self) -> Flight:
-        self.advance_until(LastActionType.FINISHED_FLIGHT)
-        return self.flight
-
-    def assert_partially_completed(self):
-        assert self.flight.outcome == Outcome.PARTIALLY_COMPLETED, (
-            "flight should be partially completed due to failed placement"
-        )
-
-    def assert_completed(self):
-        assert self.flight.outcome == Outcome.COMPLETED
-
-    def advance_until_r1(self, action: LastActionType) -> Placement:
-        self.advance_until((action, "ring-light", "R1"))
-        return self.r1
-
-    def advance_until_r1_fed(self):
-        return self.advance_until_r1(LastActionType.FED_PLACEMENT)
-
-    def advance_until_r1_picked(self):
-        return self.advance_until_r1(LastActionType.PICKED_PLACEMENT)
-
-    def advance_until_r1_aligned(self):
-        return self.advance_until_r1(LastActionType.ALIGNED_PLACEMENT)
-
-    def advance_until_r1_placed(self):
-        return self.advance_until_r1(LastActionType.PLACED_PLACEMENT)
-
-
-@pytest.fixture
-def h(service: Service, machine: IMachine, store: StoreStub) -> Helper:
-    return Helper(service=service, machine=machine, store=store)
 
 
 class TestFeed:

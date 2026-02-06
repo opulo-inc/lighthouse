@@ -9,46 +9,21 @@ import threading
 import pytest
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.result import Err
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app import job
-from glimmer.dogfood.app.feeders import FeederError
 from glimmer.dogfood.app.flight.models.pause_points import PausePointType
 from glimmer.dogfood.common import lifespan
 
-from .machine import IMachine, create_machine_stub
-from .models import Flight, LastActionType, PausePoint, PlacementOutcome, PlacementState
+from .conftest import Helper
+from .machine import IMachine
+from .models import LastActionType, PausePoint, PlacementOutcome, PlacementState
 from .runner import Runner, State
 from .service import Service
-from .store import StoreStub
 
 
 @pytest.fixture
-def machine() -> IMachine:
-    return create_machine_stub()
-
-
-@pytest.fixture
-def store(example_job: job.Job) -> StoreStub:
-    store = StoreStub(
-        job_=example_job,
-        flight_=Flight(job=example_job),
-    )
-    return store
-
-
-@pytest.fixture
-def flight(store: StoreStub, machine: IMachine) -> Service:
-    return Service(
-        store=store,
-        machine=machine,
-    )
-
-
-@pytest.fixture
-def runner(flight: Service) -> Runner:
+def runner(service: Service) -> Runner:
     return Runner(
-        create_flight=lambda: flight,
+        create_flight=lambda: service,
     )
 
 
@@ -58,7 +33,7 @@ def wait_state(runner: Runner, *states: State):
         timeout.check()
 
 
-def test_basics(runner: Runner):
+def test_basics(runner: Runner, h: Helper):
     emitted_results = []
 
     runner.on_advanced.add_listener(lambda result: emitted_results.append(result))
@@ -76,9 +51,7 @@ def test_basics(runner: Runner):
     assert next(emitted_iter) == LastActionType.STARTED_FLIGHT
     assert next(emitted_iter) == (LastActionType.STARTED_BOARD, "ring-light")
 
-    placement_names = ("D1", "R1", "U1")
-
-    for placement_name in placement_names:
+    for placement_name in h.placement_names:
         assert next(emitted_iter) == (LastActionType.STARTED_PLACEMENT, "ring-light", placement_name)
         assert next(emitted_iter) == (LastActionType.FED_PLACEMENT, "ring-light", placement_name)
         assert next(emitted_iter) == (LastActionType.PICKED_PLACEMENT, "ring-light", placement_name)
@@ -148,8 +121,8 @@ def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
     )
 
 
-def test_pause_on_failure(runner: Runner, machine: IMachine):
-    pstub.method(machine.feed).return_value = Err(FeederError("test failure"))
+def test_pause_on_failure(runner: Runner, h: Helper):
+    h.machine_stubber.err_on_feed = True
 
     with lifespan.enter(runner):
         runner.resume()
@@ -176,10 +149,7 @@ def test_pause_on_failure(runner: Runner, machine: IMachine):
         assert pp.placement.name == "R1", "should have paused on the second placement"
         assert pp.placement.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
 
-        first_placement = runner.flight.get().boards["ring-light"].placements["D1"]
-        assert first_placement.outcome == PlacementOutcome.FAILED, (
-            "should have cancelled D1, since it was resumed after failing"
-        )
+        assert h.d1.outcome == PlacementOutcome.FAILED, "should have cancelled D1, since it was resumed after failing"
 
 
 def test_pause_on_placement(runner: Runner):
