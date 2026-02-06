@@ -8,7 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-
         --color-x-fg: var(--color-red-700);
         --color-x-fg-hover: var(--color-red-800);
         --color-y-fg: var(--color-green-700);
@@ -103,5 +102,9 @@ export default css`
                 width: 100%;
             }
         }
+    }
+
+    .step-unit {
+        width: 4ch;
     }
 `;

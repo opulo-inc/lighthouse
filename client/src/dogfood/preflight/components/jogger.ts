@@ -19,7 +19,7 @@ const Axes = ["x", "y", "z", "r"] as const;
 type Axis = (typeof Axes)[number];
 type AxisValues = Record<Axis, number>;
 const JogSteps = ["0.01", "0.1", "1", "5", "10", "20", "50"] as const;
-type JogStep = (typeof JogSteps)[number];
+const JogDegreeSteps = ["0.1", "0.5", "1", "5", "10", "45"] as const;
 
 abstract class DfJoggerBase<PositionT extends Vec2 | Vec3 | XYR> extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
@@ -28,7 +28,13 @@ abstract class DfJoggerBase<PositionT extends Vec2 | Vec3 | XYR> extends Glimmer
     public name: string | null = null;
 
     @property({ type: String })
-    public jogStep: JogStep = "1";
+    public jogStep: string = "1";
+
+    @property({ type: String })
+    public jogDegreeStep: string = "1";
+
+    public jogSteps: readonly string[] = JogSteps;
+    public jogDegreeSteps: readonly string[] = JogDegreeSteps;
 
     protected joggerController: JoggerController<PositionT> = new JoggerController(this);
 
@@ -81,6 +87,8 @@ export class DfJoggerXYR extends DfJoggerBase<XYR> {
     @dotProperty()
     adjustPosition!: (position: XYR) => Promise<unknown>;
 
+    public override jogSteps: readonly string[] = ["0.01", "0.1", "1", "5", "10"];
+
     protected override render() {
         const [[x, y], r] = this.position ?? [[0, 0], 0];
         return this.joggerController.render({ x, y, r });
@@ -108,18 +116,15 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     }
 
     render(axes: Partial<Record<Axis, number | null>>) {
+        const { displayName, isMoving } = this;
         const axisInputs = this.renderAxisInputs(axes);
 
-        const zButtons = axes["z"] !== undefined ? this.renderZButtons() : null;
-        const rButtons = axes["r"] !== undefined ? this.renderRButtons() : null;
-
-        return this.renderLayout(axisInputs, zButtons ?? rButtons ?? nothing);
-    }
-
-    renderLayout(axisInputs: unknown, zrButtons: unknown) {
-        const { displayName, isMoving } = this;
         const xyButtons = this.renderXYButtons();
         const jogStepMenu = this.renderJogStepMenu();
+
+        const zButtons = axes["z"] !== undefined ? this.renderZButtons() : nothing;
+        const rButtons = axes["r"] !== undefined ? this.renderRButtons() : nothing;
+        const jogDegreeStepMenu = axes["r"] !== undefined ? this.renderJogDegreeStepMenu() : nothing;
 
         return html`
             <gl-panel>
@@ -134,10 +139,10 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
                                 spacing="5"
                                 align-items="flex-start"
                                 @--button-click=${this.handleStepButtonClick}>
-                                ${xyButtons} ${zrButtons}
+                                ${xyButtons} ${zButtons} ${rButtons}
                                 <gl-stack spacing="2" class="inputs"> ${axisInputs} </gl-stack>
                             </gl-stack>
-                            ${jogStepMenu}
+                            ${jogStepMenu} ${jogDegreeStepMenu}
                         </gl-stack>
                     </form>
                     <slot name="extras"></slot>
@@ -181,14 +186,22 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     renderJogStepMenu() {
         return html` <gl-stack class="step" horizontal align-items="center" spacing="3">
             <gl-menu horizontal selected=${this.host.jogStep} @change=${this.handleJobStepChange}>
-                ${JogSteps.map((value) => html`<gl-menu-item value=${value}>${value}</gl-menu-item>`)}
+                ${this.jogSteps.map((value) => html`<gl-menu-item value=${value}>${value}</gl-menu-item>`)}
             </gl-menu>
-            <div>mm</div>
+            <div class="step-unit">mm</div>
+        </gl-stack>`;
+    }
+
+    renderJogDegreeStepMenu() {
+        return html` <gl-stack class="step" horizontal align-items="center" spacing="3">
+            <gl-menu horizontal selected=${this.host.jogDegreeStep} @change=${this.handleJobDegreeStepChange}>
+                ${this.jogDegreeSteps.map((value) => html`<gl-menu-item value=${value}>${value}</gl-menu-item>`)}
+            </gl-menu>
+            <div class="step-unit">°</div>
         </gl-stack>`;
     }
 
     renderStepButton(axes: Partial<Record<Axis, Direction>>, icon: string, title: string) {
-        // TODO: Having a `mapDataset` Lit directive would make this less repetitive, but as it stands we only have four possible axes so it's not that bad.
         return html`<gl-button
             quiet
             data-action="step"
@@ -269,6 +282,18 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
         return parseFloat(this.host.jogStep) ?? 0;
     }
 
+    get jogSteps(): readonly string[] {
+        return this.host.jogSteps;
+    }
+
+    get jogDegreeStep(): number {
+        return parseFloat(this.host.jogDegreeStep) ?? 0;
+    }
+
+    get jogDegreeSteps(): readonly string[] {
+        return this.host.jogDegreeSteps;
+    }
+
     getField(name: keyof AxisValues): GlTextInput {
         const field = this.form[name] as GlTextInput;
         if (!field) {
@@ -279,12 +304,14 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
 
     stepField(name: keyof AxisValues, direction: Direction) {
         const field = this.getField(name);
-        const step = this.jogStep * direction;
+        const step = name === "r" ? this.jogDegreeStep : this.jogStep;
+        const delta = step * direction;
+
         const min = field.min ?? -Infinity;
         const max = field.max ?? +Infinity;
 
         let value = field.valueAsNumber;
-        value += step;
+        value += delta;
         value = Math.max(Math.min(value, max), min);
 
         field.value = value.toFixed(2);
@@ -300,7 +327,12 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
 
     handleJobStepChange = (e: Event) => {
         e.stopPropagation();
-        this.host.jogStep = ((e.target as GlMenu)?.selected as JogStep) ?? this.host.jogStep;
+        this.host.jogStep = ((e.target as GlMenu)?.selected as string) ?? this.host.jogStep;
+    };
+
+    handleJobDegreeStepChange = (e: Event) => {
+        e.stopPropagation();
+        this.host.jogDegreeStep = ((e.target as GlMenu)?.selected as string) ?? this.host.jogDegreeStep;
     };
 
     parseDirection(raw: string | undefined): -1 | 0 | 1 {
