@@ -6,7 +6,7 @@
 
 import { humanize } from "@glimmer/common/string";
 import { watch } from "@glimmer/common/yrsa";
-import { GlimmerElement } from "@glimmer/elements";
+import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
@@ -15,7 +15,7 @@ import "../preflight/components/step-layout";
 
 import styles from "./flight.styles";
 import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerState, State } from "./schema";
-import { promises, selectors, store, type CurrentPlacementActions } from "./store";
+import { actions, promises, selectors, store, type CurrentPlacementActions } from "./store";
 
 import "./operator-align";
 import "./operator-feed";
@@ -155,7 +155,13 @@ export class DfFlight extends GlimmerElement {
     }
 
     private _renderMonitorControls() {
-        const { _state, _runnerState, _currentBoard, _currentPlacement, _currentPlacementActions: actions } = this;
+        const {
+            _state,
+            _runnerState,
+            _currentBoard,
+            _currentPlacement,
+            _currentPlacementActions: currentActions,
+        } = this;
 
         if (_state == "done") {
             return nothing;
@@ -166,43 +172,82 @@ export class DfFlight extends GlimmerElement {
         return html`<gl-field label="Controls" part="monitor-controls">
             <gl-stack spacing="3">
                 ${[
-                    isPaused && actions.takeoverFeed
-                        ? html`<gl-button name="takeover_feed" variant="primary" icon="person"
-                              >Takeover feed</gl-button
-                          >`
+                    isPaused && currentActions.takeoverFeed
+                        ? html`<gl-button
+                              name="takeover_feed"
+                              variant="primary"
+                              icon="person"
+                              @--button-click=${actions.takeoverFeed}>
+                              Takeover feed
+                          </gl-button>`
                         : nothing,
-                    isPaused && actions.takeoverPick
-                        ? html`<gl-button name="takeover_pick" variant="primary" icon="person">
+                    isPaused && currentActions.takeoverPick
+                        ? html`<gl-button
+                              name="takeover_pick"
+                              variant="primary"
+                              icon="person"
+                              @--button-click=${actions.takeoverPick}>
                               Takeover pick
                           </gl-button>`
                         : nothing,
-                    isPaused && actions.takeoverAlign
-                        ? html`<gl-button name="takeover_align" variant="primary" icon="person">
+                    isPaused && currentActions.takeoverAlign
+                        ? html`<gl-button
+                              name="takeover_align"
+                              variant="primary"
+                              icon="person"
+                              @--button-click=${actions.takeoverAlign}>
                               Takeover align
                           </gl-button>`
                         : nothing,
-                    isPaused && actions.retryAlign
-                        ? html`<gl-button name="retry_align" variant="accent" quiet icon="square_dot">
+                    isPaused && currentActions.retryAlign
+                        ? html`<gl-button
+                              name="retry_align"
+                              variant="accent"
+                              quiet
+                              icon="square_dot"
+                              @--button-click=${actions.retryAlign}>
                               Retry align
                           </gl-button>`
                         : nothing,
-                    isPaused && actions.retryPick
-                        ? html`<gl-button name="retry_pick" variant="accent" quiet icon="colorize">
+                    isPaused && currentActions.retryPick
+                        ? html`<gl-button
+                              name="retry_pick"
+                              variant="accent"
+                              quiet
+                              icon="colorize"
+                              @--button-click=${actions.retryPick}>
                               Retry pick
                           </gl-button>`
                         : nothing,
-                    isPaused && actions.retryFeed
-                        ? html`<gl-button name="retry_feed" variant="accent" quiet icon="cookie">Retry feed</gl-button>`
+                    isPaused && currentActions.retryFeed
+                        ? html`<gl-button
+                              name="retry_feed"
+                              variant="accent"
+                              quiet
+                              icon="cookie"
+                              @--button-click=${actions.retryFeed}>
+                              Retry feed
+                          </gl-button>`
                         : nothing,
                     _currentBoard
-                        ? html`<gl-button name="cancel_board" variant="danger" icon="cancel" quiet
-                              >Cancel board ${_currentBoard}</gl-button
-                          >`
+                        ? html`<gl-button
+                              name="cancel_board"
+                              variant="danger"
+                              icon="cancel"
+                              quiet
+                              @--button-click=${actions.cancelBoard}>
+                              Cancel board ${_currentBoard}
+                          </gl-button>`
                         : nothing,
-                    actions.cancel
-                        ? html`<gl-button name="cancel_placement" variant="danger" icon="cancel" quiet
-                              >Cancel placement ${_currentPlacement}</gl-button
-                          >`
+                    currentActions.cancel
+                        ? html`<gl-button
+                              name="cancel_placement"
+                              variant="danger"
+                              icon="cancel"
+                              quiet
+                              @--button-click=${actions.cancelPlacement}>
+                              Cancel placement ${_currentPlacement}
+                          </gl-button>`
                         : nothing,
                 ]}
             </gl-stack>
@@ -282,7 +327,9 @@ export class DfFlight extends GlimmerElement {
     private *_renderFooterButtons() {
         const { _state, _runnerState, _promisesBusy, _pauseOnFail } = this;
 
-        yield html`<gl-button slot="left" name="cancel" variant="ghost">Cancel</gl-button>`;
+        yield html`<gl-button slot="left" name="cancel" variant="ghost" @--button-click=${actions.cancel}>
+            Cancel
+        </gl-button>`;
 
         if (_promisesBusy) {
             yield html`<gl-button slot="right" variant="ghost" loading inert></gl-button>`;
@@ -301,8 +348,9 @@ export class DfFlight extends GlimmerElement {
             checked-icon="check"
             toggle
             ?checked=${_pauseOnFail}
-            >Pause on error</gl-button
-        >`;
+            @--button-click=${this._handlePauseOnFailToggle}>
+            Pause on error
+        </gl-button>`;
 
         switch (_runnerState) {
             case "initial":
@@ -316,13 +364,30 @@ export class DfFlight extends GlimmerElement {
                 </gl-stack>`;
                 break;
             case "running":
-                yield html`<gl-button slot="right" name="pause" variant="primary" icon="pause">Pause</gl-button>`;
+                yield html`<gl-button
+                    slot="right"
+                    name="pause"
+                    variant="primary"
+                    icon="pause"
+                    @--button-click=${actions.pause}>
+                    Pause
+                </gl-button>`;
                 break;
             case "paused":
-                yield html`<gl-button slot="right" name="resume" variant="success" trailing-icon="resume"
-                    >Resume</gl-button
-                >`;
-                yield html`<gl-button slot="right" name="advance" variant="primary" trailing-icon="step">
+                yield html`<gl-button
+                    slot="right"
+                    name="resume"
+                    variant="success"
+                    trailing-icon="resume"
+                    @--button-click=${actions.resume}>
+                    Resume
+                </gl-button>`;
+                yield html`<gl-button
+                    slot="right"
+                    name="advance"
+                    variant="primary"
+                    trailing-icon="step"
+                    @--button-click=${actions.advance}>
                     Advance
                 </gl-button>`;
                 break;
@@ -333,6 +398,10 @@ export class DfFlight extends GlimmerElement {
                 yield html`<gl-button slot="right" variant="ghost" quiet inert>Stopped</gl-button>`;
                 break;
         }
+    }
+
+    private async _handlePauseOnFailToggle({ source: { checked } }: ButtonClickEvent) {
+        await actions.setPauseOnFail(checked);
     }
 }
 

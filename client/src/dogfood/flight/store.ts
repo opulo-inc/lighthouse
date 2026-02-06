@@ -122,6 +122,9 @@ export const actions = {
     async removePausePoint(pause_point: PausePoint) {
         return await call("remove_pause_point", { pause_point });
     },
+    async setPauseOnFail(enabled: boolean) {
+        return await call("set_pause_on_fail", { enabled });
+    },
     /* Step-by-step */
     async advance() {
         return await call("advance");

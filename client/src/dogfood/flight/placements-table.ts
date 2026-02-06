@@ -12,7 +12,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
 
-import { selectors, store } from "./store";
+import { actions, selectors, store } from "./store";
 
 import styles from "./placements-table.styles";
 import type {
@@ -96,17 +96,17 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <td align="right">${humanState}</td>
                     <td align="right">
                         <gl-button
-                            data-action="skip-board"
+                            title="Skip"
+                            data-action="skipBoard"
                             data-board-name="${name}"
-                            name="skip_board"
                             variant="danger"
                             icon="block"
                             action
                             ?hidden=${!is_skippable}></gl-button>
                         <gl-button
-                            data-action="cancel-board"
+                            title="Cancel"
+                            data-action="cancelBoard"
                             data-board-name="${name}"
-                            name="cancel_board"
                             variant="danger"
                             icon="cancel"
                             action
@@ -197,49 +197,49 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                         </td>
                         <td align="right">
                             <gl-button
-                                data-action="set-pause-point"
+                                title="Pause after feed"
+                                data-action="setPausePoint"
                                 data-board-name="${board_name}"
                                 data-placement-name="${name}"
-                                data-state-name="feed"
-                                name="pause_after_feed"
+                                data-type="fed"
                                 icon="cookie"
                                 toggle
                                 ?disabled=${!possiblePauses.fed}
                                 ?checked=${enabledPauses.fed}></gl-button>
                             <gl-button
-                                data-action="set-pause-point"
+                                title="Pause after pick"
+                                data-action="setPausePoint"
                                 data-board-name="${board_name}"
                                 data-placement-name="${name}"
-                                data-state-name="pick"
-                                name="pause_after_pick"
+                                data-type="picked"
                                 icon="colorize"
                                 toggle
                                 ?disabled=${!possiblePauses.picked}
                                 ?checked=${enabledPauses.picked}></gl-button>
                             <gl-button
-                                data-action="set-pause-point"
+                                title="Pause after align"
+                                data-action="setPausePoint"
                                 data-board-name="${board_name}"
                                 data-placement-name="${name}"
-                                data-state-name="align"
-                                name="pause_after_align"
+                                data-type="aligned"
                                 icon="square_dot"
                                 toggle
                                 ?disabled=${!possiblePauses.aligned}
                                 ?checked=${enabledPauses.aligned}></gl-button>
                             <gl-button
-                                data-action="skip-placement"
+                                title="Skip"
+                                data-action="skipPlacement"
                                 data-board-name="${board_name}"
                                 data-placement-name="${name}"
-                                name="skip"
                                 variant="danger"
                                 icon="block"
                                 action
                                 ?hidden=${!is_skippable}></gl-button>
                             <gl-button
-                                data-action="cancel-placement"
+                                title="cancel"
+                                data-action="cancelPlacement"
                                 data-board-name="${board_name}"
                                 data-placement-name="${name}"
-                                name="skip"
                                 variant="danger"
                                 icon="cancel"
                                 action
@@ -274,22 +274,35 @@ export class DfFlightPlacementsTable extends GlimmerElement {
 
     private async _handleBoardTableAction({
         source: {
-            dataset: { action, placementName, boardName, stateName },
+            dataset: { action, placementName, boardName, type },
             checked,
         },
     }: ButtonClickEvent) {
-        // switch (action) {
-        //     case "set-pause-point":
-        //         if (!placementName || !boardName || !stateName) return;
-        //         return await store
-        //             .get()
-        //             .setPlacementPausePoint(boardName, placementName, stateName as "feed" | "pick" | "align", checked);
-        //     case "skip-board":
-        //         if (!boardName) return;
-        //         return await store.get().skipBoard(boardName);
-        //     case "skip-placement":
-        //         if (!boardName || !placementName) return;
-        //         return await store.get().skipPlacement(boardName, placementName);
-        // }
+        switch (action) {
+            case "setPausePoint": {
+                if (!placementName || !boardName || !type) return;
+                const pp = {
+                    placement: placementName,
+                    board: boardName,
+                    type: type as "fed" | "picked" | "aligned",
+                    part: null,
+                };
+                const action = checked ? actions.addPausePoint : actions.removePausePoint;
+                return await action(pp);
+            }
+            case "skipBoard":
+                if (!boardName) return;
+                return await actions.skipBoard(boardName);
+            case "cancelBoard":
+                return await actions.cancelBoard();
+            case "skipPlacement":
+                if (!boardName || !placementName) return;
+                return await actions.skipPlacement(boardName, placementName);
+            case "cancelPlacement":
+                return await actions.cancelPlacement();
+            default:
+                console.error("unexpected board table action", action);
+                return;
+        }
     }
 }
