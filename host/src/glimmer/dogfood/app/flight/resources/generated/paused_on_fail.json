@@ -90,7 +90,7 @@
           },
           "align_result": {
             "error": {
-              "message": "example error",
+              "message": "simulated align error for part WS2812B",
               "error": null,
               "image_url": null
             }

@@ -41,7 +41,7 @@
             "value": {
               "feeder_type": "photon",
               "feeder_name": "photon:1",
-              "part_name": "WS2812B",
+              "part_name": "stub",
               "pick_position": [
                 1.0,
                 2.0,
@@ -52,7 +52,7 @@
           "fed_part": {
             "feeder_type": "photon",
             "feeder_name": "photon:1",
-            "part_name": "WS2812B",
+            "part_name": "stub",
             "pick_position": [
               1.0,
               2.0,
@@ -107,7 +107,13 @@
                 0.0
               ],
               "rotation": 45,
-              "detection_options": null,
+              "detection_options": {
+                "size": [
+                  5.4,
+                  5.0
+                ],
+                "light_sensitivity": 0.1
+              },
               "image_url": null
             }
           },
@@ -129,7 +135,13 @@
               0.0
             ],
             "rotation": 45,
-            "detection_options": null,
+            "detection_options": {
+              "size": [
+                5.4,
+                5.0
+              ],
+              "light_sensitivity": 0.1
+            },
             "image_url": null
           },
           "discard_count": 0,
@@ -160,8 +172,8 @@
               "error": {
                 "type": "FeederError",
                 "module": "glimmer.dogfood.app.feeders.values",
-                "string": "simulated feeder error",
-                "repr": "FeederError('...feeder error')",
+                "string": "simulated feeder error for part R-0805-330R",
+                "repr": "FeederError('... R-0805-330R')",
                 "notes": null,
                 "stack": null,
                 "cause": null,

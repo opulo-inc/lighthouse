@@ -80,7 +80,7 @@
           },
           "align_result": {
             "error": {
-              "message": "example error",
+              "message": "simulated align error for part WS2812B",
               "error": null,
               "image_url": null
             }
@@ -176,8 +176,14 @@
                 -2.0,
                 0.0
               ],
-              "rotation": 0,
-              "detection_options": null,
+              "rotation": 45,
+              "detection_options": {
+                "size": [
+                  2.0,
+                  1.2
+                ],
+                "light_sensitivity": 0.25
+              },
               "image_url": null
             }
           },
@@ -198,8 +204,14 @@
               -2.0,
               0.0
             ],
-            "rotation": 0,
-            "detection_options": null,
+            "rotation": 45,
+            "detection_options": {
+              "size": [
+                2.0,
+                1.2
+              ],
+              "light_sensitivity": 0.25
+            },
             "image_url": null
           },
           "discard_count": 0,
@@ -292,8 +304,14 @@
                 -2.0,
                 0.0
               ],
-              "rotation": 0,
-              "detection_options": null,
+              "rotation": 45,
+              "detection_options": {
+                "size": [
+                  2.0,
+                  2.0
+                ],
+                "light_sensitivity": 0.5
+              },
               "image_url": null
             }
           },
@@ -314,8 +332,14 @@
               -2.0,
               0.0
             ],
-            "rotation": 0,
-            "detection_options": null,
+            "rotation": 45,
+            "detection_options": {
+              "size": [
+                2.0,
+                2.0
+              ],
+              "light_sensitivity": 0.5
+            },
             "image_url": null
           },
           "discard_count": 0,
