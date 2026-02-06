@@ -44,64 +44,66 @@ export class DfOperatorFeed extends GlimmerElement {
         console.log({ error });
 
         return html`<df-step-layout title="Operator feed">
-            <gl-panel title="Feed details" icon="cookie">
-                ${fed_part
-                    ? html`<gl-badge slot="actions" variant="success">Success</gl-badge>`
-                    : html`<gl-badge slot="actions" variant="danger">Failed</gl-badge>`}
-                <gl-stack>
-                    ${fed_part
-                        ? html`
-                              <gl-field label="Feeder">
-                                  <gl-text-input readonly value="${fed_part?.feeder_type}"></gl-text-input>
-                                  <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
-                              </gl-field>
-                              <gl-field label="Pick location">
-                                  <label for="x">X</label>
-                                  <gl-text-input name="x" readonly value=${Formatters.mm(x)}></gl-text-input>
-                                  <label for="y">Y</label>
-                                  <gl-text-input name="y" readonly value=${Formatters.mm(y)}></gl-text-input>
-                                  <label for="z">Z</label>
-                                  <gl-text-input
-                                      name="z"
-                                      readonly
-                                      value=${Formatters.mm(z)}
-                                      suffix="mm"></gl-text-input>
-                              </gl-field>
-                          `
-                        : html` <gl-host-error
-                                  title=${error?.message ?? "unknown error"}
-                                  .error=${error?.error}></gl-host-error>
-                              <gl-field label="Feeder">
-                                  <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
-                              </gl-field>`}
-                    <gl-field label="Feed attempts">
-                        <gl-text-input readonly value="${feed_count}"></gl-text-input>
-                    </gl-field>
-                </gl-stack>
-            </gl-panel>
+            <gl-stack horizontal>
+                <gl-stack part="details">
+                    <gl-panel title="Feed details" icon="cookie">
+                        ${fed_part
+                            ? html`<gl-badge slot="actions" variant="success">Success</gl-badge>`
+                            : html`<gl-badge slot="actions" variant="danger">Failed</gl-badge>`}
+                        <gl-stack>
+                            ${fed_part
+                                ? html`
+                                      <gl-field label="Feeder">
+                                          <gl-text-input readonly value="${fed_part?.feeder_type}"></gl-text-input>
+                                          <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
+                                      </gl-field>
+                                      <gl-field label="Pick location">
+                                          <label for="x">X</label>
+                                          <gl-text-input name="x" readonly value=${Formatters.mm(x)}></gl-text-input>
+                                          <label for="y">Y</label>
+                                          <gl-text-input name="y" readonly value=${Formatters.mm(y)}></gl-text-input>
+                                          <label for="z">Z</label>
+                                          <gl-text-input
+                                              name="z"
+                                              readonly
+                                              value=${Formatters.mm(z)}
+                                              suffix="mm"></gl-text-input>
+                                      </gl-field>
+                                  `
+                                : html` <gl-host-error
+                                          title=${error?.message ?? "unknown error"}
+                                          .error=${error?.error}></gl-host-error>
+                                      <gl-field label="Feeder">
+                                          <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
+                                      </gl-field>`}
+                            <gl-field label="Feed attempts">
+                                <gl-text-input readonly value="${feed_count}"></gl-text-input>
+                            </gl-field>
+                        </gl-stack>
+                    </gl-panel>
 
-            <gl-panel title="Placement details" icon="memory">
-                <gl-stack>
-                    <gl-field label="Board">
-                        <gl-text-input readonly value="${board_name}"></gl-text-input>
-                    </gl-field>
-                    <gl-field label="Placement">
-                        <gl-text-input readonly value="${name}"></gl-text-input>
-                    </gl-field>
-                    <gl-field label="Part">
-                        <gl-text-input readonly value="${part}"></gl-text-input>
-                    </gl-field>
-                    <gl-field label="Nozzle">
-                        <gl-text-input readonly value="${nozzle}"></gl-text-input>
-                    </gl-field>
-                    <gl-field label="Rotation in tape">
-                        <gl-text-input readonly value="${rotation_in_tape}" suffix="°"></gl-text-input>
-                    </gl-field>
+                    <gl-panel title="Placement details" icon="memory">
+                        <gl-stack>
+                            <gl-field label="Board">
+                                <gl-text-input readonly value="${board_name}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Placement">
+                                <gl-text-input readonly value="${name}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Part">
+                                <gl-text-input readonly value="${part}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Nozzle">
+                                <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Rotation in tape">
+                                <gl-text-input readonly value="${rotation_in_tape}" suffix="°"></gl-text-input>
+                            </gl-field>
+                        </gl-stack>
+                    </gl-panel>
                 </gl-stack>
-            </gl-panel>
 
-            <gl-panel slot="sidebar">
-                <gl-field label="Controls" part="monitor-controls">
+                <gl-panel part="controls" title="Controls" icon="joystick">
                     <gl-stack spacing="3">
                         <gl-button name="confirm_feed" variant="success" icon="check" ?disabled=${!!error}>
                             Confirm feed
@@ -109,8 +111,8 @@ export class DfOperatorFeed extends GlimmerElement {
                         <gl-button name="abandon_feed" variant="danger" icon="block"> Abandon feed </gl-button>
                         <gl-button name="retry_feed" variant="accent" quiet icon="cookie"> Retry feed </gl-button>
                     </gl-stack>
-                </gl-field>
-            </gl-panel>
+                </gl-panel>
+            </gl-stack>
         </df-step-layout>`;
     }
 }

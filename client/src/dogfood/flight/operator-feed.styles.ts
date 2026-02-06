@@ -17,8 +17,16 @@ export default css`
         width: 100%;
     }
 
-    [part="monitor-controls"] {
-        width: 100%;
+    [part="details"] {
+        width: var(--size-container-3);
+
+        gl-panel {
+            width: 100%;
+        }
+    }
+
+    [part="controls"] {
+        width: var(--size-container-2);
 
         gl-stack {
             flex-grow: 1;
