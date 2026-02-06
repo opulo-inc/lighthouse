@@ -11,14 +11,18 @@ import { html } from "@glimmer/lit";
 
 import "./flight";
 
-import autonomousAllFailExamples from "glob:./example-data/autonomous-all-fail/*.json";
-import autonomousAllOkExamples from "glob:./example-data/autonomous-all-ok/*.json";
-import oneStepExample from "./example-data/after-advance-1.json";
+import autonomousAllFailExamples from "glob:./example-data/autonomous_all_fail/*.json";
+import autonomousAllOkExamples from "glob:./example-data/autonomous_all_ok/*.json";
+import oneStepExample from "./example-data/advance.json";
 import cancelledPlacementExample from "./example-data/cancel_placement.json";
 import pausedOnFailExample from "./example-data/paused_on_fail.json";
 import skippedPlacementExample from "./example-data/skip_placement.json";
+import takeoverAlignErrExample from "./example-data/takeover_align_err.json";
+import takeoverAlignOkExample from "./example-data/takeover_align_ok.json";
 import takeoverFeedErrExample from "./example-data/takeover_feed_err.json";
 import takeoverFeedOkExample from "./example-data/takeover_feed_ok.json";
+import takeoverPickErrExample from "./example-data/takeover_pick_err.json";
+import takeoverPickOkExample from "./example-data/takeover_pick_ok.json";
 
 import type { Flight } from "./schema";
 import { store } from "./store";
@@ -133,6 +137,42 @@ export default {
         setup() {
             store.set(store.getInitial());
             store.set(takeoverFeedErrExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "takeover pick ok": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(takeoverPickOkExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "takeover pick err": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(takeoverPickErrExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "takeover align ok": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(takeoverAlignOkExample as unknown as Flight);
+        },
+        render({ host }: GalleryContext) {
+            return html`<df-flight></df-flight>`;
+        },
+    },
+    "takeover align err": {
+        setup() {
+            store.set(store.getInitial());
+            store.set(takeoverAlignErrExample as unknown as Flight);
         },
         render({ host }: GalleryContext) {
             return html`<df-flight></df-flight>`;

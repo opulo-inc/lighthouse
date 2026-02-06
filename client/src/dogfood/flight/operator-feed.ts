@@ -41,8 +41,6 @@ export class DfOperatorFeed extends GlimmerElement {
         const [x, y, z] = pick_position ?? [0, 0, 0];
         const error = feed_result?.error ?? null;
 
-        console.log({ error });
-
         return html`<df-step-layout title="Operator feed">
             <gl-stack horizontal>
                 <gl-stack part="details">

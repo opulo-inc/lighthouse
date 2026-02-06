@@ -18,6 +18,7 @@ import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerS
 import { promises, selectors, store, type CurrentPlacementActions } from "./store";
 
 import "./operator-feed";
+import "./operator-pick";
 import "./placements-table";
 
 @element
