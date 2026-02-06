@@ -216,6 +216,8 @@ class TestPickTakeover:
         placement = h.service.takeover_pick()
 
         assert placement.state == PlacementState.OPERATOR_PICK, "takeover should put it in the operator pick state"
+        assert placement.machine_pick_result is not None, "should still have the machine pick result"
+        assert placement.operator_pick_result is None, "should not have an operator pick result yet"
 
     def test_ok_then_advance(self, h: Helper, service: Service):
         # Expectation: Attempting to advance after a takeover should raise an error.

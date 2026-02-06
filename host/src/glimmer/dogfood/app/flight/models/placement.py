@@ -339,7 +339,7 @@ class Placement:
             ),
             PlacementState.OPERATOR_PICK,
         )
-        self.machine_pick_result = None
+        self.operator_pick_result = None
 
     def expect_operator_pick(self):
         self.state.assert_in(PlacementState.OPERATOR_PICK)
