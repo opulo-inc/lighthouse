@@ -162,7 +162,7 @@ export class PfVisualHome extends GlimmerElement {
             slot="camera"
             show-top
             show-vision
-            vision-image-url=${imageUrl}
+            vision-image-url=${imageUrl ?? ""}
             selected=${showVision ? "vision" : "top"}>
             ${error
                 ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
