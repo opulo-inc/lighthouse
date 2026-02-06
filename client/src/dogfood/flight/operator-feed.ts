@@ -13,7 +13,7 @@ import { Formatters } from "../common/formatters";
 import "../preflight/components/step-layout";
 import styles from "./operator-feed.styles";
 import type { Placement } from "./schema";
-import { selectors } from "./store";
+import { actions, selectors } from "./store";
 
 @element
 export class DfOperatorFeed extends GlimmerElement {
@@ -101,13 +101,21 @@ export class DfOperatorFeed extends GlimmerElement {
                     </gl-panel>
                 </gl-stack>
 
-                <gl-panel part="controls" title="Controls" icon="joystick">
+                <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
                     <gl-stack spacing="3">
-                        <gl-button name="confirm_feed" variant="success" icon="check" ?disabled=${!!error}>
-                            Confirm feed
+                        <gl-button
+                            variant="success"
+                            icon="check"
+                            ?disabled=${!!error}
+                            @--button-click=${actions.confirmFed}>
+                            Confirm fed
                         </gl-button>
-                        <gl-button name="abandon_feed" variant="danger" icon="block"> Abandon feed </gl-button>
-                        <gl-button name="retry_feed" variant="accent" quiet icon="cookie"> Retry feed </gl-button>
+                        <gl-button variant="danger" icon="block" @--button-click=${actions.abandonFeed}>
+                            Abandon feed
+                        </gl-button>
+                        <gl-button variant="accent" quiet icon="cookie" @--button-click=${actions.retryFeed}>
+                            Retry feed
+                        </gl-button>
                     </gl-stack>
                 </gl-panel>
             </gl-stack>

@@ -169,6 +169,9 @@ export const actions = {
     async abandonPick() {
         return await call("abandon_pick");
     },
+    async moveToInitialPickPosition() {
+        return await call("move_to_initial_pick_position");
+    },
     async adjustPickPosition(position: Vec3) {
         return await call("adjust_pick_position", { position });
     },
@@ -177,6 +180,9 @@ export const actions = {
     },
     async disableVacuum() {
         return await call("disable_vacuum");
+    },
+    async discard() {
+        return await call("discard");
     },
     async retryAlign() {
         return await call("align");

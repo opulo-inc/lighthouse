@@ -25,7 +25,7 @@ export default css`
         }
     }
 
-    [part="controls"] {
+    [part="actions"] {
         width: var(--size-container-2);
 
         gl-stack {

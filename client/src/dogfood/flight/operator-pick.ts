@@ -9,6 +9,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, nothing } from "@glimmer/lit";
 
 import { watch } from "@glimmer/common/yrsa";
+import type { GlSwitch } from "@glimmer/elements";
 import { Formatters } from "../common/formatters";
 import type { Vec3 } from "../common/geometry";
 import "../preflight/components/step-layout";
@@ -108,24 +109,42 @@ export class DfOperatorPick extends GlimmerElement {
                     title="Controls">
                     <gl-stack slot="extras" spacing="3" class="long-buttons">
                         <gl-field label="Vacuum">
-                            <gl-switch name="vacuum"></gl-switch>
+                            <gl-switch name="vacuum" @change=${this._handleVacuumToggled} checked></gl-switch>
                         </gl-field>
-                        <gl-button name="move_to_initial_pick_position" variant="primary" quiet
-                            >Move to initial pick position</gl-button
-                        >
-                        <gl-button name="discard" variant="accent" quiet>Discard</gl-button>
+                        <gl-button
+                            name="move_to_initial_pick_position"
+                            variant="primary"
+                            quiet
+                            @--button-click=${actions.moveToInitialPickPosition}>
+                            Move to initial pick position
+                        </gl-button>
+                        <gl-button variant="accent" quiet @--button-click=${actions.discard}> Discard </gl-button>
                     </gl-stack>
                 </df-jogger-xyz>
 
                 <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
                     <gl-stack spacing="3" class="long-buttons">
-                        <gl-button name="confirm" variant="success" icon="check"> Confirm picked </gl-button>
-                        <gl-button name="abandon" variant="danger" icon="block"> Abandon pick </gl-button>
-                        <gl-button name="retry_pick" variant="accent" quiet icon="colorize"> Retry pick </gl-button>
-                        <gl-button name="retry_feed" variant="accent" quiet icon="cookie"> Retry feed </gl-button>
+                        <gl-button variant="success" icon="check" @--button-click=${actions.confirmPicked}>
+                            Confirm picked
+                        </gl-button>
+                        <gl-button variant="danger" icon="block" @--button-click=${actions.abandonPick}>
+                            Abandon pick
+                        </gl-button>
+                        <gl-button variant="accent" quiet icon="colorize" @--button-click=${actions.retryPick}>
+                            Retry pick
+                        </gl-button>
+                        <gl-button variant="accent" quiet icon="cookie" @--button-click=${actions.retryFeed}>
+                            Retry feed
+                        </gl-button>
                     </gl-stack>
                 </gl-panel>
             </gl-stack>
         </df-step-layout>`;
+    }
+
+    private async _handleVacuumToggled(e: Event) {
+        const checked = (e.target as GlSwitch).checked;
+        const action = checked ? actions.enableVacuum : actions.disableVacuum;
+        return await action();
     }
 }

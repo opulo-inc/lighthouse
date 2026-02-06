@@ -24,6 +24,7 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
 
     protected _idCount: number = 0;
     protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
+    protected _stubs: Map<string, StubCallback<unknown>> = new Map();
 
     constructor() {
         super();
@@ -40,7 +41,7 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
         this.state = "closed";
     }
 
-    call<T>(method: string, params?: RequestParams): Promise<T> {
+    async call<T>(method: string, params?: RequestParams): Promise<T> {
         console.log("RPC Call", { method, params });
 
         const promise = new DeferredPromise<T>();
@@ -54,23 +55,35 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
         this._pendingCalls.set(id, promise);
 
         params ??= [];
-        this._onRequestSend.fire({ id, method, params: params });
+
+        const request = { id, method, params: params };
+        this._onRequestSend.fire(request);
+
+        const stub = this._stubs.get(method);
+
+        if (!stub) {
+            // this.reply({ id, method, error: { code: -1, message: "Method not stubbed" } });
+            this.reply({ id, method, result: {} });
+            return promise;
+        }
+
+        const resp = await stub(params, request);
+        this.reply({ id, method, ...resp });
 
         return promise;
     }
 
     stub<T>(method: string, callback: StubCallback<T>): IDisposable {
-        return this.onRequestSend(async (req: Request) => {
-            if (req.method == method) {
-                const resp = await callback(req.params as T, req as Request<T>);
-                if (resp === undefined) {
+        this._stubs.set(method, callback as StubCallback<unknown>);
+
+        return {
+            dispose: () => {
+                if (this._stubs.get(method) !== callback) {
                     return;
                 }
-                resp.id = req.id ?? -1;
-                resp.method = req.method;
-                this.reply(resp);
-            }
-        });
+                this._stubs.delete(method);
+            },
+        };
     }
 
     reply(response: Response) {
