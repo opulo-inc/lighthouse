@@ -185,7 +185,7 @@ async def test_takeover_feed_ok(
 
     assert flight.current_placement_state == "operator_feed"
 
-    generated_output.save("takeover_feed_ok", flight)
+    generated_output.save(generated_output.test_name, flight)
 
 
 @pytest.mark.asyncio
@@ -209,4 +209,101 @@ async def test_takeover_feed_err(
 
     assert flight.current_placement_state == "operator_feed"
 
-    generated_output.save("takeover_feed_err", flight)
+    generated_output.save(generated_output.test_name, flight)
+
+
+@pytest.mark.asyncio
+async def test_takeover_pick_ok(
+    h: Helper,
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
+    await client.call(
+        "flight.add_pause_point",
+        params=dict(pause_point=dict(board="ring-light", placement="R1", type="picked")),
+    )
+    await client.call("flight.resume")
+
+    flight = await wait_paused(client)
+
+    assert flight.current_placement == "R1"
+    assert flight.current_placement_state == "picked"
+
+    await client.call("flight.takeover_pick")
+    flight = await client.call("flight.get", result_type=Flight)
+
+    assert flight.current_placement_state == "operator_pick"
+
+    generated_output.save(generated_output.test_name, flight)
+
+
+@pytest.mark.asyncio
+async def test_takeover_pick_err(
+    h: Helper,
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
+    h.err_on_r1_pick = True
+
+    await client.call("flight.set_pause_on_fail", params=dict(enabled=True))
+    await client.call("flight.resume")
+
+    flight = await wait_paused(client)
+
+    assert flight.current_placement == "R1"
+    assert flight.current_placement_state == "pick_failed"
+
+    await client.call("flight.takeover_pick")
+    flight = await client.call("flight.get", result_type=Flight)
+
+    assert flight.current_placement_state == "operator_pick"
+
+    generated_output.save(generated_output.test_name, flight)
+
+
+@pytest.mark.asyncio
+async def test_takeover_align_ok(
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
+    await client.call(
+        "flight.add_pause_point",
+        params=dict(pause_point=dict(board="ring-light", placement="R1", type="aligned")),
+    )
+    await client.call("flight.resume")
+
+    flight = await wait_paused(client)
+
+    assert flight.current_placement == "R1"
+    assert flight.current_placement_state == "aligned"
+
+    await client.call("flight.takeover_align")
+    flight = await client.call("flight.get", result_type=Flight)
+
+    assert flight.current_placement_state == "operator_align"
+
+    generated_output.save(generated_output.test_name, flight)
+
+
+@pytest.mark.asyncio
+async def test_takeover_align_err(
+    h: Helper,
+    client: rpc.TestClient,
+    generated_output: GeneratedOutputFixture,
+):
+    h.err_on_r1_align = True
+
+    await client.call("flight.set_pause_on_fail", params=dict(enabled=True))
+    await client.call("flight.resume")
+
+    flight = await wait_paused(client)
+
+    assert flight.current_placement == "R1"
+    assert flight.current_placement_state == "align_failed"
+
+    await client.call("flight.takeover_align")
+    flight = await client.call("flight.get", result_type=Flight)
+
+    assert flight.current_placement_state == "operator_align"
+
+    generated_output.save(generated_output.test_name, flight)
