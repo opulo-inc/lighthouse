@@ -234,7 +234,11 @@ class PartDetectionError(DetectionError):
             option_part_diameter_mm=option_part_diameter_mm,
         )
         self.result.add_failed_annotation()
-        super().__init__("could not detect part", image=image)
+        super().__init__(
+            "could not detect part",
+            image=image,
+            annotated_image=self.result.annotated_image(),
+        )
 
 
 def detect_part(

@@ -65,6 +65,7 @@ class FiducialDetectionResult:
             raise DetectionError(
                 msg="no fiducials found",
                 image=self.image,
+                annotated_image=self.annotated_image,
             )
         return self.fiducials[0]
 

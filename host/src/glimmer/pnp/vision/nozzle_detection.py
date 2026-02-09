@@ -148,6 +148,7 @@ def detect_nozzle(
 
     if not circle_results.groups:
         msg = "could not detect nozzle tip - no circular regions found"
+        # TODO: Provide an annotated image here.
         raise DetectionError(msg, image=image)
 
     # If there's more than one group of circles, use heuristics to determine which is the nozzle. The first heuristic
@@ -174,6 +175,7 @@ def detect_nozzle(
 
     if not circles:
         msg = "could not detect nozzle tip - no circular regions remain after filtering"
+        # TODO: Provide an annotated image here.
         raise DetectionError(msg, image=image)
 
     return NozzleDetectionResult.create(image=image, circles=circles)

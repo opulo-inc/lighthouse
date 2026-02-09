@@ -71,9 +71,11 @@ class DetectionError(PickAndPlaceError):
     """Base class for detection errors"""
 
     image: VisionImage
+    annotated_image: canvas2d.ImageLike | None
 
-    def __init__(self, msg: str, *args, image: VisionImage):
+    def __init__(self, msg: str, *args, image: VisionImage, annotated_image: canvas2d.ImageLike | None = None):
         self.image = image
+        self.annotated_image = annotated_image
         super().__init__(msg, *args)
 
     def create_chart(self) -> ImageGridChart:
