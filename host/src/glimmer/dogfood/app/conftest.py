@@ -15,7 +15,7 @@ import pydantic
 import pytest
 
 from glimmer.common import resources
-from glimmer.dogfood.app.managed_images import ImageSaver, ImageSaverStub
+from glimmer.dogfood.app.managed_images import ImageSaverStub
 
 from . import job
 
