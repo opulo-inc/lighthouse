@@ -7,16 +7,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.dogfood.app import App, AppState
 from glimmer.dogfood.common import rpc
-
-from . import flight, job, preflight
-from .app import App
-from .model import AppState
 
 
 def setup(app: App, rpc: rpc.Service):
-    log = rpc.log
-
     rpc.register(
         AppController(app=app),
     )
@@ -28,29 +23,6 @@ def setup(app: App, rpc: rpc.Service):
         )
 
     app.datastore.on_app_saved.add_listener(handle_app_saved)
-
-    job.rpc.setup(
-        rpc=rpc,
-        create_service=lambda: app.job,
-        on_job_saved=app.datastore.on_job_saved.add_listener,
-    )
-
-    preflight.rpc.setup(
-        rpc=rpc,
-        create_service=lambda: app.preflight,
-        on_preflight_saved=app.datastore.on_preflight_saved.add_listener,
-    )
-
-    flight.rpc.setup(
-        rpc=rpc,
-        runner=app.flight_runner,
-        on_flight_saved=app.datastore.on_flight_saved.add_listener,
-    )
-
-    log.debug("rpc setup, available methods: ")
-    routes = rpc.routes
-    for k in sorted(routes.keys()):
-        log.debug(f" - {k}")
 
 
 @rpc.controller(prefix="app")

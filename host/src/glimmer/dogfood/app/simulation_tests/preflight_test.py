@@ -17,7 +17,7 @@ from glimmer.dogfood.app.preflight import (
     secondary_nozzle,
     visual_home,
 )
-from glimmer.dogfood.app.rpc import AppState
+from glimmer.dogfood.app.rpc.app import AppState
 from glimmer.dogfood.common import rpc
 from glimmer.pnp import PickAndPlace
 from glimmer.simulator import Simulator

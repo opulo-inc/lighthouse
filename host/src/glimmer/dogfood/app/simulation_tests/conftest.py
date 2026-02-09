@@ -13,6 +13,7 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.dogfood import app as app_pkg
+from glimmer.dogfood.app import rpc as app_rpc
 from glimmer.dogfood.common import lifespan, rpc, web
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
@@ -90,7 +91,7 @@ def create_context(
             stack.enter(web_)
             stack.enter(rpc_)
 
-            app_pkg.rpc.setup(app, rpc_)
+            app_rpc.setup(app, rpc_)
 
             client = rpc.ServerTestClient(web_, rpc_)
 

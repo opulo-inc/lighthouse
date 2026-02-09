@@ -9,6 +9,8 @@ from glimmer.common.system_info import system_info
 from glimmer.dogfood.common import lifespan, rpc, web
 
 from . import app
+from .app import rpc as app_rpc
+from .app import web as app_web
 
 log = logging.bind(prefix="main")
 
@@ -42,8 +44,8 @@ def main():
     web_ = web.Server()
     rpc_ = rpc.Service.create_with_server(web_)
 
-    app.web.setup(app_, web_)
-    app.rpc.setup(app_, rpc_)
+    app_web.setup(app_, web_)
+    app_rpc.setup(app_, rpc_)
 
     with lifespan.Stack() as stack:
         log.info("starting app...")
