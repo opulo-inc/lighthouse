@@ -15,7 +15,7 @@ from typing import Literal, Self, Unpack, override
 
 import numpy as np
 
-from glimmer.common import canvas2d, colormaps
+from glimmer.common import colormaps
 from glimmer.common.canvas2d import (
     Canvas,
     CanvasRenderingContext2D,
@@ -43,7 +43,6 @@ from glimmer.common.geometry import (
 
 from .drawing import Drawing, DrawingKw
 from .image import VisionImage
-from .save_helpers import log_image_save
 from .timeline import Checkpoint
 
 type ColorOrAuto = Color | Literal["auto", "last"]
@@ -148,11 +147,6 @@ class Annotator(ImageEncodingWithToImageMixin):
     @override
     def to_image(self) -> IImageBitmap:
         return self.canvas.to_image()
-
-    @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
-        super().save(filename=filename, quality=quality)
-        log_image_save(filename)
 
     @property
     def world_camera_matrix(self) -> Matrix3:

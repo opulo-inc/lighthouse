@@ -10,13 +10,10 @@ from collections.abc import Sequence
 from math import ceil
 from typing import Any, override
 
-from glimmer.common import canvas2d
 from glimmer.common.canvas2d import Canvas, Color, IImageBitmap, ImageBitmap, SupportsImageData, TextMetrics
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.canvas2d.skia import measure_text
 from glimmer.common.geometry import Vec2, Vec2Like
-
-from .save_helpers import log_image_save
 
 
 class ImageGridChart(ImageEncodingWithToImageMixin):
@@ -243,11 +240,6 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
     @override
     def to_image(self) -> IImageBitmap:
         return self.canvas.to_image()
-
-    @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
-        super().save(filename=filename, quality=quality)
-        log_image_save(filename)
 
 
 def _measure_longest(strs: list[str], *, font: str, max_width: float) -> TextMetrics:

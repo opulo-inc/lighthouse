@@ -26,7 +26,6 @@ from glimmer.common.canvas2d.internals import create_blank_image_data
 from glimmer.common.geometry import BBox2, CameraPose
 
 from . import _opencv_image
-from .save_helpers import log_image_save
 from .timeline import Timeline
 
 type Colorspace = _opencv_image.Colorspace
@@ -120,11 +119,6 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
 
         mat, colorspace = _opencv_image.mat_load(filename_or_bytes)
         return cls(mat, colorspace=colorspace, name=name, camera_pose=camera_pose)
-
-    @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
-        super().save(filename=filename, quality=quality)
-        log_image_save(filename)
 
     # Cropping
 

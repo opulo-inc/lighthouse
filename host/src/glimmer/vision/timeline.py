@@ -21,7 +21,6 @@ from glimmer.common.lazy_dict import LazyDict
 
 from . import _opencv_image
 from .image_grid_chart import ImageGridChart
-from .save_helpers import log_image_save
 
 type TimelineItem = Checkpoint | Annotation
 type TimelineKey = str | int
@@ -308,7 +307,6 @@ class _BaseTimelineItem(ImageEncodingWithToImageMixin):
         quality: float | None = None,
     ):
         super().save(filename=filename, quality=quality)
-        log_image_save(filename)
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
