@@ -14,7 +14,7 @@ import { connectionStore, initializeWithDefaultConnection, type ConnectionState 
 import { cameraioStore } from "@glimmer/stores/cameraio";
 import { store, type App } from "./stores/app";
 
-// import "./flight";
+import "./flight";
 import "./job";
 import "./preflight";
 
