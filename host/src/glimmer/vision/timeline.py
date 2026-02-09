@@ -25,9 +25,9 @@ from .save_helpers import log_image_save
 
 type TimelineItem = Checkpoint | Annotation
 type TimelineKey = str | int
-type ImageOrSupportsToImage = canvas2d.IImageBitmap | canvas2d.SupportsToImage
-type LazyImageOrSupportsToImage = Callable[[], ImageOrSupportsToImage]
-type AnnotationImageLike = LazyImageOrSupportsToImage | ImageOrSupportsToImage
+type LazyImageLike = Callable[[], canvas2d.ImageLike]
+type AnnotationImageLike = LazyImageLike | canvas2d.ImageLike
+
 
 if TYPE_CHECKING:
     from .image import VisionImage
@@ -336,7 +336,7 @@ class _LazyAnnotation:
     key: TimelineKey
     label: str | None
     num: int
-    fn: LazyImageOrSupportsToImage
+    fn: LazyImageLike
 
     def __call__(self) -> Annotation:
         image = self.fn()

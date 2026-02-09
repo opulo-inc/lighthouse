@@ -39,7 +39,7 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
 
     def __init__(
         self,
-        src: MatLike | canvas2d.SupportsImageData | canvas2d.ImageData | canvas2d.SupportsToImage,
+        src: MatLike | canvas2d.ImageLike,
         *,
         name: str = "unnamed",
         colorspace: Colorspace | None = None,
