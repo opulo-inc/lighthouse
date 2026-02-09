@@ -8,12 +8,14 @@ from glimmer.dogfood.app import App, flight, job, preflight
 from glimmer.dogfood.common import rpc
 
 from . import app as app_rpc
+from . import cameraio as cameraio_rpc
 
 
 def setup(app: App, rpc: rpc.Service):
     log = rpc.log
 
     app_rpc.setup(app=app, rpc=rpc)
+    cameraio_rpc.setup(cameraio=app.cameraio, rpc=rpc)
 
     job.rpc.setup(
         rpc=rpc,
