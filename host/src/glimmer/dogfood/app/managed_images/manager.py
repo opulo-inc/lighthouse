@@ -24,6 +24,7 @@ from weakref import WeakSet
 from ulid import ULID
 
 from glimmer.common import canvas2d
+from glimmer.common.canvas2d.helpers import to_image
 from glimmer.common.itertools_ext import first
 from glimmer.dogfood.common.lifespan import SupportsLifespan
 
@@ -40,9 +41,7 @@ class Manager(SupportsLifespan, ImageSaver):
     is_closed: bool = field(init=False, default=False)
     _in_memory: dict[ULID, canvas2d.IImageBitmap] = field(init=False, repr=False, default_factory=dict)
     _saved: dict[ULID, ImageRef] = field(init=False, repr=False, default_factory=dict)
-    _referenced_images: WeakSet[canvas2d.IImageBitmap | canvas2d.SupportsToImage] = field(
-        init=False, repr=False, default_factory=WeakSet
-    )
+    _referenced_images: WeakSet[canvas2d.ImageLike] = field(init=False, repr=False, default_factory=WeakSet)
 
     _lock: threading.Lock = field(init=False, repr=False, default_factory=threading.Lock)
 
@@ -126,15 +125,14 @@ class Manager(SupportsLifespan, ImageSaver):
 
         self._referenced_images.add(image)
 
-        if isinstance(image, canvas2d.SupportsToImage):
-            image = image.to_image()
+        reified_image = to_image(image)
 
         ulid = ULID()
 
-        ref = self._save_one(ulid, image)
+        ref = self._save_one(ulid, reified_image)
 
         with self._lock:
-            self._in_memory[ulid] = image
+            self._in_memory[ulid] = reified_image
             self._evict_locked()
 
         return ref
