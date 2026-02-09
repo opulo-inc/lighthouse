@@ -89,7 +89,7 @@ class VisualHomeMachine(visual_home.IMachine):
             return Err(
                 measurement.Error(
                     err.message,
-                    image=err.image.timeline.last_annotation(),
+                    image=err.annotated_image or err.image,
                     error=err,
                 )
             )
@@ -191,9 +191,20 @@ class BottomCameraMachine(bottom_camera.IMachine):
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
-            return Err(measurement.Error(err.message, image=err.image, error=err))
+            return Err(
+                measurement.Error(
+                    err.message,
+                    image=err.annotated_image or err.image,
+                    error=err,
+                )
+            )
         except PickAndPlaceError as err:
-            return Err(measurement.Error(err.message, error=err))
+            return Err(
+                measurement.Error(
+                    err.message,
+                    error=err,
+                )
+            )
         else:
             return Ok(
                 measurement.XYMeasurement(
@@ -217,16 +228,27 @@ class BottomCameraMachine(bottom_camera.IMachine):
             calibrator.step_2_measure_camera_transform()
 
         except DetectionError as err:
-            return Err(measurement.Error(err.message, image=err.image, error=err))
+            return Err(
+                measurement.Error(
+                    err.message,
+                    image=err.annotated_image or err.image,
+                    error=err,
+                )
+            )
         except PickAndPlaceError as err:
-            return Err(measurement.Error(err.message, error=err))
+            return Err(
+                measurement.Error(
+                    err.message,
+                    error=err,
+                )
+            )
 
         else:
             assert calibrator.result is not None
             return Ok(
                 measurement.ScalarMeasurement(
                     calibrator.result.pose.pixels_per_mm,
-                    image=calibrator.result.image,
+                    image=calibrator.result.annotated_image,
                 )
             )
 
@@ -277,7 +299,13 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
                 light_sensitivity=options.light_sensitivity,
             )
         except DetectionError as err:
-            return Err(measurement.Error(err.message, image=err.image, error=err))
+            return Err(
+                measurement.Error(
+                    err.message,
+                    image=err.annotated_image or err.image,
+                    error=err,
+                )
+            )
         except PickAndPlaceError as err:
             return Err(measurement.Error(err.message, error=err))
         else:
@@ -329,7 +357,7 @@ class BoardsMachine(fiducial.IMachine):
             return Err(
                 measurement.Error(
                     err.message,
-                    image=err.image.timeline.last_annotation(),
+                    image=err.annotated_image or err.image,
                     error=err,
                 )
             )

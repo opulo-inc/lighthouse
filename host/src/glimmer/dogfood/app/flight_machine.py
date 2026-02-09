@@ -9,11 +9,10 @@ from typing import override
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok, unwrap
-from glimmer.dogfood.app import feeders, flight, job
+from glimmer.dogfood.app import feeders, flight, job, managed_images
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.vision.part_detection import PartDetector
-from glimmer.vision.timeline import ImageOrSupportsToImage
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -82,7 +81,7 @@ class Machine(flight.IMachine):
         *,
         source: flight.AlignedBy,
         options: flight.DetectionOptions | None = None,
-        image: ImageOrSupportsToImage | None = None,
+        image: managed_images.ImageOrRef | None = None,
     ) -> flight.AlignedPart:
         nozzle_position = self.pnp.nozzle_position(part.nozzle)
         nozzle_rotation = self.pnp.nozzle_rotation(part.nozzle)
@@ -119,12 +118,19 @@ class Machine(flight.IMachine):
                 target_rotation=target_rotation,
             )
 
-        except (DetectionError, PickAndPlaceError) as err:
+        except DetectionError as err:
             return Err(
                 flight.AlignError(
                     message=str(err),
                     error=err,
-                    image=err.image.timeline.last_annotation() if isinstance(err, DetectionError) else None,
+                    image=err.annotated_image or err.image,
+                )
+            )
+        except PickAndPlaceError as err:
+            return Err(
+                flight.AlignError(
+                    message=str(err),
+                    error=err,
                 )
             )
         else:
