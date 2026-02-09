@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import concurrent.futures
+import asyncio
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Final, override
@@ -13,7 +13,7 @@ from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
-from glimmer.common.aio.types import AsyncCoroutine
+from glimmer.common.aio.types import AsyncCoroutine, SyncFuture
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.dogfood.common.lifespan import SupportsLifespan
 
@@ -61,11 +61,33 @@ class Server(SupportsLifespan):
     def url(self):
         return f"http://{self.host}:{self.port}/"
 
-    def run_in_loop[T](self, coro: AsyncCoroutine[T]) -> T:
-        return self.thread.run_in_loop(coro)
+    def _ensure_loop(self):
+        # TODO: This is a band-aid for now, which mostly exists for the benefit of `try_create_task` to avoid
+        # returning a future that would error when awaited if the server isn't running, which is directly useful
+        # for RPC's `notify()`. This should be replaced by RunnerThread providing this in a more robust way, like
+        # via Joro's `Portal`.
+        if not self.thread.is_alive:
+            msg = "thread isn't running"
+            raise asyncio.InvalidStateError(msg)
+        if self.thread.loop.is_closed():
+            msg = "loop is closed"
+            raise asyncio.InvalidStateError(msg)
 
-    def run_in_loop_future[T](self, coro: AsyncCoroutine[T]) -> concurrent.futures.Future[T]:
+    def create_task[T](self, coro: AsyncCoroutine[T]) -> SyncFuture[T]:
+        self._ensure_loop()
         return self.thread.run_in_loop_future(coro)
+
+    def try_create_task[T](self, coro: AsyncCoroutine[T]) -> SyncFuture[T] | None:
+        """Like `run_in_loop_future`, but returns `None` if the server isn't running or the loop is closed instead of
+        returning a promise that would resolve into a `RuntimeError`.
+
+        Additionally closes the coroutine if the server isn't running to avoid "coroutine was never awaited" warnings.
+        """
+        try:
+            return self.create_task(coro)
+        except asyncio.InvalidStateError:
+            coro.close()
+            return None
 
     @override
     def lifespan(self):

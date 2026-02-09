@@ -92,7 +92,7 @@ class ServerTestClient:
         self.service.on_notify.add_listener(self.notifications.add)
 
     def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
-        response = self.server.run_in_loop(
+        response = self.server.create_task(
             self.service.dispatcher.dispatch(
                 jsonrpc.Request(
                     id=next(self.id_),
@@ -100,7 +100,7 @@ class ServerTestClient:
                     params=params,
                 )
             )
-        )
+        ).result()
 
         assert response is not None, f"expected response from {method}"
 

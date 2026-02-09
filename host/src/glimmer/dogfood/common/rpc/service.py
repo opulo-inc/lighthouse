@@ -29,7 +29,7 @@ class Registrar(Protocol):
     def notify(self, method: str, params: jsonrpc.ParameterValues): ...
 
 
-type TaskCreator = Callable[[AsyncCoroutine[None]], SyncFuture[None]]
+type TaskCreator = Callable[[AsyncCoroutine[None]], SyncFuture[None] | None]
 
 
 @dataclass(repr=False, slots=True)
@@ -40,6 +40,8 @@ class Service(lifespan.SupportsLifespan, Registrar):
 
     NOTE: This must run on the same thread as the webapp.
     NOTE: If `None`, notifications will only be sent via `on_notify`.
+    NOTE: This must handle the case of being called after the webapp has shut down, in which case it should drop the
+        notification.
     """
     routes: dict[str, jsonrpc.AsyncMethod] = field(default_factory=dict)
 
@@ -74,7 +76,7 @@ class Service(lifespan.SupportsLifespan, Registrar):
     def create_with_server(cls, server: web.Server) -> Service:
         return cls(
             webapp=server.app,
-            create_notify_task=server.run_in_loop_future,
+            create_notify_task=server.try_create_task,
         )
 
     @property
