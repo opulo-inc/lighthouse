@@ -4,7 +4,7 @@
 
 
 from .default import Canvas, CanvasRenderingContext2D, ImageBitmap
-from .helpers import ImageTransforms, stack_images, transform_image
+from .helpers import ImageTransforms, stack_images, to_image, transform_image
 from .types import (
     Color,
     FillRule,
@@ -15,6 +15,7 @@ from .types import (
     IImageBitmap,
     IImageBitmapCreator,
     ImageData,
+    ImageLike,
     ImageMIMETypeOrAlias,
     IPath2D,
     LineDash,
@@ -41,6 +42,7 @@ __all__ = [
     "IPath2D",
     "ImageBitmap",
     "ImageData",
+    "ImageLike",
     "ImageMIMETypeOrAlias",
     "ImageTransforms",
     "LineDash",
@@ -52,5 +54,6 @@ __all__ = [
     "TextBaseline",
     "TextMetrics",
     "stack_images",
+    "to_image",
     "transform_image",
 ]
