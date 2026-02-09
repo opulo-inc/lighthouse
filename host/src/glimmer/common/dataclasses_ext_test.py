@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .dataclasses_ext import fields_with_type_hints, reset_fields
+from .dataclasses_ext import reset_fields
 
 
 def test_reset_fields():
@@ -24,23 +24,3 @@ def test_reset_fields():
     assert obj.b == "test", "should not reset field because it is excluded"
     assert obj.c == 3.14, "should reset field when using field(default_factory=...)"
     assert obj.d is False, "should reset field when using field(default=...)"
-
-
-def test_fields_with_type_hints():
-    @dataclass
-    class TestClass:
-        a: int
-        b: str
-        c: list[int]
-        d: "float"  # noqa: UP037
-        e: "list[int]"  # noqa: UP037
-        f: list["int"]  # noqa: UP037
-
-    fields = fields_with_type_hints(TestClass)
-
-    assert fields["a"].type is int
-    assert fields["b"].type is str
-    assert fields["c"].type == list[int]
-    assert fields["d"].type is float, "should resolve forward reference"
-    assert fields["e"].type == list[int], "should resolve compound forward reference"
-    assert fields["f"].type == list[int], "should resolve nested forward reference"
