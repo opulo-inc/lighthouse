@@ -136,14 +136,14 @@ async def hello(name: str, *, place: str | None = None):
 
 
 def test_validate_basics():
-    m = SyncMethod.create(hello)
+    m = AsyncMethod.create(hello)
 
     _ = m.bind(dict(name="hello"))
     _ = m.bind(dict(name="hello", place="world"))
 
 
 def test_validate_invocation_errors():
-    m = SyncMethod.create(hello)
+    m = AsyncMethod.create(hello)
 
     with pytest.raises(InvalidParameterNameError):
         _ = m.bind(None)
@@ -156,7 +156,7 @@ def test_validate_invocation_errors():
 
 
 def test_validate_validation_errors():
-    m = SyncMethod.create(hello)
+    m = AsyncMethod.create(hello)
 
     with pytest.raises(InvalidParameterValueError, match="should be a valid string"):
         _ = m.bind(dict(name=123))
