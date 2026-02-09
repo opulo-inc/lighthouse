@@ -124,7 +124,7 @@ class Machine(flight.IMachine):
                 flight.AlignError(
                     message=str(err),
                     error=err,
-                    image=err.image if isinstance(err, DetectionError) else None,
+                    image=err.image.timeline.last_annotation() if isinstance(err, DetectionError) else None,
                 )
             )
         else:
