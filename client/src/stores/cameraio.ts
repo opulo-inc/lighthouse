@@ -225,7 +225,7 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
         devices: [],
         initialize: () => {
             subscribeOnConnect<[CameraIOState]>(
-                "cameraio.on_state_changed",
+                "cameraio",
                 ([state]) => {
                     set(state);
                 },
@@ -235,7 +235,7 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
             );
         },
         getState: async () => {
-            set(await connectionCall<CameraIOState>("cameraio.get_state"));
+            set(await connectionCall<CameraIOState>("cameraio.get"));
             return get();
         },
         listDevices: async () => {
