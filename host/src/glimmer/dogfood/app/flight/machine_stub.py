@@ -11,6 +11,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import feeders, job
+from glimmer.vision.image import VisionImage
 
 from .machine import IMachine
 from .models import (
@@ -37,12 +38,14 @@ PICKED_PART: Final = PickedPart(
 )
 PICK_OK: Final = Ok(PICKED_PART)
 
+EMPTY_IMAGE = VisionImage.create_empty()
 ALIGNED_PART: Final = AlignedPart(
     by=AlignedBy.MACHINE,
     nozzle="left",
     reference=Vec3.zero(),
     position=Vec3(1, 2, 0),
     rotation=Angle(degrees=45),
+    image=EMPTY_IMAGE,
 )
 ALIGN_OK = Ok(ALIGNED_PART)
 
@@ -120,6 +123,7 @@ class MachineStubber:
             return Err(
                 AlignError(
                     message=f"simulated align error for part {part.name}",
+                    image=EMPTY_IMAGE,
                 )
             )
         return Ok(

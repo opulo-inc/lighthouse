@@ -104,5 +104,5 @@ def example_job_store(example_job: job.Job) -> job.StoreStub:
 
 
 @pytest.fixture
-def image_saver() -> ImageSaver:
+def image_saver() -> ImageSaverStub:
     return ImageSaverStub()
