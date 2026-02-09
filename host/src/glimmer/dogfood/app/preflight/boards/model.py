@@ -213,9 +213,18 @@ class BoardCheck(check.Check):
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
 
+        assert self.current_fiducial is not None
+        self.current_fiducial.start()
+
     def _handle_fiducial_done(self, fiducial_: fiducial.Check):
-        if self.state == BoardState.CHECKING_FIDUCIALS and self.is_all_fiducials_done:
-            self.finish_checking_fiducials()
+        if self.state == BoardState.CHECKING_FIDUCIALS:
+            if self.is_all_fiducials_done:
+                self.finish_checking_fiducials()
+                return
+
+            if (fiducial := self.current_fiducial) is not None:
+                fiducial.start()
+                return
 
     def finish_checking_fiducials(self):
         self.state = self.state.transition(

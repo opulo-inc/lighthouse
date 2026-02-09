@@ -243,7 +243,7 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
         for fiducial_name in fiducial_names:
             result = client.call("preflight.fiducial.get", result_type=fiducial.rpc.Check)
             assert result.name == fiducial_name, "should be at the correct fiducial"
-            assert result.state == "initial"
+            assert result.state == "started"
 
             client.call("preflight.fiducial.measure")
             client.call("preflight.fiducial.confirm_measured")

@@ -60,6 +60,10 @@ class Service:
             check = session.check
 
             if check.state == State.INITIAL:
+                check.start()
+                session.save_check()
+
+            if check.state == State.STARTED:
                 check = self._move_to_initial_locked(session)
                 session.save_check()
 

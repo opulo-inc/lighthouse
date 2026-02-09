@@ -81,7 +81,7 @@ class Check(check.Check):
         )
 
     def start(self):
-        self.state = self.state.transition(State.INITIAL, State.STARTED)
+        self.state = self.state.transition((State.INITIAL, State.STARTED), State.STARTED)
         self.position = self.initial_position = self.fiducial.pose.world_position
         self.is_optional = self.fiducial.confirmed_position is not None
 

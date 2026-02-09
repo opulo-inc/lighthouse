@@ -121,8 +121,9 @@ async def test_check_all_flow(
             # NOTE: Bypassing fiducial RPC stuff, since it's tested in its own module.
             fiducial_service = create_service().current_fiducial
             assert fiducial_service is not None
+            assert fiducial_service.get().name == fiducial_name
+            assert fiducial_service.get().state == "started"
 
-            fiducial_service.start()
             fiducial_service.move_to_initial()
             fiducial_service.confirm_manual()
 
