@@ -1,0 +1,284 @@
+{
+  "runner_state": "running",
+  "pause_points": [],
+  "pause_on_fail": false,
+  "paused_on": null,
+  "state": "done",
+  "outcome": "partially_completed",
+  "boards": [
+    {
+      "name": "ring-light",
+      "state": "done",
+      "outcome": "partially_completed",
+      "placements": [
+        {
+          "board_name": "ring-light",
+          "name": "D1",
+          "part": "WS2812B",
+          "nozzle": "right",
+          "rotation_in_tape": 180.0,
+          "world_position": [
+            320.0,
+            235.0
+          ],
+          "world_rotation": 0.0,
+          "state": "done",
+          "outcome": "failed",
+          "failed_reason": "align",
+          "feed_count": 1,
+          "feeder_name": "photon:1",
+          "feed_result": {
+            "value": {
+              "feeder_type": "photon",
+              "feeder_name": "photon:1",
+              "part_name": "stub",
+              "pick_position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "fed_part": {
+            "feeder_type": "photon",
+            "feeder_name": "photon:1",
+            "part_name": "stub",
+            "pick_position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "pick_count": 1,
+          "pick_position": [
+            1.0,
+            2.0,
+            3.0
+          ],
+          "pick_result": {
+            "value": {
+              "by": "machine",
+              "position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "picked_part": {
+            "by": "machine",
+            "position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "align_count": 1,
+          "detection_options": {
+            "light_sensitivity": 0.1,
+            "diameter": 5.4
+          },
+          "align_result": {
+            "error": {
+              "message": "simulated align error for part WS2812B",
+              "error": null,
+              "image_url": "/managed-images/00000000000000000000000001"
+            }
+          },
+          "aligned_part": null,
+          "adjusted_aligned_part": null,
+          "discard_count": 1,
+          "is_discardable": false,
+          "is_skippable": false,
+          "is_cancellable": false
+        },
+        {
+          "board_name": "ring-light",
+          "name": "R1",
+          "part": "R-0805-330R",
+          "nozzle": "left",
+          "rotation_in_tape": 0.0,
+          "world_position": [
+            325.3,
+            236.3
+          ],
+          "world_rotation": 180.0,
+          "state": "done",
+          "outcome": "failed",
+          "failed_reason": "align",
+          "feed_count": 1,
+          "feeder_name": "photon:1",
+          "feed_result": {
+            "value": {
+              "feeder_type": "photon",
+              "feeder_name": "photon:1",
+              "part_name": "stub",
+              "pick_position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "fed_part": {
+            "feeder_type": "photon",
+            "feeder_name": "photon:1",
+            "part_name": "stub",
+            "pick_position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "pick_count": 1,
+          "pick_position": [
+            1.0,
+            2.0,
+            3.0
+          ],
+          "pick_result": {
+            "value": {
+              "by": "machine",
+              "position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "picked_part": {
+            "by": "machine",
+            "position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "align_count": 1,
+          "detection_options": {
+            "light_sensitivity": 0.25,
+            "diameter": 2.0
+          },
+          "align_result": {
+            "error": {
+              "message": "simulated align error for part R-0805-330R",
+              "error": null,
+              "image_url": "/managed-images/00000000000000000000000002"
+            }
+          },
+          "aligned_part": null,
+          "adjusted_aligned_part": null,
+          "discard_count": 1,
+          "is_discardable": false,
+          "is_skippable": false,
+          "is_cancellable": false
+        },
+        {
+          "board_name": "ring-light",
+          "name": "U1",
+          "part": "74AHCT1G32",
+          "nozzle": "left",
+          "rotation_in_tape": 180.0,
+          "world_position": [
+            325.1,
+            233.7
+          ],
+          "world_rotation": 180.0,
+          "state": "done",
+          "outcome": "failed",
+          "failed_reason": "align",
+          "feed_count": 1,
+          "feeder_name": "photon:1",
+          "feed_result": {
+            "value": {
+              "feeder_type": "photon",
+              "feeder_name": "photon:1",
+              "part_name": "stub",
+              "pick_position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "fed_part": {
+            "feeder_type": "photon",
+            "feeder_name": "photon:1",
+            "part_name": "stub",
+            "pick_position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "pick_count": 1,
+          "pick_position": [
+            1.0,
+            2.0,
+            3.0
+          ],
+          "pick_result": {
+            "value": {
+              "by": "machine",
+              "position": [
+                1.0,
+                2.0,
+                3.0
+              ]
+            }
+          },
+          "picked_part": {
+            "by": "machine",
+            "position": [
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "align_count": 1,
+          "detection_options": {
+            "light_sensitivity": 0.5,
+            "diameter": 2.0
+          },
+          "align_result": {
+            "error": {
+              "message": "simulated align error for part 74AHCT1G32",
+              "error": null,
+              "image_url": "/managed-images/00000000000000000000000003"
+            }
+          },
+          "aligned_part": null,
+          "adjusted_aligned_part": null,
+          "discard_count": 1,
+          "is_discardable": false,
+          "is_skippable": false,
+          "is_cancellable": false
+        }
+      ],
+      "is_done": true,
+      "is_skippable": false,
+      "is_cancellable": false,
+      "world_position": [
+        300.0,
+        200.0
+      ],
+      "world_rotation": 0.0
+    }
+  ],
+  "current_board": null,
+  "current_board_state": null,
+  "current_placement": null,
+  "current_placement_state": null,
+  "last_action": {
+    "type": "finished_flight",
+    "board": null,
+    "placement": null,
+    "description": "Finished flight"
+  },
+  "next_action": {
+    "description": "None",
+    "action": "none",
+    "board": null,
+    "placement": null
+  }
+}

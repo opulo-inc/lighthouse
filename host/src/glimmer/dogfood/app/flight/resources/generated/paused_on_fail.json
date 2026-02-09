@@ -92,10 +92,11 @@
             "error": {
               "message": "simulated align error for part WS2812B",
               "error": null,
-              "image_url": null
+              "image_url": "/managed-images/00000000000000000000000001"
             }
           },
           "aligned_part": null,
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": true,
           "is_skippable": false,
@@ -130,6 +131,7 @@
           },
           "align_result": null,
           "aligned_part": null,
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
@@ -164,6 +166,7 @@
           },
           "align_result": null,
           "aligned_part": null,
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,

@@ -15,14 +15,14 @@
         15.75,
         31.0
       ],
-      "state": "initial",
+      "state": "started",
       "initial_position": [
-        0.0,
-        0.0
+        315.75,
+        231.0
       ],
       "position": [
-        0.0,
-        0.0
+        315.75,
+        231.0
       ],
       "options": {
         "light_sensitivity": 0.25,

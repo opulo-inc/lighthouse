@@ -114,7 +114,7 @@
                 ],
                 "light_sensitivity": 0.1
               },
-              "image_url": null
+              "image_url": "/managed-images/00000000000000000000000001"
             }
           },
           "aligned_part": {
@@ -142,8 +142,9 @@
               ],
               "light_sensitivity": 0.1
             },
-            "image_url": null
+            "image_url": "/managed-images/00000000000000000000000001"
           },
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -220,7 +221,7 @@
             "error": {
               "message": "simulated align error for part R-0805-330R",
               "error": null,
-              "image_url": null
+              "image_url": "/managed-images/00000000000000000000000002"
             }
           },
           "aligned_part": {
@@ -244,6 +245,7 @@
             "detection_options": null,
             "image_url": null
           },
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": true,
           "is_skippable": false,
@@ -278,6 +280,7 @@
           },
           "align_result": null,
           "aligned_part": null,
+          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,

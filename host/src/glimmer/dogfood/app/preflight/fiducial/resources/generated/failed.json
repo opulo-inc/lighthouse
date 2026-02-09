@@ -23,7 +23,7 @@
     "error": {
       "message": "measurement failed",
       "error": null,
-      "image_url": null
+      "image_url": "/managed-images/00000000000000000000000001"
     }
   },
   "is_optional": false,
