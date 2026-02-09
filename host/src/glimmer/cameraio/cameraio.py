@@ -12,6 +12,7 @@ import pydantic
 from glimmer.cameraio.types import CameraControls
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap
+from glimmer.common.events import Event
 from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .errors import CameraError, SnapshotError
@@ -42,6 +43,8 @@ class CameraIOState(pydantic.BaseModel):
 
 
 class ICameraIO(Protocol):
+    on_state_changed: Event[CameraIOState]
+
     def startup(self): ...
     def shutdown(self): ...
     def state(self) -> CameraIOState: ...

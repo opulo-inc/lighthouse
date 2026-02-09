@@ -7,6 +7,7 @@ from typing import override
 
 from glimmer.cameraio import CameraControls, CameraControlValues, CameraIOState, CameraName, ICameraIO, SnapshotError
 from glimmer.common.canvas2d import IImageBitmap
+from glimmer.common.events import Emitter, Event
 from glimmer.simulator.simulator import Simulator
 
 
@@ -17,8 +18,16 @@ class CameraIOShell(ICameraIO):
     This is current a very basic implementation and doesn't support all of `CameraIO`'s features by a longshot.
     """
 
-    simulator_: Simulator
+    simulator_: Simulator = field(repr=False)
     state_: CameraIOState = field(default_factory=CameraIOState)
+
+    on_state_changed: Event[CameraIOState] = field(init=False, repr=False)
+
+    def __post_init__(self):
+        # TODO: HACK: Dummy event to please the ICameraIO interface, CameraIOShell doesn't change state or emit events,
+        # so this is fine for the time being, and it's mostly to patch over the CameraIO still using SimpleObservableState
+        # instead of more recent patterns like ChangeNotifier.
+        self.on_state_changed = Emitter().event
 
     @override
     def state(self) -> CameraIOState:
