@@ -4,18 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 dependencies = [
-    "aiohttp==3.12.15",                                       # https://docs.aiohttp.org/en/stable/changes.html
+    "aiohttp==3.13.3",                                        # https://docs.aiohttp.org/en/stable/changes.html
     "linuxpy==0.22.0",                                        # https://github.com/tiagocoutinho/linuxpy
     "loglady @ git+https://github.com/theacodes/loglady.git", # https://github.com/theacodes/loglady/commits/main/
-    "numpy==2.3.0",                                           # https://numpy.org/doc/stable/release
-    "opencv-contrib-python-headless==4.12.0.88",              # https://github.com/opencv/opencv-python/releases
-    "pydantic==2.12.4",                                       # https://docs.pydantic.dev/latest/changelog/
+    "numpy==2.4.0",                                           # https://numpy.org/doc/stable/release
+    "opencv-contrib-python-headless==4.13.0.92",              # https://github.com/opencv/opencv-python/releases
+    "pydantic==2.12.5",                                       # https://docs.pydantic.dev/latest/changelog/
     "pyserial==3.5",                                          # https://github.com/pyserial/pyserial/blob/master/CHANGES.rst
     "python-ulid==3.1.0",                                     # https://python-ulid.readthedocs.io/en/latest/changelog.html
-    "rich==14.1.0",                                           # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
+    "rich==14.3.2",                                           # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
     "shapely==2.1.2",                                         # https://shapely.readthedocs.io/en/stable/release.html
     "skia-python==138.0",                                     # https://github.com/kyamagu/skia-python/releases
-    "tomlkit==0.13.3",                                        # https://github.com/python-poetry/tomlkit/blob/master/CHANGELOG.md
+    "tomlkit==0.14.0",                                        # https://github.com/python-poetry/tomlkit/blob/master/CHANGELOG.md
 ]
 name = "glimmer"
 dynamic = ["version"]
@@ -39,11 +39,11 @@ Source = "https://github.com/opulo-inc/lumen-control"
 [dependency-groups]
 dev = [
     "pytest-aiohttp==1.1.0", # https://github.com/aio-libs/pytest-aiohttp/blob/master/CHANGES.rst
-    "pytest-asyncio==1.1.0", # https://pytest-asyncio.readthedocs.io/en/latest/reference/changelog.html
-    "pytest==8.4.2",         # https://docs.pytest.org/en/stable/changelog.html
-    "pyright==v1.1.405",     # https://github.com/microsoft/pyright/releases
-    "ruff==0.12.12",         # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md
-    "coverage>=7.9.2",       # https://coverage.readthedocs.io/en/7.9.2/changes.html
+    "pytest-asyncio==1.3.0", # https://pytest-asyncio.readthedocs.io/en/latest/reference/changelog.html
+    "pytest==9.0.2",         # https://docs.pytest.org/en/stable/changelog.html
+    "pyright==v1.1.408",     # https://github.com/microsoft/pyright/releases
+    "ruff==0.15.0",          # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md
+    "coverage>=7.13.4",      # https://coverage.readthedocs.io/en/latest/changes.html
     "pyinstrument>=5.1.1",
 ]
 
