@@ -37,14 +37,14 @@ def setup(
     )
 
     def handle_saved_or_changed(*args, **kwargs):
-        rpc.notify(
-            "flight",
-            [Flight.from_runner(runner)],
-        )
+        with suppress(NotFoundError):
+            rpc.notify(
+                "flight",
+                [Flight.from_runner(runner)],
+            )
 
     on_flight_saved(handle_saved_or_changed)
-    runner.on_advanced.add_listener(handle_saved_or_changed)
-    runner.on_hit_pause_point.add_listener(handle_saved_or_changed)
+    runner.on_changed.add_listener(handle_saved_or_changed)
 
 
 @rpc.controller(prefix="flight")

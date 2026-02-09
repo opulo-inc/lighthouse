@@ -21,10 +21,12 @@ from .worker import State, Worker
 class Runner(lifespan.SupportsLifespan):
     create_flight: Final[Callable[[], Service]]
 
-    on_advanced: Final[Emitter[LastAction]] = field(default_factory=Emitter, init=False, repr=False)
-
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     paused_on: PausedOn | None = field(init=False, default=None, repr=False)
+
+    on_changed: Final[Emitter] = field(default_factory=Emitter, init=False, repr=False)
+    on_state_changed: Final[Emitter[State]] = field(default_factory=Emitter, init=False, repr=False)
+    on_advanced: Final[Emitter[LastAction]] = field(default_factory=Emitter, init=False, repr=False)
     on_hit_pause_point: Final[Emitter[PausedOn]] = field(default_factory=Emitter, init=False, repr=False)
 
     log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("flight.runner"))
@@ -34,6 +36,10 @@ class Runner(lifespan.SupportsLifespan):
         self._worker = Worker(
             loop=self._worker_loop,
         )
+        self._worker.on_state_changed.add_listener(self.on_state_changed.fire)
+        self.on_state_changed.add_listener(lambda _: self.on_changed.fire())
+        self.on_advanced.add_listener(lambda _: self.on_changed.fire())
+        self.on_hit_pause_point.add_listener(lambda _: self.on_changed.fire())
 
     @property
     def state(self) -> State:
