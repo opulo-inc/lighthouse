@@ -11,12 +11,12 @@ import { getFormData } from "@glimmer/lit/forms";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
+import "@glimmer/dogfood/components/cameras";
+import "@glimmer/dogfood/components/host-error";
 import { hostStore } from "@glimmer/dogfood/stores";
 
-import "../../components/host-error";
 import type { FiducialOptions, XYResult } from "../common/measurement";
 import { defineButtons } from "../components/buttons";
-import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
@@ -87,11 +87,10 @@ export class PfVisualHome extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const { _state, _isOptional, _result, _initialPosition, _measuredPosition, _position, _options, _buttons } =
-            this;
+        const { _state, _isOptional, _position, _options, _buttons } = this;
 
         const sidebarParts = [
-            this._renderInfo(_state == "measured", _position, _initialPosition, _measuredPosition),
+            this._renderInfo(),
             this._renderDetectionOptions(_options),
             html`<df-jogger-xy
                 slot="sidebar"
@@ -100,7 +99,7 @@ export class PfVisualHome extends GlimmerElement {
                 name="head"></df-jogger-xy>`,
         ];
 
-        const cameraPart = this._renderCamera(_state == "measured" || _state == "failed", _result);
+        const cameraPart = this._renderCamera();
 
         const parts = {
             initial: html`<p>Initializing...</p>`,
@@ -154,31 +153,30 @@ export class PfVisualHome extends GlimmerElement {
         return html`<df-step-layout title="Visual home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
-    private _renderCamera(showVision: boolean, result: XYResult | null) {
-        const error = result?.error;
-        const imageUrl = result?.value?.image_url;
+    private _renderCamera() {
+        const { _state, _result } = this;
+        const showVision = _state == "measured" || _state == "failed";
 
-        return html`<df-camera-preview
+        return html`<df-cameras
             slot="camera"
             show-top
             show-vision
-            vision-image-url=${imageUrl ?? ""}
+            .visionResult=${_result}
             selected=${showVision ? "vision" : "top"}>
-            ${error
-                ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
-                : nothing}
-        </df-camera-preview>`;
+        </df-cameras>`;
     }
 
-    private _renderInfo(
-        isDetected: boolean,
-        position: Vec2 | null,
-        initialPosition: Vec2 | null,
-        measuredPosition: Vec2 | null,
-    ) {
-        const [ix, iy] = initialPosition ?? [0, 0];
-        const [mx, my] = measuredPosition ?? [0, 0];
-        const [x, y] = position ?? [0, 0];
+    private _renderInfo() {
+        const { _state, _result, _position, _initialPosition, _measuredPosition } = this;
+        const isDetected = _state == "measured";
+        const [ix, iy] = _initialPosition ?? [0, 0];
+        const [mx, my] = _measuredPosition ?? [0, 0];
+        const [x, y] = _position ?? [0, 0];
+
+        const errorPart = _result?.error
+            ? html`<gl-host-error title=${_result.error.message} .error=${_result.error.error}></gl-host-error>`
+            : nothing;
+
         return html`<gl-panel slot="sidebar" title="Visual home" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Initial position">
@@ -199,6 +197,7 @@ export class PfVisualHome extends GlimmerElement {
                     <label for="y">Y</label>
                     <gl-text-input name="y" readonly value="${Formatters.mm(y)}" suffix="mm"></gl-text-input>
                 </gl-field>
+                ${errorPart}
             </gl-stack>
         </gl-panel>`;
     }
@@ -207,6 +206,7 @@ export class PfVisualHome extends GlimmerElement {
         const canUpdateValues = !this._promisesBusy;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
+            <gl-icon slot="actions" spin ?hidden=${canUpdateValues}></gl-icon>
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>
                     <gl-field label="Light sensitivity">
@@ -216,7 +216,6 @@ export class PfVisualHome extends GlimmerElement {
                             max="2"
                             value="${hold(light_sensitivity.toFixed(2), canUpdateValues)}"
                             step="0.01"></gl-slider>
-                        <gl-icon slot="label-addons" spin ?hidden=${canUpdateValues}></gl-icon>
                     </gl-field>
                     <gl-field label="Diameter">
                         <gl-text-input

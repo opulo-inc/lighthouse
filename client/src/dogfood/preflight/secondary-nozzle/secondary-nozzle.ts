@@ -7,15 +7,15 @@
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
+import "@glimmer/dogfood/components/cameras";
+import "@glimmer/dogfood/components/host-error";
 import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import "../../components/host-error";
-import type { MeasureError, NozzleOptions, XYResult } from "../common/measurement";
+import type { NozzleOptions, XYResult } from "../common/measurement";
 import { defineButtons } from "../components/buttons";
-import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
@@ -23,7 +23,7 @@ import type { Check } from "./schema";
 import { actions, promises, store } from "./store";
 
 @element
-export class DfCheckSecondaryNozzle extends GlimmerElement {
+export class PfSecondaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
     @watch(store.leaves.state)
@@ -92,9 +92,9 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const { _state, _name, _result, _position, _initialOffset, _offset, _options, _buttons } = this;
+        const { _state, _name, _position, _initialOffset, _offset, _options, _buttons } = this;
 
-        const cameraPart = this._renderCamera(_state == "measured", _result?.error);
+        const cameraPart = this._renderCamera();
 
         const infoPart = this._renderInfo(_name, _state == "measured", _initialOffset, _offset);
 
@@ -180,19 +180,23 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
         return html`<df-step-layout title="Secondary nozzle"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
-    private _renderCamera(showVision: boolean, error?: MeasureError | null) {
-        return html`<df-camera-preview
+    private _renderCamera() {
+        const { _result, _state } = this;
+
+        const showVision = _state == "measured";
+
+        return html`<df-cameras
             slot="camera"
             show-bottom
             show-vision
+            .visionResult=${_result}
             selected=${showVision ? "vision" : "bottom"}>
-            ${error
-                ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
-                : nothing}
-        </df-camera-preview>`;
+        </df-cameras>`;
     }
 
     private _renderInfo(name: string, isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
+        const error = this._result?.error;
+
         return html`<gl-panel slot="sidebar" title="Secondary nozzle" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Name">
@@ -210,6 +214,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
                     <label for="y">Y</label>
                     <gl-text-input name="y" readonly value="${Formatters.mm(y)}" suffix="mm"></gl-text-input>
                 </gl-field>
+                ${error ? html`<gl-host-error title=${error.message} .error=${error.error}></gl-host-error>` : nothing}
             </gl-stack>
         </gl-panel>`;
     }

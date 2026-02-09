@@ -6,13 +6,13 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
+import "@glimmer/dogfood/components/cameras";
 import { hostStore } from "@glimmer/dogfood/stores";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
 import { defineButtons } from "../components/buttons";
-import "../components/camera-preview";
 import { baseStepStyles } from "../components/step-layout";
 
 import type {
@@ -474,7 +474,7 @@ export class PfReview extends GlimmerElement {
         yield buttons.parkAndReturn();
 
         if (_currentView === "head") {
-            yield html`<df-camera-preview slot="camera" show-top></df-camera-preview>`;
+            yield html`<df-cameras slot="camera" show-top></df-cameras>`;
         }
 
         const viewNamePart = {
@@ -489,7 +489,7 @@ export class PfReview extends GlimmerElement {
                 yield html`<p>Showing visual home with ${viewNamePart}</p>`;
                 return;
             case "bottom_camera":
-                yield html`<df-camera-preview slot="camera" show-bottom></df-camera-preview>`;
+                yield html`<df-cameras slot="camera" show-bottom></df-cameras>`;
                 yield html`<p>Showing bottom camera with ${viewNamePart}</p>`;
                 return;
             case "feeder": {

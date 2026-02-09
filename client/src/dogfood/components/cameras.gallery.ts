@@ -16,13 +16,6 @@ export default {
             return html`<df-cameras show-top show-bottom show-vision></df-cameras>`;
         },
     },
-    message: {
-        render() {
-            return html`<df-cameras show-top>
-                <gl-message variant="danger" slot="message">Hello, I am a message!</gl-message>
-            </df-cameras>`;
-        },
-    },
     resultOk: {
         render() {
             const result = {

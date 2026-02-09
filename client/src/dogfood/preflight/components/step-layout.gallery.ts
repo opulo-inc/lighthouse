@@ -89,7 +89,7 @@ export default {
         render() {
             return html`<df-step-layout title="Example" icon="developer_board">
                 <p>${placeholderText}</p>
-                <df-camera-preview slot="camera"></df-camera-preview>
+                <df-cameras slot="camera"></df-cameras>
                 <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
                 <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
                 <df-jogger-xy slot="sidebar" .jogger=${emptyJoggerXY()}></df-jogger-xy>
@@ -107,7 +107,7 @@ export default {
             return html`<df-step-layout title="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 ${sidebar}
-                <df-camera-preview slot="camera"></df-camera-preview>
+                <df-cameras slot="camera"></df-cameras>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button
                     slot="right"

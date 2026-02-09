@@ -10,17 +10,15 @@ import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
-import "../preflight/components/camera-preview";
 import "../preflight/components/step-layout";
 
 import styles from "./flight.styles";
-import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerState, State } from "./schema";
-import { actions, promises, selectors, store, type CurrentPlacementActions } from "./store";
-
 import "./operator-align";
 import "./operator-feed";
 import "./operator-pick";
 import "./placements-table";
+import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerState, State } from "./schema";
+import { actions, promises, selectors, store, type CurrentPlacementActions } from "./store";
 
 @element
 export class DfFlight extends GlimmerElement {

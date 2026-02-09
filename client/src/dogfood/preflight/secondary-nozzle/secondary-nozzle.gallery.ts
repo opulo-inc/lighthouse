@@ -40,7 +40,7 @@ const entries = mapValues(
             hostStore.set({ busy: (data as { busy?: boolean }).busy ?? false });
         },
         render() {
-            return html`<df-check-secondary-nozzle></df-check-secondary-nozzle>`;
+            return html`<pf-secondary-nozzle></pf-secondary-nozzle>`;
         },
     }),
 ) satisfies GalleryEntries;

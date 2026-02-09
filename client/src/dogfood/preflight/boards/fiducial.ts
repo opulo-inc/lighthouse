@@ -7,15 +7,15 @@
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
+import "@glimmer/dogfood/components/cameras";
+import "@glimmer/dogfood/components/host-error";
 import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import "../../components/host-error";
-import type { FiducialOptions, MeasureError, XYResult } from "../common/measurement";
+import type { FiducialOptions, XYResult } from "../common/measurement";
 import { defineButtons } from "../components/buttons";
-import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
@@ -92,7 +92,7 @@ export class PfFiducial extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const { _state, _isOptional, _result, _position, _options, _boardName: _board_name, _name, _buttons } = this;
+        const { _state, _isOptional, _position, _options, _boardName: _board_name, _name, _buttons } = this;
 
         const sidebarParts = [
             this._renderInfo(),
@@ -106,7 +106,7 @@ export class PfFiducial extends GlimmerElement {
 
         const fullnamePart = html`<code>${_board_name} : ${_name}</code>`;
 
-        const cameraPart = this._renderCamera(_state == "measured" || _state == "failed", _result?.error);
+        const cameraPart = this._renderCamera();
 
         const parts = {
             initial: html`<p>Initializing...</p>`,
@@ -166,12 +166,18 @@ export class PfFiducial extends GlimmerElement {
         </df-step-layout> `;
     }
 
-    private _renderCamera(showVision: boolean, error?: MeasureError | null) {
-        return html`<df-camera-preview slot="camera" show-top show-vision selected=${showVision ? "vision" : "top"}>
-            ${error
-                ? html`<gl-host-error slot="message" title=${error.message} .error=${error.error}></gl-host-error>`
-                : nothing}
-        </df-camera-preview>`;
+    private _renderCamera() {
+        const { _state, _result } = this;
+
+        const showVision = _state == "measured" || _state == "failed";
+
+        return html`<df-cameras
+            slot="camera"
+            show-top
+            show-vision
+            .visionResult=${_result}
+            selected=${showVision ? "vision" : "top"}>
+        </df-cameras>`;
     }
 
     private _renderInfo() {
@@ -182,7 +188,12 @@ export class PfFiducial extends GlimmerElement {
             _boardPosition: [bx, by],
             _initialPosition,
             _position,
+            _result,
         } = this;
+
+        const errorPart = _result?.error
+            ? html`<gl-host-error title=${_result.error.message} .error=${_result.error.error}></gl-host-error>`
+            : nothing;
 
         const [ix, iy] = _initialPosition ?? [0, 0];
         const [x, y] = _position ?? [0, 0];
@@ -213,6 +224,7 @@ export class PfFiducial extends GlimmerElement {
                     <label for="y">Y</label>
                     <gl-text-input name="y" readonly value="${Formatters.mm(y)}" suffix="mm"></gl-text-input>
                 </gl-field>
+                ${errorPart}
             </gl-stack>
         </gl-panel>`;
     }

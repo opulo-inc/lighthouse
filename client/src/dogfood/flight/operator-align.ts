@@ -4,15 +4,16 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { watch } from "@glimmer/common/yrsa";
 import "@glimmer/dogfood/components/host-error";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, live, nothing } from "@glimmer/lit";
-
-import { watch } from "@glimmer/common/yrsa";
 import { getFormData } from "@glimmer/lit/forms";
-import "../preflight/components/camera-preview";
+
+import "../components/cameras";
 import type { XYR } from "../preflight/components/jogger";
 import "../preflight/components/step-layout";
+
 import styles from "./operator-align.styles";
 import type { DetectionOptions, Placement } from "./schema";
 import { actions, selectors } from "./store";
@@ -47,19 +48,18 @@ export class DfOperatorAlign extends GlimmerElement {
         }
 
         const wasAdjusted = !!adjusted_aligned_part;
-        const imageUrl = align_result?.value?.image_url;
         const error = align_result?.error ?? null;
 
         const [x, y, _] = aligned_part.position;
         const r = aligned_part.rotation;
 
         return html`<df-step-layout title="Operator align">
-            <df-camera-preview
+            <df-cameras
                 slot="camera"
                 show-bottom
                 show-vision
-                vision-image-url=${imageUrl ?? ""}
-                selected="${wasAdjusted ? "bottom" : "vision"}"></df-camera-preview>
+                .visionResult=${align_result}
+                selected="${wasAdjusted ? "bottom" : "vision"}"></df-cameras>
 
             <gl-stack slot="bottom" part="controls" horizontal justify-content="center">
                 <gl-panel title="Placement details" icon="memory">
