@@ -4,21 +4,30 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
-import { GlimmerElement, GlMenu } from "@glimmer/elements";
-import { attribute, booleanAttribute, element, html, nothing, ref } from "@glimmer/lit";
-import { cameraioStore, type CameraName } from "@glimmer/stores/cameraio";
-
-import styles from "./camera-preview.styles";
-
+import { watch } from "@glimmer/common/yrsa";
 import { primitiveColors } from "@glimmer/design-tokens";
-import { resolveHostUrl } from "@glimmer/stores/connection";
-import "@glimmer/workbenches/settings/camera-preview";
+import { GlimmerElement, GlMenu } from "@glimmer/elements";
+import { attribute, booleanAttribute, dotProperty, element, html, nothing, ref } from "@glimmer/lit";
+import { cameraioStore, type CameraName, type CameraState } from "@glimmer/stores/cameraio";
+
+import type { Result } from "../common/result";
+import { resolveImageUrl } from "../stores/images";
+import "./camera-stream";
+import styles from "./cameras.styles";
 
 type ViewName = CameraName | "vision";
 
+type ResultWithImage = Result<
+    {
+        image_url?: string;
+    },
+    {
+        image_url?: string;
+    }
+>;
+
 @element
-export class DfCameraPreview extends GlimmerElement {
+export class DfCameras extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
@@ -36,8 +45,17 @@ export class DfCameraPreview extends GlimmerElement {
     @attribute()
     visionImageUrl?: string | null;
 
+    @dotProperty()
+    visionResult?: ResultWithImage | null = null;
+
     @booleanAttribute()
     showCrosshair: boolean = true;
+
+    @watch(cameraioStore.leaves.top)
+    accessor _topCamera!: CameraState | null;
+
+    @watch(cameraioStore.leaves.bottom)
+    accessor _bottomCamera!: CameraState | null;
 
     get viewNames() {
         const { showTop, showBottom, showVision } = this;
@@ -55,28 +73,37 @@ export class DfCameraPreview extends GlimmerElement {
     }
 
     get resolvedVisionImageUrl(): URL | null {
-        const { visionImageUrl } = this;
-        return visionImageUrl ? resolveHostUrl(visionImageUrl) : null;
+        const { visionImageUrl, visionResult } = this;
+        console.log(visionResult);
+        const imageUrl = visionResult?.value?.image_url ?? visionResult?.error?.image_url ?? visionImageUrl;
+        return resolveImageUrl(imageUrl);
     }
 
-    _cameras = useSelector(
-        this,
-        cameraioStore.select(({ top, bottom }) => ({ top, bottom })),
-    );
+    private _interactionOverlay = new InteractionOverlay();
 
     override render() {
-        const { showTop, showBottom, showVision, resolvedVisionImageUrl, selectedOrDefault } = this;
+        const {
+            showTop,
+            showBottom,
+            showVision,
+            resolvedVisionImageUrl,
+            selectedOrDefault,
+            _topCamera,
+            _bottomCamera,
+        } = this;
 
         const views = [
             showTop
-                ? html`<gl-settings-workbench-camera-preview
-                      which="top"
-                      ?hidden=${selectedOrDefault != "top"}></gl-settings-workbench-camera-preview>`
+                ? html`<df-camera-stream
+                      name="top"
+                      .camera=${_topCamera}
+                      ?hidden=${selectedOrDefault != "top"}></df-camera-stream>`
                 : nothing,
             showBottom
-                ? html`<gl-settings-workbench-camera-preview
-                      which="bottom"
-                      ?hidden=${selectedOrDefault != "bottom"}></gl-settings-workbench-camera-preview>`
+                ? html`<df-camera-stream
+                      name="bottom"
+                      .camera=${_bottomCamera}
+                      ?hidden=${selectedOrDefault != "bottom"}></df-camera-stream>`
                 : nothing,
             showVision && resolvedVisionImageUrl
                 ? html`<img
@@ -91,15 +118,11 @@ export class DfCameraPreview extends GlimmerElement {
                 <div part="base">
                     ${views}
                     <canvas
-                        ${ref(this._handleCanvas)}
+                        ${ref(this._interactionOverlay.handleCanvas)}
                         part="crosshair-overlay"
                         width="1280"
                         height="720"
-                        ?hidden=${!this.showCrosshair}></canvas>
-                    <canvas
-                        part="interaction-overlay"
-                        width="1280"
-                        height="720"
+                        ?hidden=${!this.showCrosshair}
                         @mousedown=${this._handleInteractionOverlayClick}></canvas>
                     <gl-stack part="message-overlay" align-items="center" padding="3">
                         <slot name="message"></slot>
@@ -123,6 +146,8 @@ export class DfCameraPreview extends GlimmerElement {
                         </gl-button-group>
                         <gl-menu
                             horizontal
+                            padding="1"
+                            spacing="3"
                             selected=${selectedOrDefault}
                             @change=${({ target }: Event) =>
                                 (this.selected = (target as GlMenu)?.selected as ViewName)}>
@@ -146,18 +171,19 @@ export class DfCameraPreview extends GlimmerElement {
     }
 
     private _handleSaveClick() {
-        const selected = this.selectedOrDefault;
-        const cameras = this._cameras.get();
+        const { selectedOrDefault: selected, _topCamera, _bottomCamera } = this;
 
         let imageUrl = null;
 
         switch (selected) {
             case "top":
+                imageUrl = _topCamera?.snapshot_url;
+                break;
             case "bottom":
-                imageUrl = cameras[selected].snapshot_url;
+                imageUrl = _bottomCamera?.snapshot_url;
                 break;
             case "vision":
-                imageUrl = this.resolvedVisionImageUrl?.href;
+                imageUrl = this.resolvedVisionImageUrl;
                 break;
         }
 
@@ -166,15 +192,23 @@ export class DfCameraPreview extends GlimmerElement {
             return;
         }
 
+        const href = resolveImageUrl(imageUrl).href;
+
         const anchor = document.createElement("a");
-        anchor.href = imageUrl;
+        anchor.href = href;
         anchor.download = `${selected}.jpg`;
         anchor.target = "_blank";
         anchor.type = "image/jpeg";
         anchor.click();
     }
 
-    private _handleCanvas(element?: Element) {
+    private _handleInteractionOverlayClick(e: MouseEvent) {
+        console.log(e);
+    }
+}
+
+class InteractionOverlay {
+    public handleCanvas = (element?: Element) => {
         if (!element) {
             return;
         }
@@ -190,6 +224,10 @@ export class DfCameraPreview extends GlimmerElement {
             return;
         }
 
+        this.drawCrosshair(ctx);
+    };
+
+    public drawCrosshair(ctx: CanvasRenderingContext2D) {
         const w = ctx.canvas.width;
         const h = ctx.canvas.height;
         const cx = w / 2;
@@ -210,9 +248,5 @@ export class DfCameraPreview extends GlimmerElement {
         ctx.moveTo(cx, cy - ex);
         ctx.lineTo(cx, cy + ex);
         ctx.stroke();
-    }
-
-    private _handleInteractionOverlayClick(e: MouseEvent) {
-        console.log(e);
     }
 }

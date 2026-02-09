@@ -14,7 +14,7 @@ export default css`
 
         width: 100%;
         height: 100%;
-        padding: 1rem;
+        padding: var(--spacing-3);
 
         background: var(--color-zinc-100);
     }
@@ -36,20 +36,10 @@ export default css`
         }
 
         [part="crosshair-overlay"] {
-            z-index: 2;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        [part="interaction-overlay"] {
             pointer-events: all;
-
             z-index: 3;
-
             width: 100%;
             height: 100%;
-
             object-fit: cover;
         }
 
@@ -78,9 +68,9 @@ export default css`
 
             gl-button-group {
                 pointer-events: auto;
+                align-items: center;
             }
             gl-menu {
-                --bg: transparent;
                 pointer-events: auto;
             }
         }
