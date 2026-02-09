@@ -7,10 +7,30 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
+import numpy as np
+
 from glimmer.common.geometry import Angle, Matrix3, Vec2
 
 from .default import Canvas, ImageBitmap
-from .types import IImageBitmap, SupportsImageData
+from .types import IImageBitmap, ImageLike, SupportsImageData, SupportsToImage
+
+
+def to_image(value: ImageLike) -> IImageBitmap:
+    """Helper to convert any image-like type to an `IImageBitmap`."""
+    if isinstance(value, IImageBitmap):
+        return value
+
+    if isinstance(value, SupportsImageData):
+        return ImageBitmap(value)
+
+    if isinstance(value, SupportsToImage):
+        return value.to_image()
+
+    if isinstance(value, np.ndarray):  # pyright: ignore[reportUnnecessaryIsInstance]
+        return ImageBitmap(value)
+
+    msg = f"value is not an image-like: {type(value)!r}"
+    raise TypeError(msg)
 
 
 @dataclass(slots=True)
@@ -39,7 +59,7 @@ class ImageTransforms:
 
 
 def transform_image(
-    src: SupportsImageData,
+    src: ImageLike,
     matrix_or_transforms: Matrix3 | ImageTransforms,
     origin: Vec2 | Literal["center"] = "center",
 ) -> IImageBitmap:
@@ -48,8 +68,7 @@ def transform_image(
     The `origin` essentially wraps the transform in a translation, exactly how CSS `transform` and `transform_origin`
     work.
     """
-    if not isinstance(src, ImageBitmap):
-        src = ImageBitmap(src)
+    src = to_image(src)
 
     if origin == "center":
         origin = Vec2(src.width / 2, src.height / 2)
@@ -75,10 +94,10 @@ def transform_image(
 
 
 def stack_images(
-    imgs: Iterable[SupportsImageData],
+    imgs: Iterable[ImageLike],
     direction: Literal["horizontal", "vertical"] = "horizontal",
 ) -> IImageBitmap:
-    imgs = [img if isinstance(img, IImageBitmap) else ImageBitmap(img) for img in imgs]
+    imgs = [to_image(img) for img in imgs]
 
     widths = [img.width for img in imgs]
     heights = [img.height for img in imgs]

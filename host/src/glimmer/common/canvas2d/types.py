@@ -160,6 +160,9 @@ class SupportsToImage(Protocol):
         ...
 
 
+type ImageLike = IImageBitmap | SupportsToImage | SupportsImageData | ImageData
+
+
 class ICanvas(SupportsImageData, SupportsToImage, SupportsImageEncoding, Protocol):
     """Abstract class for Canvas.
 

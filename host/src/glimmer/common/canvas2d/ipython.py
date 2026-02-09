@@ -7,18 +7,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import cast
 
+from glimmer.common.canvas2d.helpers import to_image
 from glimmer.common.canvas2d.internals import create_data_url
 
-from .default import ImageBitmap
-from .types import ImageData, SupportsImageEncoding, SupportsToImage
+from .types import ImageLike, SupportsImageEncoding
 
-type DisplayableImage = SupportsImageEncoding | SupportsToImage | ImageData
-type DisplayableImageSequence = Sequence[DisplayableImage]
-type DisplayableImageMapping = Mapping[str, DisplayableImage]
+type ImageLikeSequence = Sequence[ImageLike]
+type ImageLikeMapping = Mapping[str, ImageLike]
 
 
-def display_image_grid(imgs: DisplayableImage | DisplayableImageSequence | DisplayableImageMapping, columns=2):
+def display_image_grid(imgs: ImageLike | ImageLikeSequence | ImageLikeMapping, columns=2):
     """Displays images in a dense grid, making it easier to compare and review."""
     if not isinstance(imgs, Sequence | Mapping):
         imgs = [imgs]
@@ -39,24 +39,22 @@ def display_image_grid(imgs: DisplayableImage | DisplayableImageSequence | Displ
     """)
 
 
-def display_image(img: DisplayableImage, label: str | None = None):
+def display_image(img: ImageLike, label: str | None = None):
     """Displays an image by encoding it into a data URL and optionally adding a label."""
 
+    # Try these specialized methods first, since it can save unnecessarily creating an imagebitmap.
     if hasattr(img, "_repr_html_"):
         return img._repr_html_()  # pyright: ignore[reportAttributeAccessIssue]
 
-    if isinstance(img, SupportsToImage):
-        data_url = img.to_image().to_data_url()
+    if hasattr(img, "_repr_png_"):
+        png_data: bytes = cast(bytes, img._repr_png_())  # pyright: ignore[reportPrivateUsage, reportAttributeAccessIssue]
+        data_url = create_data_url(mime_type="image/png", data=png_data)
 
     elif isinstance(img, SupportsImageEncoding):
         data_url = img.to_data_url()
 
-    elif hasattr(img, "_repr_png_"):
-        png_data = img._repr_png_  # pyright: ignore[reportAttributeAccessIssue]
-        data_url = create_data_url(mime_type="image/png", data=png_data)
-
     else:
-        data_url = ImageBitmap(img).to_data_url()
+        data_url = to_image(img).to_data_url()
 
     return display_image_from_data_url(data_url=data_url, label=label)
 
