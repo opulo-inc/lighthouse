@@ -155,6 +155,7 @@ async def test_measure_fail_and_retry_flow(
     pstub.method(machine.measure_fiducial_position).return_value = Err(
         measurement.Error(
             "measurement failed",
+            image=VisionImage.create_empty(),
         )
     )
 
