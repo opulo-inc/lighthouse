@@ -332,7 +332,7 @@ export class DfFlight extends GlimmerElement {
         </gl-button>`;
 
         if (_promisesBusy) {
-            yield html`<gl-button slot="right" variant="ghost" loading inert></gl-button>`;
+            yield html`<gl-icon slot="right" spin></gl-icon>`;
         }
 
         if (_state === "done") {
@@ -359,7 +359,7 @@ export class DfFlight extends GlimmerElement {
             case "pausing":
             case "stopping":
                 yield html`<gl-stack horizontal slot="right" align-items="center" spacing="0">
-                    <gl-button variant="ghost" loading inert></gl-button>
+                    <gl-icon spin></gl-icon>
                     <span>${_runnerState}...</span>
                 </gl-stack>`;
                 break;
@@ -379,7 +379,8 @@ export class DfFlight extends GlimmerElement {
                     name="resume"
                     variant="success"
                     trailing-icon="resume"
-                    @--button-click=${actions.resume}>
+                    @--button-click=${actions.resume}
+                    ?disabled=${_promisesBusy}>
                     Resume
                 </gl-button>`;
                 yield html`<gl-button
@@ -387,7 +388,8 @@ export class DfFlight extends GlimmerElement {
                     name="advance"
                     variant="primary"
                     trailing-icon="step"
-                    @--button-click=${actions.advance}>
+                    @--button-click=${actions.advance}
+                    ?disabled=${_promisesBusy}>
                     Advance
                 </gl-button>`;
                 break;

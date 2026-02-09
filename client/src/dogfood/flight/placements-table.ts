@@ -150,7 +150,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 name,
                 nozzle,
                 part,
-                rotation_in_tape,
+                feeder_name,
                 state,
                 outcome,
                 feed_result,
@@ -186,7 +186,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                         <td>${part}</td>
                         <td align="right">${nozzle}</td>
                         <td align="right">
-                            <code>${Formatters.degrees(rotation_in_tape)}°</code>
+                            ${feeder_name ?? "-"}
                         </td>
                         <td align="right">
                             ${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(world_rotation)}°
@@ -262,7 +262,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <th scope="rowgroup" class="grow name">Placement</th>
                     <th scope="rowgroup" class="part">Part</th>
                     <th scope="rowgroup" class="nozzle" align="right">Nozzle</th>
-                    <th scope="rowgroup" class="rotation_in_tape" align="right">Rotation in tape</th>
+                    <th scope="rowgroup" class="feeder" align="right">Feeder</th>
                     <th scope="rowgroup" class="position" align="right">Position</th>
                     <th scope="rowgroup" class="status" align="right">Status</th>
                     <th scope="rowgroup" class="actions" align="right"></th>

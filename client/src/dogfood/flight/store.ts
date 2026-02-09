@@ -185,7 +185,7 @@ export const actions = {
         return await call("discard");
     },
     async retryAlign() {
-        return await call("align");
+        return await call("retry_align");
     },
     async takeoverAlign() {
         return await call("takeover_align");

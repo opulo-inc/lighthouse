@@ -130,7 +130,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
             <gl-panel>
                 <div slot="title">${displayName}</div>
                 <gl-icon slot="icon">joystick</gl-icon>
-                <gl-button slot="actions" inert action loading variant="ghost" ?hidden=${!isMoving}></gl-button>
+                <gl-icon slot="actions" spin ?hidden=${!isMoving}></gl-icon>
                 <gl-stack>
                     <form @submit=${this.handleFormSubmit} @change=${this.handleFormChange}>
                         <gl-stack spacing="5">
@@ -246,7 +246,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     }
 
     get displayName(): string {
-        return this.host.title ?? `Jog ${this.host.name ?? ""}`;
+        return this.host.title || `Jog ${this.host.name ?? ""}`;
     }
 
     get isMoving(): boolean {

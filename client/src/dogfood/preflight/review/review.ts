@@ -100,7 +100,7 @@ export class PfReview extends GlimmerElement {
             done: () => html`<p>Done!</p>`,
         }[_state];
 
-        return html` <df-step-layout title="Review"> ${parts()} ${buttons.cancelAndBusy()} </df-step-layout> `;
+        return html` <df-step-layout title="Review"> ${buttons.cancelAndBusy()} ${parts()} </df-step-layout> `;
     }
 
     private _renderReady() {
@@ -489,6 +489,7 @@ export class PfReview extends GlimmerElement {
                 yield html`<p>Showing visual home with ${viewNamePart}</p>`;
                 return;
             case "bottom_camera":
+                yield html`<df-camera-preview slot="camera" show-bottom></df-camera-preview>`;
                 yield html`<p>Showing bottom camera with ${viewNamePart}</p>`;
                 return;
             case "feeder": {

@@ -30,39 +30,39 @@ export { promises, store };
 
 export const actions = {
     async start() {
-        return await call("bottom_camera.start");
+        return await call("start");
     },
     async moveToInitial() {
-        return await call("bottom_camera.move_to_initial");
+        return await call("move_to_initial");
     },
     async measurePosition() {
-        return await call("bottom_camera.measure_position");
+        return await call("measure_position");
     },
     async adjustPosition(position: Vec2 | Vec3) {
         if (position.length == 2) {
             position = [...position, store.get().position[2]];
         }
-        return await call("bottom_camera.adjust_position", { position });
+        return await call("adjust_position", { position });
     },
     async adjustOptions(options: NozzleOptions) {
-        return await call("bottom_camera.adjust_options", { options });
+        return await call("adjust_options", { options });
     },
     async confirmMeasuredPosition() {
-        return await call("bottom_camera.confirm_measured_position");
+        return await call("confirm_measured_position");
     },
     async confirmManualPosition() {
-        return await call("bottom_camera.confirm_manual_position");
+        return await call("confirm_manual_position");
     },
     async measurePixelsPerMM() {
-        return await call("bottom_camera.measure_pixels_per_mm");
+        return await call("measure_pixels_per_mm");
     },
     async confirmMeasuredPixelsPerMM() {
-        return await call("bottom_camera.confirm_measured_pixels_per_mm");
+        return await call("confirm_measured_pixels_per_mm");
     },
     async confirmManualPixelsPerMM() {
-        return await call("bottom_camera.confirm_manual_pixels_per_mm");
+        return await call("confirm_manual_pixels_per_mm");
     },
     async skip() {
-        return await call("bottom_camera.skip");
+        return await call("skip");
     },
 };
