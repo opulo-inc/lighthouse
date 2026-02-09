@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 
 from loglady import CapturedException
@@ -16,6 +17,7 @@ from glimmer.common.schema import Schema
 from glimmer.dogfood.app import feeders
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store import NotFoundError
 
 from . import models as m
 from . import runner as r
@@ -55,8 +57,10 @@ class Controller:
         return self.runner.flight
 
     @rpc.method
-    async def get(self) -> Flight:
-        return Flight.from_runner(self.runner)
+    async def get(self) -> Flight | None:
+        with suppress(NotFoundError):
+            return Flight.from_runner(self.runner)
+        return None
 
     #
     # Autonomous operation
