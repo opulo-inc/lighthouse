@@ -106,7 +106,8 @@ class Session:
 
     def create_preflight(self):
         # TODO: Check if one exists already.
-        self.datastore._preflight = preflight.Preflight(job=self.job)  # pyright: ignore[reportPrivateUsage]
+        preflight_ = self.datastore._preflight = preflight.Preflight(job=self.job)  # pyright: ignore[reportPrivateUsage]
+        self.save_preflight(preflight.SavedEvent(preflight=preflight_))
 
     def save_preflight(self, event: preflight.SavedEvent) -> None:
         self.datastore.on_preflight_saved.fire(event)
@@ -118,6 +119,7 @@ class Session:
     def create_flight(self):
         # TODO: Check if one exists already.
         self.datastore._flight = flight.Flight(job=self.job)  # pyright: ignore[reportPrivateUsage]
+        self.save_flight()
 
     def save_flight(self) -> None:
         self.datastore.on_flight_saved.fire(self.flight)
