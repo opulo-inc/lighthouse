@@ -74,7 +74,6 @@ export class DfCameras extends GlimmerElement {
 
     get resolvedVisionImageUrl(): URL | null {
         const { visionImageUrl, visionResult } = this;
-        console.log(visionResult);
         const imageUrl = visionResult?.value?.image_url ?? visionResult?.error?.image_url ?? visionImageUrl;
         return resolveImageUrl(imageUrl);
     }
