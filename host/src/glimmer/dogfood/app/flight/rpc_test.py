@@ -75,7 +75,7 @@ async def wait(client: rpc.TestClient, predicate: Callable[[Flight], bool]) -> F
 
 
 async def wait_done(client: rpc.TestClient) -> Flight:
-    return await wait(client, lambda f: f.state == "done")
+    return await wait(client, lambda f: f.state == "done" and f.runner_state == "paused")
 
 
 async def wait_paused(client: rpc.TestClient) -> Flight:
