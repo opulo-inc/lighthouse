@@ -27,6 +27,8 @@ export default css`
         color: var(--fg);
 
         background: var(--bg);
+
+        contain: content;
     }
 
     :host,

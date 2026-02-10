@@ -36,6 +36,11 @@ export default css`
 
         padding: var(--padding);
         border-bottom: var(--divider);
+
+        [part="actions"] {
+            display: flex;
+            align-items: center;
+        }
     }
 
     [part="title"] {
