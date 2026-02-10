@@ -229,6 +229,20 @@ def test_operator_cancels_immediately(h: Helper, client: rpc.ServerTestClient):
 
 
 @pytest.mark.slow
+def test_operator_cancels_and_restarts(h: Helper, client: rpc.ServerTestClient):
+    client.call("app.start_flight")
+    resp = client.call("flight.cancel", result_type=flight.rpc.Flight)
+
+    assert resp.state == "done"
+    assert resp.outcome == "cancelled"
+
+    client.call("app.start_flight")
+    resp = h.get()
+
+    assert resp.state != "done", "after starting a new flight, state should no longer be done"
+
+
+@pytest.mark.slow
 def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient):
     h.r1_sim_feeder.last_feed_status = "unknown_error"
 
