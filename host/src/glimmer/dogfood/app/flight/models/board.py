@@ -105,6 +105,12 @@ class Board:
         )
         self.flight.last_action = LastAction(type=LastActionType.FINISHED_BOARD, board=self.name)
 
+    def try_cancel_or_skip(self):
+        if self.is_skippable:
+            self.skip()
+        elif self.is_cancellable:
+            self.cancel()
+
     def skip(self):
         if not self.is_skippable:
             msg = "can not skip a board that is already in progress or done"

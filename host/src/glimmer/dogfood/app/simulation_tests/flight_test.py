@@ -16,7 +16,6 @@ from glimmer.common.testing import OnFailFixture
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import App, flight
 from glimmer.dogfood.common import rpc
-from glimmer.simulator import Nozzle, PhotonFeeder, Simulator
 
 from . import flight_checker
 from .conftest import Context, CreateContextFixture
@@ -42,8 +41,24 @@ class Helper:
         )
 
     @property
+    def simulator(self):
+        return self.context.simulator
+
+    @property
+    def r1_sim_feeder(self):
+        return self.simulator.lumen.photon.feeders[1]
+
+    @property
+    def r1_sim_nozzle(self):
+        return self.simulator.lumen.left_nozzle
+
+    @property
+    def datastore(self):
+        return self.context.app.datastore
+
+    @property
     def job(self):
-        return self.context.app.datastore.job()
+        return self.datastore.job()
 
     def get(self):
         return self.client.call("flight.get", result_type=flight.rpc.Flight)
@@ -204,19 +219,18 @@ def test_checked(name: str, expected_failures: set[str], create_context: CreateC
     result.assert_succeeded()
 
 
-@pytest.fixture
-def r1_feeder(simulator: Simulator) -> PhotonFeeder:
-    return simulator.lumen.photon.feeders[1]
+@pytest.mark.slow
+def test_operator_cancels_immediately(h: Helper, client: rpc.ServerTestClient):
+    client.call("app.start_flight")
+    resp = client.call("flight.cancel", result_type=flight.rpc.Flight)
 
-
-@pytest.fixture
-def r1_nozzle(simulator: Simulator) -> Nozzle:
-    return simulator.lumen.left_nozzle
+    assert resp.state == "done"
+    assert resp.outcome == "cancelled"
 
 
 @pytest.mark.slow
-def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient, r1_feeder: PhotonFeeder):
-    r1_feeder.last_feed_status = "unknown_error"
+def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient):
+    h.r1_sim_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
     client.call("flight.set_pause_on_fail", dict(enabled=True))
@@ -231,7 +245,7 @@ def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient, r1_feede
     assert resp.paused_on.placement == "R1"
     assert resp.paused_on.board == "ring-light"
 
-    r1_feeder.last_feed_status = "success"
+    h.r1_sim_feeder.last_feed_status = "success"
 
     resp = client.call("flight.retry_feed", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
@@ -248,8 +262,8 @@ def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient, r1_feede
 
 
 @pytest.mark.slow
-def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.ServerTestClient, r1_feeder: PhotonFeeder):
-    r1_feeder.last_feed_status = "unknown_error"
+def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.ServerTestClient):
+    h.r1_sim_feeder.last_feed_status = "unknown_error"
 
     client.call("app.start_flight")
     client.call("flight.set_pause_on_fail", dict(enabled=True))
@@ -274,7 +288,7 @@ def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.ServerTestCl
 
 
 @pytest.mark.slow
-def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient, r1_nozzle: Nozzle):
+def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient):
     # NOTE: At the moment, there's no real machine-level feedback on if a pick fails or succeeds, since we're not doing
     # vacuum sensing yet. Even if we did, there's still a chance of a false negative. So for this test, we pause right
     # after picking, as if the operator noticed the pick failed.
@@ -302,20 +316,14 @@ def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient, r1_nozzl
 
 
 @pytest.mark.slow
-def test_operator_changes_pick_location(
-    h: Helper,
-    app: App,
-    client: rpc.ServerTestClient,
-    r1_feeder: PhotonFeeder,
-    r1_nozzle: Nozzle,
-):
+def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.ServerTestClient):
     # In this test, we'll simulate the operator noticing that the pick location for R1 is bad (e.g. part is missing),
     # pausing the job, changing the pick location, and the resuming the job.
 
     # Change the spawn point for simulator parts, so we can later test that changing the pick position does indeed
     # pick the part.
     new_pick_position = Vec3(1, 2, 3)
-    r1_feeder.pick_xyz = new_pick_position
+    h.r1_sim_feeder.pick_xyz = new_pick_position
 
     # Run flight until after R1 is picked.
     client.call("app.start_flight")
@@ -330,7 +338,7 @@ def test_operator_changes_pick_location(
     assert resp.runner_state == "paused"
     assert resp.current_placement == "R1"
 
-    assert r1_nozzle.part() is None, "simulator nozzle should not have a part since the feeder location is wrong"
+    assert h.r1_sim_nozzle.part() is None, "simulator nozzle should not have a part since the feeder location is wrong"
 
     # Now do operator takeover to change the pick location.
     resp = client.call("flight.takeover_pick", result_type=flight.rpc.Placement)
@@ -344,13 +352,15 @@ def test_operator_changes_pick_location(
     )
 
     assert resp.pick_position == new_pick_position, "adjusted pick position should be set"
-    assert r1_nozzle.xyz() == new_pick_position, "nozzle should have moved to new pick position"
+    assert h.r1_sim_nozzle.xyz() == new_pick_position, "nozzle should have moved to new pick position"
 
     # Confirm the pick
     resp = client.call("flight.retry_pick", result_type=flight.rpc.Placement)
     assert resp.state == "picked"
 
-    assert r1_nozzle.part() is not None, "simulator nozzle should have a part because the new pick location is correct"
+    assert h.r1_sim_nozzle.part() is not None, (
+        "simulator nozzle should have a part because the new pick location is correct"
+    )
 
     # Make sure the new pick location is saved to the job and persisted.
     feeder = h.job.feeders["photon:1"]
@@ -362,7 +372,6 @@ def test_operator_changes_pick_location(
 
 @pytest.mark.slow
 def test_operator_changes_detection_options(
-    app: App,
     h: Helper,
     client: rpc.ServerTestClient,
 ):

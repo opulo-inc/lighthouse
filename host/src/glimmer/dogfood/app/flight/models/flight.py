@@ -178,7 +178,7 @@ class Flight:
         self.last_action = LastAction(type=LastActionType.CANCELLED_FLIGHT)
 
         for board in self.boards.values():
-            board.cancel()
+            board.try_cancel_or_skip()
 
         return True
 
