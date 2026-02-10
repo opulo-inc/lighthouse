@@ -256,13 +256,16 @@ class Flight(Schema, frozen=True):
     # Flight model state
     state: m.State
     outcome: m.Outcome | None = None
+    last_action: LastAction | None = None
+    next_action: NextAction | None = None
+
     boards: Sequence[Board] = ()
     current_board: str | None = None
     current_board_state: m.BoardState | None = None
-    current_placement: str | None = None
-    current_placement_state: m.PlacementState | None = None
-    last_action: LastAction | None = None
-    next_action: NextAction | None = None
+
+    # This duplicates state from boards[].placements[] but makes life easier for the client, and a single placement
+    # isn't too heavy.
+    current_placement: Placement | None = None
 
     @classmethod
     def from_runner(cls, runner: r.Runner):
@@ -282,8 +285,7 @@ class Flight(Schema, frozen=True):
             boards=[Board.from_model(board) for board in flight.boards.values()],
             current_board=current_board.job.name if current_board is not None else None,
             current_board_state=current_board.state if current_board is not None else None,
-            current_placement=current_placement.job.name if current_placement is not None else None,
-            current_placement_state=current_placement.state if current_placement is not None else None,
+            current_placement=Placement.from_model(current_placement) if current_placement is not None else None,
             next_action=NextAction.from_result(flight.next_action),
         )
 
@@ -382,6 +384,9 @@ class Placement(Schema, frozen=True):
     outcome: m.PlacementOutcome | None
     failed_reason: m.FailedReason | None
 
+    takeover_state: m.TakeoverState | None
+    takeover_reason: m.TakeoverState | None
+
     feed_count: int
     feeder_name: str | None
     feed_result: FeedResult | None
@@ -443,6 +448,8 @@ class Placement(Schema, frozen=True):
             state=placement.state,
             outcome=placement.outcome,
             failed_reason=placement.failed_reason,
+            takeover_state=placement.takeover_state,
+            takeover_reason=placement.takeover_reason,
             feeder_name=placement.feeder_name,
             feed_result=feed_result,
             fed_part=placement.fed_part,

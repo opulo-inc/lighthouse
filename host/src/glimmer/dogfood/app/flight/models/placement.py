@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field, replace
-from types import EllipsisType
 from typing import TYPE_CHECKING, Final
 
 from glimmer.common.geometry import Angle, Vec2
@@ -159,17 +158,7 @@ class Placement:
     # during a single takeover (e.g. feed -> pick -> align) while still being able to know the original reason for
     # the takeover.
 
-    @property
-    def is_takeover(self) -> bool:
-        return self.takeover_state is not None
-
-    def _expect_takeover(self, state: TakeoverState | EllipsisType = ...):
-        if state is ...:
-            if self.takeover_state is None:
-                msg = "not in takeover"
-                raise InvalidStateError(msg)
-            return
-
+    def _expect_takeover(self, state: TakeoverState):
         if self.takeover_state != state:
             msg = f"not in {state.value} takeover"
             raise InvalidStateError(msg)
@@ -180,7 +169,6 @@ class Placement:
             self.takeover_reason = state
 
     def _advance_takeover(self) -> TakeoverState | None:
-        self._expect_takeover()
         match self.takeover_state, self.takeover_reason:
             case TakeoverState.FEED, TakeoverState.FEED:
                 self._clear_takeover()
