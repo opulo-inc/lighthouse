@@ -18,6 +18,7 @@ export type Call = <T>(method: string, params?: RequestParams) => PromiseLike<T>
 export const createHostStore = <T extends object>(
     name: string,
     initial: T,
+    options: { debug: boolean } = { debug: false },
 ): { store: IStore<T>; promises: PromisesStore.Store; call: Call } => {
     const { store: promises, track } = PromisesStore.create();
 
@@ -26,7 +27,7 @@ export const createHostStore = <T extends object>(
     };
 
     const store = create<T>(({ get, set }) => {
-        subscribeToStateChanges<T>(name, set, () => call("get"));
+        subscribeToStateChanges<T>(name, set, () => call("get"), options.debug);
         return initial;
     });
 
@@ -37,17 +38,25 @@ const subscribeToStateChanges = <T>(
     name: string,
     onEvent: (value: T) => void,
     getInitial: (() => Promise<T>) | null,
+    debug: boolean = false,
 ) => {
     return subscribeOnConnect<[T]>(
         name,
         ([value]) => {
+            if (debug) {
+                console.debug(`update ${name}:`, value);
+            }
             onEvent(value);
         },
         async () => {
             if (getInitial == null) {
                 return;
             }
-            onEvent(await getInitial());
+            const initial = await getInitial();
+            if (debug) {
+                console.debug(`initial ${name}:`, initial);
+            }
+            onEvent(initial);
         },
     );
 };
