@@ -22,6 +22,18 @@
   },
   "state": "in_progress",
   "outcome": null,
+  "last_action": {
+    "type": "aligned_placement",
+    "board": "ring-light",
+    "placement": "R1",
+    "description": "Aligned placement ring-light : R1"
+  },
+  "next_action": {
+    "description": "awaiting operator action",
+    "action": "takeover",
+    "board": "ring-light",
+    "placement": "R1"
+  },
   "boards": [
     {
       "name": "ring-light",
@@ -42,6 +54,8 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -168,9 +182,11 @@
             236.3
           ],
           "world_rotation": 180.0,
-          "state": "operator_align",
+          "state": "aligned",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": "align",
+          "takeover_reason": "align",
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -314,6 +330,8 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
@@ -348,18 +366,149 @@
   ],
   "current_board": "ring-light",
   "current_board_state": "in_progress",
-  "current_placement": "R1",
-  "current_placement_state": "operator_align",
-  "last_action": {
-    "type": "aligned_placement",
-    "board": "ring-light",
-    "placement": "R1",
-    "description": "Aligned placement ring-light : R1"
-  },
-  "next_action": {
-    "description": "awaiting operator action",
-    "action": "operator",
-    "board": "ring-light",
-    "placement": "R1"
+  "current_placement": {
+    "board_name": "ring-light",
+    "name": "R1",
+    "part": "R-0805-330R",
+    "nozzle": "left",
+    "rotation_in_tape": 0.0,
+    "world_position": [
+      325.3,
+      236.3
+    ],
+    "world_rotation": 180.0,
+    "state": "aligned",
+    "outcome": null,
+    "failed_reason": null,
+    "takeover_state": "align",
+    "takeover_reason": "align",
+    "feed_count": 1,
+    "feeder_name": "photon:1",
+    "feed_result": {
+      "value": {
+        "feeder_type": "photon",
+        "feeder_name": "photon:1",
+        "part_name": "stub",
+        "pick_position": [
+          1.0,
+          2.0,
+          3.0
+        ]
+      }
+    },
+    "fed_part": {
+      "feeder_type": "photon",
+      "feeder_name": "photon:1",
+      "part_name": "stub",
+      "pick_position": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    "pick_count": 1,
+    "pick_position": [
+      1.0,
+      2.0,
+      3.0
+    ],
+    "pick_result": {
+      "value": {
+        "by": "machine",
+        "position": [
+          1.0,
+          2.0,
+          3.0
+        ]
+      }
+    },
+    "picked_part": {
+      "by": "machine",
+      "position": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    "align_count": 1,
+    "detection_options": {
+      "light_sensitivity": 0.25,
+      "diameter": 2.0
+    },
+    "align_result": {
+      "value": {
+        "by": "machine",
+        "reference": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position": [
+          1.0,
+          2.0,
+          0.0
+        ],
+        "offset": [
+          -1.0,
+          -2.0,
+          0.0
+        ],
+        "rotation": 45,
+        "detection_options": {
+          "size": [
+            2.0,
+            1.2
+          ],
+          "light_sensitivity": 0.25
+        },
+        "image_url": "/managed-images/00000000000000000000000002"
+      }
+    },
+    "aligned_part": {
+      "by": "operator",
+      "reference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position": [
+        5.0,
+        6.0,
+        0.0
+      ],
+      "offset": [
+        -5.0,
+        -6.0,
+        0.0
+      ],
+      "rotation": 7.0,
+      "detection_options": null,
+      "image_url": null
+    },
+    "adjusted_aligned_part": {
+      "by": "operator",
+      "reference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position": [
+        5.0,
+        6.0,
+        0.0
+      ],
+      "offset": [
+        -5.0,
+        -6.0,
+        0.0
+      ],
+      "rotation": 7.0,
+      "detection_options": null,
+      "image_url": null
+    },
+    "discard_count": 0,
+    "is_discardable": true,
+    "is_skippable": false,
+    "is_cancellable": true
   }
 }

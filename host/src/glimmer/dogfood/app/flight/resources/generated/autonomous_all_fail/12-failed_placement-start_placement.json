@@ -5,6 +5,18 @@
   "paused_on": null,
   "state": "in_progress",
   "outcome": null,
+  "last_action": {
+    "type": "failed_placement",
+    "board": "ring-light",
+    "placement": "D1",
+    "description": "Failed placement ring-light : D1"
+  },
+  "next_action": {
+    "description": "Start placement ring-light : R1",
+    "action": "start_placement",
+    "board": "ring-light",
+    "placement": "R1"
+  },
   "boards": [
     {
       "name": "ring-light",
@@ -25,6 +37,8 @@
           "state": "done",
           "outcome": "failed",
           "failed_reason": "align",
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -106,6 +120,8 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
@@ -141,6 +157,8 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
@@ -175,18 +193,41 @@
   ],
   "current_board": "ring-light",
   "current_board_state": "in_progress",
-  "current_placement": "R1",
-  "current_placement_state": "not_started",
-  "last_action": {
-    "type": "failed_placement",
-    "board": "ring-light",
-    "placement": "D1",
-    "description": "Failed placement ring-light : D1"
-  },
-  "next_action": {
-    "description": "Start placement ring-light : R1",
-    "action": "start_placement",
-    "board": "ring-light",
-    "placement": "R1"
+  "current_placement": {
+    "board_name": "ring-light",
+    "name": "R1",
+    "part": "R-0805-330R",
+    "nozzle": "left",
+    "rotation_in_tape": 0.0,
+    "world_position": [
+      325.3,
+      236.3
+    ],
+    "world_rotation": 180.0,
+    "state": "not_started",
+    "outcome": null,
+    "failed_reason": null,
+    "takeover_state": null,
+    "takeover_reason": null,
+    "feed_count": 0,
+    "feeder_name": null,
+    "feed_result": null,
+    "fed_part": null,
+    "pick_count": 0,
+    "pick_position": null,
+    "pick_result": null,
+    "picked_part": null,
+    "align_count": 0,
+    "detection_options": {
+      "light_sensitivity": 0.25,
+      "diameter": 2.0
+    },
+    "align_result": null,
+    "aligned_part": null,
+    "adjusted_aligned_part": null,
+    "discard_count": 0,
+    "is_discardable": false,
+    "is_skippable": true,
+    "is_cancellable": false
   }
 }

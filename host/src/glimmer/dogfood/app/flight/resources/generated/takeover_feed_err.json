@@ -15,6 +15,18 @@
   },
   "state": "in_progress",
   "outcome": null,
+  "last_action": {
+    "type": "fed_placement",
+    "board": "ring-light",
+    "placement": "R1",
+    "description": "Fed placement ring-light : R1"
+  },
+  "next_action": {
+    "description": "awaiting operator action",
+    "action": "takeover",
+    "board": "ring-light",
+    "placement": "R1"
+  },
   "boards": [
     {
       "name": "ring-light",
@@ -35,6 +47,8 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -161,9 +175,11 @@
             236.3
           ],
           "world_rotation": 180.0,
-          "state": "operator_feed",
+          "state": "feed_failed",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": "feed",
+          "takeover_reason": "feed",
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -216,6 +232,8 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
@@ -250,18 +268,58 @@
   ],
   "current_board": "ring-light",
   "current_board_state": "in_progress",
-  "current_placement": "R1",
-  "current_placement_state": "operator_feed",
-  "last_action": {
-    "type": "fed_placement",
-    "board": "ring-light",
-    "placement": "R1",
-    "description": "Fed placement ring-light : R1"
-  },
-  "next_action": {
-    "description": "awaiting operator action",
-    "action": "operator",
-    "board": "ring-light",
-    "placement": "R1"
+  "current_placement": {
+    "board_name": "ring-light",
+    "name": "R1",
+    "part": "R-0805-330R",
+    "nozzle": "left",
+    "rotation_in_tape": 0.0,
+    "world_position": [
+      325.3,
+      236.3
+    ],
+    "world_rotation": 180.0,
+    "state": "feed_failed",
+    "outcome": null,
+    "failed_reason": null,
+    "takeover_state": "feed",
+    "takeover_reason": "feed",
+    "feed_count": 1,
+    "feeder_name": "photon:1",
+    "feed_result": {
+      "error": {
+        "reason": "feeder",
+        "message": "feeder error",
+        "error": {
+          "type": "FeederError",
+          "module": "glimmer.dogfood.app.feeders.values",
+          "string": "simulated feeder error for part R-0805-330R",
+          "repr": "FeederError('... R-0805-330R')",
+          "notes": null,
+          "stack": null,
+          "cause": null,
+          "context": null,
+          "exceptions": null,
+          "suppress_context": false
+        }
+      }
+    },
+    "fed_part": null,
+    "pick_count": 0,
+    "pick_position": null,
+    "pick_result": null,
+    "picked_part": null,
+    "align_count": 0,
+    "detection_options": {
+      "light_sensitivity": 0.25,
+      "diameter": 2.0
+    },
+    "align_result": null,
+    "aligned_part": null,
+    "adjusted_aligned_part": null,
+    "discard_count": 0,
+    "is_discardable": false,
+    "is_skippable": false,
+    "is_cancellable": true
   }
 }

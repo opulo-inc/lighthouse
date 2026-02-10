@@ -5,6 +5,18 @@
   "paused_on": null,
   "state": "in_progress",
   "outcome": null,
+  "last_action": {
+    "type": "finished_board",
+    "board": "ring-light",
+    "placement": null,
+    "description": "Finished board ring-light"
+  },
+  "next_action": {
+    "description": "Finish flight",
+    "action": "finish_flight",
+    "board": null,
+    "placement": null
+  },
   "boards": [
     {
       "name": "ring-light",
@@ -25,6 +37,8 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -154,6 +168,8 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -283,6 +299,8 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 1,
           "feeder_name": "photon:1",
           "feed_result": {
@@ -411,18 +429,5 @@
   ],
   "current_board": null,
   "current_board_state": null,
-  "current_placement": null,
-  "current_placement_state": null,
-  "last_action": {
-    "type": "finished_board",
-    "board": "ring-light",
-    "placement": null,
-    "description": "Finished board ring-light"
-  },
-  "next_action": {
-    "description": "Finish flight",
-    "action": "finish_flight",
-    "board": null,
-    "placement": null
-  }
+  "current_placement": null
 }

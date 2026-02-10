@@ -5,6 +5,13 @@
   "paused_on": null,
   "state": "not_started",
   "outcome": null,
+  "last_action": null,
+  "next_action": {
+    "description": "Start flight",
+    "action": "start_flight",
+    "board": null,
+    "placement": null
+  },
   "boards": [
     {
       "name": "ring-light",
@@ -25,6 +32,8 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
@@ -60,6 +69,8 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
@@ -95,6 +106,8 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "takeover_state": null,
+          "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
@@ -129,13 +142,5 @@
   ],
   "current_board": null,
   "current_board_state": null,
-  "current_placement": null,
-  "current_placement_state": null,
-  "last_action": null,
-  "next_action": {
-    "description": "Start flight",
-    "action": "start_flight",
-    "board": null,
-    "placement": null
-  }
+  "current_placement": null
 }
