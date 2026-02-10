@@ -20,8 +20,7 @@ export type Flight = {
     boards: Board[];
     current_board: string | null;
     current_board_state: BoardState | null;
-    current_placement: string | null;
-    current_placement_state: PlacementState | null;
+    current_placement: Placement | null;
     last_action: LastAction | null;
     next_action: NextAction | null;
 };
@@ -139,6 +138,9 @@ export type Placement = {
     outcome: PlacementOutcome | null;
     failed_reason: FailedReason;
 
+    takeover_state: TakeoverState | null;
+    takeover_reason: TakeoverState | null;
+
     feed_count: number;
     feeder_name: string | null;
     feed_result: FeedResult | null;
@@ -185,6 +187,8 @@ export type PlacementState =
 export type PlacementOutcome = "cancelled" | "skipped" | "failed" | "placed";
 
 export type FailedReason = "feed" | "pick" | "align" | "operator";
+
+export type TakeoverState = "feed" | "pick" | "align";
 
 export type FedPart = {
     feeder_type: string;

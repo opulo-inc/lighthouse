@@ -28,6 +28,10 @@ export default css`
     [part="actions"] {
         width: var(--size-container-2);
 
+        &::part(actions) {
+            gap: var(--spacing-3);
+        }
+
         gl-stack {
             flex-grow: 1;
         }

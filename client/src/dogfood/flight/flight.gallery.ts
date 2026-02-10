@@ -13,6 +13,7 @@ import "./flight";
 
 import autonomousAllFailExamples from "glob:./example-data/autonomous_all_fail/*.json";
 import autonomousAllOkExamples from "glob:./example-data/autonomous_all_ok/*.json";
+import takeoverAlignAndRetryFeedExamples from "glob:./example-data/takeover_align_and_retry_feed/*.json";
 import oneStepExample from "./example-data/advance.json";
 import cancelledPlacementExample from "./example-data/cancel_placement.json";
 import pausedOnFailExample from "./example-data/paused_on_fail.json";
@@ -35,6 +36,7 @@ const timelineEntries = mapValues(
     {
         "autonomous all ok": autonomousAllOkExamples,
         "autonomous all fail": autonomousAllFailExamples,
+        "takeover align and retry feed": takeoverAlignAndRetryFeedExamples,
     },
     (timeline) => ({
         setup() {

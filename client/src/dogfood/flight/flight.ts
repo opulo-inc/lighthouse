@@ -17,7 +17,7 @@ import "./operator-align";
 import "./operator-feed";
 import "./operator-pick";
 import "./placements-table";
-import type { LastAction, NextAction, Outcome, PausedOn, PlacementState, RunnerState, State } from "./schema";
+import type { LastAction, NextAction, Outcome, PausedOn, Placement, RunnerState, State, TakeoverState } from "./schema";
 import { actions, promises, selectors, store, type CurrentPlacementActions } from "./store";
 
 @element
@@ -34,7 +34,7 @@ export class DfFlight extends GlimmerElement {
     accessor _runnerState!: RunnerState;
 
     @watch(selectors.takeoverScreen)
-    accessor _takeoverScreen!: "feed" | "pick" | "align" | null;
+    accessor _takeoverScreen!: TakeoverState | null;
 
     @watch(store.leaves.pause_on_fail)
     accessor _pauseOnFail!: boolean;
@@ -58,10 +58,7 @@ export class DfFlight extends GlimmerElement {
     accessor _currentBoard!: string;
 
     @watch(store.leaves.current_placement)
-    accessor _currentPlacement!: string;
-
-    @watch(store.leaves.current_placement_state)
-    accessor _currentPlacementState!: PlacementState | null;
+    accessor _currentPlacement!: Placement | null;
 
     @watch(selectors.currentPlacementActions)
     accessor _currentPlacementActions!: CurrentPlacementActions;
@@ -130,7 +127,7 @@ export class DfFlight extends GlimmerElement {
                 <gl-field label="Current">
                     <gl-text-input readonly type="output" value=${_currentBoard ?? "no board"}></gl-text-input>
                     ${_currentPlacement &&
-                    html`<gl-text-input readonly type="output" value=${_currentPlacement ?? ""}></gl-text-input>`}
+                    html`<gl-text-input readonly type="output" value=${_currentPlacement.name ?? ""}></gl-text-input>`}
                 </gl-field>
                 <gl-field>
                     <gl-stack horizontal part="status-badges" grow="1"> ${this._renderStatusBadges()} </gl-stack>
@@ -253,7 +250,7 @@ export class DfFlight extends GlimmerElement {
     }
 
     private _renderStatusBadges() {
-        const state = this._currentPlacementState;
+        const state = this._currentPlacement?.state;
         const r = this._renderStatusBadge;
         const r4 = (feed: BadgeState, pick: BadgeState, align: BadgeState, place: BadgeState) => [
             r("feed", feed),

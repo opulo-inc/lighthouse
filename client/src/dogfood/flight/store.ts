@@ -7,7 +7,7 @@
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { createHostStore } from "@glimmer/dogfood/stores";
 
-import type { DetectionOptions, Flight, PausePoint } from "./schema";
+import type { DetectionOptions, Flight, PausePoint, TakeoverState } from "./schema";
 
 const { store, promises, call } = createHostStore<Flight>("flight", {
     runner_state: "initial",
@@ -20,7 +20,6 @@ const { store, promises, call } = createHostStore<Flight>("flight", {
     current_board: null,
     current_board_state: null,
     current_placement: null,
-    current_placement_state: null,
     last_action: null,
     next_action: null,
 });
@@ -41,7 +40,7 @@ export const selectors = {
         }, 0);
     }),
     currentPlacementActions: store.select((s): CurrentPlacementActions => {
-        const state = s.current_placement_state;
+        const state = s.current_placement?.state;
         switch (state) {
             case "not_started":
             case "started":
@@ -73,25 +72,9 @@ export const selectors = {
         }
         return result;
     }),
-    takeoverScreen: store.select((s) => {
-        switch (s.current_placement_state) {
-            case "operator_feed":
-                return "feed";
-            case "operator_pick":
-                return "pick";
-            case "operator_align":
-                return "align";
-            default:
-                return null;
-        }
-    }),
-    currentPlacement: store.select((s) => {
-        /* TODO: This is pretty inefficient, but fine for now */
-        if (!s.current_board || !s.current_placement) return null;
-        const board = s.boards.find((b) => b.name === s.current_board);
-        if (!board) return null;
-        const placement = board.placements.find((p) => p.name === s.current_placement);
-        return placement ?? null;
+    /* Which takeover screen to show, if any */
+    takeoverScreen: store.select((s): TakeoverState | null => {
+        return s.current_placement?.takeover_state ?? null;
     }),
 };
 

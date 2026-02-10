@@ -16,20 +16,25 @@ import "../preflight/components/step-layout";
 
 import styles from "./operator-align.styles";
 import type { DetectionOptions, Placement } from "./schema";
-import { actions, selectors } from "./store";
+import { actions, promises, store } from "./store";
 
 @element
 export class DfOperatorAlign extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @watch(selectors.currentPlacement)
+    @watch(promises.leaves.busy)
+    accessor _promisesBusy!: boolean;
+
+    @watch(store.leaves.current_placement)
     accessor _placement!: Placement;
 
     override render() {
         const {
+            _promisesBusy: isBusy,
             _placement: {
                 board_name,
                 name,
+                state,
                 part,
                 nozzle,
                 rotation_in_tape,
@@ -43,15 +48,16 @@ export class DfOperatorAlign extends GlimmerElement {
             },
         } = this;
 
-        if (!aligned_part) {
-            return nothing;
-        }
-
         const wasAdjusted = !!adjusted_aligned_part;
         const error = align_result?.error ?? null;
 
-        const [x, y, _] = aligned_part.position;
-        const r = aligned_part.rotation;
+        const [x, y, _] = aligned_part?.position ?? [0, 0, 0];
+        const r = aligned_part?.rotation ?? 0;
+
+        const isAligning = state === "aligning";
+        const isSuccess = state === "aligned";
+        const isFailed = state === "align_failed";
+        const isDone = isSuccess || isFailed;
 
         return html`<df-step-layout title="Operator align">
             <df-cameras
@@ -103,30 +109,56 @@ export class DfOperatorAlign extends GlimmerElement {
 
             <gl-stack slot="sidebar">
                 <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
+                    <gl-badge slot="actions" variant="accent" ?hidden=${!isAligning}>Aligning</gl-badge>
+                    <gl-icon slot="actions" spin ?hidden=${!isBusy}></gl-icon>
                     <gl-stack spacing="3" class="long-buttons">
-                        <gl-button variant="success" icon="check" @--button-click=${actions.confirmAligned}>
+                        <gl-button
+                            variant="success"
+                            icon="check"
+                            ?disabled=${isBusy}
+                            @--button-click=${actions.confirmAligned}>
                             Confirm aligned
                         </gl-button>
-                        <gl-button variant="danger" icon="block" @--button-click=${actions.abandonAlign}>
+                        <gl-button
+                            variant="danger"
+                            icon="block"
+                            ?disabled=${isBusy}
+                            @--button-click=${actions.abandonAlign}>
                             Abandon align
                         </gl-button>
-                        <gl-button variant="accent" quiet icon="square_dot" @--button-click=${actions.retryAlign}>
+                        <gl-button
+                            variant="accent"
+                            quiet
+                            icon="square_dot"
+                            ?disabled=${isBusy}
+                            @--button-click=${actions.retryAlign}>
                             Retry align
                         </gl-button>
-                        <gl-button variant="accent" quiet icon="colorize" @--button-click=${actions.retryPick}>
+                        <gl-button
+                            variant="accent"
+                            quiet
+                            icon="colorize"
+                            ?disabled=${isBusy}
+                            @--button-click=${actions.retryPick}>
                             Retry pick
                         </gl-button>
-                        <gl-button variant="accent" quiet icon="cookie" @--button-click=${actions.retryFeed}>
+                        <gl-button
+                            variant="accent"
+                            quiet
+                            icon="cookie"
+                            ?disabled=${isBusy}
+                            @--button-click=${actions.retryFeed}>
                             Retry feed
                         </gl-button>
                     </gl-stack>
                 </gl-panel>
                 <gl-panel title="Alignment details" icon="square_dot">
-                    ${wasAdjusted
-                        ? html`<gl-badge slot="actions" variant="primary">Adjusted</gl-badge>`
-                        : !error
-                          ? html`<gl-badge slot="actions" variant="success">Success</gl-badge>`
-                          : html`<gl-badge slot="actions" variant="danger">Failed</gl-badge>`}
+                    <gl-badge slot="actions" variant="success" ?hidden=${!isSuccess}>Success</gl-badge>
+                    <gl-badge slot="actions" variant="danger" ?hidden=${!isFailed}>Failed</gl-badge>
+                    <gl-badge slot="actions" variant="secondary" ?hidden=${isDone}>
+                        <gl-icon spin></gl-icon> Pending
+                    </gl-badge>
+                    <gl-badge slot="actions" variant="primary" ?hidden=${!wasAdjusted || !isDone}> Adjusted </gl-badge>
                     <gl-stack>
                         ${!error
                             ? nothing

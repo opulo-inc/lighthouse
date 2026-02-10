@@ -28,6 +28,12 @@ export default css`
         }
     }
 
+    [part="actions"] {
+        &::part(actions) {
+            gap: var(--spacing-3);
+        }
+    }
+
     .long-buttons {
         gl-button {
             width: 100%;
