@@ -14,7 +14,6 @@ export default css`
         user-select: none;
 
         contain: content;
-
         display: inline-flex;
         place-content: center;
 

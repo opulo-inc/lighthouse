@@ -37,9 +37,12 @@ export default css`
 
         [part="crosshair-overlay"] {
             pointer-events: all;
+
             z-index: 3;
+
             width: 100%;
             height: 100%;
+
             object-fit: cover;
         }
 

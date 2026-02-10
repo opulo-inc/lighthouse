@@ -35,6 +35,7 @@ export default css`
 
         caption {
             border-bottom: var(--border-width) solid var(--header-fg);
+
             font-size: var(--font-size-m);
             font-weight: var(--font-weight-bold);
             color: var(--header-fg);
@@ -144,7 +145,6 @@ export default css`
             td,
             th {
                 width: 0;
-
                 padding-inline: var(--size-16);
                 white-space: nowrap;
 

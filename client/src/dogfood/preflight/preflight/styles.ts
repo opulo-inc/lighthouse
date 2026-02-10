@@ -16,6 +16,7 @@ export default css`
     main {
         display: grid;
         place-items: center;
+
         width: 100%;
         min-width: var(--size-container-5);
         height: 100%;
