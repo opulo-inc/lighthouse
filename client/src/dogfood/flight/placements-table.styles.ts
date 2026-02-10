@@ -8,13 +8,13 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        width: 100%;
         --color-not-started: var(--color-slate-700);
         --color-ok: var(--color-green-700);
         --color-warn: var(--color-orange-700);
         --color-error: var(--color-red-600);
         --color-in-progress: var(--color-cyan-600);
         --color-skipped: var(--color-orange-400);
+        width: 100%;
     }
 
     .state-icon {

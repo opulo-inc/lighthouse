@@ -109,6 +109,12 @@ export default css`
             color: var(--header-fg);
         }
 
+        &.is-striped {
+            tr:nth-child(2n) {
+                --bg: var(--color-not-black);
+            }
+        }
+
         tbody tr:not(:has(th[scope="rowgroup"])) {
             &:hover,
             &[aria-selected] {
@@ -120,12 +126,6 @@ export default css`
             width: 100%;
             margin: 0;
             padding: 0;
-        }
-
-        &.is-striped {
-            tr:nth-child(2n) {
-                --bg: var(--color-not-black);
-            }
         }
 
         &.is-high-density {

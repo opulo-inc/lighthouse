@@ -13,6 +13,8 @@ export default css`
 
         user-select: none;
 
+        contain: content;
+
         display: inline-flex;
         place-content: center;
 
@@ -27,8 +29,6 @@ export default css`
         color: var(--fg);
 
         background: var(--bg);
-
-        contain: content;
     }
 
     :host,

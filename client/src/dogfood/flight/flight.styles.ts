@@ -8,9 +8,13 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        height: 100%;
-        width: 100%;
         overflow: hidden;
+        width: 100%;
+        height: 100%;
+    }
+
+    gl-button {
+        min-width: 12ch;
     }
 
     [part="progress-bar"] {
@@ -41,9 +45,5 @@ export default css`
                 justify-content: flex-start;
             }
         }
-    }
-
-    gl-button {
-        min-width: 12ch;
     }
 `;
