@@ -52,7 +52,7 @@ export class GlIcon extends LitElement {
      */
     @attribute()
     opticalSize: // 20dp and small are the same.
-    | "20dp"
+        | "20dp"
         | "small"
         | "s"
         // Unset, normal, 24dp, default, medium are the same.

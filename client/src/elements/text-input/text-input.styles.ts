@@ -85,6 +85,9 @@ export default css`
         overflow-x: hidden;
 
         box-sizing: border-box;
+
+        /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
+        field-sizing: content;
         width: auto;
         max-width: 100%;
 
@@ -95,19 +98,16 @@ export default css`
         text-overflow: ellipsis;
 
         appearance: none;
-
-        /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
-        field-sizing: content;
     }
 
     /* Hide the built-in number spinner */
     input[type="number"]::-webkit-outer-spin-button,
     input[type="number"]::-webkit-inner-spin-button {
         display: none;
-        -webkit-appearance: none;
+        appearance: none;
     }
     input[type="number"] {
-        -moz-appearance: textfield;
+        appearance: textfield;
     }
 
     /*

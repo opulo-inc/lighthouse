@@ -84,6 +84,9 @@ export default css`
         overflow-x: hidden;
 
         box-sizing: border-box;
+
+        /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
+        field-sizing: content;
         width: 100%;
 
         font: inherit;
@@ -93,9 +96,6 @@ export default css`
         text-overflow: ellipsis;
 
         appearance: none;
-
-        /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
-        field-sizing: content;
     }
 
     [part="value-display"].placeholder {

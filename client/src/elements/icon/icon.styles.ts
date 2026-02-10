@@ -30,13 +30,14 @@ export default css`
             "FILL" var(--font-fill);
         font-weight: normal;
         font-style: normal;
-        -webkit-font-smoothing: antialiased;
         line-height: 1;
         color: inherit;
         text-transform: none;
         letter-spacing: normal;
         overflow-wrap: normal;
         white-space: nowrap;
+
+        -webkit-font-smoothing: antialiased;
     }
 
     :host([emphasis="low"]) {
