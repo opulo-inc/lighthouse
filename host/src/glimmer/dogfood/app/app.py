@@ -247,3 +247,19 @@ class App:
             s.save_app()
 
         return self.flight_runner
+
+    # NOTE: This is only for testing purposes against the simulator.
+    def internal_direct_start_flight(self) -> flight.Runner:
+        # Initialize and confirm all feeders
+        self.feeders.initialize_feeders()
+
+        with self.datastore.session() as s:
+            for feeder in s.job.feeders.values():
+                feeder.is_confirmed = True
+            s.save_job()
+
+        # Setup pnp state
+        self.pnp.set_homed()
+        self.pnp.set_xy_calibrated()
+
+        return self.start_flight()

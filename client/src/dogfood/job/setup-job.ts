@@ -70,7 +70,7 @@ export class DfSetupJob extends GlimmerElement {
     };
 
     private _handleStartFlightClick = async () => {
-        await appActions.startFlight();
+        await appActions.internalDirectStartFlight();
     };
 
     private _renderBoardTable(board: Board) {

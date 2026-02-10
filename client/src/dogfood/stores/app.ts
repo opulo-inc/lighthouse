@@ -27,4 +27,7 @@ export const actions = {
     async startFlight() {
         return await call("start_flight");
     },
+    async internalDirectStartFlight() {
+        return await call("internal_direct_start_flight");
+    },
 };

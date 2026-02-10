@@ -9,16 +9,14 @@ import "@glimmer/components/connecting-to-host";
 import "@glimmer/components/shell";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
+import { cameraioStore } from "@glimmer/stores/cameraio";
 import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
 
-import { cameraioStore } from "@glimmer/stores/cameraio";
-import { store, type App } from "./stores/app";
-
+import appStyles from "./app.styles";
 import "./flight";
 import "./job";
 import "./preflight";
-
-import appStyles from "./app.styles";
+import { store, type App } from "./stores/app";
 
 @element
 export class GlDogfoodApp extends GlimmerElement {
