@@ -45,7 +45,7 @@ class Service(lifespan.SupportsLifespan, Registrar):
     """
     routes: dict[str, jsonrpc.AsyncMethod] = field(default_factory=dict)
 
-    start_ms: Final[int] = field(init=False, default_factory=lambda: time_ms())
+    start_ms: Final[int] = field(init=False, default_factory=time_ms)
     log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
 
     blocking_tracker: Final[Tracker] = field(init=False, default_factory=Tracker)

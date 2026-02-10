@@ -52,7 +52,7 @@ def test_threshold_distribution_low_dynamic_range():
     src.to_grayscale()
 
     # Halve the dynamic range of the input image but just dividing every pixel by 2. The maximum pixel value is now 127.
-    src.mat >>= 1  # type: ignore
+    src.mat >>= 1  # pyright: ignore[reportOperatorIssue] - type hints are incorrect
 
     result, threshold = threshold_distribution(src, p=0.99)
 

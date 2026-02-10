@@ -25,7 +25,7 @@ class StubController:
         return self._controls
 
     def set_controls(self, values: CameraControlValues) -> CameraControls:
-        for name, _ in CameraControls.model_fields.items():
+        for name in CameraControls.model_fields:
             if name == "other":
                 for k, info in self._controls.other.items():
                     info.value = values.other.get(k, info.value)

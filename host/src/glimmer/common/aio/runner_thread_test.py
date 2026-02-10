@@ -120,6 +120,9 @@ def test_cancels_asycngens():
     with pytest.raises(FancyExitError):
         asyncio.run(main())
 
-    assert lazyboy.done()  # type: ignore
-    assert spinner.ag_frame is None  # type: ignore
-    assert spinner.ag_running is False  # type: ignore
+    assert lazyboy is not None
+    assert spinner is not None
+
+    assert lazyboy.done()
+    assert spinner.ag_frame is None
+    assert spinner.ag_running is False

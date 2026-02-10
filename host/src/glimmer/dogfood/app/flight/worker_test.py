@@ -54,7 +54,7 @@ def test_resume_pause():
     worker = Worker(loop=loop)
 
     captured_events = []
-    worker.on_state_changed.add_listener(lambda state: captured_events.append(state))
+    worker.on_state_changed.add_listener(captured_events.append)
 
     with lifespan.enter(worker):
         assert count == 0, "no loops should have run until the first call to resume"
@@ -124,8 +124,8 @@ def test_error_in_loop():
     worker = Worker(loop=loop)
     captured_events = []
     captured_errors = []
-    worker.on_state_changed.add_listener(lambda state: captured_events.append(state))
-    worker.on_error.add_listener(lambda err: captured_errors.append(err))
+    worker.on_state_changed.add_listener(captured_events.append)
+    worker.on_error.add_listener(captured_errors.append)
 
     with pytest.raises(ExceptionGroup) as err:  # noqa: PT012, SIM117
         with lifespan.enter(worker):

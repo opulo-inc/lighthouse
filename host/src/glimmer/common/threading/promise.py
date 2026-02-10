@@ -218,7 +218,7 @@ class Promise[T: Any]:
         for fn in self._callbacks:
             self._call_single_callback(fn)
 
-        self._callbacks = None  # type: ignore
+        del self._callbacks[:]
 
     def chain_future(self, dst: asyncio.Future):
         """Chains this Promise to an asyncio.Future, so that when this promise

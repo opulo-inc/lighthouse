@@ -101,7 +101,7 @@ def test_load_path():
 
 
 def test_load_path_error():
-    with pytest.raises(OSError, match="does-not-exist.png"):
+    with pytest.raises(OSError, match=r"does-not-exist\.png"):
         VisionImage.load("does-not-exist.png")
 
 

@@ -243,5 +243,5 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
 
 
 def _measure_longest(strs: list[str], *, font: str, max_width: float) -> TextMetrics:
-    longest = max(strs, key=lambda v: len(v))
+    longest = max(strs, key=len)
     return measure_text(longest, max_width=max_width, font=font)

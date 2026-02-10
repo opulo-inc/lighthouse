@@ -57,7 +57,7 @@ class ManagedCamera(ICamera):
         if self._remove_listener:
             self._remove_listener()
 
-        self._remove_listener = self.camera.on_state_changed(lambda state: self._set_state(state))
+        self._remove_listener = self.camera.on_state_changed(self._set_state)
         self._set_state(self.camera.state())
 
     def get_settings(self) -> CameraSettings:

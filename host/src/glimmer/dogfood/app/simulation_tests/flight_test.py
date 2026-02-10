@@ -199,7 +199,7 @@ def test_checked(name: str, expected_failures: set[str], create_context: CreateC
         ),
     )
 
-    onfail(lambda: result.save_images())
+    onfail(result.save_images)
 
     result.assert_succeeded()
 

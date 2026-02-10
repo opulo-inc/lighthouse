@@ -471,7 +471,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         )
         kw = self._process_drawing_kw(kw, space=space)
 
-        font = font if font else self.styles.label_font
+        font = font or self.styles.label_font
         self.drawing.draw_text(
             x=x,
             y=y,

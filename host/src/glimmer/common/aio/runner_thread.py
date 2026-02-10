@@ -4,7 +4,7 @@
 
 import asyncio
 import concurrent.futures
-from asyncio.runners import _cancel_all_tasks  # type: ignore
+from asyncio.runners import _cancel_all_tasks  # pyright: ignore[reportAttributeAccessIssue]
 from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import override

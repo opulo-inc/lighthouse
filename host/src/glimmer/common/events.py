@@ -24,7 +24,7 @@ class FireEvent[**T](Protocol):
 
 @dataclass(kw_only=True, slots=True, repr=False)
 class Emitter[**T]:
-    _listeners: _ListenerSet[EventCallback] = field(init=False, default_factory=lambda: _ListenerSet())
+    _listeners: _ListenerSet[EventCallback] = field(init=False, default_factory=lambda: _ListenerSet())  # noqa: PLW0108 - lambda to avoid circular reference
 
     @classmethod
     def pair(cls) -> tuple[Event[T], FireEvent[T]]:

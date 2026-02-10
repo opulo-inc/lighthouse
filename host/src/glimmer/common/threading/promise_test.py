@@ -17,7 +17,7 @@ from .promise import (
 
 
 @pytest.fixture(scope="module", autouse=True)
-def _setup_callback_errors():  # type: ignore
+def setup_callback_errors():
     enable_raise_on_callback_errors()
     yield
     disable_raise_on_callback_errors()

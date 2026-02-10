@@ -59,7 +59,7 @@ class GCodeShell:
     # Internals
     _last_report_time = 0
     _replies: list[str] = field(repr=False, init=False, default_factory=list)
-    _i2c: _MarlinI2C = field(repr=False, init=False, default_factory=lambda: _MarlinI2C())
+    _i2c: _MarlinI2C = field(repr=False, init=False, default_factory=lambda: _MarlinI2C())  # noqa: PLW0108 - lambda to avoid circular reference
     _log: Logger = field(repr=False, init=False, default_factory=lambda: logging.bind(prefix="simulator.gcode"))
 
     @property

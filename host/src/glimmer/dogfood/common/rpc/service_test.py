@@ -77,13 +77,16 @@ async def test_concurrency(server: Server, service: Service):
             # NOTE: TaskGroup is used to ensure that the tasks get scheduled in the order created, as `as_completed`
             # can start the tasks in any order.
             async with asyncio.TaskGroup() as tg:
-                req1 = tg.create_task(fetch(session, 1, "sync"))
-                req2 = tg.create_task(fetch(session, 2, "async"))
-                req3 = tg.create_task(fetch(session, 3, "sync"))
-
-                ids = []
-                async for task in asyncio.as_completed((req1, req2, req3)):
-                    ids.append((await task).id)
+                ids = [
+                    (await task).id
+                    async for task in asyncio.as_completed(
+                        (
+                            tg.create_task(fetch(session, 1, "sync")),
+                            tg.create_task(fetch(session, 2, "async")),
+                            tg.create_task(fetch(session, 3, "sync")),
+                        )
+                    )
+                ]
 
     assert ids == [2, 1, 3], "async request should complete before sync requests"
 

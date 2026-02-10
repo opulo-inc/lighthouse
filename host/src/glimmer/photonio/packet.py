@@ -9,6 +9,7 @@ from typing import ClassVar
 __all__ = ["Packet", "Struct"]
 
 
+@dataclasses.dataclass
 class Packet:
     """
     Base class for serialization to/from bytes using Python's struct module.
@@ -46,7 +47,7 @@ class Packet:
         cls.packet_size = cls.packet_struct.size
 
     def pack(self) -> bytes:
-        names = [field.name for field in dataclasses.fields(self)]  # type: ignore
+        names = [field.name for field in dataclasses.fields(self)]
         values = [getattr(self, name) for name in names]
         return self.packet_struct.pack(*values)
 
@@ -64,7 +65,7 @@ class Packet:
                 raise ValueError(msg)
 
         values = cls.packet_struct.unpack(data)
-        names = [field.name for field in dataclasses.fields(cls)]  # type: ignore
+        names = [field.name for field in dataclasses.fields(cls)]
         kwargs = dict(zip(names, values, strict=True))
 
         return cls(**kwargs)

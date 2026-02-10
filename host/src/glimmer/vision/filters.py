@@ -196,7 +196,7 @@ def adjust_gamma(image: VisionImage, gamma: float = 1.0, gain: float = 1.0) -> V
     """
     lut = 255 * gain * (np.linspace(0, 1, 256) ** gamma)
     lut = np.minimum(np.rint(lut), 255).astype("uint8")
-    image.mat = lut[image.mat]  # pyright: ignore
+    image.mat = lut[image.mat]  # pyright: ignore[reportCallIssue, reportArgumentType] - this is fine, pyright just doesn't like it
     return image
 
 
@@ -214,7 +214,7 @@ def rescale_intensity(
     imgmat = image.mat
 
     if in_range == "image":
-        in_range = np.min(imgmat), np.max(imgmat)  # type: ignore
+        in_range = np.min(imgmat), np.max(imgmat)  # pyright: ignore[reportAssignmentType]
 
     if out_range is None:
         out_range = (0, 255)

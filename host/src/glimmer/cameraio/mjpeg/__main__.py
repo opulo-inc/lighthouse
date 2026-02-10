@@ -36,8 +36,8 @@ def _main():
     runner = WebAppRunner(
         app=app,
         log=logging.bind(prefix="runner"),
-        host=options.host if options.host else "127.0.0.1",
-        port=options.port if options.port else 8080,
+        host=options.host or "127.0.0.1",
+        port=options.port or 8080,
     )
 
     LOG.success(f"new frames can be sent using `http post http://{runner.host}:{runner.port}/send @file.jpg`")

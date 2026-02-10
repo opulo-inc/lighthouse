@@ -41,7 +41,7 @@ class Config(pydantic.BaseModel):
     bottom_camera: CameraConfig | None = None
     boards: list[BoardConfig] = pydantic.Field(default_factory=list)
     photon_feeders: list[PhotonFeederConfig] = pydantic.Field(default_factory=list)
-    gcode: GCodeConfig = pydantic.Field(default_factory=lambda: GCodeConfig())
+    gcode: GCodeConfig = pydantic.Field(default_factory=lambda: GCodeConfig())  # noqa: PLW0108 - lambda to avoid circular reference
 
     @classmethod
     def load(cls, path: PathLikeOrStr) -> Config:

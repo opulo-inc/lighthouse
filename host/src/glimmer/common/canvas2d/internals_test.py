@@ -60,7 +60,7 @@ def test_image_mime_type_from_path():
     assert image_mime_type_from_path("test.jpeg") == "image/jpeg"
     assert image_mime_type_from_path("test.webp") == "image/webp"
 
-    with pytest.raises(ValueError, match=".mp4"):
+    with pytest.raises(ValueError, match=r"\.mp4"):
         image_mime_type_from_path("test.mp4")
 
 

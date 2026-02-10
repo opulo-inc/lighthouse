@@ -84,7 +84,7 @@ def wheel(n: int, *, step: int = 1) -> str:
     return nth(colormap=qualitative_rainbow_vivid(), n=n * step)
 
 
-def map(  # noqa: A001
+def map(
     colormap: Sequence[str],
     values: Sequence[SupportsFloat] | np.flatiter,
     *,
@@ -114,7 +114,7 @@ def map(  # noqa: A001
     if reverse:
         colormap_as_array = colormap_as_array[::-1]
 
-    return colormap_as_array[indexes_i]  # type: ignore
+    return colormap_as_array[indexes_i]  # pyright: ignore[reportReturnType]
 
 
 @functools.cache

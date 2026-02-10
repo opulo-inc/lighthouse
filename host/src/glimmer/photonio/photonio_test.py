@@ -66,7 +66,7 @@ def test_errors():
 
     rs485.responses.append(
         Response(
-            packet_id=photon._packet_id,  # type: ignore
+            packet_id=photon._packet_id,  # pyright: ignore[reportPrivateUsage]
             status=ResponseStatus.UNKNOWN,
         )
         .pack()

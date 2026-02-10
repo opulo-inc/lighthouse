@@ -38,7 +38,7 @@ def create_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2 
 
     pnp._update_state(  # pyright: ignore[reportPrivateUsage]
         xy_calibrated=bool(xy_offset),
-        xy_offset=xy_offset if xy_offset else Vec2(),
+        xy_offset=xy_offset or Vec2(),
     )
 
     return pnp, motion, cameraio

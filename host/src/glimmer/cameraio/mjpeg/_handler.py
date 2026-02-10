@@ -121,5 +121,5 @@ class MJPEGStreamHandler:
         for _ in range(count):
             with MultipartWriter("image/jpeg", boundary=self.boundary) as writer:
                 _ = writer.append(frameview, headers=self.headers)
-                await writer.write(self.response, close_boundary=False)
+                await writer.write(self.response, close_boundary=False)  # pyright: ignore[reportArgumentType] - web.StreamResponse is actually acceptable here, type hint is just wrong.
             await self.response.drain()

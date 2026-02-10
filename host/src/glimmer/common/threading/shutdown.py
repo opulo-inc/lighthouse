@@ -74,7 +74,7 @@ def raise_exception_in_thread(thread_id: int, exc_type: type) -> None:
 # Patch threading._shutdown to attempt to cleanly shutdown any remaining
 # managed threads.
 
-_original_shutdown = threading._shutdown  # type: ignore
+_original_shutdown = threading._shutdown  # type: ignore[reportPrivateUsage]
 
 
 def _shutdown_threads() -> None:
@@ -82,4 +82,4 @@ def _shutdown_threads() -> None:
     _original_shutdown()
 
 
-threading._shutdown = _shutdown_threads  # type: ignore
+threading._shutdown = _shutdown_threads  # pyright: ignore[reportAttributeAccessIssue]

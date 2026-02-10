@@ -135,7 +135,7 @@ class ControlValues(pydantic.BaseModel):
     def from_controls(cls, controls: Controls) -> Self:
         params = {}
 
-        for name, _ in ControlValues.model_fields.items():
+        for name in ControlValues.model_fields:
             if name == "other":
                 params["other"] = {k: v for k, v in controls.other.items() if v.value is not None}
                 continue
@@ -150,7 +150,7 @@ class ControlValues(pydantic.BaseModel):
 
     def changed_only(self, other: ControlValues):
         result = other.model_copy()
-        for name, _ in ControlValues.model_fields.items():
+        for name in ControlValues.model_fields:
             if name == "other":
                 for k, v in self.other.items():
                     if v == result.other.get(k, None):

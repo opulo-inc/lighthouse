@@ -17,7 +17,7 @@ class LazyDict[K: Hashable, V](UserDict[K, V]):
 
     type LazyV = V | Callable[[], V]
 
-    def __init__(self, dict: Mapping[K, LazyV] | None = None, /, **kwargs: LazyV):  # noqa: A002
+    def __init__(self, dict: Mapping[K, LazyV] | None = None, /, **kwargs: LazyV):
         super().__init__(dict, **kwargs)  # type: ignore[call-arg]
 
     @override

@@ -102,8 +102,7 @@ def all_paths(*, anchor: Anchor | None = None, include_ancestors: bool = True) -
     if include_ancestors:
         paths.extend(ancestor_paths(anchor=anchor))
 
-    for path in list(paths):
-        paths.append(resources_path(anchor=path))
+    paths.extend(resources_path(anchor=path) for path in list(paths))
 
     with contextlib.suppress(FileNotFoundError):
         paths.append(datasets_path())

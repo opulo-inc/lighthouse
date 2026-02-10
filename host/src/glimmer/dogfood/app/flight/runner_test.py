@@ -36,7 +36,7 @@ def wait_state(runner: Runner, *states: State):
 def test_basics(runner: Runner, h: Helper):
     emitted_results = []
 
-    runner.on_advanced.add_listener(lambda result: emitted_results.append(result))
+    runner.on_advanced.add_listener(emitted_results.append)
 
     with lifespan.enter(runner):
         assert runner.state == State.PAUSED
@@ -84,7 +84,7 @@ def test_pause_resume(runner: Runner):
 def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
     emitted_results = []
 
-    runner.on_advanced.add_listener(lambda result: emitted_results.append(result))
+    runner.on_advanced.add_listener(emitted_results.append)
 
     feed_result = pstub.method(machine.feed).return_value
     feed_entered = threading.Event()

@@ -86,7 +86,7 @@ class VirtualSerialPortIO(ISerialTextIO):
 
     @property
     @override
-    def encoding(self) -> str:  # type: ignore
+    def encoding(self) -> str:  # pyright: ignore[reportIncompatibleVariableOverride]
         return self._encoding
 
     @property
