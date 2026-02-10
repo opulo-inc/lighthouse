@@ -75,46 +75,54 @@ line-length = 120
 select = [
     # Note: these are ordered to match https://docs.astral.sh/ruff/rules/
     # Ruff's defaults are ["E4", "E7", "E9", "F"]    #
-    "F",     # pyflakes
-    "E101",  # pycodestyle - mixed tabs/spaces
-    "E4",    # pycodestyle - import styles
-    "E7",    # pycodestyle - comparison and statements
-    "E9",    # pycodestyle - syntax errors
-    "W",     # pycodestyle - warnings, mostly around whitespace
-    "I",     # isort
-    "N",     # pep8-naming
-    "UP",    # pyupgrade
+    # "ERA",   # eradicate - commented out code
     "ASYNC", # flake8-async
+    "S108",  # flake8-bandit - hardcoded temp file
+    "S113",  # flake8-bandit - request without timeout
+    "S306",  # flake8-bandit - use of deprecated mktemp
+    "S310",  # flake8-bandit - urlopen
+    "S506",  # flake8-bandit - unsafe yaml.load
     "BLE",   # flake8-blind-except
     "FBT",   # flake8-boolean-trap
     "B",     # flake8-bugbear
-    "A",     # flake8-builtins
     "COM",   # flake8-commas
     "C4",    # flake8-comprehensions
     "DTZ",   # flake8-datetimez
     "T10",   # flake8-debugger
     "EM",    # flake8-errmsg
     "FA",    # flake8-future-annotations
-    "ICN",   # flake8-import-conventions
     "ISC",   # flake8-implicit-str-concat
-    "INP",   # flake8-no-pep420
+    "ICN",   # flake8-import-conventions
+    "INP",   # flake8-no-pep410 - missing __init__.py
     "PIE",   # flake8-pie
     "PT",    # flake8-pytest-style
     "Q",     # flake8-quotes
     "RET",   # flake8-return
-    "SLOT",  # flake8-slots
     "SIM",   # flake8-simplify
+    "SLOT",  # flake8-slots
     "TID",   # flake8-tidy-imports
-    "PTH",   # flake8-pathlib
     "TD",    # flake8-todo
+    "PTH",   # flake8-pathlib
+    "FLY",   # use f-strings instead of static join
+    "I",     # isort
+    "NPY",   # NumPy
+    "N",     # pep8-naming
+    "PERF",  # perflint
+    "E101",  # pycodestyle - mixed tabs/spaces
+    "E4",    # pycodestyle - import styles
+    "E7",    # pycodestyle - comparison and statements
+    "E9",    # pycodestyle - syntax/io errors
+    "W",     # pycodestyle - warnings, mostly around whitespace
+    "F",     # pyflakes
+    "PGH",   # pygrep-hooks - blanket ignores/noqa
     "PLC",   # pylint conventions
     "PLE",   # pylint errors
     "PLR",   # pylint refactor
     "PLW",   # pylint warnings
-    "TRY",   # tryceratops
-    "NPY",   # NumPy
+    "UP",    # pyupgrade
     "FURB",  # Refurb
     "RUF",   # Ruff
+    "TRY",   # tryceratops
 ]
 ignore = [
     # Rules recommended by https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
@@ -142,7 +150,6 @@ ignore = [
     "PLR0915", # too-many-statements
     "PLR2004", # magic-value-comparison
     # ----
-    # "A003",   # builtin-attribute-shadowing
     # Don't yell about missing author/link in TODO statements
     "TD002", # missing-todo-author
     "TD003", # missing-todo-link
@@ -173,16 +180,6 @@ ban-relative-imports = "parents"
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "turtle".msg = "You almost certainly meant to import something from glimmer.common.math"
 
-[tool.ruff.lint.flake8-builtins]
-# `id` is often used as by function arguments.
-# `type` is often shadowed by function arguments.
-# `input` is often shadowed by function arguments.
-# `format` is often shadowed by function arguments.
-# `print` is often shadowed by `from rich import print`.
-# `types` is often shadowed by `package.types`.
-# `contextvars` and `logging` are shadowed by `glimmer.contextvars` and `glimmer.logging`.
-builtins-ignorelist = ["id", "print", "type", "input", "format"]
-builtins-allowed-modules = ["print", "types", "contextvars", "logging"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [
@@ -254,7 +251,6 @@ reportUntypedNamedTuple = "error"
 reportCallInDefaultInitializer = "error"
 reportImplicitOverride = "error"
 reportPropertyTypeMismatch = "warning"
-reportShadowedImports = "warning"
 reportUninitializedInstanceVariable = "warning"
 reportUnnecessaryTypeIgnoreComment = "warning"
 reportUnusedCallResult = false
