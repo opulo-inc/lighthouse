@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field, replace
+from types import EllipsisType
 from typing import TYPE_CHECKING, Final
 
 from glimmer.common.geometry import Angle, Vec2
@@ -30,17 +31,14 @@ class PlacementState(StateEnum):
     # Feeding
     FEEDING = enum.auto()
     FEED_FAILED = enum.auto()
-    OPERATOR_FEED = enum.auto()
     FED = enum.auto()
     # Picking
     PICKING = enum.auto()
     PICK_FAILED = enum.auto()
-    OPERATOR_PICK = enum.auto()
     PICKED = enum.auto()
     # Aligning
     ALIGNING = enum.auto()
     ALIGN_FAILED = enum.auto()
-    OPERATOR_ALIGN = enum.auto()
     ALIGNED = enum.auto()
     # Placing
     PLACING = enum.auto()
@@ -55,11 +53,15 @@ class PlacementState(StateEnum):
 DISCARDABLE_STATES = {
     PlacementState.PICKED,
     PlacementState.PICK_FAILED,
-    PlacementState.OPERATOR_PICK,
     PlacementState.ALIGN_FAILED,
     PlacementState.ALIGNED,
-    PlacementState.OPERATOR_ALIGN,
 }
+
+
+class TakeoverState(StateEnum):
+    FEED = enum.auto()
+    PICK = enum.auto()
+    ALIGN = enum.auto()
 
 
 class FailedReason(StateEnum):
@@ -148,6 +150,57 @@ class Placement:
         )
 
     #
+    # Takeover
+    #
+
+    takeover_state: TakeoverState | None = field(init=False, default=None)
+    takeover_reason: TakeoverState | None = field(init=False, default=None)
+    # NOTE: We keep takeover_reason and takeover_state separate to allow us to move through multiple takeover states
+    # during a single takeover (e.g. feed -> pick -> align) while still being able to know the original reason for
+    # the takeover.
+
+    @property
+    def is_takeover(self) -> bool:
+        return self.takeover_state is not None
+
+    def _expect_takeover(self, state: TakeoverState | EllipsisType = ...):
+        if state is ...:
+            if self.takeover_state is None:
+                msg = "not in takeover"
+                raise InvalidStateError(msg)
+            return
+
+        if self.takeover_state != state:
+            msg = f"not in {state.value} takeover"
+            raise InvalidStateError(msg)
+
+    def _enter_takeover(self, state: TakeoverState):
+        self.takeover_state = state
+        if self.takeover_reason is None:
+            self.takeover_reason = state
+
+    def _advance_takeover(self) -> TakeoverState | None:
+        self._expect_takeover()
+        match self.takeover_state, self.takeover_reason:
+            case TakeoverState.FEED, TakeoverState.FEED:
+                self._clear_takeover()
+            case TakeoverState.FEED, _:
+                self.takeover_state = TakeoverState.PICK
+            case TakeoverState.PICK, TakeoverState.PICK:
+                self._clear_takeover()
+            case TakeoverState.PICK, _:
+                self.takeover_state = TakeoverState.ALIGN
+            case TakeoverState.ALIGN, TakeoverState.ALIGN:
+                self._clear_takeover()
+            case _, _:
+                self._clear_takeover()
+        return self.takeover_state
+
+    def _clear_takeover(self):
+        self.takeover_reason = None
+        self.takeover_state = None
+
+    #
     # Feeding
     #
 
@@ -183,7 +236,6 @@ class Placement:
                 PlacementState.STARTED,
                 PlacementState.FEED_FAILED,
                 PlacementState.FED,
-                PlacementState.OPERATOR_FEED,
                 PlacementState.PICK_FAILED,
                 PlacementState.DISCARDED,
             ),
@@ -221,41 +273,62 @@ class Placement:
                 self.state = PlacementState.FEED_FAILED
                 return False
 
+    def start_retry_feed(self) -> bool:
+        if self.takeover_state:
+            self._enter_takeover(TakeoverState.FEED)
+
+        return self.is_discardable
+
     def takeover_feed(self):
-        self.state = self.state.transition(
-            (
-                PlacementState.FEED_FAILED,
-                PlacementState.FED,
-            ),
-            PlacementState.OPERATOR_FEED,
+        self.state.assert_in(
+            PlacementState.FEEDING,
+            PlacementState.FED,
+            PlacementState.FEED_FAILED,
+            PlacementState.DISCARDING,
+            PlacementState.DISCARDED,
         )
+
         self.operator_feed_result = None
 
-    def confirm_fed(self):
+        self._enter_takeover(TakeoverState.FEED)
+
+    def expect_takeover_feed(self):
+        self._expect_takeover(TakeoverState.FEED)
+
+    def confirm_fed(self) -> bool:
         # TODO: Unlike other confirm methods, feed requires a successful fed part to be set to confirm, since there
         # is otherwise no way for us to know the pick position. If we have the service resolve both feeder name *and*
         # expected pick position before calling start_feeding, we can allow confirm without a successful fed part here.
+        self.expect_takeover_feed()
         self.state = self.state.transition(
-            PlacementState.OPERATOR_FEED,
+            ...,
             PlacementState.FED,
             (
                 (self.fed_part is not None, "fed part must set to confirm feed"),
                 (is_ok(self.feed_result), "must have successful feed to confirm"),
             ),
         )
+
         self.operator_feed_result = self.feed_result
 
+        return self._advance_takeover() == TakeoverState.PICK
+
     def abandon_feed(self):
+        self.expect_takeover_feed()
+
         self.state = self.state.transition(
-            PlacementState.OPERATOR_FEED,
+            ...,
             PlacementState.FEED_FAILED,
         )
+
         self.operator_feed_result = Err(
             FeedError(
                 message="abandoned by operator",
                 reason=FeedFailedReason.OPERATOR,
             )
         )
+
+        self._clear_takeover()
 
     #
     # Picking
@@ -297,7 +370,6 @@ class Placement:
         self.state = self.state.transition(
             (
                 PlacementState.FED,
-                PlacementState.OPERATOR_PICK,
                 PlacementState.PICKED,
                 PlacementState.PICK_FAILED,
                 PlacementState.DISCARDED,
@@ -331,47 +403,61 @@ class Placement:
                 self.state = PlacementState.PICK_FAILED
                 return False
 
+    def start_retry_pick(self) -> bool:
+        if self.takeover_state:
+            self._enter_takeover(TakeoverState.PICK)
+        return self.is_discardable
+
+    def expect_takeover_pick(self):
+        self._expect_takeover(TakeoverState.PICK)
+
     def takeover_pick(self):
-        self.state = self.state.transition(
-            (
-                PlacementState.PICK_FAILED,
-                PlacementState.PICKED,
-            ),
-            PlacementState.OPERATOR_PICK,
+        self.state.assert_in(
+            PlacementState.PICKING,
+            PlacementState.PICKED,
+            PlacementState.PICK_FAILED,
         )
+
         self.operator_pick_result = None
 
-    def expect_operator_pick(self):
-        self.state.assert_in(PlacementState.OPERATOR_PICK)
+        self._enter_takeover(TakeoverState.PICK)
 
     def adjust_pick_position(self, position: Vec3):
-        self.expect_operator_pick()
+        self.expect_takeover_pick()
+        self.state.assert_in(PlacementState.PICKED, PlacementState.PICK_FAILED)
         self.adjusted_pick_position = position
 
-    def confirm_picked(self) -> Vec3 | None:
+    def confirm_picked(self) -> bool:
+        self.expect_takeover_pick()
+
         self.state = self.state.transition(
-            PlacementState.OPERATOR_PICK,
+            ...,
             PlacementState.PICKED,
         )
+
         self.operator_pick_result = Ok(
             PickedPart(
                 by=PickedBy.OPERATOR,
                 position=self.pick_position,
             )
         )
-        return self.pick_position
+
+        return self._advance_takeover() == TakeoverState.ALIGN
 
     def abandon_pick(self):
         self.state = self.state.transition(
-            PlacementState.OPERATOR_PICK,
+            ...,
             PlacementState.PICK_FAILED,
         )
+
         self.operator_pick_result = Err(
             PickError(
                 message="abandoned by operator",
                 reason=PickFailedReason.OPERATOR,
             )
         )
+
+        self._clear_takeover()
 
     #
     # Aligning
@@ -394,7 +480,7 @@ class Placement:
     @property
     def aligned_part(self) -> AlignedPart | None:
         """The _effective_ aligned part, which is either the one manipulated during operator takeover or the vision result."""
-        if self.state == PlacementState.OPERATOR_ALIGN:
+        if self.takeover_state == TakeoverState.ALIGN:
             if self.adjusted_aligned_part is not None:
                 return self.adjusted_aligned_part
             if self.aligned_part_at_takeover is not None:
@@ -426,7 +512,6 @@ class Placement:
                 PlacementState.PICKED,
                 PlacementState.ALIGN_FAILED,
                 PlacementState.ALIGNED,
-                PlacementState.OPERATOR_ALIGN,
             ),
             PlacementState.ALIGNING,
         )
@@ -469,27 +554,31 @@ class Placement:
 
         return True
 
+    def expect_takeover_align(self):
+        self._expect_takeover(TakeoverState.ALIGN)
+
     def takeover_align(self, initial: AlignedPart):
         # NOTE: initial is required because takeover can happen after a failed align, which doesn't provide any
         # information about the position/pose of the part. It might make sense for us to have failed aligns also
         # provide the last pose attempted by vision.
-        self.state = self.state.transition(
-            (PlacementState.ALIGNED, PlacementState.ALIGN_FAILED),
-            PlacementState.OPERATOR_ALIGN,
+        self.state.assert_in(
+            PlacementState.ALIGNING,
+            PlacementState.ALIGNED,
+            PlacementState.ALIGN_FAILED,
         )
+
         self.operator_align_result = None
         self.aligned_part_at_takeover = initial
         self.adjusted_aligned_part = None
 
-    def expect_operator_align(self):
-        self.state.assert_in(PlacementState.OPERATOR_ALIGN)
+        self._enter_takeover(TakeoverState.ALIGN)
 
     def adjust_detection_options(self, options: DetectionOptions):
-        self.expect_operator_align()
+        self.expect_takeover_align()
         self.adjusted_detection_options = options
 
     def adjust_alignment(self, updated: AlignedPart):
-        self.expect_operator_align()
+        self.expect_takeover_align()
         self.adjusted_aligned_part = replace(updated, by=AlignedBy.OPERATOR)
 
     def confirm_aligned(self):
@@ -499,10 +588,10 @@ class Placement:
         # - The machine align result, if the operator did not adjust the alignment during takeover and the machine align succeeded
         # NOTE: Must be accessed before changing the state, since the aligned_part property checks the state to
         # determine whether to return the adjusted part or the part at takeover.
-        confirmed = self.aligned_part
+        confirmed: AlignedPart | None = self.aligned_part
 
         self.state = self.state.transition(
-            PlacementState.OPERATOR_ALIGN,
+            ...,
             PlacementState.ALIGNED,
             (confirmed is not None, "must have an aligned part to confirm alignment"),
         )
@@ -515,16 +604,21 @@ class Placement:
 
         self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
+        self._advance_takeover()
+
     def abandon_align(self):
         self.state = self.state.transition(
-            PlacementState.OPERATOR_ALIGN,
+            ...,
             PlacementState.ALIGN_FAILED,
         )
+
         self.operator_align_result = Err(
             AlignError(
                 message="abandoned by operator",
             )
         )
+
+        self._clear_takeover()
 
     #
     # Placing

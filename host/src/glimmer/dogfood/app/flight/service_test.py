@@ -9,7 +9,7 @@ import pytest
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import is_err, is_err_type, is_ok
 from glimmer.common.statemachine import InvalidStateError
-from glimmer.dogfood.app.flight.models.placement import DetectionOptions, FeedError, PickedBy
+from glimmer.dogfood.app.flight.models.placement import DetectionOptions, FeedError, PickedBy, TakeoverState
 
 from .conftest import Helper
 from .machine import IMachine
@@ -100,7 +100,8 @@ class TestFeedTakeover:
 
         placement = h.service.takeover_feed()
 
-        assert placement.state == PlacementState.OPERATOR_FEED, "takeover should put it in the operator feed state"
+        assert placement.takeover_state == TakeoverState.FEED, "takeover should be for feed"
+        assert placement.takeover_reason == TakeoverState.FEED, "takeover should have started at feed"
 
         if ok:
             assert placement.fed_part is not None, "should still have the fed part"
@@ -117,6 +118,8 @@ class TestFeedTakeover:
 
         placement = service.abandon_feed()
 
+        assert placement.takeover_state is None, "should be cleared after abandoning"
+        assert placement.takeover_reason is None, "reason should be cleared after abandoning"
         assert placement.state == PlacementState.FEED_FAILED, "should be marked as feed failed"
         assert is_err_type(placement.feed_result, FeedError), "should have a feed error"
         assert "operator" in placement.feed_result.error.message
@@ -127,6 +130,8 @@ class TestFeedTakeover:
 
         placement = service.confirm_fed()
 
+        assert placement.takeover_state is None, "should be cleared after confirming"
+        assert placement.takeover_reason is None, "reason should be cleared after confirming"
         assert placement.state == PlacementState.FED, "should be back in fed state"
         assert is_ok(placement.feed_result), "should have a successful feed result"
 
@@ -144,6 +149,7 @@ class TestFeedTakeover:
 
         placement = service.retry_feed()
 
+        assert placement.takeover_state == TakeoverState.FEED, "should still be in feed takeover"
         assert placement.state == PlacementState.FED, "should be marked as fed"
         assert is_ok(placement.feed_result), "should have a successful feed result"
         assert placement.feed_count == 2, "should have been fed twice"
@@ -215,8 +221,8 @@ class TestPickTakeover:
 
         placement = h.service.takeover_pick()
 
-        assert placement.state == PlacementState.OPERATOR_PICK, "takeover should put it in the operator pick state"
-        assert placement.machine_pick_result is not None, "should still have the machine pick result"
+        assert placement.takeover_state == TakeoverState.PICK, "takeover should be for pick"
+        assert placement.takeover_reason == TakeoverState.PICK, "takeover should have started at pick"
         assert placement.operator_pick_result is None, "should not have an operator pick result yet"
 
     def test_ok_then_advance(self, h: Helper, service: Service):
@@ -231,6 +237,8 @@ class TestPickTakeover:
 
         placement = service.abandon_pick()
 
+        assert placement.takeover_state is None, "should be cleared after abandoning"
+        assert placement.takeover_reason is None, "reason should be cleared after abandoning"
         assert placement.state == PlacementState.PICK_FAILED, "should be marked as pick failed"
         assert is_err_type(placement.pick_result, PickError), "should have a pick error"
         assert "operator" in placement.pick_result.error.message
@@ -244,6 +252,8 @@ class TestPickTakeover:
 
         placement = service.confirm_picked()
 
+        assert placement.takeover_state is None, "should be cleared after confirming"
+        assert placement.takeover_reason is None, "reason should be cleared after confirming"
         assert placement.state == PlacementState.PICKED, "should be marked as picked"
         assert placement.picked_part is not None
         assert placement.picked_part.by == PickedBy.OPERATOR, "should be marked as operator picked"
@@ -255,6 +265,8 @@ class TestPickTakeover:
 
         placement = service.confirm_picked()
 
+        assert placement.takeover_state is None, "should be cleared after confirming"
+        assert placement.takeover_reason is None, "reason should be cleared after confirming"
         assert placement.state == PlacementState.PICKED, "should be marked as picked"
         assert placement.picked_part is not None
         assert placement.picked_part.by == PickedBy.OPERATOR, "should be marked as operator picked"
@@ -268,7 +280,6 @@ class TestPickTakeover:
 
         placement = service.adjust_pick_position(adjusted_position)
 
-        assert placement.state == PlacementState.OPERATOR_PICK, "should still be in operator pick state"
         assert placement.pick_position == adjusted_position, "should have updated pick position"
         assert h.store.save_job_count == 0, "should not save the job until the new pick position is confirmed"
 
@@ -304,6 +315,7 @@ class TestPickTakeover:
 
         placement = service.retry_pick()
 
+        assert placement.takeover_state == TakeoverState.PICK, "should still be in pick takeover"
         assert placement.state == PlacementState.PICKED, "should be marked as picked"
         assert is_ok(placement.pick_result), "should have a successful pick result"
         assert placement.picked_part is not None
@@ -312,16 +324,75 @@ class TestPickTakeover:
         assert placement.discard_count == 1, "should have been discarded when retrying a successful pick"
 
     def test_ok_then_retry_feed(self, h: Helper, service: Service):
-        # Expectation: After takeover, the operator can retry feeding, which should move the placement back through
-        # the feed process.
+        # Expectation: After takeover pick, the operator can retry feeding:
+        # - The takeover state will move to feed, but the reason will stay pick
+        # - The placement will be discarded
+        # - Feeding will be retried
+        # - If confirmed, the takeover state will move to pick, and picking will be retried.
         self.setup(h)
 
         placement = service.retry_feed()
 
+        assert placement.takeover_state == TakeoverState.FEED, "should now be in feed takeover"
+        assert placement.takeover_reason == TakeoverState.PICK, "reason should still be pick"
         assert placement.state == PlacementState.FED, "should be marked as fed"
         assert is_ok(placement.feed_result), "should have a successful feed result"
-
         assert placement.discard_count == 1, "should have been discarded when retrying feed"
+        assert placement.feed_count == 2, "should now have been fed twice"
+
+        placement = service.confirm_fed()
+
+        assert placement.takeover_state == TakeoverState.PICK, "should now be back in pick takeover"
+        assert placement.state == PlacementState.PICKED, "should be marked as picked, since pick should've been retried"
+        assert placement.pick_count == 2, "should have been picked twice"
+
+        placement = service.confirm_picked()
+
+        assert placement.takeover_state is None, "should be cleared after confirming pick"
+        assert placement.takeover_reason is None, "reason should be cleared after confirming pick"
+
+    def test_ok_then_retry_feed_then_abandon(self, h: Helper, service: Service):
+        # Like test_ok_then_retry_feed, but after retrying feed, the operator abandons instead of confirming, which
+        # should mark it as feed failed.
+        self.setup(h)
+
+        placement = service.retry_feed()
+
+        assert placement.takeover_state == TakeoverState.FEED, "should now be in feed takeover"
+
+        placement = service.abandon_feed()
+
+        assert placement.takeover_state is None, "should be cleared after abandoning"
+        assert placement.takeover_reason is None, "reason should be cleared after abandoning"
+        assert placement.state == PlacementState.FEED_FAILED, "should be marked as feed failed"
+
+    def test_ok_then_discard_then_retry(self, h: Helper, service: Service):
+        # Expectation: After takeover, the operator can explicitly discard the part and then retry picking.
+        self.setup(h)
+
+        placement = service.discard()
+
+        assert placement.takeover_state == TakeoverState.PICK, "should still be in pick takeover"
+        assert placement.state == PlacementState.DISCARDED, "should be discarded"
+        assert placement.discard_count == 1, "should have been discarded"
+
+        placement = service.retry_pick()
+
+        assert placement.state == PlacementState.PICKED, "should be marked as picked"
+
+    def test_ok_then_discard_then_confirm(self, h: Helper, service: Service):
+        # Expectation: After takeover, the operator can explicitly discard the part and then confirm that the part was
+        # picked, since the operator knows best. :)
+        self.setup(h)
+
+        placement = service.discard()
+
+        assert placement.takeover_state == TakeoverState.PICK, "should still be in pick takeover"
+        assert placement.state == PlacementState.DISCARDED, "should be discarded"
+
+        placement = service.confirm_picked()
+
+        assert placement.state == PlacementState.PICKED, "should be marked as picked"
 
 
 class TestAlign:
@@ -348,7 +419,8 @@ class TestAlignTakeover:
         h.advance_until_r1_aligned()
         placement = h.service.takeover_align()
 
-        assert placement.state == PlacementState.OPERATOR_ALIGN, "takeover should put it in the operator align state"
+        assert placement.takeover_state == TakeoverState.ALIGN, "takeover should be for align"
+        assert placement.takeover_reason == TakeoverState.ALIGN, "takeover should have started at align"
 
     def test_ok_then_advance(self, h: Helper, service: Service):
         # Expectation: Attempting to advance after a takeover should raise an error.
@@ -362,6 +434,8 @@ class TestAlignTakeover:
 
         placement = service.abandon_align()
 
+        assert placement.takeover_state is None, "should be cleared after abandoning"
+        assert placement.takeover_reason is None, "reason should be cleared after abandoning"
         assert placement.state == PlacementState.ALIGN_FAILED, "should be marked as align failed"
         assert is_err_type(placement.align_result, AlignError), "should have an align error"
         assert "operator" in placement.align_result.error.message
@@ -375,6 +449,8 @@ class TestAlignTakeover:
 
         placement = service.confirm_aligned()
 
+        assert placement.takeover_state is None, "should be cleared after confirming"
+        assert placement.takeover_reason is None, "reason should be cleared after confirming"
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
         assert is_ok(placement.align_result), "should have a successful align result"
 
@@ -393,6 +469,8 @@ class TestAlignTakeover:
 
         placement = service.confirm_aligned()
 
+        assert placement.takeover_state is None, "should be cleared after confirming"
+        assert placement.takeover_reason is None, "reason should be cleared after confirming"
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
         assert is_ok(placement.align_result), "should have a successful align result"
 
@@ -415,13 +493,13 @@ class TestAlignTakeover:
             rotation=new_rotation,
         )
 
-        assert placement.state == PlacementState.OPERATOR_ALIGN, "should still be in operator align state"
         assert placement.aligned_part is not None
         assert placement.aligned_part.position.xy == new_position, "should have updated position"
         assert placement.aligned_part.rotation == new_rotation, "should have updated rotation"
 
         placement = service.confirm_aligned()
 
+        assert placement.takeover_state is None
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
         assert placement.aligned_part is not None
         assert placement.aligned_part.by == AlignedBy.OPERATOR, "should now be marked as aligned by operator"
@@ -448,6 +526,7 @@ class TestAlignTakeover:
 
         placement = service.retry_align()
 
+        assert placement.takeover_state == TakeoverState.ALIGN, "should still be in align takeover"
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
         assert placement.aligned_part is not None
         assert placement.aligned_part.by == AlignedBy.MACHINE, "should now be marked as aligned automatically"
@@ -466,7 +545,6 @@ class TestAlignTakeover:
                 light_sensitivity=3.14,
             )
         )
-        assert placement.state == PlacementState.OPERATOR_ALIGN, "should still be in operator align state"
         assert placement.detection_options.size == 42, "should have updated detection options"
         assert placement.detection_options.light_sensitivity == 3.14, "should have updated detection options"
 
@@ -476,6 +554,7 @@ class TestAlignTakeover:
 
         placement = service.retry_align()
 
+        assert placement.takeover_state == TakeoverState.ALIGN, "should still be in align takeover"
         assert placement.state == PlacementState.ALIGNED, "should now be aligned"
         assert is_ok(placement.align_result), "should have a successful align result"
 
@@ -508,6 +587,7 @@ class TestAlignTakeover:
 
         placement = service.retry_align()
 
+        assert placement.takeover_state == TakeoverState.ALIGN, "should still be in align takeover"
         assert placement.state == PlacementState.ALIGN_FAILED, "should still be in align failed state"
         assert is_err(placement.align_result), "should have an align error"
 
@@ -516,26 +596,62 @@ class TestAlignTakeover:
         assert part.size != (42, 42)
 
     def test_retry_feed(self, h: Helper, service: Service):
-        # Expectation: After takeover, the operator can retry feeding, which should move the placement back through
-        # the feed process.
+        # Expectation: After align takeover, the operator can retry feeding.
+        # 1. The placement should be discarded
+        # 2. Feeding should be retried
+        # 3. The placement should be in feed takeover, with align as the reason.
+        # 4. Once feed is confirmed, the placement should move to pick takeover.
+        # 5. Once pick is confirmed, the placement should move back to align takeover.
         self.setup(h)
 
         placement = service.retry_feed()
 
+        assert placement.takeover_state == TakeoverState.FEED, "should now be in feed takeover"
+        assert placement.takeover_reason == TakeoverState.ALIGN, "reason should still be align"
         assert placement.state == PlacementState.FED, "should be marked as fed"
-
         assert placement.discard_count == 1, "should have been discarded before retrying feed"
 
+        placement = service.confirm_fed()
+
+        assert placement.takeover_state == TakeoverState.PICK, "should now be in pick takeover"
+        assert placement.state == PlacementState.PICKED, "should be marked as picked, since pick should've been retried"
+        assert placement.pick_count == 2, "should have been picked twice"
+
+        placement = service.confirm_picked()
+
+        assert placement.takeover_state == TakeoverState.ALIGN, "should now be back in align takeover"
+        assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
+        assert placement.align_count == 2, "should have been aligned twice"
+
+        placement = service.confirm_aligned()
+
+        assert placement.takeover_state is None, "should be cleared after confirming align"
+        assert placement.takeover_reason is None, "should be cleared after confirming align"
+        assert placement.state == PlacementState.ALIGNED, "should be marked as aligned"
+
     def test_retry_pick(self, h: Helper, service: Service):
-        # Expectation: After takeover, the operator can retry picking, which should move the placement back through
-        # the pick process.
+        # Expectation: After takeover, the operator can retry picking.
+        # Similar to test_retry_feed, but just retries from the picking phase.
         self.setup(h)
 
         placement = service.retry_pick()
 
+        assert placement.takeover_state == TakeoverState.PICK, "should now be in pick takeover"
+        assert placement.takeover_reason == TakeoverState.ALIGN, "reason should still be align"
         assert placement.state == PlacementState.PICKED, "should be marked as picked"
-
         assert placement.discard_count == 1, "should have been discarded before retrying pick"
+
+        placement = service.confirm_picked()
+
+        assert placement.takeover_state == TakeoverState.ALIGN, "should now be back in align takeover"
+        assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
+        assert placement.align_count == 2, "should have been aligned twice"
+
+        placement = service.confirm_aligned()
+
+        assert placement.takeover_state is None, "should be cleared after confirming align"
+        assert placement.takeover_reason is None, "should be cleared after confirming align"
+        assert placement.state == PlacementState.ALIGNED, "should be marked as aligned"
 
 
 class TestCancelPlacement:

@@ -21,7 +21,7 @@ class NextActionType(StateEnum):
     INVALID = enum.auto()
     """The system is in an invalid state and cannot continue."""
 
-    OPERATOR = enum.auto()
+    TAKEOVER = enum.auto()
     """The operator has taken over; operator must explicitly confirm or abandon to continue."""
     TRANSIENT = enum.auto()
     """In the middle of an operator (picking, feeding, etc.), wait for completion."""
@@ -73,7 +73,7 @@ class NextAction:
         failed_reason = f"({to_sentence_case(self.failed_reason or 'unknown')})"
 
         match self.type:
-            case NextActionType.OPERATOR:
+            case NextActionType.TAKEOVER:
                 parts = ("awaiting operator action",)
             case NextActionType.TRANSIENT:
                 parts = (transient_state, item, "...")

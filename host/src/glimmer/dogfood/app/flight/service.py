@@ -124,7 +124,7 @@ class Service:
             case NextActionType.NEXT_PLACEMENT:
                 # TODO: Should this be handled any differently?
                 return
-            case NextActionType.OPERATOR:
+            case NextActionType.TAKEOVER:
                 msg = "Can not advance while awaiting operator action"
                 raise InvalidStateError(msg)
 
@@ -164,10 +164,17 @@ class Service:
 
     def retry_feed(self) -> Placement:
         with self._placement_session() as (session, placement):
-            if placement.is_discardable:
+            discard = placement.start_retry_feed()
+            session.save_flight()
+
+            if discard:
                 self._discard_locked(session, placement)
 
-            return self._feed_locked(session, placement)
+            self._feed_locked(session, placement)
+
+            session.save_flight()
+
+            return placement
 
     def takeover_feed(self) -> Placement:
         with self._placement_session() as (session, placement):
@@ -177,8 +184,12 @@ class Service:
 
     def confirm_fed(self) -> Placement:
         with self._placement_session() as (session, placement):
-            placement.confirm_fed()
+            retry_pick = placement.confirm_fed()
             session.save_flight()
+
+            if retry_pick:
+                self.retry_pick()
+
             return placement
 
     def abandon_feed(self) -> Placement:
@@ -207,25 +218,14 @@ class Service:
         result = placement.finish_picking(result=result)
         session.save_flight()
 
-        if result:
-            self._maybe_save_pick_position(session, placement)
-
         return placement
-
-    def _maybe_save_pick_position(self, session: ISession, placement: Placement):
-        adjusted_position = placement.adjusted_pick_position
-        feeder_name = placement.feeder_name
-
-        if feeder_name is None or adjusted_position is None:
-            return
-
-        feeder = session.job.feeders[feeder_name]
-        feeder.pick_position = adjusted_position
-        session.save_job()
 
     def retry_pick(self) -> Placement:
         with self._placement_session() as (session, placement):
-            if placement.is_discardable:
+            discard = placement.start_retry_pick()
+            session.save_flight()
+
+            if discard:
                 self._discard_locked(session, placement)
 
             return self._pick_locked(session, placement)
@@ -238,12 +238,26 @@ class Service:
 
     def confirm_picked(self) -> Placement:
         with self._placement_session() as (session, placement):
-            placement.confirm_picked()
+            retry_align = placement.confirm_picked()
             session.save_flight()
 
             self._maybe_save_pick_position(session, placement)
 
+            if retry_align:
+                self.retry_align()
+
             return placement
+
+    def _maybe_save_pick_position(self, session: ISession, placement: Placement):
+        adjusted_position = placement.adjusted_pick_position
+        feeder_name = placement.feeder_name
+
+        if feeder_name is None or adjusted_position is None:
+            return
+
+        feeder = session.job.feeders[feeder_name]
+        feeder.pick_position = adjusted_position
+        session.save_job()
 
     def abandon_pick(self) -> Placement:
         with self._placement_session() as (session, placement):
@@ -260,7 +274,7 @@ class Service:
 
     def _set_vacuum(self, *, enabled: bool):
         with self._placement_session() as (_, placement):
-            placement.expect_operator_pick()
+            placement.expect_takeover_pick()
             self.machine.set_vacuum_enabled(placement.part.nozzle, enabled=enabled)
             return placement
 
@@ -275,7 +289,7 @@ class Service:
 
     def move_to_initial_pick_position(self) -> Placement:
         with self._placement_session() as (_, placement):
-            placement.expect_operator_pick()
+            placement.expect_takeover_pick()
 
             fed_part = placement.fed_part
             assert fed_part is not None
@@ -355,8 +369,6 @@ class Service:
 
     def adjust_detection_options(self, options: DetectionOptions) -> Placement:
         with self._placement_session() as (session, placement):
-            placement.expect_operator_align()
-
             placement.adjust_detection_options(options=options)
             session.save_flight()
 
@@ -364,7 +376,7 @@ class Service:
 
     def adjust_alignment(self, position: Vec2, rotation: Angle) -> Placement:
         with self._placement_session() as (session, placement):
-            placement.expect_operator_align()
+            placement.expect_takeover_align()
 
             aligned = self.machine.move_part(
                 part=placement.part,
