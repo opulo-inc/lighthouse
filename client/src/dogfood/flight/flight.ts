@@ -241,7 +241,7 @@ export class DfFlight extends GlimmerElement {
                               icon="cancel"
                               quiet
                               @--button-click=${actions.cancelPlacement}>
-                              Cancel placement ${_currentPlacement}
+                              Cancel placement ${_currentPlacement?.name}
                           </gl-button>`
                         : nothing,
                 ]}

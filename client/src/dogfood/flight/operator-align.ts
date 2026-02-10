@@ -14,6 +14,7 @@ import "../components/cameras";
 import type { XYR } from "../preflight/components/jogger";
 import "../preflight/components/step-layout";
 
+import Formatters from "../common/formatters";
 import styles from "./operator-align.styles";
 import type { DetectionOptions, Placement } from "./schema";
 import { actions, promises, store } from "./store";
@@ -166,7 +167,10 @@ export class DfOperatorAlign extends GlimmerElement {
                                   title=${error?.message ?? "unknown error"}
                                   .error=${error?.error}></gl-host-error>`}
                         <gl-field label="Target rotation">
-                            <gl-text-input readonly value="${world_rotation}" suffix="°"></gl-text-input>
+                            <gl-text-input
+                                readonly
+                                value="${Formatters.degrees(world_rotation)}"
+                                suffix="°"></gl-text-input>
                         </gl-field>
                         <gl-field label="Part">
                             <gl-text-input readonly value="${part}"></gl-text-input>
@@ -175,7 +179,10 @@ export class DfOperatorAlign extends GlimmerElement {
                             <gl-text-input readonly value="${nozzle}"></gl-text-input>
                         </gl-field>
                         <gl-field label="Rotation in tape">
-                            <gl-text-input readonly value="${rotation_in_tape}" suffix="°"></gl-text-input>
+                            <gl-text-input
+                                readonly
+                                value="${Formatters.degrees(rotation_in_tape)}"
+                                suffix="°"></gl-text-input>
                         </gl-field>
                         <gl-field label="Feeder">
                             <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
