@@ -36,7 +36,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
     accessor _currentBoard!: string | null;
 
     @watch(store.leaves.current_placement)
-    accessor _currentPlacement!: string | null;
+    accessor _currentPlacement!: Placement | null;
 
     @watch(selectors.placementsPausePoints)
     accessor _placementsPausePoints!: Record<string, PausePoint>;
@@ -74,26 +74,24 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         return html`<tbody>
                 <tr>
                     <th scope="rowgroup" class="index">#</th>
-                    <th scope="rowgroup" class="progress-marker"></th>
+                    <th scope="rowgroup" class="status-marker"></th>
                     <th scope="rowgroup" class="grow name">Board</th>
                     <th scope="rowgroup"></th>
                     <th scope="rowgroup"></th>
-                    <th scope="rowgroup"></th>
-                    <th scope="rowgroup" class="position" align="right">Position</th>
+                    <th scope="rowgroup" colspan="2" class="position" align="right">Position</th>
                     <th scope="rowgroup" class="status" align="right">Status</th>
                     <th scope="rowgroup" class="actions" align="right"></th>
                 </tr>
                 <tr data-board-state=${state} data-board-outcome=${outcome ?? ""} ?data-is-current=${isCurrent}>
                     <td class="index">${index + 1}</td>
-                    <td class="progress-marker">${this._renderStateIcon(state, outcome)}</td>
+                    <td class="status-marker">${this._renderStateIcon(state, outcome)}</td>
                     <td class="grow name">${name}</td>
                     <td></td>
                     <td></td>
-                    <td></td>
-                    <td align="right">
+                    <td align="right" colspan="2">
                         ${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(rotation)} °
                     </td>
-                    <td align="right">${humanState}</td>
+                    <td align="right" class="status"><gl-badge>${humanState}</gl-badge></td>
                     <td align="right">
                         <gl-button
                             title="Skip"
@@ -136,9 +134,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 in_progress: "downloading",
                 skipped: "block",
             }[(outcome ?? state) as string] ?? "spin";
-        return stateIcon === "spin"
-            ? html`<gl-icon class="state-icon" spin></gl-icon>`
-            : html`<gl-icon class="state-icon">${stateIcon}</gl-icon>`;
+        return stateIcon === "spin" ? html`<gl-icon spin></gl-icon>` : html`<gl-icon>${stateIcon}</gl-icon>`;
     }
 
     private _renderPlacements(placements: Placement[]) {
@@ -156,13 +152,11 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 feed_result,
                 pick_result,
                 align_result,
-                world_position: [x, y],
-                world_rotation,
                 is_cancellable,
                 is_skippable,
             } = placement;
 
-            const isCurrent = _currentBoard === board_name && _currentPlacement === name;
+            const isCurrent = _currentBoard === board_name && _currentPlacement?.name === name;
             const humanState = outcome ? humanize(outcome) : humanize(state);
 
             const possiblePauses = {
@@ -177,93 +171,96 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 aligned: !!_placementPausePoints[`${board_name}:${name}:aligned`],
             };
 
-            return html`<tr class="placement" data-placement-state=${state} data-placement-outcome=${outcome ?? ""} ?data-is-current=${isCurrent}>
-                        <td>${index + 1}</td>
-                        <td class="progress-marker">
-                            ${this._renderStateIcon(state, outcome)}
-                        </td>
-                        <td class="grow">${name}</td>
-                        <td>${part}</td>
-                        <td align="right">${nozzle}</td>
-                        <td align="right">
-                            ${feeder_name ?? "-"}
-                        </td>
-                        <td align="right">
-                            ${Formatters.mm(x)}, ${Formatters.mm(y)} mm, ${Formatters.degrees(world_rotation)}°
-                        </td>
-                        <td align="right">
-                            ${humanState}
-                        </td>
-                        </td>
-                        <td align="right">
-                            <gl-button
-                                title="Pause after feed"
-                                data-action="setPausePoint"
-                                data-board-name="${board_name}"
-                                data-placement-name="${name}"
-                                data-type="fed"
-                                icon="cookie"
-                                toggle
-                                ?disabled=${!possiblePauses.fed}
-                                ?checked=${enabledPauses.fed}></gl-button>
-                            <gl-button
-                                title="Pause after pick"
-                                data-action="setPausePoint"
-                                data-board-name="${board_name}"
-                                data-placement-name="${name}"
-                                data-type="picked"
-                                icon="colorize"
-                                toggle
-                                ?disabled=${!possiblePauses.picked}
-                                ?checked=${enabledPauses.picked}></gl-button>
-                            <gl-button
-                                title="Pause after align"
-                                data-action="setPausePoint"
-                                data-board-name="${board_name}"
-                                data-placement-name="${name}"
-                                data-type="aligned"
-                                icon="square_dot"
-                                toggle
-                                ?disabled=${!possiblePauses.aligned}
-                                ?checked=${enabledPauses.aligned}></gl-button>
-                            <gl-button
-                                title="Skip"
-                                data-action="skipPlacement"
-                                data-board-name="${board_name}"
-                                data-placement-name="${name}"
-                                variant="danger"
-                                icon="block"
-                                action
-                                ?hidden=${!is_skippable}></gl-button>
-                            <gl-button
-                                title="cancel"
-                                data-action="cancelPlacement"
-                                data-board-name="${board_name}"
-                                data-placement-name="${name}"
-                                variant="danger"
-                                icon="cancel"
-                                action
-                                ?hidden=${!is_cancellable}></gl-button>
-                            <gl-button
-                                name="placeholder"
-                                icon="cancel"
-                                action
-                                disabled
-                                variant="ghost"
-                                ?hidden=${is_cancellable || is_skippable}></gl-button>
-                        </td>
-                    </tr> `;
+            return html`<tr
+                class="placement"
+                data-placement-state=${state}
+                data-placement-outcome=${outcome ?? ""}
+                ?data-is-current=${isCurrent}>
+                <td>${index + 1}</td>
+                <td class="status-marker">${this._renderStateIcon(state, outcome)}</td>
+                <td class="grow">${name}</td>
+                <td></td>
+                <td>${part}</td>
+                <td align="right">${nozzle}</td>
+                <td align="right">${feeder_name ?? "-"}</td>
+                <td align="right" class="status"><gl-badge>${humanState}</gl-badge></td>
+                <td align="right">
+                    <gl-button
+                        title="Inspect"
+                        data-action="inspectPlacement"
+                        data-board-name="${board_name}"
+                        data-placement-name="${name}"
+                        icon="search"
+                        action></gl-button>
+                    <gl-button
+                        title="Pause after feed"
+                        data-action="setPausePoint"
+                        data-board-name="${board_name}"
+                        data-placement-name="${name}"
+                        data-type="fed"
+                        icon="cookie"
+                        toggle
+                        ?disabled=${!possiblePauses.fed}
+                        ?checked=${enabledPauses.fed}></gl-button>
+                    <gl-button
+                        title="Pause after pick"
+                        data-action="setPausePoint"
+                        data-board-name="${board_name}"
+                        data-placement-name="${name}"
+                        data-type="picked"
+                        icon="colorize"
+                        toggle
+                        ?disabled=${!possiblePauses.picked}
+                        ?checked=${enabledPauses.picked}></gl-button>
+                    <gl-button
+                        title="Pause after align"
+                        data-action="setPausePoint"
+                        data-board-name="${board_name}"
+                        data-placement-name="${name}"
+                        data-type="aligned"
+                        icon="square_dot"
+                        toggle
+                        ?disabled=${!possiblePauses.aligned}
+                        ?checked=${enabledPauses.aligned}></gl-button>
+                    <gl-button
+                        title="Skip placement"
+                        data-action="skipPlacement"
+                        data-board-name="${board_name}"
+                        data-placement-name="${name}"
+                        variant="danger"
+                        icon="block"
+                        action
+                        ?hidden=${!is_skippable}></gl-button>
+                    <gl-button
+                        title="Cancel placement"
+                        data-action="cancelPlacement"
+                        data-board-name="${board_name}"
+                        data-placement-name="${name}"
+                        variant="danger"
+                        icon="cancel"
+                        action
+                        ?hidden=${!is_cancellable}></gl-button>
+                    <gl-button
+                        title="Cancel or skip placement"
+                        name="placeholder"
+                        icon="cancel"
+                        action
+                        disabled
+                        variant="ghost"
+                        ?hidden=${is_cancellable || is_skippable}></gl-button>
+                </td>
+            </tr> `;
         });
         return html`
             <tbody>
                 <tr>
                     <th scope="rowgroup" class="index">#</th>
-                    <th scope="rowgroup" class="progress-marker"></th>
+                    <th scope="rowgroup" class="status-marker"></th>
                     <th scope="rowgroup" class="grow name">Placement</th>
+                    <th scope="rowgroup"></th>
                     <th scope="rowgroup" class="part">Part</th>
                     <th scope="rowgroup" class="nozzle" align="right">Nozzle</th>
                     <th scope="rowgroup" class="feeder" align="right">Feeder</th>
-                    <th scope="rowgroup" class="position" align="right">Position</th>
                     <th scope="rowgroup" class="status" align="right">Status</th>
                     <th scope="rowgroup" class="actions" align="right"></th>
                 </tr>

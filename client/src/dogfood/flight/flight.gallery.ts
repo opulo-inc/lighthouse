@@ -59,6 +59,7 @@ const timelineEntries = mapValues(
 
             return html`<gl-stack style="width: 100%; height: 100%; overflow: hidden;">
                 <gl-slider min="0" max=${timelineKeys.length - 1} step="1" @input=${_handleSlider}></gl-slider>
+                <output>${timelineKey}</output>
                 <df-flight></df-flight>
             </gl-stack>`;
         },

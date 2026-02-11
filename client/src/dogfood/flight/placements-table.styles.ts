@@ -8,7 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --color-not-started: var(--color-slate-700);
+        --color-not-started: var(--color-zinc-500);
         --color-ok: var(--color-green-700);
         --color-warn: var(--color-orange-700);
         --color-error: var(--color-red-600);
@@ -17,11 +17,36 @@ export default css`
         width: 100%;
     }
 
-    .state-icon {
-        color: var(--state-icon-color);
+    table {
+        tr,
+        td {
+            .status-marker {
+                padding-inline: var(--size-4);
+            }
+            .status {
+                min-width: 15ch;
+            }
+        }
+
+        td.status-marker {
+            gl-icon {
+                color: var(--state-icon-color);
+            }
+        }
+        td.status {
+            gl-badge {
+                background-color: var(--state-icon-color, var(--color-not-started));
+            }
+        }
     }
 
-    [data-placement-state="initial"],
+    [data-is-current] {
+        --bg: var(--color-slate-200);
+        --hover-bg: var(--color-slate-100);
+        --state-icon-color: var(--color-in-progress);
+    }
+
+    [data-placement-state="not_started"],
     [data-board-state="not_started"] {
         --state-icon-color: var(--color-not-started);
     }
@@ -42,13 +67,9 @@ export default css`
     [data-placement-outcome="placed"] {
         --state-icon-color: var(--color-ok);
     }
-
-    [data-placement-state$="failed"] {
+    [data-placement-state$="failed"],
+    [data-placement-state="discarding"],
+    [data-placement-state="discarded"] {
         --state-icon-color: var(--color-warn);
-    }
-
-    [data-is-current] {
-        --bg: var(--color-slate-200);
-        --hover-bg: var(--color-slate-100);
     }
 `;

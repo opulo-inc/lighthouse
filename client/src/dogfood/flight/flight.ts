@@ -110,10 +110,10 @@ export class DfFlight extends GlimmerElement {
         const isRunning = _runnerState == "running";
 
         return html`<gl-panel title="Monitor" icon="timelapse" slot="sidebar" part="monitor">
-            <gl-badge slot="actions" variant=${isRunning ? "success" : "primary"} ?hidden=${!!_outcome}
-                >${humanize(_runnerState)}</gl-badge
-            >
-            <gl-badge slot="actions" variant="secondary" ?hidden=${!_outcome}>Finished</gl-badge>
+            <gl-badge slot="actions" variant=${isRunning ? "accent" : "primary"} ?hidden=${!!_outcome}>
+                ${humanize(_runnerState)}
+            </gl-badge>
+            <gl-badge slot="actions" variant="success" ?hidden=${!_outcome}>Finished</gl-badge>
             <gl-stack>
                 <gl-field label="Placements">
                     <span slot="label-addons">${_completedPlacementsCount} / ${_totalPlacementsCount}</span>
@@ -305,7 +305,7 @@ export class DfFlight extends GlimmerElement {
 
     private _renderStatusBadge(name: string, status: BadgeState) {
         const { icon, variant, quiet, spin } = {
-            none: { icon: "", variant: "secondary", quiet: true },
+            none: { icon: "pending", variant: "secondary", quiet: true },
             next: { icon: "pending", variant: "accent", quiet: true },
             busy: { icon: "progress_activity", variant: "accent", spin: true },
             failed: { icon: "warning", variant: "danger" },

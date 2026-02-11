@@ -76,12 +76,24 @@ export default css`
 
             &[align="left"] {
                 text-align: left;
+
+                > gl-badge {
+                    justify-self: start;
+                }
             }
             &[align="right"] {
                 text-align: right;
+
+                > gl-badge {
+                    justify-self: end;
+                }
             }
             &[align="center"] {
                 text-align: center;
+
+                > gl-badge {
+                    justify-self: center;
+                }
             }
 
             &.is-nowrap {
@@ -99,6 +111,10 @@ export default css`
             > gl-icon {
                 /* TODO: This is needed because gl-icon defaults to inline-block, but I'm not actually sure that's the best value for it. */
                 display: block;
+            }
+
+            > gl-badge {
+                display: flex;
             }
         }
 
