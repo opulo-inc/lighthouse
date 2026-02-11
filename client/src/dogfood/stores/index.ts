@@ -5,7 +5,7 @@
  */
 
 import { store as appStore } from "./app";
-import { createHostStore, type Call } from "./common";
 import { store as hostStore } from "./host";
+import { create as createRemoteStore, isBusy, isMutating, isPending, isQuerying } from "./remote";
 
-export { appStore, createHostStore, hostStore, type Call };
+export { appStore, createRemoteStore, hostStore, isBusy, isMutating, isPending, isQuerying };

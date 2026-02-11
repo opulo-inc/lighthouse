@@ -4,7 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { createHostStore } from "./common";
+import { create } from "@glimmer/common/yrsa";
+import { connectionCall } from "@glimmer/stores/connection";
+import { subscribe } from "./subscribe";
 
 export type Host = {
     started_ms: number;
@@ -22,12 +24,16 @@ export type BlockingCall = {
     duration_ms: number;
 };
 
-const { store } = createHostStore<Host>("host", {
-    started_ms: 0,
-    clients: 0,
-    busy: false,
-    current_blocking_call: null,
-    last_blocking_call: null,
+const store = create<Host>(({ set }) => {
+    subscribe<Host>("host", set, () => connectionCall("host.get"), false);
+    return {
+        started_ms: 0,
+        clients: 0,
+        busy: false,
+        current_blocking_call: null,
+        last_blocking_call: null,
+    };
 });
 
 export { store };
+export const isBusy = store.leaves.busy();
