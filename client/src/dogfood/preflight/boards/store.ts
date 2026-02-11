@@ -5,13 +5,13 @@
  */
 
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 
 import type { FiducialOptions } from "../common/measurement";
 
 import { type BoardCheck, type Check, type FiducialCheck } from "./schema";
 
-const { store, call } = createHostStore<Check>("preflight.boards", {
+const { store, mutate, isBusy } = create<Check>("preflight.boards", {
     state: "initial",
     current_board: null,
     boards: [],
@@ -21,24 +21,28 @@ const { store, call } = createHostStore<Check>("preflight.boards", {
     outcome: "not_done",
 });
 
-export { store };
+export { isBusy, store };
 
 export const actions = {
     async start() {
-        return await call("start");
+        return await mutate("start");
     },
     async startChecking() {
-        return await call("startChecking");
+        return await mutate("startChecking");
     },
     async confirm() {
-        return await call("confirm");
+        return await mutate("confirm");
     },
     async skip() {
-        return await call("skip");
+        return await mutate("skip");
     },
 };
 
-const { store: boardStore, call: boardCall } = createHostStore<BoardCheck>("preflight.board", {
+const {
+    store: boardStore,
+    mutate: mutateBoard,
+    isBusy: isBoardBusy,
+} = create<BoardCheck>("preflight.board", {
     name: "",
     position: [0, 0],
     rotation: 0,
@@ -53,28 +57,28 @@ const { store: boardStore, call: boardCall } = createHostStore<BoardCheck>("pref
     outcome: "not_done",
 });
 
-export { boardStore };
+export { boardStore, isBoardBusy };
 
 export const boardActions = {
     async start() {
-        return await boardCall("start");
+        return await mutateBoard("start");
     },
     async startChecking() {
-        return await boardCall("startChecking");
+        return await mutateBoard("startChecking");
     },
     async confirm() {
-        return await boardCall("confirm");
+        return await mutateBoard("confirm");
     },
     async skip() {
-        return await boardCall("skip");
+        return await mutateBoard("skip");
     },
 };
 
 const {
     store: fiducialStore,
-    call: fiducialCall,
-    promises: fiducialPromises,
-} = createHostStore<FiducialCheck>("preflight.fiducial", {
+    mutate: mutateFiducial,
+    isBusy: isFiducialBusy,
+} = create<FiducialCheck>("preflight.fiducial", {
     name: "",
     board_name: "",
     board_position: [0, 0],
@@ -93,31 +97,31 @@ const {
     outcome: "not_done",
 });
 
-export { fiducialPromises, fiducialStore };
+export { fiducialStore, isFiducialBusy };
 
 export const fiducialActions = {
     async start() {
-        return await fiducialCall("start");
+        return await mutateFiducial("start");
     },
     async moveToStart() {
-        return await fiducialCall("move_to_start");
+        return await mutateFiducial("move_to_start");
     },
     async measure() {
-        return await fiducialCall("measure");
+        return await mutateFiducial("measure");
     },
     async adjustPosition(position: Vec2) {
-        return await fiducialCall("adjust_position", { position });
+        return await mutateFiducial("adjust_position", { position });
     },
     async adjustOptions(options: FiducialOptions) {
-        return await fiducialCall("adjust_options", { options });
+        return await mutateFiducial("adjust_options", { options });
     },
     async confirmMeasured() {
-        return await fiducialCall("confirm_measured");
+        return await mutateFiducial("confirm_measured");
     },
     async confirmManual() {
-        return await fiducialCall("confirm_manual");
+        return await mutateFiducial("confirm_manual");
     },
     async skip() {
-        return await fiducialCall("skip");
+        return await mutateFiducial("skip");
     },
 };

@@ -5,12 +5,12 @@
  */
 
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 
 import type { NozzleOptions } from "../common/measurement";
 import type { Check } from "./schema";
 
-const { store, promises, call } = createHostStore<Check>("preflight.bottom_camera", {
+const { store, mutate, isBusy } = create<Check>("preflight.bottom_camera", {
     state: "initial",
     initial_position: [0, 0, 0],
     initial_pixels_per_mm: 0,
@@ -26,43 +26,43 @@ const { store, promises, call } = createHostStore<Check>("preflight.bottom_camer
     outcome: "not_done",
 });
 
-export { promises, store };
+export { isBusy, store };
 
 export const actions = {
     async start() {
-        return await call("start");
+        return await mutate("start");
     },
     async moveToInitial() {
-        return await call("move_to_initial");
+        return await mutate("move_to_initial");
     },
     async measurePosition() {
-        return await call("measure_position");
+        return await mutate("measure_position");
     },
     async adjustPosition(position: Vec2 | Vec3) {
         if (position.length == 2) {
             position = [...position, store.get().position[2]];
         }
-        return await call("adjust_position", { position });
+        return await mutate("adjust_position", { position });
     },
     async adjustOptions(options: NozzleOptions) {
-        return await call("adjust_options", { options });
+        return await mutate("adjust_options", { options });
     },
     async confirmMeasuredPosition() {
-        return await call("confirm_measured_position");
+        return await mutate("confirm_measured_position");
     },
     async confirmManualPosition() {
-        return await call("confirm_manual_position");
+        return await mutate("confirm_manual_position");
     },
     async measurePixelsPerMM() {
-        return await call("measure_pixels_per_mm");
+        return await mutate("measure_pixels_per_mm");
     },
     async confirmMeasuredPixelsPerMM() {
-        return await call("confirm_measured_pixels_per_mm");
+        return await mutate("confirm_measured_pixels_per_mm");
     },
     async confirmManualPixelsPerMM() {
-        return await call("confirm_manual_pixels_per_mm");
+        return await mutate("confirm_manual_pixels_per_mm");
     },
     async skip() {
-        return await call("skip");
+        return await mutate("skip");
     },
 };

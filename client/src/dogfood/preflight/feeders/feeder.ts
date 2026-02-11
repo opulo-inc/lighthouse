@@ -7,7 +7,6 @@
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
@@ -17,7 +16,7 @@ import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { FeederCheck } from "./schema";
-import { feederActions, feederStore } from "./store";
+import { feederActions, feederStore, isFeederBusy } from "./store";
 
 @element
 export class PfFeeder extends GlimmerElement {
@@ -47,8 +46,8 @@ export class PfFeeder extends GlimmerElement {
     @watch(feederStore.leaves.photon_address)
     accessor _photonAddress!: string | null;
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
+    @watch(isFeederBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -80,7 +79,7 @@ export class PfFeeder extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 

@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 
 import type { Preflight, Step } from "./schema";
 export type { Preflight, Step };
 
-const { store, call } = createHostStore<Preflight>("preflight", {
+const { store, query, mutate } = create<Preflight>("preflight", {
     current_step: null,
     steps: [],
     outcome: "not_done",
@@ -22,9 +22,9 @@ export { store };
 
 export const actions = {
     async get() {
-        return await call<Preflight>("get");
+        return await query<Preflight>("get");
     },
     async cancel() {
-        return await call("cancel");
+        return await mutate("cancel");
     },
 };

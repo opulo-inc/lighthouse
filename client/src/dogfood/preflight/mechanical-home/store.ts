@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 
 import type { Check } from "./schema";
 
-const { store, call } = createHostStore<Check>("preflight.mechanical_home", {
+const { store, query, mutate, isBusy } = create<Check>("preflight.mechanical_home", {
     state: "initial",
     is_optional: false,
     result: null,
@@ -16,22 +16,22 @@ const { store, call } = createHostStore<Check>("preflight.mechanical_home", {
     outcome: "not_done",
 });
 
-export { store };
+export { isBusy, store };
 
 export const actions = {
     async get() {
-        return await call<Check>("get");
+        return await query<Check>("get");
     },
     async prepare() {
-        await call("prepare");
+        await mutate("prepare");
     },
     async home() {
-        await call("home");
+        await mutate("home");
     },
     async confirm() {
-        await call("confirm");
+        await mutate("confirm");
     },
     async skip() {
-        await call("skip");
+        await mutate("skip");
     },
 };

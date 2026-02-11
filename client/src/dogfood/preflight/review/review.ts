@@ -7,7 +7,6 @@
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
-import { hostStore } from "@glimmer/dogfood/stores";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
@@ -27,7 +26,7 @@ import type {
     ViewableItem,
     ViewableItemKey,
 } from "./schema";
-import { actions, store } from "./store";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class PfReview extends GlimmerElement {
@@ -51,8 +50,8 @@ export class PfReview extends GlimmerElement {
     @watch(store.leaves.calibration_info)
     accessor _calibrationInfo!: CalibrationInfo;
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -86,7 +85,7 @@ export class PfReview extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 

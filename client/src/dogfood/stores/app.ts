@@ -4,14 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { createHostStore } from "./common";
 import "./host";
+import { create } from "./remote";
 
 export type App = {
     mode: "idle" | "flight" | "preflight";
 };
 
-const { store, call } = createHostStore<App>("app", {
+const { store, query, mutate } = create<App>("app", {
     mode: "idle",
 });
 
@@ -19,15 +19,15 @@ export { store };
 
 export const actions = {
     async get() {
-        return await call<App>("get");
+        return await query<App>("get");
     },
     async startPreflight() {
-        return await call("start_preflight");
+        return await mutate("start_preflight");
     },
     async startFlight() {
-        return await call("start_flight");
+        return await mutate("start_flight");
     },
     async internalDirectStartFlight() {
-        return await call("internal_direct_start_flight");
+        return await mutate("internal_direct_start_flight");
     },
 };

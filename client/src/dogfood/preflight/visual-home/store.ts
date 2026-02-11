@@ -5,12 +5,12 @@
  */
 
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 
 import type { FiducialOptions } from "../common/measurement";
 import type { Check } from "./schema";
 
-const { store, promises, call } = createHostStore<Check>("preflight.visual_home", {
+const { store, isBusy, mutate, query } = create<Check>("preflight.visual_home", {
     state: "initial",
     position: null,
     initial_position: null,
@@ -27,34 +27,34 @@ const { store, promises, call } = createHostStore<Check>("preflight.visual_home"
     outcome: "not_done",
 });
 
-export { promises, store };
+export { isBusy, store };
 
 export const actions = {
     async get() {
-        return await call<Check>("get");
+        return await query<Check>("get");
     },
     async start() {
-        return await call("start");
+        return await mutate("start");
     },
     async moveToInitial() {
-        return await call("move_to_initial");
+        return await mutate("move_to_initial");
     },
     async measure() {
-        return await call("measure");
+        return await mutate("measure");
     },
     async adjustOptions(options: FiducialOptions) {
-        return await call("adjust_options", { options });
+        return await mutate("adjust_options", { options });
     },
     async adjustPosition(position: Vec2) {
-        return await call("adjust_position", { position });
+        return await mutate("adjust_position", { position });
     },
     async confirmMeasured() {
-        return await call("confirm_measured");
+        return await mutate("confirm_measured");
     },
     async confirmManual() {
-        return await call("confirm_manual");
+        return await mutate("confirm_manual");
     },
     async skip() {
-        return await call("skip");
+        return await mutate("skip");
     },
 };

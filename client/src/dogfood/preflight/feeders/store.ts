@@ -5,11 +5,11 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 
 import type { Check, FeederCheck } from "./schema";
 
-const { store, call } = createHostStore<Check>("preflight.feeders", {
+const { store, mutate, isBusy } = create<Check>("preflight.feeders", {
     state: "initial",
     current_feeder: null,
     feeders: [],
@@ -20,24 +20,28 @@ const { store, call } = createHostStore<Check>("preflight.feeders", {
     outcome: "not_done",
 });
 
-export { store };
+export { isBusy, store };
 
 export const actions = {
     async start() {
-        return await call("start");
+        return await mutate("start");
     },
     async startChecking() {
-        return await call("start_checking");
+        return await mutate("start_checking");
     },
     async confirm() {
-        return await call("confirm");
+        return await mutate("confirm");
     },
     async skip() {
-        return await call("skip");
+        return await mutate("skip");
     },
 };
 
-const { store: feederStore, call: feederCall } = createHostStore<FeederCheck>("preflight.feeder", {
+const {
+    store: feederStore,
+    mutate: mutateFeeder,
+    isBusy: isFeederBusy,
+} = create<FeederCheck>("preflight.feeder", {
     state: "initial",
     name: "",
     part: "",
@@ -53,25 +57,25 @@ const { store: feederStore, call: feederCall } = createHostStore<FeederCheck>("p
     outcome: "not_done",
 });
 
-export { feederStore };
+export { feederStore, isFeederBusy };
 
 export const feederActions = {
     async start() {
-        return await feederCall("start");
+        return await mutateFeeder("start");
     },
     async checkPresence() {
-        return await feederCall("check_presence");
+        return await mutateFeeder("check_presence");
     },
     async checkPickPosition() {
-        return await feederCall("check_pick_position");
+        return await mutateFeeder("check_pick_position");
     },
     async adjustPickPosition(position: Vec3) {
-        return await feederCall("adjust_pick_position", { position });
+        return await mutateFeeder("adjust_pick_position", { position });
     },
     async confirmPickPosition() {
-        return await feederCall("confirm_pick_position");
+        return await mutateFeeder("confirm_pick_position");
     },
     async skip() {
-        return await feederCall("skip");
+        return await mutateFeeder("skip");
     },
 };

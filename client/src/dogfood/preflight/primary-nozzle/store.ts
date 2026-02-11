@@ -5,10 +5,10 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 import type { Check } from "./schema";
 
-const { store, call } = createHostStore<Check>("preflight.primary_nozzle", {
+const { store, mutate, isBusy } = create<Check>("preflight.primary_nozzle", {
     state: "initial",
     name: "",
     reference_position: [0, 0, 0],
@@ -20,22 +20,22 @@ const { store, call } = createHostStore<Check>("preflight.primary_nozzle", {
     outcome: "not_done",
 });
 
-export { store };
+export { isBusy, store };
 
 export const actions = {
     async start() {
-        return await call("start");
+        return await mutate("start");
     },
     async moveToReference() {
-        return await call("move_to_reference");
+        return await mutate("move_to_reference");
     },
     async adjustPosition(position: Vec3) {
-        return await call("adjust_position", { position });
+        return await mutate("adjust_position", { position });
     },
     async confirm() {
-        return await call("confirm");
+        return await mutate("confirm");
     },
     async skip() {
-        return await call("skip");
+        return await mutate("skip");
     },
 };

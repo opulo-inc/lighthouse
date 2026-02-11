@@ -18,14 +18,14 @@ import "./operator-feed";
 import "./operator-pick";
 import "./placements-table";
 import type { LastAction, NextAction, Outcome, PausedOn, Placement, RunnerState, State, TakeoverState } from "./schema";
-import { actions, promises, selectors, store, type CurrentPlacementActions } from "./store";
+import { actions, isBusy, selectors, store, type CurrentPlacementActions } from "./store";
 
 @element
 export class DfFlight extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
-    @watch(promises.leaves.busy)
-    accessor _promisesBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     @watch(store.leaves.state)
     accessor _state!: State;
@@ -320,7 +320,7 @@ export class DfFlight extends GlimmerElement {
     }
 
     private *_renderFooterButtons() {
-        const { _state, _runnerState, _promisesBusy, _pauseOnFail } = this;
+        const { _state, _runnerState, _isBusy: _promisesBusy, _pauseOnFail } = this;
 
         yield html`<gl-button slot="left" name="cancel" variant="ghost" @--button-click=${actions.cancel}>
             Cancel

@@ -6,7 +6,6 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
-import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
@@ -16,7 +15,7 @@ import { baseStepStyles } from "../components/step-layout";
 
 import "./feeder";
 import type { Check, FeederCheck } from "./schema";
-import { actions, store } from "./store";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class PfFeeders extends GlimmerElement {
@@ -31,8 +30,8 @@ export class PfFeeders extends GlimmerElement {
     @watch(store.leaves.feeders)
     accessor _feeders!: FeederCheck[];
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -49,7 +48,7 @@ export class PfFeeders extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 

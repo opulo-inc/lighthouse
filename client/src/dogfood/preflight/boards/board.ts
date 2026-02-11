@@ -14,11 +14,9 @@ import { element, html } from "@glimmer/lit";
 import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { BoardCheck, FiducialCheck } from "./schema";
-import { boardActions, boardStore } from "./store";
-
-import { hostStore } from "@glimmer/dogfood/stores";
 import "./fiducial";
+import type { BoardCheck, FiducialCheck } from "./schema";
+import { boardActions, boardStore, isBoardBusy } from "./store";
 
 @element
 export class PfBoard extends GlimmerElement {
@@ -42,8 +40,8 @@ export class PfBoard extends GlimmerElement {
     @watch(boardStore.leaves.fiducials)
     accessor _fiducials!: FiducialCheck[];
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
+    @watch(isBoardBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -60,7 +58,7 @@ export class PfBoard extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 

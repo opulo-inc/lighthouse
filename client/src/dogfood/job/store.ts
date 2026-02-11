@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { createHostStore } from "@glimmer/dogfood/stores";
+import { create } from "@glimmer/dogfood/stores/remote";
 
 import { type Job } from "./schema";
 
-const { store, call } = createHostStore<Job>("job", {
+const { store, query, mutate } = create<Job>("job", {
     parts: [],
     feeders: [],
     boards: [],
@@ -18,15 +18,15 @@ export { store };
 
 export const actions = {
     async get() {
-        return await call<Job>("get");
+        return await query<Job>("get");
     },
 
     async setBoardEnabled(board_name: string, enabled: boolean) {
-        return await call("set_board_enabled", { board_name, enabled });
+        return await mutate("set_board_enabled", { board_name, enabled });
     },
 
     async setFiducialEnabled(boardName: string, fiducialName: string, enabled: boolean) {
-        return await call("set_fiducial_enabled", {
+        return await mutate("set_fiducial_enabled", {
             board_name: boardName,
             fiducial_name: fiducialName,
             enabled,
@@ -34,7 +34,7 @@ export const actions = {
     },
 
     async setPlacementEnabled(boardName: string, placementName: string, enabled: boolean) {
-        return await call("set_placement_enabled", {
+        return await mutate("set_placement_enabled", {
             board_name: boardName,
             placement_name: placementName,
             enabled,
@@ -42,6 +42,6 @@ export const actions = {
     },
 
     async setFeederEnabled(feederName: string, enabled: boolean) {
-        return await call("set_feeder_enabled", { feeder_name: feederName, enabled });
+        return await mutate("set_feeder_enabled", { feeder_name: feederName, enabled });
     },
 };

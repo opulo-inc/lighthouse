@@ -9,7 +9,6 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
-import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
@@ -20,7 +19,7 @@ import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { FiducialCheck } from "./schema";
-import { fiducialActions, fiducialPromises, fiducialStore } from "./store";
+import { fiducialActions, fiducialStore, isFiducialBusy } from "./store";
 
 @element
 export class PfFiducial extends GlimmerElement {
@@ -53,11 +52,8 @@ export class PfFiducial extends GlimmerElement {
     @watch(fiducialStore.leaves.options)
     accessor _options!: FiducialOptions;
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
-
-    @watch(fiducialPromises.leaves.busy)
-    accessor _promisesBusy!: boolean;
+    @watch(isFiducialBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -87,7 +83,7 @@ export class PfFiducial extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 
@@ -230,7 +226,7 @@ export class PfFiducial extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
-        const canUpdateValues = !this._promisesBusy;
+        const canUpdateValues = !this._isBusy;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>

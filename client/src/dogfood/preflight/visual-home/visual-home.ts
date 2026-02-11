@@ -13,7 +13,6 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
-import { hostStore } from "@glimmer/dogfood/stores";
 
 import type { FiducialOptions, XYResult } from "../common/measurement";
 import { defineButtons } from "../components/buttons";
@@ -21,7 +20,7 @@ import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { Check } from "./schema";
-import { actions, promises, store } from "./store";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class PfVisualHome extends GlimmerElement {
@@ -48,11 +47,8 @@ export class PfVisualHome extends GlimmerElement {
     @watch(store.leaves.options)
     accessor _options!: FiducialOptions;
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
-
-    @watch(promises.leaves.busy)
-    accessor _promisesBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -82,7 +78,7 @@ export class PfVisualHome extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 
@@ -203,7 +199,7 @@ export class PfVisualHome extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
-        const canUpdateValues = !this._promisesBusy;
+        const canUpdateValues = !this._isBusy;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <gl-icon slot="actions" spin ?hidden=${canUpdateValues}></gl-icon>

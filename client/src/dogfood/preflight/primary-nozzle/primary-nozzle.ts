@@ -5,19 +5,17 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
-import { hostStore } from "@glimmer/dogfood/stores";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
+import { defineButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import { defineButtons } from "../components/buttons";
-
 import type { Check } from "./schema";
-import { actions, store } from "./store";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class PfPrimaryNozzle extends GlimmerElement {
@@ -44,8 +42,8 @@ export class PfPrimaryNozzle extends GlimmerElement {
     @watch(store.leaves.position)
     accessor _position!: Vec3;
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -63,7 +61,7 @@ export class PfPrimaryNozzle extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 

@@ -16,21 +16,21 @@ import "../preflight/components/step-layout";
 
 import styles from "./operator-pick.styles";
 import type { Placement } from "./schema";
-import { actions, promises, store } from "./store";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class DfOperatorPick extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @watch(promises.leaves.busy)
-    accessor _promisesBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     @watch(store.leaves.current_placement)
     accessor _placement!: Placement;
 
     override render() {
         const {
-            _promisesBusy: isBusy,
+            _isBusy: isBusy,
             _placement: {
                 board_name,
                 name,

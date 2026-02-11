@@ -6,7 +6,6 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import type { Result } from "@glimmer/dogfood/common/result";
-import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
@@ -15,7 +14,7 @@ import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { Check } from "./schema";
-import { actions, store } from "./store";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class PfMechanicalHome extends GlimmerElement {
@@ -30,8 +29,8 @@ export class PfMechanicalHome extends GlimmerElement {
     @watch(store.leaves.is_optional)
     accessor _isOptional!: boolean;
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -60,7 +59,7 @@ export class PfMechanicalHome extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 

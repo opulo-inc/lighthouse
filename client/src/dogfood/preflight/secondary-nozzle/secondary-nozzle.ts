@@ -9,7 +9,6 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
-import { hostStore } from "@glimmer/dogfood/stores";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
@@ -20,7 +19,7 @@ import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
 import type { Check } from "./schema";
-import { actions, promises, store } from "./store";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class PfSecondaryNozzle extends GlimmerElement {
@@ -53,11 +52,8 @@ export class PfSecondaryNozzle extends GlimmerElement {
     @watch(store.leaves.result)
     accessor _result!: XYResult | null;
 
-    @watch(hostStore.leaves.busy)
-    accessor _hostBusy!: boolean;
-
-    @watch(promises.leaves.busy)
-    accessor _promisesBusy!: boolean;
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
@@ -87,7 +83,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
             },
         },
         {
-            busy: () => this._hostBusy,
+            busy: () => this._isBusy,
         },
     );
 
@@ -220,7 +216,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
-        const canUpdateValues = !this._promisesBusy;
+        const canUpdateValues = !this._isBusy;
 
         return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
