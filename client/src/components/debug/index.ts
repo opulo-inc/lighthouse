@@ -4,5 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlDebugRpc } from "./debug-rpc";
 export { GlDebugShowObject } from "./debug-show-object";
