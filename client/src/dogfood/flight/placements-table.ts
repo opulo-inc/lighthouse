@@ -7,13 +7,15 @@
 import { humanize } from "@glimmer/common/string";
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { ButtonClickEvent } from "@glimmer/elements";
+import type { ButtonClickEvent, GlDialog } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html } from "@glimmer/lit";
+import { element, html, query } from "@glimmer/lit";
 
 import { actions, selectors, store } from "./store";
 
+import "./placement-details";
+import type { DfPlacementDetails } from "./placement-details";
 import styles from "./placements-table.styles";
 import type {
     Board,
@@ -41,16 +43,25 @@ export class DfFlightPlacementsTable extends GlimmerElement {
     @watch(selectors.placementsPausePoints)
     accessor _placementsPausePoints!: Record<string, PausePoint>;
 
+    @query("#placement-details-dialog")
+    private _inspectPlacementDialog!: GlDialog;
+
+    @query("#placement-details")
+    private _inspectPlacementDetails!: DfPlacementDetails;
+
     override render() {
         const { _boards } = this;
-        return html` <div class="table-scroll-x">
-            <table class="is-full-width has-fitted-columns" @--button-click=${this._handleBoardTableAction}>
-                <caption>
-                    Boards
-                </caption>
-                ${_boards.map((board, index) => this._renderBoard(board, index))}
-            </table>
-        </div>`;
+        return html`<div class="table-scroll-x">
+                <table class="is-full-width has-fitted-columns" @--button-click=${this._handleBoardTableAction}>
+                    <caption>
+                        Boards
+                    </caption>
+                    ${_boards.map((board, index) => this._renderBoard(board, index))}
+                </table>
+            </div>
+            <gl-dialog id="placement-details-dialog" title="Inspect placement" size="large" full-height dismissable>
+                <df-placement-details id="placement-details"></df-placement-details>
+            </gl-dialog>`;
     }
 
     private _renderBoard(
@@ -119,7 +130,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     </td>
                 </tr>
             </tbody>
-            ${this._renderPlacements(Object.values(placements))}`;
+            ${this._renderPlacements(Object.values(placements), index)}`;
     }
 
     private _renderStateIcon(state: BoardState | PlacementState, outcome: BoardOutcome | PlacementOutcome | null) {
@@ -137,7 +148,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         return stateIcon === "spin" ? html`<gl-icon spin></gl-icon>` : html`<gl-icon>${stateIcon}</gl-icon>`;
     }
 
-    private _renderPlacements(placements: Placement[]) {
+    private _renderPlacements(placements: Placement[], boardIndex: number) {
         const { _placementsPausePoints: _placementPausePoints, _currentPlacement, _currentBoard } = this;
 
         const rows = placements.map((placement, index) => {
@@ -185,69 +196,73 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 <td align="right">${feeder_name ?? "-"}</td>
                 <td align="right" class="status"><gl-badge>${humanState}</gl-badge></td>
                 <td align="right">
-                    <gl-button
-                        title="Inspect"
-                        data-action="inspectPlacement"
-                        data-board-name="${board_name}"
-                        data-placement-name="${name}"
-                        icon="search"
-                        action></gl-button>
-                    <gl-button
-                        title="Pause after feed"
-                        data-action="setPausePoint"
-                        data-board-name="${board_name}"
-                        data-placement-name="${name}"
-                        data-type="fed"
-                        icon="cookie"
-                        toggle
-                        ?disabled=${!possiblePauses.fed}
-                        ?checked=${enabledPauses.fed}></gl-button>
-                    <gl-button
-                        title="Pause after pick"
-                        data-action="setPausePoint"
-                        data-board-name="${board_name}"
-                        data-placement-name="${name}"
-                        data-type="picked"
-                        icon="colorize"
-                        toggle
-                        ?disabled=${!possiblePauses.picked}
-                        ?checked=${enabledPauses.picked}></gl-button>
-                    <gl-button
-                        title="Pause after align"
-                        data-action="setPausePoint"
-                        data-board-name="${board_name}"
-                        data-placement-name="${name}"
-                        data-type="aligned"
-                        icon="square_dot"
-                        toggle
-                        ?disabled=${!possiblePauses.aligned}
-                        ?checked=${enabledPauses.aligned}></gl-button>
-                    <gl-button
-                        title="Skip placement"
-                        data-action="skipPlacement"
-                        data-board-name="${board_name}"
-                        data-placement-name="${name}"
-                        variant="danger"
-                        icon="block"
-                        action
-                        ?hidden=${!is_skippable}></gl-button>
-                    <gl-button
-                        title="Cancel placement"
-                        data-action="cancelPlacement"
-                        data-board-name="${board_name}"
-                        data-placement-name="${name}"
-                        variant="danger"
-                        icon="cancel"
-                        action
-                        ?hidden=${!is_cancellable}></gl-button>
-                    <gl-button
-                        title="Cancel or skip placement"
-                        name="placeholder"
-                        icon="cancel"
-                        action
-                        disabled
-                        variant="ghost"
-                        ?hidden=${is_cancellable || is_skippable}></gl-button>
+                    <gl-stack horizontal spacing="1">
+                        <gl-button
+                            title="Inspect"
+                            data-action="inspectPlacement"
+                            data-board-name=${board_name}
+                            data-board-index=${boardIndex}
+                            data-placement-name=${name}
+                            data-placement-index=${index}
+                            icon="search"
+                            action></gl-button>
+                        <gl-button
+                            title="Pause after feed"
+                            data-action="setPausePoint"
+                            data-board-name="${board_name}"
+                            data-placement-name="${name}"
+                            data-type="fed"
+                            icon="cookie"
+                            toggle
+                            ?disabled=${!possiblePauses.fed}
+                            ?checked=${enabledPauses.fed}></gl-button>
+                        <gl-button
+                            title="Pause after pick"
+                            data-action="setPausePoint"
+                            data-board-name="${board_name}"
+                            data-placement-name="${name}"
+                            data-type="picked"
+                            icon="colorize"
+                            toggle
+                            ?disabled=${!possiblePauses.picked}
+                            ?checked=${enabledPauses.picked}></gl-button>
+                        <gl-button
+                            title="Pause after align"
+                            data-action="setPausePoint"
+                            data-board-name="${board_name}"
+                            data-placement-name="${name}"
+                            data-type="aligned"
+                            icon="square_dot"
+                            toggle
+                            ?disabled=${!possiblePauses.aligned}
+                            ?checked=${enabledPauses.aligned}></gl-button>
+                        <gl-button
+                            title="Skip placement"
+                            data-action="skipPlacement"
+                            data-board-name="${board_name}"
+                            data-placement-name="${name}"
+                            variant="danger"
+                            icon="block"
+                            action
+                            ?hidden=${!is_skippable}></gl-button>
+                        <gl-button
+                            title="Cancel placement"
+                            data-action="cancelPlacement"
+                            data-board-name="${board_name}"
+                            data-placement-name="${name}"
+                            variant="danger"
+                            icon="cancel"
+                            action
+                            ?hidden=${!is_cancellable}></gl-button>
+                        <gl-button
+                            title="Cancel or skip placement"
+                            name="placeholder"
+                            icon="cancel"
+                            action
+                            disabled
+                            variant="ghost"
+                            ?hidden=${is_cancellable || is_skippable}></gl-button>
+                    </gl-stack>
                 </td>
             </tr> `;
         });
@@ -271,11 +286,19 @@ export class DfFlightPlacementsTable extends GlimmerElement {
 
     private async _handleBoardTableAction({
         source: {
-            dataset: { action, placementName, boardName, type },
+            dataset: { action, placementName, boardName, boardIndex, placementIndex, type },
             checked,
         },
     }: ButtonClickEvent) {
         switch (action) {
+            case "inspectPlacement": {
+                if (!boardIndex || !placementIndex) return;
+                const placement = this._boards[parseInt(boardIndex)]?.placements[parseInt(placementIndex)];
+                if (!placement) return;
+                this._inspectPlacementDetails.placement = placement;
+                this._inspectPlacementDialog.show();
+                return;
+            }
             case "setPausePoint": {
                 if (!placementName || !boardName || !type) return;
                 const pp = {
