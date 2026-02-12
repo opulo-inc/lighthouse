@@ -74,6 +74,15 @@ export default css`
 
             background: var(--bg);
 
+            > gl-icon {
+                /* TODO: This is needed because gl-icon defaults to inline-block, but I'm not actually sure that's the best value for it. */
+                display: block;
+            }
+
+            > gl-badge {
+                display: flex;
+            }
+
             &[align="left"] {
                 text-align: left;
 
@@ -106,15 +115,6 @@ export default css`
                 max-width: 20vw;
                 text-overflow: ellipsis;
                 white-space: nowrap;
-            }
-
-            > gl-icon {
-                /* TODO: This is needed because gl-icon defaults to inline-block, but I'm not actually sure that's the best value for it. */
-                display: block;
-            }
-
-            > gl-badge {
-                display: flex;
             }
         }
 

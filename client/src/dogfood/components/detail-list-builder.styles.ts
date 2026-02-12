@@ -49,17 +49,18 @@ export default css`
         }
 
         h2 {
+            --header-fg: var(--color-primary-700);
+            --border-width: 1px;
             display: flex;
             justify-content: space-between;
-            width: 100%;
 
+            width: 100%;
             border-bottom: var(--border-width) solid var(--header-fg);
+
             font-size: var(--font-size-m);
             font-weight: var(--font-weight-bold);
             color: var(--header-fg);
             text-align: left;
-            --header-fg: var(--color-primary-700);
-            --border-width: 1px;
 
             &:first-child {
                 margin-top: 0;
