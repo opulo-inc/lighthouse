@@ -17,6 +17,7 @@ export default css`
         --kbd-focus-color: var(--color-cyan-600);
         --kbd-focus-outline: 1px solid var(--kbd-focus-color);
         --error-outline: 1px solid var(--error-color);
+        --quiet-bg: var(--color-zinc-400);
 
         /*
         <gl-text-input> & friends
@@ -30,6 +31,7 @@ export default css`
         --input-placeholder-fg: var(--color-gray-600);
         --input-disabled-fg: var(--disabled-fg);
         --input-disabled-bg: var(--disabled-bg);
+        --input-quiet-bg: var(--quiet-bg);
 
         --field-spacing: var(--spacing-2);
         --field-internal-spacing: var(--spacing-5);

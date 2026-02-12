@@ -138,7 +138,7 @@ export default css`
 
     :host([quiet]) {
         --bg: transparent;
-        --border-bottom: 1px solid var(--input-fg);
+        --border-bottom: 1px solid var(--quiet-bg);
         --focus-outline: none;
     }
 
