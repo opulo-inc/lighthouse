@@ -45,6 +45,9 @@ export class GlDialog extends IsInvokable(GlimmerElement) {
     @attribute()
     size: "small" | "medium" | "large" = "medium";
 
+    @booleanAttribute()
+    fullHeight: boolean = false;
+
     @attribute()
     placement: "left" | "center" | "right" | undefined;
 

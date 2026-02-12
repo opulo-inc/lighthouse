@@ -91,6 +91,10 @@ export default css`
         --_translate-start: scale(80%);
     }
 
+    :host([full-height]) {
+        --max-height: 100%;
+    }
+
     :host([placement="right"]),
     :host([placement="left"]) {
         --max-width: 480px;
