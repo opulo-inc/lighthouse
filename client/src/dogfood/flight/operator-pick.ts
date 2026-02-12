@@ -60,7 +60,7 @@ export class DfOperatorPick extends GlimmerElement {
         const error = pick_result?.error ?? null;
 
         return html`<df-step-layout title="Operator pick">
-            <gl-stack horizontal>
+            <gl-stack horizontal justify-content="center">
                 <gl-stack part="details">
                     <gl-panel title="Pick details" icon="colorize">
                         <gl-badge slot="actions" variant="success" ?hidden=${!isSuccess}>Success</gl-badge>

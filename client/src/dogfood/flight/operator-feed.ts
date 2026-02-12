@@ -55,7 +55,7 @@ export class DfOperatorFeed extends GlimmerElement {
         const isFeedTakeover = takeover_reason == "feed";
 
         return html`<df-step-layout title="Operator feed">
-            <gl-stack horizontal>
+            <gl-stack horizontal justify-content="center">
                 <gl-stack part="details">
                     <gl-panel title="Feed details" icon="cookie">
                         <gl-badge slot="actions" variant="success" ?hidden=${!isSuccess}>Success</gl-badge>
