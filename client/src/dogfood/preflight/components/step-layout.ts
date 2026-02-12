@@ -39,8 +39,6 @@ export class DfStepLayout extends GlimmerElement {
         const hasSidebar = this._slots.has("sidebar");
         const hasLeftOrRight = this._slots.has("left") || this._slots.has("right");
 
-        console.log("rendering", { hasCamera, hasSidebar });
-
         return html`
             <gl-panel part="container" class=${classMap({ "has-footer": hasLeftOrRight })}>
                 ${title ? html`<slot name="title" slot="title">${title}</slot><gl-icon slot="icon">${icon}</gl-icon>` : nothing}
