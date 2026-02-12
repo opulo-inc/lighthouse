@@ -4,7 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { WebSocketConnection as Connection } from "./connection";
-export { ConnectionStub, type StubCallback } from "./connection-stub";
-export { CallError, ConnectionError } from "./errors";
-export { type ConnectionState, type IConnection, type Request, type RequestParams, type Response } from "./types";
+export { Client } from "./client";
+export { CallError } from "./errors";
+export { TransportStub, type StubCallback } from "./transport-stub";
+export { type Request, type RequestParams, type Response } from "./types";
+export { WebSocketTransport } from "./websocket";

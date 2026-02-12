@@ -7,13 +7,16 @@
 import { Barrier, DeferredPromise } from "@glimmer/common/async";
 import { assert } from "chai";
 import { Server } from "mock-socket";
-import { WebSocketConnection } from "./connection";
+import { ReconnectingWebSocket } from "../websocket";
+import { Client } from "./client";
+import { WebSocketTransport } from "./websocket";
 
 suite("jsonrpc.Connection", function () {
     test("basics", async function () {
-        const url = "ws://localhost:8080";
-        const server = new Server(url);
-        const conn = new WebSocketConnection(url);
+        const url = new URL("ws://localhost:8080");
+        const server = new Server(url.href);
+        const ws = new ReconnectingWebSocket(url);
+        const transport = new WebSocketTransport(ws);
         const connected = new Barrier();
         const gotMessage = new DeferredPromise();
 
@@ -31,11 +34,13 @@ suite("jsonrpc.Connection", function () {
             });
         });
 
-        await conn.connect();
         await connected;
-        assert.isTrue(conn.connected);
 
-        const req = conn.call("test-method", [1, 2, 3]);
+        assert.isTrue(ws.status == "connected");
+
+        const client = new Client(url, transport);
+
+        const req = client.call("test-method", [1, 2, 3]);
 
         const sentData = await gotMessage;
         assert.equal(sentData, `{"jsonrpc":"2.0","method":"test-method","id":1,"params":[1,2,3]}`);

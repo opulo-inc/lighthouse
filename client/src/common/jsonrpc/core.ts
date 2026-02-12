@@ -5,16 +5,19 @@
  */
 
 import { DeferredPromise } from "../async";
+import type { IDisposable } from "../disposable";
+import { Emitter } from "../events";
 import { CallError } from "./errors";
-import type { Request, RequestParams, Response, ResponseWithError } from "./types";
+import type { Notification, NotificationCallback, Request, RequestParams, Response, ResponseWithError } from "./types";
 
 /** Core JSON-RPC client logic */
-export class Client {
+
+export class Requests {
     public pending: Map<number, PendingRecord> = new Map();
     public nextId: number = 0;
 
     public startRequest(method: string, params?: RequestParams): [Request<unknown>, DeferredPromise<unknown>] {
-        const id = this.nextId++;
+        const id = ++this.nextId;
 
         const request: Request<unknown> = {
             jsonrpc: "2.0",
@@ -30,22 +33,33 @@ export class Client {
         return [request, promise];
     }
 
-    public handleResponse(response: Response) {
+    private _pop(id: number | null | undefined): PendingRecord {
+        id ??= -1;
+        const pending = this.pending.get(id ?? -1);
+
+        if (!pending) {
+            throw new Error(`Unknown request id ${id}`);
+        }
+
+        this.pending.delete(id);
+
+        return pending;
+    }
+
+    public handleRequestError(request: Request<unknown>, error: unknown): boolean {
+        const { promise } = this._pop(request.id);
+        promise.reject(error as Error);
+        return true;
+    }
+
+    public handleResponse(response: Response<unknown>): "notification" | "error" | "response" {
         const id = response.id;
 
         if (id == null) {
             return "notification";
         }
 
-        const pending = this.pending.get(id);
-
-        if (!pending) {
-            throw new Error(`Received response for unknown request id ${id}`);
-        }
-
-        this.pending.delete(id);
-
-        const { promise } = pending;
+        const { promise } = this._pop(id);
 
         if (isResponseWithError(response)) {
             promise.reject(createErrorFromResponse(response));
@@ -73,4 +87,26 @@ export function createErrorFromResponse(response: ResponseWithError): CallError 
         response.error.message ?? "",
         response.error.data,
     );
+}
+
+export class Notifications {
+    private emitter = new Emitter<Request<unknown>>();
+
+    public handleNotification(notification: Request<unknown>): boolean {
+        if (notification.id) {
+            return false;
+        }
+
+        this.emitter.fire(notification);
+
+        return true;
+    }
+
+    subscribe<T>(name: string, callback: NotificationCallback<T>): IDisposable {
+        return this.emitter.event(async (notification) => {
+            if (notification.method == name) {
+                await callback(notification.params as T, notification as Notification<T>);
+            }
+        });
+    }
 }
