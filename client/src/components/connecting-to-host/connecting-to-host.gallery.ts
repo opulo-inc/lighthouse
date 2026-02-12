@@ -11,13 +11,13 @@ import "./connecting-to-host";
 export default {
     connecting: {
         render() {
-            return html`<gl-connecting-to-host .state=${"connecting"}></gl-connecting-to-host>`;
+            return html`<gl-connecting-to-host .status=${"connecting"}></gl-connecting-to-host>`;
         },
     },
-    error: {
+    failed: {
         render() {
             return html`<gl-connecting-to-host
-                .state=${"closed"}
+                .status=${"failed"}
                 .error=${"Example connection error"}></gl-connecting-to-host>`;
         },
     },

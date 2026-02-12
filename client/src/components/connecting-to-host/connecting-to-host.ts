@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { ConnectionState } from "@glimmer/common/jsonrpc";
+import type { ReconnectingWebSocketStatus } from "@glimmer/common/websocket";
 import { GlimmerElement } from "@glimmer/elements";
 import { css, dotProperty, element, html } from "@glimmer/lit";
 
@@ -25,21 +25,22 @@ export class GlConnectingToHost extends GlimmerElement {
     ];
 
     @dotProperty()
-    public state: ConnectionState | undefined = "none";
+    public status: ReconnectingWebSocketStatus = "connecting";
 
     @dotProperty()
     public error: string | undefined;
 
     override render() {
-        const content =
-            this.state == "closed"
-                ? html`<gl-message variant="danger">
-                      <strong>Connection failed</strong><br />
-                      Refresh the page to retry<br />
-                      <code>${this.error}</code>
-                  </gl-message>`
-                : html`<gl-icon spin optical-size="xl"></gl-icon>
-                      <div>connecting...</div>`;
+        const content = {
+            connecting: html`<gl-icon spin optical-size="xl"></gl-icon>
+                <div>connecting...</div>`,
+            connected: html`<div>connected</div>`,
+            failed: html`<gl-message variant="danger">
+                <strong>Connection failed</strong><br />
+                Refresh the page to retry<br />
+                <code>${this.error}</code>
+            </gl-message>`,
+        }[this.status];
 
         return html`<gl-center grow>
             <gl-stack align-items="center">${content}</gl-stack>

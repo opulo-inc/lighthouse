@@ -5,13 +5,13 @@
  */
 
 import { Disposables } from "@glimmer/common/disposable";
-import { ConnectionStub, type Request, type StubCallback } from "@glimmer/common/jsonrpc";
+import { TransportStub, type Request, type StubCallback } from "@glimmer/common/jsonrpc";
 import { type TemplateResult } from "@glimmer/lit";
 import type { GlGallery } from "./gallery";
 
 export interface GalleryContext {
     host: GlGallery;
-    connection: ConnectionStub;
+    transport: TransportStub;
     disposables: Disposables;
     stub: <T>(method: string, callback: StubCallback<T>) => void;
     notify: (request: Request) => void;

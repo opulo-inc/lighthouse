@@ -6,12 +6,12 @@
 
 import { Disposables } from "@glimmer/common/disposable";
 import { enableLiveReload } from "@glimmer/common/esbuild";
-import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
+import { TransportStub, type StubCallback } from "@glimmer/common/jsonrpc";
 import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { LocationHashSource, RouteController, createRef, element, html, ref } from "@glimmer/lit";
-import { initializeWithStubConnection } from "@glimmer/stores/connection";
+import { createStub } from "@glimmer/stores/rpc-client";
 import { type GalleryContext, type GalleryEntries } from "./types";
 
 import { designTokensStyles } from "@glimmer/design-tokens";
@@ -45,33 +45,32 @@ for (const entry of processedEntries) {
 export class GlGallery extends GlimmerElement {
     static override styles = [designTokensStyles, ...GlimmerElement.styles, tableStyles, galleryStyles];
 
-    private _connectionStub!: ConnectionStub;
+    private _transportStub!: TransportStub;
     private _context!: GalleryContext;
     private _router = new RouteController(this);
     private _nav = createRef<GlSidenav>();
 
     override connectedCallback() {
         enableLiveReload();
-        const stub = initializeWithStubConnection();
-        void stub.connect();
-        this._connectionStub = stub;
+        const { transport } = createStub();
+        this._transportStub = transport;
         this._buildContext();
         this._buildRoutes();
         super.connectedCallback();
     }
 
     private _buildContext() {
-        const connection = this._connectionStub;
+        const transport = this._transportStub;
 
         this._context = {
             host: this,
-            connection,
+            transport: transport,
             disposables: new Disposables(),
             stub: <T>(method: string, callback: StubCallback<T>) => {
-                this._context.disposables.add(connection.stub(method, callback));
+                this._context.disposables.add(transport.stub(method, callback));
             },
             notify: (...args) => {
-                window.requestAnimationFrame(() => connection.notify(...args));
+                window.requestAnimationFrame(() => transport.notify(...args));
             },
         };
     }

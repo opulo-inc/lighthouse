@@ -6,7 +6,7 @@
 
 import { throttle } from "@glimmer/common/throttle";
 import { create } from "@glimmer/common/yrsa";
-import { connectionCall, subscribeOnConnect } from "./connection";
+import { call, subscribeWithInitial } from "./rpc-client";
 
 export type CameraState = {
     config: CameraConfig;
@@ -203,7 +203,6 @@ export type CameraIOState = {
 export type CameraName = "top" | "bottom";
 
 export type CameraIOActions = {
-    initialize: () => void;
     getState: () => Promise<CameraIOState>;
     listDevices: () => Promise<DeviceInfo[]>;
     setSettings: (camera: CameraName, settings: CameraSettings) => Promise<void> | void;
@@ -215,41 +214,39 @@ export type CameraIOActions = {
 export type CameraIOStore = CameraIOState & CameraIOActions;
 
 export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
+    subscribeWithInitial<[CameraIOState]>(
+        "cameraio",
+        ([state]) => {
+            set(state);
+        },
+        async () => {
+            return [await call<CameraIOState>("cameraio.get")];
+        },
+    );
     const setControls = throttle(async (camera: CameraName, controls: ControlValues) => {
-        await connectionCall("cameraio.set_controls", { camera, controls });
+        await call("cameraio.set_controls", { camera, controls });
     }, 100);
 
     return {
         top: makeCameraState(),
         bottom: makeCameraState(),
         devices: [],
-        initialize: () => {
-            subscribeOnConnect<[CameraIOState]>(
-                "cameraio",
-                ([state]) => {
-                    set(state);
-                },
-                async () => {
-                    await get().getState();
-                },
-            );
-        },
         getState: async () => {
-            set(await connectionCall<CameraIOState>("cameraio.get"));
+            set(await call<CameraIOState>("cameraio.get"));
             return get();
         },
         listDevices: async () => {
-            return await connectionCall<DeviceInfo[]>("cameraio.list_devices");
+            return await call<DeviceInfo[]>("cameraio.list_devices");
         },
         setConfig: async (camera, driver) => {
-            return await connectionCall<void>("cameraio.set_config", { camera, driver });
+            return await call<void>("cameraio.set_config", { camera, driver });
         },
         setControls,
         setTransforms: async (camera, transforms) => {
-            return await connectionCall<void>("cameraio.set_transforms", { camera, transforms });
+            return await call<void>("cameraio.set_transforms", { camera, transforms });
         },
         setSettings: async (camera, settings) => {
-            return await connectionCall<void>("cameraio.set_settings", { camera, settings });
+            return await call<void>("cameraio.set_settings", { camera, settings });
         },
     };
 });
