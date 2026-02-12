@@ -33,11 +33,6 @@ export class DfStepLayout extends GlimmerElement {
 
     private _slots = new SlotPresenceController(this, "sidebar", "camera", "left", "right");
 
-    constructor() {
-        super();
-        this._slots.debug = true;
-    }
-
     protected override render() {
         const { title, icon } = this;
         const hasCamera = this._slots.has("camera");
