@@ -5,7 +5,7 @@
  */
 
 import { create } from "@glimmer/common/yrsa";
-import { connectionCall } from "@glimmer/stores/connection";
+import { call } from "@glimmer/stores/rpc-client";
 import { subscribe } from "./subscribe";
 
 export type Host = {
@@ -25,7 +25,7 @@ export type BlockingCall = {
 };
 
 const store = create<Host>(({ set }) => {
-    subscribe<Host>("host", set, () => connectionCall("host.get"), false);
+    subscribe<Host>("host", set, () => call("host.get"), false);
     return {
         started_ms: 0,
         clients: 0,

@@ -6,7 +6,7 @@
 
 import type { RequestParams } from "@glimmer/common/jsonrpc";
 import * as yrsa from "@glimmer/common/yrsa";
-import { connectionCall } from "@glimmer/stores/connection";
+import { call } from "@glimmer/stores/rpc-client";
 import * as HostStore from "./host";
 import * as PromisesStore from "./promises";
 import { subscribe } from "./subscribe";
@@ -56,8 +56,8 @@ export const create = <T extends object>(
     const queries = PromisesStore.create();
     const mutations = PromisesStore.create();
 
-    const query = makeTrackedCall(name, [queries.track, globalQueries.track]);
-    const mutate = makeTrackedCall(name, [mutations.track, globalMutations.track]);
+    const query = createTrackedCall(name, [queries.track, globalQueries.track]);
+    const mutate = createTrackedCall(name, [mutations.track, globalMutations.track]);
 
     const store = yrsa.create<T>(({ set }) => {
         subscribe<T>(name, set, () => query("get"), options.debug);
@@ -80,9 +80,9 @@ export const create = <T extends object>(
     };
 };
 
-const makeTrackedCall = (prefix: string, trackers: PromisesStore.Tracker[]): Call => {
+const createTrackedCall = (prefix: string, trackers: PromisesStore.Tracker[]): Call => {
     return async <T>(method: string, params?: RequestParams) => {
-        const promise = connectionCall<T>(`${prefix}.${method}`, params);
+        const promise = call<T>(`${prefix}.${method}`, params);
         for (const tracker of trackers) {
             void tracker(promise);
         }

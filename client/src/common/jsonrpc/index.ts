@@ -7,5 +7,12 @@
 export { Client } from "./client";
 export { CallError } from "./errors";
 export { TransportStub, type StubCallback } from "./transport-stub";
-export { type Request, type RequestParams, type Response } from "./types";
+export {
+    type Error,
+    type Notification,
+    type NotificationCallback,
+    type Request,
+    type RequestParams,
+    type Response,
+} from "./types";
 export { WebSocketTransport } from "./websocket";

@@ -4,13 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector, watch } from "@glimmer/common/yrsa";
+import type { ReconnectingWebSocketStatus } from "@glimmer/common/websocket";
+import { watch } from "@glimmer/common/yrsa";
 import "@glimmer/components/connecting-to-host";
 import "@glimmer/components/shell";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html } from "@glimmer/lit";
-import { cameraioStore } from "@glimmer/stores/cameraio";
-import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
+import { element, html, state } from "@glimmer/lit";
+import { connectionStatus, createWebSocket } from "@glimmer/stores/rpc-client";
 
 import appStyles from "./app.styles";
 import "./flight";
@@ -22,31 +22,26 @@ import { store, type App } from "./stores/app";
 export class GlDogfoodApp extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, appStyles];
 
-    private _connectionState = useSelector(
-        this,
-        connectionStore.select(({ state, error }) => ({ state, error })),
-    );
+    @state()
+    connected: boolean = false;
 
     @watch(store.leaves.mode)
     accessor _mode!: App["mode"];
 
-    override connectedCallback(): void {
-        (async () => {
-            await initializeWithDefaultConnection().connect();
-            cameraioStore.get().initialize();
-        })().catch((error) => {
-            console.error(error);
-        });
+    @watch(connectionStatus)
+    accessor _connectionStatus!: ReconnectingWebSocketStatus;
 
+    override connectedCallback(): void {
+        createWebSocket();
         super.connectedCallback();
     }
 
     override render() {
-        const { state, error } = this._connectionState.get();
+        const { _connectionStatus } = this;
 
-        if (state != "ready") {
+        if (_connectionStatus !== "connected") {
             return html`<gl-theme>
-                <gl-connecting-to-host .state=${state} .error=${error}></gl-connecting-to-host>
+                <gl-connecting-to-host .status=${_connectionStatus}></gl-connecting-to-host>
             </gl-theme>`;
         }
 
@@ -61,17 +56,16 @@ export class GlDogfoodApp extends GlimmerElement {
     }
 
     private _renderTitlebar() {
-        const { state } = this._connectionState.get();
-        const stateIcons: Record<ConnectionState["state"], string> = {
-            none: "signal_wifi_bad",
-            ready: "wifi",
+        const { _connectionStatus } = this;
+        const icon = {
+            connected: "wifi",
             connecting: "signal_wifi_statusbar_not_connected",
-            closed: "signal_wifi_bad",
-        };
+            failed: "signal_wifi_bad",
+        }[_connectionStatus];
 
         return html`<gl-title-bar slot="title-bar" icon="pets">
             <div slot="title">Dogfood</div>
-            <gl-icon>${stateIcons[state ?? "none"]}</gl-icon>
+            <gl-icon>${icon}</gl-icon>
         </gl-title-bar>`;
     }
 

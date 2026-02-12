@@ -4,8 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { NotificationCallback } from "@glimmer/common/jsonrpc";
 import type { Unsubscribe } from "@glimmer/common/yrsa";
-import { subscribeOnConnect } from "@glimmer/stores/connection";
+import { subscribe as _subscribe, subscribeWithInitial } from "@glimmer/stores/rpc-client";
 
 export function subscribe<T>(
     name: string,
@@ -13,23 +14,22 @@ export function subscribe<T>(
     getInitial: (() => PromiseLike<T>) | null,
     debug: boolean = false,
 ): Unsubscribe {
-    return subscribeOnConnect<[T]>(
-        name,
-        ([value]) => {
-            if (debug) {
-                console.debug(`update ${name}:`, value);
-            }
-            onEvent(value);
-        },
-        async () => {
-            if (getInitial == null) {
-                return;
-            }
+    const update: NotificationCallback<[T]> = ([value]) => {
+        if (debug) {
+            console.debug(`update ${name}:`, value);
+        }
+        onEvent(value);
+    };
+
+    if (getInitial) {
+        return subscribeWithInitial<[T]>(name, update, async () => {
             const initial = await getInitial();
             if (debug) {
                 console.debug(`initial ${name}:`, initial);
             }
-            onEvent(initial);
-        },
-    );
+            return [initial];
+        }).dispose;
+    }
+
+    return _subscribe<[T]>(name, update).dispose;
 }
