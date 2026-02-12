@@ -52,7 +52,9 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as unknown as Check);
+            const check = data as unknown as Check;
+            check.job.boards = [...check.job.boards, ...check.job.boards, ...check.job.boards];
+            store.set(check);
         },
         render() {
             return html`<pf-review></pf-review>`;

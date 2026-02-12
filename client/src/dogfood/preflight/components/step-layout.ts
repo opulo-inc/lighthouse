@@ -5,7 +5,7 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { attribute, css, element, html, nothing, SlotPresenceController } from "@glimmer/lit";
+import { attribute, classMap, css, element, html, nothing, SlotPresenceController } from "@glimmer/lit";
 
 import styles from "./step-layout.styles";
 
@@ -14,6 +14,10 @@ export const baseStepStyles = css`
         height: 100%;
         width: 100%;
         overflow: hidden;
+    }
+
+    gl-panel:not([slot="sidebar"]) {
+        min-width: var(--size-container-3);
     }
 `;
 
@@ -27,21 +31,30 @@ export class DfStepLayout extends GlimmerElement {
     @attribute()
     icon: string = "checklist";
 
-    private _slots = new SlotPresenceController(this, "sidebar");
+    private _slots = new SlotPresenceController(this, "sidebar", "camera", "left", "right");
+
+    constructor() {
+        super();
+        this._slots.debug = true;
+    }
 
     protected override render() {
         const { title, icon } = this;
+        const hasCamera = this._slots.has("camera");
         const hasSidebar = this._slots.has("sidebar");
+        const hasLeftOrRight = this._slots.has("left") || this._slots.has("right");
+
+        console.log("rendering", { hasCamera, hasSidebar });
 
         return html`
-            <gl-panel part="container">
+            <gl-panel part="container" class=${classMap({ "has-footer": hasLeftOrRight })}>
                 ${title ? html`<slot name="title" slot="title">${title}</slot><gl-icon slot="icon">${icon}</gl-icon>` : nothing}
-                <gl-stack part="body" horizontal spacing="0">
-                    <div part="main">
-                        <gl-stack part="content" spacing="5">
+                <gl-stack part="body" horizontal spacing="0" class=${classMap({ "has-sidebar": hasSidebar })}>
+                    <div part="main" class=${classMap({ "has-camera": hasCamera })}>
+                        <div part="content">
                             <slot></slot>
-                        </gl-stack>
-                        <div part="camera">
+                        </div>
+                        <div part="camera" ?hidden=${!hasCamera}>
                             <slot name="camera"></slot>
                         </div>
                         <slot name="bottom"></slot>

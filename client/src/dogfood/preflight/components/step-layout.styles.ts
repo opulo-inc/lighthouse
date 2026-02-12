@@ -26,6 +26,10 @@ export default css`
             overflow-y: auto;
             padding: 0;
         }
+
+        &:not(.has-footer)::part(footer) {
+            display: none;
+        }
     }
 
     [part="body"] {
@@ -38,29 +42,40 @@ export default css`
         overflow: clip;
         display: grid;
         grid-template-columns: 1fr;
-        grid-template-rows: auto 1fr;
-        place-content: center;
+        grid-template-rows: auto;
 
         width: 100%;
         height: 100%;
         max-height: 100%;
+
+        &.has-camera {
+            grid-template-rows: auto minmax(50%, 1fr);
+        }
     }
 
     [part="content"] {
         overflow: clip auto;
-        place-items: center;
 
         width: 100%;
-        height: auto;
+        height: 100%;
         padding: var(--spacing-5);
+
+        ::slotted(*) {
+            flex-shrink: 0;
+        }
 
         ::slotted(p) {
             width: 100%;
             height: auto;
-            margin-block: 0;
+            margin-block-start: 0;
+            margin-block-end: var(--spacing-5);
         }
         ::slotted(img) {
             max-width: 100%;
+            max-height: 80vh;
+            display: block;
+            margin-inline: auto;
+            margin-block: var(--spacing-8);
         }
         ::slotted(gl-panel) {
             min-width: var(--size-container-3);
@@ -68,7 +83,6 @@ export default css`
     }
 
     [part="camera"] {
-        flex-shrink: 0;
         width: 100%;
         height: 100%;
     }
@@ -76,6 +90,7 @@ export default css`
     [part="sidebar"] {
         overflow: clip auto;
         width: var(--size-container-3);
+        min-width: var(--size-container-2);
 
         ::slotted(*) {
             width: 100%;

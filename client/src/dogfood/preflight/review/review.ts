@@ -471,11 +471,6 @@ export class PfReview extends GlimmerElement {
         yield buttons.showWithRightNozzle(_currentView !== "right");
         yield buttons.showInCamera(_currentView !== "head");
         yield buttons.parkAndReturn();
-
-        if (_currentView === "head") {
-            yield html`<df-cameras slot="camera" show-top></df-cameras>`;
-        }
-
         const viewNamePart = {
             head: "top camera",
             nozzle: `${_currentView} nozzle`,
@@ -486,27 +481,33 @@ export class PfReview extends GlimmerElement {
         switch (viewItemType) {
             case "visual_home":
                 yield html`<p>Showing visual home with ${viewNamePart}</p>`;
-                return;
+                break;
             case "bottom_camera":
                 yield html`<df-cameras slot="camera" show-bottom></df-cameras>`;
                 yield html`<p>Showing bottom camera with ${viewNamePart}</p>`;
-                return;
+                break;
             case "feeder": {
                 const feeder = _currentItem as Feeder;
                 yield html`<p>Showing feeder ${feeder.name} with ${viewNamePart}</p>`;
-                return;
+                break;
             }
             case "fiducial": {
                 const fiducial = _currentItem as Fiducial;
                 yield html`<p>Showing fiducial ${fiducial.board_name} : ${fiducial.name} with ${viewNamePart}</p>`;
-                return;
+                break;
             }
             case "placement": {
                 const placement = _currentItem as Placement;
                 yield html`<p>Showing placement ${placement.board_name} : ${placement.name} with ${viewNamePart}</p>`;
-                return;
+                break;
             }
         }
+
+        if (_currentView === "head") {
+            yield html`<df-cameras slot="camera" show-top></df-cameras>`;
+        }
+
+        return;
     }
 
     private async _showInCamera() {

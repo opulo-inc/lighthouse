@@ -98,6 +98,29 @@ export default {
             </df-step-layout>`;
         },
     },
+    scrolling: {
+        render() {
+            return html`<df-step-layout title="Example" icon="developer_board">
+                <p>${placeholderText}</p>
+                <p>${placeholderText}</p>
+                <div style="overflow-x: scroll; width: 100%; border: 2px solid orange">
+                    <div style="display: block; color: red; width: 2000px; height: 100px;">${placeholderText}</div>
+                </div>
+                <p>${placeholderText}</p>
+                <p>${placeholderText}</p>
+                <p>${placeholderText}</p>
+                <p>${placeholderText}</p>
+                <p>${placeholderText}</p>
+                <p>${placeholderText}</p>
+                <df-cameras slot="camera"></df-cameras>
+                <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
+                <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
+                <df-jogger-xy slot="sidebar" .jogger=${emptyJoggerXY()}></df-jogger-xy>
+                <gl-button slot="left" variant="ghost">Left!</gl-button>
+                <gl-button slot="right">Right!</gl-button>
+            </df-step-layout>`;
+        },
+    },
     dynamicSidebar: {
         render({ host }) {
             const sidebar = showSidebar
