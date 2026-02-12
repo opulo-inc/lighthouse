@@ -86,11 +86,15 @@ export class DfFlight extends GlimmerElement {
             case "align":
                 return html`<df-operator-align></df-operator-align>`;
             default:
-                return html`<df-step-layout>
-                    <df-flight-placements-table></df-flight-placements-table>
-                    ${this._renderMonitor()} ${this._renderFooterButtons()}
-                </df-step-layout>`;
+                return this._renderOverview();
         }
+    }
+
+    private _renderOverview() {
+        return html`<df-step-layout>
+            <df-flight-placements-table></df-flight-placements-table>
+            ${this._renderMonitor()} ${this._renderFooterButtons()}
+        </df-step-layout>`;
     }
 
     private _renderMonitor() {
@@ -320,13 +324,13 @@ export class DfFlight extends GlimmerElement {
     }
 
     private *_renderFooterButtons() {
-        const { _state, _runnerState, _isBusy: _promisesBusy, _pauseOnFail } = this;
+        const { _state, _runnerState, _isBusy, _pauseOnFail } = this;
 
         yield html`<gl-button slot="left" name="cancel" variant="ghost" @--button-click=${actions.cancel}>
             Cancel
         </gl-button>`;
 
-        if (_promisesBusy) {
+        if (_isBusy) {
             yield html`<gl-icon slot="right" spin></gl-icon>`;
         }
 
@@ -353,10 +357,7 @@ export class DfFlight extends GlimmerElement {
             case "resuming":
             case "pausing":
             case "stopping":
-                yield html`<gl-stack horizontal slot="right" align-items="center" spacing="0">
-                    <gl-icon spin></gl-icon>
-                    <span>${_runnerState}...</span>
-                </gl-stack>`;
+                yield html`<gl-button slot="right" quiet inert> ${humanize(_runnerState)} </gl-button>`;
                 break;
             case "running":
                 yield html`<gl-button
@@ -375,7 +376,7 @@ export class DfFlight extends GlimmerElement {
                     variant="success"
                     trailing-icon="resume"
                     @--button-click=${actions.resume}
-                    ?disabled=${_promisesBusy}>
+                    ?disabled=${_isBusy}>
                     Resume
                 </gl-button>`;
                 yield html`<gl-button
@@ -384,7 +385,7 @@ export class DfFlight extends GlimmerElement {
                     variant="primary"
                     trailing-icon="step"
                     @--button-click=${actions.advance}
-                    ?disabled=${_promisesBusy}>
+                    ?disabled=${_isBusy}>
                     Advance
                 </gl-button>`;
                 break;
