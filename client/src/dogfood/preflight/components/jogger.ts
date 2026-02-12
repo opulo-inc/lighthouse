@@ -8,8 +8,8 @@ import { attribute, customElement, dotProperty, hold, html, ifDefined, nothing, 
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
-import * as PromisesStore from "@glimmer/dogfood/stores/promises";
 import { ButtonClickEvent, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
+import * as PromiseTracker from "@glimmer/rpc/promise-tracker";
 
 import { SelectorController } from "@glimmer/common/yrsa";
 import styles from "./jogger.styles";
@@ -105,14 +105,10 @@ type Direction = -1 | 0 | 1;
 class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     pendingValues: AxisValues | null = null;
     private _form: HTMLFormElement | null = null;
-    private _promises: PromisesStore.Store;
-    private _track: PromisesStore.Tracker;
+    private _mutations: PromiseTracker.Tracker = PromiseTracker.create();
 
     constructor(public readonly host: DfJoggerBase<PositionT>) {
-        const { store, track } = PromisesStore.create();
-        this._promises = store;
-        this._track = track;
-        new SelectorController(host, this._promises.leaves.busy());
+        new SelectorController(host, this._mutations.store.leaves.busy());
     }
 
     render(axes: Partial<Record<Axis, number | null>>) {
@@ -250,7 +246,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     }
 
     get isMoving(): boolean {
-        return this._promises.get().busy;
+        return this._mutations.store.get().busy;
     }
 
     get form(): HTMLFormElement {
@@ -371,7 +367,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
         }
         this.pendingValues = values;
 
-        await this._track(this.host.handlePositionChanged(values));
+        await this._mutations.track(this.host.handlePositionChanged(values));
     }
 }
 

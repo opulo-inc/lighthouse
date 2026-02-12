@@ -63,7 +63,7 @@ export const create = <T extends object>(
     };
 };
 
-const createTrackedCall = (prefix: string, track: PromisesStore.Tracker, next: Call): Call => {
+const createTrackedCall = (prefix: string, track: PromisesStore.Track, next: Call): Call => {
     return async <T>(method: string, params?: RequestParams) => {
         return await track(next<T>(`${prefix}.${method}`, params));
     };

@@ -12,14 +12,19 @@ export type Store = yrsa.IStore<{
     outstanding: number;
 }>;
 
-export type Tracker = <T>(p: Promise<T>) => Promise<T>;
+export type Track = <T>(p: Promise<T>) => Promise<T>;
+
+export type Tracker = {
+    store: Store;
+    track: Track;
+};
 
 /**
  * Creates a new store for keeping track of a set of outstanding promises.
  *
  * Useful to keep track of RPC calls or other async operations spawned by an element.
  */
-export const create = (): { store: Store; track: Tracker } => {
+export const create = (): Tracker => {
     const promises: Set<Promise<unknown>> = new Set();
 
     const store = yrsa.create(() => {
