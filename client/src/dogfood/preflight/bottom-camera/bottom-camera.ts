@@ -121,34 +121,36 @@ export class PfBottomCamera extends GlimmerElement {
                     Ready to check the bottom camera position and pixels/mm. Ensure that the machine is clear and click
                     continue to start measuring, or skip to use the current position and pixels/mm.
                 </p>`,
-                html`<gl-panel title="Bottom camera">
-                    <gl-stack>
-                        <gl-field label="Position">
-                            <label for="x">X</label>
-                            <gl-text-input
-                                name="x"
-                                readonly
-                                value="${Formatters.mm(_initialPosition[0])}"></gl-text-input>
-                            <label for="y">Y</label>
-                            <gl-text-input
-                                name="y"
-                                readonly
-                                value="${Formatters.mm(_initialPosition[1])}"></gl-text-input>
-                            <label for="z">Z</label>
-                            <gl-text-input
-                                name="z"
-                                readonly
-                                value="${Formatters.mm(_initialPosition[2])}"
-                                suffix="mm"></gl-text-input>
-                        </gl-field>
-                        <gl-field label="Pixels/mm">
-                            <gl-text-input
-                                name="x"
-                                readonly
-                                value="${Formatters.mm(_initialPixelsPerMM)}"></gl-text-input>
-                        </gl-field>
-                    </gl-stack>
-                </gl-panel>`,
+                html`<gl-center>
+                    <gl-panel title="Bottom camera">
+                        <gl-stack>
+                            <gl-field label="Position">
+                                <label for="x">X</label>
+                                <gl-text-input
+                                    name="x"
+                                    readonly
+                                    value="${Formatters.mm(_initialPosition[0])}"></gl-text-input>
+                                <label for="y">Y</label>
+                                <gl-text-input
+                                    name="y"
+                                    readonly
+                                    value="${Formatters.mm(_initialPosition[1])}"></gl-text-input>
+                                <label for="z">Z</label>
+                                <gl-text-input
+                                    name="z"
+                                    readonly
+                                    value="${Formatters.mm(_initialPosition[2])}"
+                                    suffix="mm"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Pixels/mm">
+                                <gl-text-input
+                                    name="x"
+                                    readonly
+                                    value="${Formatters.mm(_initialPixelsPerMM)}"></gl-text-input>
+                            </gl-field>
+                        </gl-stack>
+                    </gl-panel>
+                </gl-center>`,
                 _buttons.start(),
                 _buttons.skip(),
             ],

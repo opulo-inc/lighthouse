@@ -80,31 +80,33 @@ export class PfPrimaryNozzle extends GlimmerElement {
                     Ready to check the primary nozzle offset. Ensure that the machine is clear and click continue to
                     move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
                 </p>`,
-                html`<gl-panel title="Primary nozzle">
-                    <gl-stack>
-                        <gl-field label="Name">
-                            <gl-text-input readonly value="${_name}"></gl-text-input>
-                        </gl-field>
-                        <gl-field label="Offset">
-                            <label for="x">X</label>
-                            <gl-text-input
-                                name="x"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
-                            <label for="y">Y</label>
-                            <gl-text-input
-                                name="y"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
-                            <label for="z">Z</label>
-                            <gl-text-input
-                                name="z"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[2])}"
-                                suffix="mm"></gl-text-input>
-                        </gl-field>
-                    </gl-stack>
-                </gl-panel>`,
+                html`<gl-center>
+                    <gl-panel title="Primary nozzle">
+                        <gl-stack>
+                            <gl-field label="Name">
+                                <gl-text-input readonly value="${_name}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Offset">
+                                <label for="x">X</label>
+                                <gl-text-input
+                                    name="x"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
+                                <label for="y">Y</label>
+                                <gl-text-input
+                                    name="y"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
+                                <label for="z">Z</label>
+                                <gl-text-input
+                                    name="z"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[2])}"
+                                    suffix="mm"></gl-text-input>
+                            </gl-field>
+                        </gl-stack>
+                    </gl-panel>
+                </gl-center>`,
                 _buttons.skip(),
                 _buttons.continue(),
             ],
@@ -114,44 +116,46 @@ export class PfPrimaryNozzle extends GlimmerElement {
                     Adjust the <code>${_name}</code> nozzle position until it is exactly over the homing fiducial and
                     click confirm to save the offset and continue.
                 </p>`,
-                joggerPart,
-                html`<gl-panel title="Primary nozzle">
-                    <gl-stack>
-                        <gl-field label="Name">
-                            <gl-text-input readonly value="${_name}"></gl-text-input>
-                        </gl-field>
-                        <gl-field label="Offset">
-                            <label for="x">X</label>
-                            <gl-text-input name="x" readonly value="${Formatters.mm(_offset[0])}"></gl-text-input>
-                            <label for="y">Y</label>
-                            <gl-text-input name="y" readonly value="${Formatters.mm(_offset[1])}"></gl-text-input>
-                            <label for="z">Z</label>
-                            <gl-text-input
-                                name="z"
-                                readonly
-                                value="${Formatters.mm(_offset[2])}"
-                                suffix="mm"></gl-text-input>
-                        </gl-field>
-                        <gl-field label="Previous offset">
-                            <label for="x">X</label>
-                            <gl-text-input
-                                name="x"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
-                            <label for="y">Y</label>
-                            <gl-text-input
-                                name="y"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
-                            <label for="z">Z</label>
-                            <gl-text-input
-                                name="z"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[2])}"
-                                suffix="mm"></gl-text-input>
-                        </gl-field>
-                    </gl-stack>
-                </gl-panel>`,
+                html` <gl-center>
+                    ${joggerPart}
+                    <gl-panel title="Primary nozzle">
+                        <gl-stack>
+                            <gl-field label="Name">
+                                <gl-text-input readonly value="${_name}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Offset">
+                                <label for="x">X</label>
+                                <gl-text-input name="x" readonly value="${Formatters.mm(_offset[0])}"></gl-text-input>
+                                <label for="y">Y</label>
+                                <gl-text-input name="y" readonly value="${Formatters.mm(_offset[1])}"></gl-text-input>
+                                <label for="z">Z</label>
+                                <gl-text-input
+                                    name="z"
+                                    readonly
+                                    value="${Formatters.mm(_offset[2])}"
+                                    suffix="mm"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Previous offset">
+                                <label for="x">X</label>
+                                <gl-text-input
+                                    name="x"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
+                                <label for="y">Y</label>
+                                <gl-text-input
+                                    name="y"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
+                                <label for="z">Z</label>
+                                <gl-text-input
+                                    name="z"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[2])}"
+                                    suffix="mm"></gl-text-input>
+                            </gl-field>
+                        </gl-stack>
+                    </gl-panel>
+                </gl-center>`,
                 _buttons.confirm(),
             ],
             done: html`<p>Done!</p>`,

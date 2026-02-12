@@ -86,7 +86,7 @@ export class PfFeeder extends GlimmerElement {
     protected override render() {
         const { _state, _name, _pickPosition, _nozzle, _buttons } = this;
 
-        const joggerPart = html`<df-jogger-xyz
+        const joggerPart = html` <df-jogger-xyz
             .position=${_pickPosition}
             .adjustPosition=${feederActions.adjustPickPosition}
             name="${_nozzle} nozzle"></df-jogger-xyz>`;
@@ -99,47 +99,46 @@ export class PfFeeder extends GlimmerElement {
         const parts = {
             initial: [
                 html`<p>
-                    Feeder ${namePart} hasn't been checked for presence, make sure it's on slot ${photonAddressPart} and
-                    continue to check presence.
-                </p>`,
-                feederPart,
+                        Feeder ${namePart} hasn't been checked for presence, make sure it's on slot ${photonAddressPart}
+                        and continue to check presence.
+                    </p>
+                    <gl-center>${feederPart}</gl-center> `,
                 _buttons.continueToCheckPresence(),
             ],
             ready: [
-                html`<p>Feeder ${namePart} is ready to go, would you like to re-check it or skip?</p>`,
-                feederPart,
+                html`<p>Feeder ${namePart} is ready to go, would you like to re-check it or skip?</p>
+                    <gl-center>${feederPart}</gl-center>`,
                 _buttons.recheckPresence(),
                 _buttons.skip(),
             ],
             checking_presence: html`<p>Checking presence of ${namePart} at ${photonAddressPart}...</p>`,
             not_present: [
-                html`<p>Feeder ${namePart} is not present on slot ${photonAddressPart}, double-check and retry.</p>`,
-                feederPart,
+                html`<p>Feeder ${namePart} is not present on slot ${photonAddressPart}, double-check and retry.</p>
+                    <gl-center>${feederPart}</gl-center>`,
                 _buttons.retryCheckPresence(),
             ],
             present: [
                 html`<p>
-                    Feeder ${namePart} found at ${photonAddressPart}, when you're ready, continue to move the
-                    ${nozzlePart} nozzle to check the pick position.
-                </p>`,
-                feederPart,
+                        Feeder ${namePart} found at ${photonAddressPart}, when you're ready, continue to move the
+                        ${nozzlePart} nozzle to check the pick position.
+                    </p>
+                    <gl-center>${feederPart}</gl-center>`,
                 _buttons.recheckPresence(),
                 _buttons.continueToCheckPickPosition(),
             ],
             moving_to_pick_position: html`<p>Moving the ${nozzlePart} nozzle to ${namePart} pick position...</p>`,
             checking_pick_position: [
                 html`<p>
-                    Adjust the ${nozzlePart} nozzle's position until it is over the pick position for ${namePart}, then
-                    click confirm to finish.
-                </p>`,
-                joggerPart,
-                feederPart,
+                        Adjust the ${nozzlePart} nozzle's position until it is over the pick position for ${namePart},
+                        then click confirm to finish.
+                    </p>
+                    <gl-center>${joggerPart}${feederPart}</gl-center> `,
                 _buttons.confirmPickPosition(),
             ],
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html` <df-step-layout title="Check feeder"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
+        return html`<df-step-layout title="Check feeder"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderFeeder() {
@@ -147,7 +146,7 @@ export class PfFeeder extends GlimmerElement {
 
         const [x, y, z] = _pickPosition ?? [0, 0, 0];
 
-        return html`<gl-panel part="pending" title="Feeder" icon="mystery">
+        return html` <gl-panel part="pending" title="Feeder" icon="mystery">
             <gl-stack>
                 <gl-field label="Name">
                     <gl-text-input readonly value="${_name}"></gl-text-input>

@@ -109,25 +109,27 @@ export class PfSecondaryNozzle extends GlimmerElement {
                     Ready to check the secondary nozzle offset. Ensure that the machine is clear and click continue to
                     move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
                 </p>`,
-                html`<gl-panel title="Secondary nozzle">
-                    <gl-stack>
-                        <gl-field label="Name">
-                            <gl-text-input readonly value="${_name}"></gl-text-input>
-                        </gl-field>
-                        <gl-field label="Offset">
-                            <label for="x">X</label>
-                            <gl-text-input
-                                name="x"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
-                            <label for="y">Y</label>
-                            <gl-text-input
-                                name="y"
-                                readonly
-                                value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
-                        </gl-field>
-                    </gl-stack>
-                </gl-panel>`,
+                html` <gl-center>
+                    <gl-panel title="Secondary nozzle">
+                        <gl-stack>
+                            <gl-field label="Name">
+                                <gl-text-input readonly value="${_name}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Offset">
+                                <label for="x">X</label>
+                                <gl-text-input
+                                    name="x"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
+                                <label for="y">Y</label>
+                                <gl-text-input
+                                    name="y"
+                                    readonly
+                                    value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
+                            </gl-field>
+                        </gl-stack>
+                    </gl-panel>
+                </gl-center>`,
                 _buttons.skip(),
                 _buttons.continue(),
             ],

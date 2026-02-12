@@ -71,7 +71,7 @@ export class PfMechanicalHome extends GlimmerElement {
             preparing: html`<p>Turning off steppers...</p>`,
             prepared: [
                 html`<p>
-                    Stepper drivers have been turned off. Make sure the machine nozzles are level and that there is no
+                    Stepper drivers have been turned off. Make sure the machine nozzles are level and that there are no
                     obstructions and click <strong>continue</strong> to start the homing procedure.
                 </p>`,
                 _buttons.home(),
