@@ -6,8 +6,8 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { attribute, dotProperty, element, html, nothing } from "@glimmer/lit";
+import { resolveHostUrl } from "@glimmer/rpc";
 import { type CameraName, type CameraState } from "@glimmer/stores/cameraio";
-import { resolveHostUrl } from "@glimmer/stores/rpc-client";
 
 import styles from "./camera-stream.styles";
 

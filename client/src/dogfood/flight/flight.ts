@@ -9,6 +9,7 @@ import { watch } from "@glimmer/common/yrsa";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
+import "@glimmer/workbenches/base/workbench-layout";
 
 import "../preflight/components/step-layout";
 

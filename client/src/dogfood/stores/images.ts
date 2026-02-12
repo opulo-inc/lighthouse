@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { resolveHostUrl } from "@glimmer/stores/rpc-client";
+import { resolveHostUrl } from "@glimmer/rpc";
 
 export function resolveImageUrl(imageUrl: URL | string): URL;
 export function resolveImageUrl(imageUrl: URL | string | null | undefined): URL | null;

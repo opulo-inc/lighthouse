@@ -5,7 +5,11 @@
  */
 
 /**
- * RPC client for communicating with the host.
+ * Basic RPC client for communicating with the host.
+ *
+ * This is the "lowest level" application-facing RPC client, most RPC users should use the higher-level interfaces
+ * in `controller`, which provides better ergonomics by directly corresponding to a host-side RPC controller, and
+ * automatically tracking the status of outstanding queries and mutations.
  *
  * This mostly composes bits of the JSON-RPC client and transports and adds connection status tracking and some
  * helpers for working with host URLs.
@@ -121,25 +125,6 @@ export function subscribe<T>(name: string, callback: NotificationCallback<T>) {
             dispose?.dispose();
         },
     };
-}
-
-/**
- * Subscribes to a notification from the host via RPC, and also immediately calls the callback with the initial value
- * returned from `getInitial`.
- *
- * This is safe to use before the entry point has initialized the client, as it will wait for the client to be ready
- * before subscribing and getting the initial value.
- */
-export function subscribeWithInitial<T>(
-    name: string,
-    callback: NotificationCallback<T>,
-    getInitial: () => PromiseLike<T>,
-) {
-    const dispose = subscribe<T>(name, callback);
-
-    getInitial().then((initial) => callback(initial, { method: name, params: initial }));
-
-    return dispose;
 }
 
 /**

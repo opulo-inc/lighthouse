@@ -5,7 +5,7 @@
  */
 
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
-import { create } from "@glimmer/dogfood/stores/remote";
+import { create } from "@glimmer/rpc/controller";
 
 import type { NozzleOptions } from "../common/measurement";
 import type { Check } from "./schema";

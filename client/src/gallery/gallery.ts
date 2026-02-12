@@ -11,7 +11,7 @@ import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { LocationHashSource, RouteController, createRef, element, html, ref } from "@glimmer/lit";
-import { createStub } from "@glimmer/stores/rpc-client";
+import { createStub } from "@glimmer/rpc";
 import { type GalleryContext, type GalleryEntries } from "./types";
 
 import { designTokensStyles } from "@glimmer/design-tokens";

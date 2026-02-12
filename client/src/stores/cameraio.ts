@@ -6,7 +6,7 @@
 
 import { throttle } from "@glimmer/common/throttle";
 import { create } from "@glimmer/common/yrsa";
-import { call, subscribeWithInitial } from "./rpc-client";
+import { mutate, query, subscribe } from "../rpc";
 
 export type CameraState = {
     config: CameraConfig;
@@ -214,17 +214,10 @@ export type CameraIOActions = {
 export type CameraIOStore = CameraIOState & CameraIOActions;
 
 export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
-    subscribeWithInitial<[CameraIOState]>(
-        "cameraio",
-        ([state]) => {
-            set(state);
-        },
-        async () => {
-            return [await call<CameraIOState>("cameraio.get")];
-        },
-    );
+    subscribe<CameraIOState>("cameraio", set, async () => await query<CameraIOState>("cameraio.get"));
+
     const setControls = throttle(async (camera: CameraName, controls: ControlValues) => {
-        await call("cameraio.set_controls", { camera, controls });
+        await mutate("cameraio.set_controls", { camera, controls });
     }, 100);
 
     return {
@@ -232,21 +225,21 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
         bottom: makeCameraState(),
         devices: [],
         getState: async () => {
-            set(await call<CameraIOState>("cameraio.get"));
+            set(await query<CameraIOState>("cameraio.get"));
             return get();
         },
         listDevices: async () => {
-            return await call<DeviceInfo[]>("cameraio.list_devices");
+            return await query<DeviceInfo[]>("cameraio.list_devices");
         },
         setConfig: async (camera, driver) => {
-            return await call<void>("cameraio.set_config", { camera, driver });
+            return await mutate<void>("cameraio.set_config", { camera, driver });
         },
         setControls,
         setTransforms: async (camera, transforms) => {
-            return await call<void>("cameraio.set_transforms", { camera, transforms });
+            return await mutate<void>("cameraio.set_transforms", { camera, transforms });
         },
         setSettings: async (camera, settings) => {
-            return await call<void>("cameraio.set_settings", { camera, settings });
+            return await mutate<void>("cameraio.set_settings", { camera, settings });
         },
     };
 });

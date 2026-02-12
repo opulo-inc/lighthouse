@@ -4,8 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+/**
+ * Exposes host-provided metainformation.
+ */
+
 import { create } from "@glimmer/common/yrsa";
-import { call } from "@glimmer/stores/rpc-client";
+
+import { call } from "./client";
 import { subscribe } from "./subscribe";
 
 export type Host = {

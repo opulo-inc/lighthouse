@@ -8,7 +8,7 @@ import { mapValues } from "@glimmer/common/object";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import { hostStore } from "@glimmer/dogfood/stores";
+import { Host } from "@glimmer/rpc";
 import "./mechanical-home";
 import type { Check } from "./schema";
 import { store } from "./store";
@@ -36,7 +36,7 @@ const entries = mapValues(
             store.set(store.getInitial());
             store.set(data as Check);
             const busy = (data as { busy?: boolean }).busy ?? false;
-            hostStore.set({ busy });
+            Host.store.set({ busy });
         },
         render() {
             return html`<pf-mechanical-home></pf-mechanical-home>`;

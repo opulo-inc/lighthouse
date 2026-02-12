@@ -12,7 +12,7 @@ import "./primary-nozzle";
 import type { Check } from "./schema";
 import { store } from "./store";
 
-import { hostStore } from "@glimmer/dogfood/stores";
+import { Host } from "@glimmer/rpc";
 import exampleStarted from "./example-data/00-started.json";
 import exampleMovingToReference from "./example-data/01-moving_to_reference.json";
 import examplePending from "./example-data/03-pending.json";
@@ -29,7 +29,7 @@ const entries = mapValues(
         setup() {
             store.set(store.getInitial());
             store.set(data as Check);
-            hostStore.set({ busy: (data as { busy?: boolean }).busy ?? false });
+            Host.store.set({ busy: (data as { busy?: boolean }).busy ?? false });
         },
         render() {
             return html`<pf-primary-nozzle></pf-primary-nozzle>`;

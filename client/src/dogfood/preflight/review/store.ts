@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { create } from "@glimmer/dogfood/stores/remote";
+import { create } from "@glimmer/rpc/controller";
 
 import type { Check, ViewableItemKey } from "./schema";
 

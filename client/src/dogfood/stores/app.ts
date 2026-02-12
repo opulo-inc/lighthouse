@@ -4,8 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import "./host";
-import { create } from "./remote";
+import { create } from "@glimmer/rpc/controller";
 
 export type App = {
     mode: "idle" | "flight" | "preflight";

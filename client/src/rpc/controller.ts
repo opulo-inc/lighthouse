@@ -6,28 +6,12 @@
 
 import type { RequestParams } from "@glimmer/common/jsonrpc";
 import * as yrsa from "@glimmer/common/yrsa";
-import { call } from "@glimmer/stores/rpc-client";
-import * as HostStore from "./host";
-import * as PromisesStore from "./promises";
+
+import * as PromisesStore from "./promise-tracker";
+import * as GlobalQueryAndMutate from "./query-and-mutate";
 import { subscribe } from "./subscribe";
 
-/** Global tracking for host-side RPC calls */
-const globalQueries = PromisesStore.create();
-const globalMutations = PromisesStore.create();
-
-/** Selects if any remote store is currently querying */
-export const isQuerying = globalQueries.store.leaves.busy();
-
-/** Selects if any remote store is currently mutating */
-export const isMutating = globalMutations.store.leaves.busy();
-
-/** Selects if any remote store is current querying or fetching */
-export const isPending = yrsa.computed([isQuerying, isMutating], ([q, m]) => q || m);
-
-/** Selects if the host has indicated that it's currently running a blocking RPC, or if any remote store is currently querying or mutating */
-export const isBusy = yrsa.computed([isPending, HostStore.isBusy], ([p, b]) => p || b);
-
-export type Call = <T>(method: string, params?: RequestParams) => PromiseLike<T>;
+export type Call = <T>(method: string, params?: RequestParams) => Promise<T>;
 
 export type Store<T> = {
     store: yrsa.IStore<T>;
@@ -56,8 +40,8 @@ export const create = <T extends object>(
     const queries = PromisesStore.create();
     const mutations = PromisesStore.create();
 
-    const query = createTrackedCall(name, [queries.track, globalQueries.track]);
-    const mutate = createTrackedCall(name, [mutations.track, globalMutations.track]);
+    const query = createTrackedCall(name, queries.track, GlobalQueryAndMutate.query);
+    const mutate = createTrackedCall(name, mutations.track, GlobalQueryAndMutate.mutate);
 
     const store = yrsa.create<T>(({ set }) => {
         subscribe<T>(name, set, () => query("get"), options.debug);
@@ -67,7 +51,6 @@ export const create = <T extends object>(
     const isQuerying = queries.store.leaves.busy();
     const isMutating = mutations.store.leaves.busy();
     const isPending = yrsa.computed([isQuerying, isMutating], ([q, m]) => q || m);
-    const isBusy = yrsa.computed([isPending, HostStore.isBusy], ([p, b]) => p || b);
 
     return {
         store,
@@ -76,16 +59,12 @@ export const create = <T extends object>(
         isQuerying,
         isMutating,
         isPending,
-        isBusy,
+        isBusy: GlobalQueryAndMutate.isBusy,
     };
 };
 
-const createTrackedCall = (prefix: string, trackers: PromisesStore.Tracker[]): Call => {
+const createTrackedCall = (prefix: string, track: PromisesStore.Tracker, next: Call): Call => {
     return async <T>(method: string, params?: RequestParams) => {
-        const promise = call<T>(`${prefix}.${method}`, params);
-        for (const tracker of trackers) {
-            void tracker(promise);
-        }
-        return await promise;
+        return await track(next<T>(`${prefix}.${method}`, params));
     };
 };

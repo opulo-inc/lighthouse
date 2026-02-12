@@ -5,9 +5,9 @@
  */
 
 import { mapValues } from "@glimmer/common/object";
-import { hostStore } from "@glimmer/dogfood/stores";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
+import { Host } from "@glimmer/rpc";
 
 import "./fiducial";
 import type { FiducialCheck } from "./schema";
@@ -37,7 +37,7 @@ const entries = mapValues(
         setup() {
             fiducialStore.set(fiducialStore.getInitial());
             fiducialStore.set(data as unknown as FiducialCheck);
-            hostStore.set({ busy: (data as { busy?: boolean }).busy ?? false });
+            Host.store.set({ busy: (data as { busy?: boolean }).busy ?? false });
         },
         render() {
             return html`<pf-fiducial></pf-fiducial>`;

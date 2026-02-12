@@ -5,7 +5,7 @@
  */
 
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
-import { create } from "@glimmer/dogfood/stores/remote";
+import { create } from "@glimmer/rpc/controller";
 import type { Check } from "./schema";
 
 const { store, mutate, isBusy } = create<Check>("preflight.primary_nozzle", {

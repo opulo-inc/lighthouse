@@ -5,9 +5,9 @@
  */
 
 import { mapValues } from "@glimmer/common/object";
-import { hostStore } from "@glimmer/dogfood/stores";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
+import { Host } from "@glimmer/rpc";
 
 import type { Check } from "./schema";
 import { store } from "./store";
@@ -39,7 +39,7 @@ const entries = mapValues(
         setup() {
             store.set(store.getInitial());
             store.set(data as unknown as Check);
-            hostStore.set({ busy: (data as { busy?: boolean }).busy ?? false });
+            Host.store.set({ busy: (data as { busy?: boolean }).busy ?? false });
         },
         render() {
             return html`<pf-visual-home></pf-visual-home>`;

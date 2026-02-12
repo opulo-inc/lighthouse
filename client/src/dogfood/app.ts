@@ -10,7 +10,7 @@ import "@glimmer/components/connecting-to-host";
 import "@glimmer/components/shell";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, state } from "@glimmer/lit";
-import { connectionStatus, createWebSocket } from "@glimmer/stores/rpc-client";
+import { connectionStatus, createWebSocket } from "@glimmer/rpc";
 
 import appStyles from "./app.styles";
 import "./flight";

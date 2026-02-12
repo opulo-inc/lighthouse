@@ -5,7 +5,7 @@
  */
 
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
-import { create } from "@glimmer/dogfood/stores/remote";
+import { create } from "@glimmer/rpc/controller";
 
 import type { DetectionOptions, Flight, PausePoint, TakeoverState } from "./schema";
 
