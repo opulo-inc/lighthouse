@@ -4,6 +4,5 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-export { GlApp } from "@glimmer/app";
 export { GlDogfoodApp } from "@glimmer/dogfood";
 export { GlGallery } from "@glimmer/gallery";
