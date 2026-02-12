@@ -9,7 +9,7 @@ import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, nothing } from "@glimmer/lit";
+import { css, element, html, nothing } from "@glimmer/lit";
 
 import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
@@ -30,7 +30,16 @@ import { actions, isBusy, store } from "./store";
 
 @element
 export class PfReview extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, baseStepStyles, tableStyles];
+    static override styles = [
+        ...GlimmerElement.styles,
+        baseStepStyles,
+        tableStyles,
+        css`
+            .table-scroll-x {
+                margin-bottom: var(--spacing-5);
+            }
+        `,
+    ];
 
     @watch(store.leaves.job)
     accessor _job!: Job;
