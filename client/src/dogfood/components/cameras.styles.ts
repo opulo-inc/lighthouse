@@ -16,7 +16,7 @@ export default css`
         height: 100%;
         padding: var(--spacing-3);
 
-        background: var(--color-zinc-100);
+        background: #000;
     }
 
     [part="base"] {
@@ -24,6 +24,7 @@ export default css`
         grid-template: 1fr / 1fr;
         width: 100%;
         height: 100%;
+        background: var(--color-zinc-100);
 
         > * {
             grid-area: 1 / 1;
