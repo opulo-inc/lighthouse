@@ -6,20 +6,21 @@
 
 import { DeferredPromise } from "@glimmer/common/async";
 import { ConnectionBase } from "./common";
-import { CallError, ConnectionError } from "./errors";
+import { Client } from "./core";
+import { ConnectionError } from "./errors";
 import type { IConnection, Request, RequestParams, Response } from "./types";
 
 type LogCallback = (...data: unknown[]) => void;
 
-export class Connection extends ConnectionBase implements IConnection {
+export class WebSocketConnection extends ConnectionBase implements IConnection {
     public maxReconnects: number = 3;
     public reconnectInterval: number = 200;
 
-    protected _idCount: number = 0;
-    protected _pendingCalls: Map<number, { request: Request; promise: DeferredPromise<any> }> = new Map();
     protected _socket?: WebSocket;
     protected _reconnectAttempts = 0;
     protected _log: LogCallback | undefined;
+
+    protected _client: Client = new Client();
 
     constructor(url: string, log?: LogCallback) {
         super();
@@ -59,41 +60,31 @@ export class Connection extends ConnectionBase implements IConnection {
     }
 
     call<T>(method: string, params?: RequestParams): Promise<T> {
-        const promise = new DeferredPromise<T>();
-
         if (!this.connected) {
+            const promise = new DeferredPromise<T>();
             promise.reject(new ConnectionError(undefined, "not connected"));
             return promise;
         }
 
-        this._sendRequest(method, params ?? [], promise);
-
-        return promise;
+        return this._sendRequest(method, params ?? []) as Promise<T>;
     }
 
     /* Internal methods */
 
-    protected _sendRequest(method: string, params: RequestParams, promise: DeferredPromise<any>) {
+    protected _sendRequest(method: string, params: RequestParams) {
         if (!this._socket) {
-            this._log?.(`not connected, dropping call to ${method}`);
-            return;
+            throw new Error("WebSocket is not initialized");
         }
 
-        const id = ++this._idCount;
-        const request = {
-            jsonrpc: "2.0",
-            method: method,
-            id: id,
-            params: params,
-        };
-
-        this._pendingCalls.set(id, { request, promise });
+        const [request, promise] = this._client.startRequest(method, params);
 
         const encoded = JSON.stringify(request);
 
         this._log?.("sending", encoded);
         this._socket.send(encoded);
         this._onRequestSend.fire(request);
+
+        return promise;
     }
 
     protected _onSocketOpen() {
@@ -138,34 +129,13 @@ export class Connection extends ConnectionBase implements IConnection {
 
         const response = JSON.parse(msg.data) as Response;
 
-        const id = response.id;
+        const result = this._client.handleResponse(response);
 
-        if (id === null || id === undefined) {
+        if (result === "notification") {
             this._onNotification.fire(response as Request);
             return;
-        } else {
-            this._onResponseRecv.fire(response);
         }
 
-        const { request, promise } = this._pendingCalls.get(id) ?? {};
-        this._pendingCalls.delete(id);
-
-        if (!request || !promise) {
-            this._log?.(`no request found for response ${id}`);
-            return;
-        }
-
-        if (response.error) {
-            promise.reject(
-                new CallError(
-                    response.method ?? request?.method ?? "unknown",
-                    response.error.code,
-                    response.error.message ?? "",
-                    response.error.data,
-                ),
-            );
-        } else {
-            promise.resolve(response.result);
-        }
+        this._onResponseRecv.fire(response);
     }
 }

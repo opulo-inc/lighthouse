@@ -20,9 +20,9 @@ export interface IConnectionProperties {
 }
 
 export interface IConnectionEvents {
-    onRequestSend: Event<Request>;
-    onResponseRecv: Event<Response>;
-    onNotification: Event<Request>;
+    onRequestSend: Event<Request<unknown>>;
+    onResponseRecv: Event<Response<unknown, unknown>>;
+    onNotification: Event<Request<unknown>>;
 }
 
 export interface IConnectionMethods {
@@ -43,17 +43,22 @@ export type Request<T = RequestParams> = {
     params?: T;
 };
 
-export type Response<T = unknown> = {
+export type Response<R = unknown, E = unknown> = {
     jsonrpc?: string;
     id?: number;
     method?: string;
-    result?: T;
-    error?: {
-        code: number;
-        message?: string;
-        data?: unknown;
-    };
+    result?: R;
+    error?: Error<E>;
 };
+
+export type Error<T = unknown> = {
+    code: number;
+    message?: string;
+    data?: T;
+};
+
+export type ResponseWithResult<R = unknown> = Response<R, never> & { result: R };
+export type ResponseWithError<E = unknown> = Response<never, E> & { error: Error<E> };
 
 export type Notification<T = unknown> = Response<T>;
 export type NotificationCallback<T = unknown> = (payload: T, notification: Notification<T>) => void | Promise<void>;

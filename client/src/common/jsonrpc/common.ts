@@ -18,7 +18,7 @@ import type {
 } from "./types";
 
 export class ConnectionBase implements IConnectionProperties, IConnectionEvents {
-    protected _onRequestSend = new Emitter<Request>();
+    protected _onRequestSend = new Emitter<Request<unknown>>();
     public onRequestSend = this._onRequestSend.event;
     protected _onResponseRecv = new Emitter<Response>();
     public onResponseRecv = this._onResponseRecv.event;

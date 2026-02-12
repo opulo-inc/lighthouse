@@ -7,13 +7,13 @@
 import { Barrier, DeferredPromise } from "@glimmer/common/async";
 import { assert } from "chai";
 import { Server } from "mock-socket";
-import { Connection } from "./connection";
+import { WebSocketConnection } from "./connection";
 
 suite("jsonrpc.Connection", function () {
     test("basics", async function () {
         const url = "ws://localhost:8080";
         const server = new Server(url);
-        const conn = new Connection(url);
+        const conn = new WebSocketConnection(url);
         const connected = new Barrier();
         const gotMessage = new DeferredPromise();
 
