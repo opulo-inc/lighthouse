@@ -2,48 +2,60 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Basic, synchronous event emitter and listener implementation."""
 
 from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Generator, Hashable, Iterable
 from dataclasses import dataclass, field
-from typing import Any, Protocol, override
+from typing import Any, Protocol, override, runtime_checkable
 
-type EventCallback[**T] = Callable[T, Any]
+type Callback[**T] = Callable[T, Any]
 type RemoveListener = Callable[..., None]
 
 
-class Event[**T](Protocol):
-    def __call__(self, listener: EventCallback[T]) -> RemoveListener: ...
+class Listen[**T](Protocol):
+    """Protocol for the `add_listener()` and `IEvent.__call__()` functions.
+
+    Useful for when you want to pass around just the ability to subscribe to an event, useful for
+    narrowing interfaces for testing, and stubbing.
+    """
+
+    def __call__(self, callback: Callback[T]) -> RemoveListener: ...
 
 
-class FireEvent[**T](Protocol):
+class Emit[**T](Protocol):
+    """Protocol for the `emit()` function.
+
+    Useful for when you want to pass around just `emit()` without everything else, useful for
+    narrowing interfaces for testing, and stubbing.
+    """
+
     def __call__(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
 
-@dataclass(kw_only=True, slots=True, repr=False)
-class Emitter[**T]:
-    _listeners: _ListenerSet[EventCallback] = field(init=False, default_factory=lambda: _ListenerSet())  # noqa: PLW0108 - lambda to avoid circular reference
-
-    @classmethod
-    def pair(cls) -> tuple[Event[T], FireEvent[T]]:
-        """Convenience constructor that returns a Event and a function to fire the event."""
-        emitter = cls()
-        return emitter.event, emitter.fire
+@runtime_checkable
+class IListenable[**T](Protocol):
+    """Protocol for types that keep track of listeners."""
 
     @property
-    def event(self) -> Event[T]:
-        return self.add_listener
+    def has_listeners(self) -> bool: ...
+    def add_listener(self, callback: Callback[T]) -> RemoveListener: ...
+    def remove_listener(self, callback: Callback[T]) -> None: ...
+    def remove_listeners(self) -> None: ...
 
-    @property
-    def has_listeners(self) -> bool:
-        return bool(self._listeners)
 
-    def clear(self):
-        self._listeners.clear()
+class IEvent[**T](Listen[T], IListenable[T], Protocol):
+    def emit(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
-    def fire(self, *args: T.args, **kwargs: T.kwargs):
+
+@dataclass(kw_only=True, slots=True, repr=False, frozen=True)
+class Event[**T](IEvent[T]):
+    _listeners: ListenerSet[Callback] = field(init=False, default_factory=lambda: ListenerSet())  # noqa: PLW0108 - lambda to avoid circular reference
+
+    @override
+    def emit(self, *args: T.args, **kwargs: T.kwargs):
         if not self._listeners:
             return
 
@@ -58,26 +70,39 @@ class Emitter[**T]:
                 errs.append(err)
 
         if errs:
-            raise EventListenerErrorGroup.flatten(self, errs)
+            raise EmitErrors.flatten(self, errs)
 
-    def add_listener(self, listener: EventCallback[T]) -> RemoveListener:
-        self._listeners.add(listener)
-        return functools.partial(self.remove_listener, listener)
-
-    def remove_listener(self, listener):
-        self._listeners.discard(listener)
-
-
-@dataclass(kw_only=True, slots=True, repr=False)
-class OneShotEmitter[**T](Emitter[T]):
+    @property
     @override
-    def fire(self, *args: T.args, **kwargs: T.kwargs):
-        super().fire(*args, **kwargs)
-        self.clear()
+    def has_listeners(self) -> bool:
+        return bool(self._listeners)
+
+    @override
+    def remove_listeners(self):
+        self._listeners.clear()
+
+    @override
+    def add_listener(self, callback):
+        self._listeners.add(callback)
+        return functools.partial(self.remove_listener, callback)
+
+    __call__ = add_listener
+
+    @override
+    def remove_listener(self, callback):
+        self._listeners.discard(callback)
+
+
+@dataclass(kw_only=True, slots=True, repr=False, frozen=True)
+class OneShotEmitter[**T](Event[T]):
+    @override
+    def emit(self, *args: T.args, **kwargs: T.kwargs):
+        super().emit(*args, **kwargs)
+        self.remove_listeners()
 
 
 @dataclass(slots=True)
-class _ListenerSet[T: Hashable]:
+class ListenerSet[T: Hashable]:
     # NOTE: This ensures that adding and removing listeners during callbacks operates without unexpected behavior, since
     # the set of listeners that the for loop sees is frozen. This implementation is based on the assumption that
     # modifications to the listener set are far rarer than iterations, so the cost of creating a new frozenset during
@@ -100,19 +125,21 @@ class _ListenerSet[T: Hashable]:
         return bool(self.items)
 
 
-class EventListenerErrorGroup(ExceptionGroup):
+class EmitErrors(ExceptionGroup):
+    """An exception group that gathers exceptions raised by event listeners during an `emit()` call."""
+
     @classmethod
-    def flatten(cls, emitter: Emitter, errs: Iterable[EventListenerErrorGroup | Exception]) -> EventListenerErrorGroup:
+    def flatten(cls, emitter: Event, errs: Iterable[EmitErrors | Exception]) -> EmitErrors:
         collected = []
 
         for err in errs:
             match err:
-                case EventListenerErrorGroup():
+                case EmitErrors():
                     collected.extend(err.exceptions)
                 case _:
                     collected.append(err)
 
-        err = EventListenerErrorGroup("Unhandled exceptions in event listeners", collected)
+        err = EmitErrors("Unhandled exceptions in event listeners", collected)
         err.add_note(f"emitter={emitter!r}")
 
         return err

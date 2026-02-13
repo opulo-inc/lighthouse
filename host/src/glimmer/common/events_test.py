@@ -5,7 +5,7 @@
 from collections.abc import Callable
 from typing import assert_type
 
-from .events import Emitter
+from .events import Event
 
 
 class CallRecorder:
@@ -17,67 +17,67 @@ class CallRecorder:
         self.calls.append((args, kwargs))
 
 
-def test_emitter():
-    emitter = Emitter()
+def test_event():
+    event = Event()
     callback = CallRecorder()
 
-    dispose = emitter.event(callback)
+    dispose = event(callback)
 
-    emitter.fire()
+    event.emit()
     assert len(callback.calls) == 1
 
     dispose()
-    emitter.fire()
+    event.emit()
     assert len(callback.calls) == 1
 
 
-def test_emitter_args():
-    emitter = Emitter[int, str]()
+def test_event_with_args():
+    event = Event[int, str]()
 
-    _ = assert_type(emitter.fire, Callable[[int, str], None])
+    _ = assert_type(event.emit, Callable[[int, str], None])
 
     callback = CallRecorder()
-    emitter.event(callback)
+    event(callback)
 
-    emitter.fire(1, "2")
+    event.emit(1, "2")
 
     assert callback.calls[0] == ((1, "2"), {})
 
 
 def test_add_listener_during_callback():
-    emitter = Emitter()
+    event = Event()
 
     callback2 = CallRecorder()
 
     def callback():
-        emitter.event(callback2)
+        event(callback2)
 
-    emitter.event(callback)
+    event(callback)
 
-    emitter.fire()
+    event.emit()
 
     assert len(callback2.calls) == 0, "adding a listener in a callback should not be run until the next fire()"
 
-    emitter.fire()
+    event.emit()
 
     assert len(callback2.calls) == 1, "added listener should get called during the next fire()"
 
 
 def test_remove_listener_during_callback():
-    emitter = Emitter()
+    event = Event()
 
     callback2 = CallRecorder()
 
     def callback():
-        emitter.remove_listener(callback2)
+        event.remove_listener(callback2)
 
-    emitter.event(callback)
-    emitter.event(callback2)
+    event(callback)
+    event(callback2)
 
-    emitter.fire()
+    event.emit()
 
     assert len(callback2.calls) == 1, "a listener removed during a callback will still receive the event"
 
-    emitter.fire()
+    event.emit()
 
     assert len(callback2.calls) == 1, "the removed listener will not receive subsequent events"

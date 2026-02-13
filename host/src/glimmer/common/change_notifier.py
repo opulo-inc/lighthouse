@@ -18,23 +18,12 @@ import functools
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager, suppress
 from dataclasses import dataclass, field
-from typing import Any, Concatenate, Protocol, cast, overload, override, runtime_checkable
+from typing import Concatenate, Protocol, cast, overload, override, runtime_checkable
 
 from glimmer.common import events, logging
 
-type VoidCallback = Callable[[], Any]
+type VoidCallback = events.Callback[[]]
 type RemoveListener = events.RemoveListener
-
-
-@runtime_checkable
-class IListenable(Protocol):
-    """Protocol for types that keep track of listeners."""
-
-    @property
-    def has_listeners(self) -> bool: ...
-    def add_listener(self, callback: VoidCallback) -> RemoveListener: ...
-    def remove_listener(self, callback: VoidCallback) -> None: ...
-    def remove_listeners(self) -> None: ...
 
 
 @runtime_checkable
@@ -43,11 +32,23 @@ class SupportsNotifyListeners(Protocol):
 
 
 @dataclass
-class ChangeNotifier(IListenable, SupportsNotifyListeners):
+class ChangeNotifier(events.IListenable, SupportsNotifyListeners):
     """A type that can notify listeners of changes."""
 
-    __emitter: events.Emitter = field(init=False, repr=False, compare=False, hash=False, default_factory=events.Emitter)
-    __trace_notify: bool = field(init=False, repr=False, compare=False, hash=False, default=False)
+    __change_event: events.Event = field(
+        init=False,
+        repr=False,
+        compare=False,
+        hash=False,
+        default_factory=events.Event,
+    )
+    __trace_notify: bool = field(
+        init=False,
+        repr=False,
+        compare=False,
+        hash=False,
+        default=False,
+    )
 
     def __del__(self):
         with suppress(AttributeError):
@@ -64,24 +65,24 @@ class ChangeNotifier(IListenable, SupportsNotifyListeners):
                 show_locals=False,
             )
 
-        self.__emitter.fire()
+        self.__change_event.emit()
 
     @property
     @override
     def has_listeners(self) -> bool:
-        return self.__emitter.has_listeners
+        return self.__change_event.has_listeners
 
     @override
     def add_listener(self, callback: VoidCallback) -> RemoveListener:
-        return self.__emitter.event(callback)
+        return self.__change_event(callback)
 
     @override
     def remove_listener(self, callback: VoidCallback) -> None:
-        self.__emitter.remove_listener(callback)
+        self.__change_event.remove_listener(callback)
 
     @override
     def remove_listeners(self) -> None:
-        self.__emitter.clear()
+        self.__change_event.remove_listeners()
 
 
 def enable_notify_listeners_trace(target: ChangeNotifier):
