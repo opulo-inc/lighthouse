@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import override
 
 from glimmer.common import jsonrpc
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.common.jsonrpc.aiohttp import Dispatcher
 
 from .marks import iter_controller_methods
@@ -21,7 +21,7 @@ from .service import Registrar
 class TestService(Registrar):
     """A minimal RPC service implementation useful for tests that don't need a full server."""
 
-    on_notify: Emitter[jsonrpc.Notification] = field(init=False, default_factory=Emitter)
+    on_notify: Event[jsonrpc.Notification] = field(init=False, default_factory=Event)
 
     routes: dict[str, jsonrpc.AsyncMethod] = field(default_factory=dict)
     dispatcher: Dispatcher = field(init=False)
@@ -52,4 +52,4 @@ class TestService(Registrar):
             params=params,
         )
 
-        self.on_notify.fire(notification)
+        self.on_notify.emit(notification)

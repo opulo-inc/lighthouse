@@ -13,7 +13,7 @@ import aiohttp.web
 
 from glimmer.common import jsonrpc, logging
 from glimmer.common.aio.types import AsyncCoroutine, SyncFuture
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.common.jsonrpc import aiohttp as aiojsonrpc
 from glimmer.common.time_ext import time_ms
 from glimmer.dogfood.common import lifespan, web
@@ -51,7 +51,7 @@ class Service(lifespan.SupportsLifespan, Registrar):
     blocking_tracker: Final[Tracker] = field(init=False, default_factory=Tracker)
     dispatcher: aiojsonrpc.Dispatcher = field(init=False)
 
-    on_notify: Emitter[jsonrpc.Notification] = field(init=False, default_factory=Emitter)
+    on_notify: Event[jsonrpc.Notification] = field(init=False, default_factory=Event)
     """Event for when a notification is sent via `notify()`, fired before it's sent to any connected clients. This is useful for logging, metrics, and tests."""
 
     _ws: aiojsonrpc.WebSocketsPlugin = field(init=False)
@@ -112,7 +112,7 @@ class Service(lifespan.SupportsLifespan, Registrar):
             params=params,
         )
 
-        self.on_notify.fire(notification)
+        self.on_notify.emit(notification)
 
         if self.create_notify_task:
             self.create_notify_task(self._ws.notify(notification))

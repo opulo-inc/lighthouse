@@ -15,7 +15,7 @@ from typing import cast
 from ulid import ULID
 
 from glimmer.common.aio.types import AsyncFunction
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.common.time_ext import time_ms
 
 
@@ -29,8 +29,8 @@ class Tracker:
 
     max_completed_len: int = 2
 
-    on_started: Emitter[Span] = field(init=False, default_factory=Emitter)
-    on_completed: Emitter[Span] = field(init=False, default_factory=Emitter)
+    on_started: Event[Span] = field(init=False, default_factory=Event)
+    on_completed: Event[Span] = field(init=False, default_factory=Event)
 
     _pending: dict[ULID, Span] = field(default_factory=dict, init=False)
     _completed: deque[Span] = field(init=False)
@@ -78,7 +78,7 @@ class Tracker:
         async with self._lock:
             self._pending[call.ulid] = call
 
-        self.on_started.fire(call)
+        self.on_started.emit(call)
 
         try:
             yield
@@ -89,7 +89,7 @@ class Tracker:
                 self._pending.pop(call.ulid)
                 self._completed.append(call)
 
-            self.on_completed.fire(call)
+            self.on_completed.emit(call)
 
 
 @dataclass(slots=True, kw_only=True)

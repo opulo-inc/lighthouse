@@ -9,7 +9,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from glimmer.common.events import Emitter, Event
+from glimmer.common.events import Event, Listen
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
@@ -34,7 +34,7 @@ def setup(
     *,
     rpc: rpc.Registrar,
     create_service: Callable[[], Service],
-    on_preflight_saved: Event[SavedEvent],
+    on_preflight_saved: Listen[SavedEvent],
 ):
     rpc.register(
         controller=Controller(
@@ -42,7 +42,7 @@ def setup(
         ),
     )
 
-    on_any_check_saved: Emitter[check.CheckSavedEvent] = Emitter()
+    on_any_check_saved: Event[check.CheckSavedEvent] = Event()
 
     def handle_saved(event: SavedEvent):
         rpc.notify(
@@ -50,7 +50,7 @@ def setup(
             [Preflight.from_model(event.preflight)],
         )
         if event.check is not None:
-            on_any_check_saved.fire(
+            on_any_check_saved.emit(
                 check.CheckSavedEvent(
                     check=event.check,
                 )

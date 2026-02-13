@@ -19,15 +19,15 @@ class SimpleObservableState[T: pydantic.BaseModel]:
     """A basic helper for observing changes to an instance of a Pydantic Model."""
 
     __slots__ = (
-        "_emitter",
         "_value",
+        "event",
     )
 
     _value: T
-    _emitter: Event[T]
+    event: Event[T]
 
     @classmethod
-    def create[S: pydantic.BaseModel](cls, default: S) -> tuple[Getter[S], Setter[S], Updater[S], Listen[S]]:
+    def create[S: pydantic.BaseModel](cls, default: S) -> tuple[Getter[S], Setter[S], Updater[S], Event[S]]:
         """Convenience constructor that returns a tuple with the getter, setter, updater, and event.
 
         Example:
@@ -38,19 +38,19 @@ class SimpleObservableState[T: pydantic.BaseModel]:
         ```
         """
         instance = SimpleObservableState[S](default)
-        return instance.get, instance.set, instance.update, instance.on_changed
+        return instance.get, instance.set, instance.update, instance.event
 
     def __init__(self, default: T):
         super().__init__()
         self._value = default
-        self._emitter = Event()
+        self.event = Event()
 
     @property
     def on_changed(self) -> Listen[T]:
-        return self._emitter
+        return self.event
 
     def notify_changed(self):
-        self._emitter.emit(self._value)
+        self.event.emit(self._value)
 
     def get(self) -> T:
         return self._value

@@ -18,7 +18,7 @@ from typing import Literal, Protocol
 
 import pydantic
 
-from glimmer.common.events import Event
+from glimmer.common.events import Listen
 
 type LightRGBA = tuple[int, int, int, int]
 
@@ -64,7 +64,7 @@ class MotionControllerState(pydantic.BaseModel):
 
 
 class IMotionController(Protocol):
-    on_state_changed: Event[MotionControllerState]
+    on_state_changed: Listen[MotionControllerState]
 
     def state(self) -> MotionControllerState: ...
     def gcode(self, command: str) -> str: ...

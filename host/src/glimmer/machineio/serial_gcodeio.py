@@ -8,7 +8,7 @@ from typing import override
 from serial import SerialException
 
 from glimmer.common import logging
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
 
@@ -43,8 +43,8 @@ class SerialGCodeIO(IGCodeIO):
 
         self.state, _, self._update_state, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
 
-        self.on_connected, self._on_connected = Emitter[str].pair()
-        self.on_disconnected, self._on_disconnected = Emitter[Exception | None].pair()
+        self.on_connected = Event[str]()
+        self.on_disconnected = Event[Exception | None]()
 
     @override
     def send(self, cmd: str) -> Promise[str]:
@@ -88,7 +88,7 @@ class SerialGCodeIO(IGCodeIO):
         self._log.success(f"connected to port {serial.name}")
         self._connected = True
         self._update_state(connected=self._connected, port=self._serialio.name, error=None)
-        self._on_connected(serial.name)
+        self.on_connected.emit(serial.name)
 
     def disconnect(self, reason: Exception | None = None):
         if self._lock.locked():
@@ -111,7 +111,7 @@ class SerialGCodeIO(IGCodeIO):
                 self._serialio = None
 
         if was_connected:
-            self._on_disconnected(reason)
+            self.on_disconnected.emit(reason)
 
     def _handle_connection_settled(self, promise: Promise):
         # Note: this callback is invoked on one of the gcodeio threads.

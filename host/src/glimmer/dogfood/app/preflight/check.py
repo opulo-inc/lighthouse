@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import ClassVar, Protocol, override
 
-from glimmer.common.events import Emitter, Event
+from glimmer.common.events import Event, Listen
 from glimmer.common.statemachine import StateEnum
 
 
@@ -50,13 +50,13 @@ class CheckSavedEvent:
     check: Check
 
 
-type CheckSavedEventSubscriber = Event[CheckSavedEvent]
+type CheckSavedEventSubscriber = Listen[CheckSavedEvent]
 
 
 @dataclass
 class StoreStub[C: Check](IStore[C]):
     check_: C
-    on_saved: Emitter[CheckSavedEvent] = field(init=False, default_factory=Emitter)
+    on_saved: Event[CheckSavedEvent] = field(init=False, default_factory=Event)
 
     save_check_count: int = field(init=False, default=0)
     save_job_count: int = field(init=False, default=0)
@@ -84,7 +84,7 @@ class SessionStub[C: Check](ISession[C]):
     @override
     def save_check(self) -> None:
         self.store.save_check_count += 1
-        self.store.on_saved.fire(CheckSavedEvent(check=self.check))
+        self.store.on_saved.emit(CheckSavedEvent(check=self.check))
 
     @override
     def save_job(self) -> None:

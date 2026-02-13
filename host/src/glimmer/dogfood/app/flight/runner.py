@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Final, Literal, override
 
 from glimmer.common import logging
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.dogfood.common import lifespan
 
 from .models import LastAction, LastActionType, PauseContext, PausedOn, PausePoints
@@ -24,10 +24,10 @@ class Runner(lifespan.SupportsLifespan):
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     paused_on: PausedOn | None = field(init=False, default=None, repr=False)
 
-    on_changed: Final[Emitter] = field(default_factory=Emitter, init=False, repr=False)
-    on_state_changed: Final[Emitter[State]] = field(default_factory=Emitter, init=False, repr=False)
-    on_advanced: Final[Emitter[LastAction]] = field(default_factory=Emitter, init=False, repr=False)
-    on_hit_pause_point: Final[Emitter[PausedOn]] = field(default_factory=Emitter, init=False, repr=False)
+    on_changed: Final[Event] = field(default_factory=Event, init=False, repr=False)
+    on_state_changed: Final[Event[State]] = field(default_factory=Event, init=False, repr=False)
+    on_advanced: Final[Event[LastAction]] = field(default_factory=Event, init=False, repr=False)
+    on_hit_pause_point: Final[Event[PausedOn]] = field(default_factory=Event, init=False, repr=False)
 
     log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("flight.runner"))
     _worker: Worker = field(init=False, repr=False)
@@ -36,10 +36,10 @@ class Runner(lifespan.SupportsLifespan):
         self._worker = Worker(
             loop=self._worker_loop,
         )
-        self._worker.on_state_changed.add_listener(self.on_state_changed.fire)
-        self.on_state_changed.add_listener(lambda _: self.on_changed.fire())
-        self.on_advanced.add_listener(lambda _: self.on_changed.fire())
-        self.on_hit_pause_point.add_listener(lambda _: self.on_changed.fire())
+        self._worker.on_state_changed.add_listener(self.on_state_changed.emit)
+        self.on_state_changed.add_listener(lambda _: self.on_changed.emit())
+        self.on_advanced.add_listener(lambda _: self.on_changed.emit())
+        self.on_hit_pause_point.add_listener(lambda _: self.on_changed.emit())
 
     @property
     def state(self) -> State:
@@ -75,7 +75,7 @@ class Runner(lifespan.SupportsLifespan):
         self.log.info(f"advanced: {result.description}")
 
         self.advance_result = result
-        self.on_advanced.fire(result)
+        self.on_advanced.emit(result)
 
         if result.type == LastActionType.FLIGHT_DONE:
             self.log.success("flight is done, pausing worker...")
@@ -99,4 +99,4 @@ class Runner(lifespan.SupportsLifespan):
         self.log.info("pause point hit, pausing worker...", pp=paused_on)
         self.paused_on = paused_on
         self._worker.pause()
-        self.on_hit_pause_point.fire(paused_on)
+        self.on_hit_pause_point.emit(paused_on)

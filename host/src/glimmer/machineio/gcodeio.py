@@ -8,7 +8,7 @@ from typing import Protocol, override
 
 import pydantic
 
-from glimmer.common.events import Emitter, Event
+from glimmer.common.events import Event
 from glimmer.common.pydantic_ext import ExceptionAsStr
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
@@ -57,8 +57,8 @@ class GCodeIOStub(IGCodeIO):
         super().__init__()
         self.requests = []
         self.responses = []
-        self.on_connected, self.notify_on_connected = Emitter.pair()
-        self.on_disconnected, self.notify_on_disconnected = Emitter.pair()
+        self.on_connected = Event()
+        self.on_disconnected = Event()
         self.state, _, _, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
 
     @override

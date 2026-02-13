@@ -9,14 +9,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.dogfood.app import job
 
 from . import models
 
 
 class IStore(Protocol):
-    on_flight_saved: Emitter[models.Flight]
+    on_flight_saved: Event[models.Flight]
 
     def flight(self) -> models.Flight: ...
     def job(self) -> job.Job: ...
@@ -42,7 +42,7 @@ class StoreStub(IStore):
     save_job_count: int = field(init=False, default=0)
     save_flight_count: int = field(init=False, default=0)
 
-    on_flight_saved: Emitter[models.Flight] = field(init=False, default_factory=Emitter)
+    on_flight_saved: Event[models.Flight] = field(init=False, default_factory=Event)
 
     @override
     def job(self):
@@ -75,7 +75,7 @@ class SessionStub(ISession):
     @override
     def save_flight(self) -> None:
         self.store.save_flight_count += 1
-        self.store.on_flight_saved.fire(self.flight)
+        self.store.on_flight_saved.emit(self.flight)
 
     @override
     def save_job(self) -> None:

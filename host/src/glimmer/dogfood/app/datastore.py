@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, override
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.dogfood.common.background import Scheduler
 from glimmer.dogfood.common.store import NotFoundError
 
@@ -31,17 +31,17 @@ class Datastore(job.IStore, preflight.IStore, flight.IStore):
     _lock: threading.RLock = field(init=False, default_factory=threading.RLock)
 
     _app: AppState = field(init=False, default_factory=AppState)
-    on_app_saved: Emitter[AppState] = field(init=False, default_factory=Emitter)
+    on_app_saved: Event[AppState] = field(init=False, default_factory=Event)
 
     _job: job.Job | None = field(init=False, default=None)
     _job_storage: job.toml.Storage = field(init=False)
-    on_job_saved: Emitter[job.Job] = field(init=False, default_factory=Emitter)
+    on_job_saved: Event[job.Job] = field(init=False, default_factory=Event)
 
     _preflight: preflight.Preflight | None = field(init=False, default=None)
-    on_preflight_saved: Emitter[preflight.SavedEvent] = field(init=False, default_factory=Emitter)
+    on_preflight_saved: Event[preflight.SavedEvent] = field(init=False, default_factory=Event)
 
     _flight: flight.Flight | None = field(init=False, default=None)
-    on_flight_saved: Emitter[flight.Flight] = field(init=False, default_factory=Emitter)
+    on_flight_saved: Event[flight.Flight] = field(init=False, default_factory=Event)
 
     def __post_init__(self):
         self._job_storage = job.toml.Storage(
@@ -91,14 +91,14 @@ class Session:
         return self.datastore.app()
 
     def save_app(self):
-        self.datastore.on_app_saved.fire(self.app())
+        self.datastore.on_app_saved.emit(self.app())
 
     @property
     def job(self) -> job.Job:
         return self.datastore.job()
 
     def save_job(self) -> None:
-        self.datastore.on_job_saved.fire(self.job)
+        self.datastore.on_job_saved.emit(self.job)
 
     @property
     def preflight(self) -> preflight.Preflight:
@@ -110,7 +110,7 @@ class Session:
         self.save_preflight(preflight.SavedEvent(preflight=preflight_))
 
     def save_preflight(self, event: preflight.SavedEvent) -> None:
-        self.datastore.on_preflight_saved.fire(event)
+        self.datastore.on_preflight_saved.emit(event)
 
     @property
     def flight(self) -> flight.Flight:
@@ -122,4 +122,4 @@ class Session:
         self.save_flight()
 
     def save_flight(self) -> None:
-        self.datastore.on_flight_saved.fire(self.flight)
+        self.datastore.on_flight_saved.emit(self.flight)

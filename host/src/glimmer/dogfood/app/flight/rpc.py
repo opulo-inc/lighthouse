@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from loglady import CapturedException
 
-from glimmer.common.events import Event
+from glimmer.common.events import Listen
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
@@ -28,7 +28,7 @@ def setup(
     *,
     rpc: rpc.Registrar,
     runner: r.Runner,
-    on_flight_saved: Event[m.Flight],
+    on_flight_saved: Listen[m.Flight],
 ):
     rpc.register(
         controller=Controller(

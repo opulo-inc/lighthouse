@@ -9,13 +9,13 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 
 from .models import Job
 
 
 class IStore(Protocol):
-    on_job_saved: Emitter[Job]
+    on_job_saved: Event[Job]
 
     def job(self) -> Job: ...
 
@@ -32,7 +32,7 @@ class ISession(Protocol):
 @dataclass
 class StoreStub(IStore):
     job_: Job
-    on_job_saved: Emitter[Job] = field(default_factory=Emitter[Job])
+    on_job_saved: Event[Job] = field(default_factory=Event[Job])
 
     @override
     def job(self) -> Job:
@@ -55,4 +55,4 @@ class SessionStub(ISession):
 
     @override
     def save_job(self) -> None:
-        self.store.on_job_saved.fire(self.store.job_)
+        self.store.on_job_saved.emit(self.store.job_)

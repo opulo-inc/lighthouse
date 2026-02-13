@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Final, Literal, override
 
 from glimmer.common import logging
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.common.threading.base import BaseThread
 from glimmer.dogfood.common.lifespan import SupportsLifespan
@@ -35,8 +35,8 @@ class Worker(SupportsLifespan):
     name: str = "flight.worker"
 
     state: State = field(init=False, default=State.INITIAL)
-    on_state_changed: Final[Emitter[State]] = field(default_factory=Emitter, init=False, repr=False)
-    on_error: Final[Emitter[BaseException]] = field(default_factory=Emitter, init=False, repr=False)
+    on_state_changed: Final[Event[State]] = field(default_factory=Event, init=False, repr=False)
+    on_error: Final[Event[BaseException]] = field(default_factory=Event, init=False, repr=False)
     error: BaseException | None = field(init=False, default=None)
 
     _thread: BaseThread = field(init=False, repr=False)
@@ -174,7 +174,7 @@ class Worker(SupportsLifespan):
                         self.error = err
                         self._change_state(State.ERRORED)
 
-                    self.on_error.fire(err)
+                    self.on_error.emit(err)
                     return False
                 else:
                     return True
@@ -192,7 +192,7 @@ class Worker(SupportsLifespan):
             return
 
         self.state = new_state
-        self.on_state_changed.fire(self.state)
+        self.on_state_changed.emit(self.state)
 
 
 class WorkerError(Exception):

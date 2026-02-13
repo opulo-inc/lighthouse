@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Final, Protocol, override
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Event
 from glimmer.dogfood.app import job
 
 from . import (
@@ -44,7 +44,7 @@ class SavedEvent:
 
 
 class IStore(Protocol):
-    on_preflight_saved: Emitter[SavedEvent]
+    on_preflight_saved: Event[SavedEvent]
 
     def preflight(self) -> model.Preflight: ...
     def job(self) -> job.Job: ...
