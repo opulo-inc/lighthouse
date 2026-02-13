@@ -9,6 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Final, override
 
+import aiohttp_cors
 from aiohttp import web
 
 from glimmer.common import logging
@@ -43,6 +44,24 @@ class Server(SupportsLifespan):
             daemon=True,
             name_="web",
         )
+
+        cors = aiohttp_cors.setup(
+            self.app,
+            defaults={
+                "*": aiohttp_cors.ResourceOptions(
+                    allow_credentials=True,
+                    expose_headers="*",
+                    allow_headers="*",
+                )
+            },
+        )
+
+        async def apply_cors(app: web.Application):
+            for route in app.router.routes():
+                cors.add(route)
+
+        self.app.on_startup.append(apply_cors)
+
         self.app.add_routes(
             [
                 web.get("/", self.handle_root),
