@@ -21,6 +21,9 @@ class Plugin:
         app.add_routes(
             [
                 web.post(path, self.handle_rpc),
+                # Add an extra route to handle method names in the path, e.g. /rpc/methodName, which isn't used
+                # by the host but is useful for debugging and logging.
+                web.post(path + r"/{method}", self.handle_rpc),
             ]
         )
 
