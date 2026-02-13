@@ -9,24 +9,27 @@ import { Notifications, Requests } from "./core";
 import type { Notification, NotificationCallback, Request, RequestParams, Response } from "./types";
 
 export type ITransport = {
-    send(request: Request<unknown>): Promise<void>;
-    onReceived(callback: (response: Response<unknown> | Notification<unknown>) => void): void;
+    readonly url: URL;
+    send(request: Request<unknown>): Promise<Response<unknown>>;
 };
+
+export type INotificationsChannel = (callback: (notificiation: Notification<unknown>) => void) => void;
 
 export class Client {
     protected _requests: Requests = new Requests();
     protected _notifications: Notifications = new Notifications();
 
     constructor(
-        public readonly url: URL,
         public readonly transport: ITransport,
+        public readonly notificationsChannel?: INotificationsChannel,
     ) {
-        transport.onReceived((response) => {
-            if (this._notifications.handleNotification(response)) {
-                return;
-            }
-            this._requests.handleResponse(response);
+        notificationsChannel?.((response) => {
+            this._notifications.handleNotification(response);
         });
+    }
+
+    public get url(): URL {
+        return this.transport.url;
     }
 
     async call<T>(method: string, params?: RequestParams): Promise<T> {
@@ -35,7 +38,8 @@ export class Client {
         const [request, promise] = _requests.startRequest(method, params);
 
         try {
-            await transport.send(request);
+            const response = await transport.send(request);
+            this._requests.handleResponse(response);
         } catch (err) {
             if (!_requests.handleRequestError(request, err)) {
                 throw err;

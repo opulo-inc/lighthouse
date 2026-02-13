@@ -5,13 +5,18 @@
  */
 
 /**
- * Creates a websocket URL using the current Window's URL.
+ * Given a URL, transforms it into a websocket URL. If the URL is relative, it will be resolved against the current
+ * Window's URL.
+ *
+ * The protocol of the URL will be changed to "ws" or "wss" depending on the protocol in the original.
  *
  * For example, if the Window is at http://machine.local, calling
- * relativeWebSocketURL("/ws") would return "ws://machine.local/ws".
+ * toWebSocketURL("/ws") would return "ws://machine.local/ws".
  */
-export function relativeWebSocketURL(path: string): URL {
-    return new URL((window.location.protocol === "https:" ? "wss://" : "ws://") + window.location.host + path);
+export function toWebSocketURL(url: string | URL): URL {
+    url = new URL(url, window.location.href);
+    url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:";
+    return url;
 }
 
 /**

@@ -9,26 +9,52 @@ import { assert } from "chai";
 import { Server } from "mock-socket";
 import { ReconnectingWebSocket } from "../websocket";
 import { Client } from "./client";
-import { WebSocketTransport } from "./websocket";
+import { FetchTransport } from "./fetch-transport";
+import { StubTransport } from "./stub-transport";
+import { WebSocketNotifications } from "./websocket-notifications";
 
-suite("jsonrpc.Connection", function () {
-    test("basics", async function () {
+suite("jsonrpc.client", function () {
+    test("calls", async function () {
+        const fetchCalled = new DeferredPromise<{ url: URL; options: RequestInit }>();
+
+        // eslint-disable-next-line @typescript-eslint/require-await
+        const fetchImpl = async (url: URL | string, options: RequestInit) => {
+            fetchCalled.resolve({ url: new URL(url), options });
+            return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: [4, 5, 6] }));
+        };
+
+        const url = new URL("http://example.local/rpc");
+        const transport = new FetchTransport(url, true, fetchImpl);
+        const client = new Client(transport);
+
+        const req = client.call("test-method", [1, 2, 3]);
+
+        const resp = await req;
+        assert.deepEqual(resp, [4, 5, 6]);
+
+        const called = await fetchCalled;
+
+        assert.equal(called.url.href, "http://example.local/rpc/test-method");
+        assert.equal(called.options.method, "POST");
+        assert.equal((called.options.headers as Record<string, string>)?.["Content-Type"], "application/json");
+    });
+
+    test("notifications", async function () {
         const url = new URL("ws://localhost:8080");
         const server = new Server(url.href);
         const ws = new ReconnectingWebSocket(url);
-        const transport = new WebSocketTransport(ws);
+        const wsNotifications = new WebSocketNotifications(ws);
         const connected = new Barrier();
-        const gotMessage = new DeferredPromise();
+        const readyForNotification = new Barrier();
 
         server.on("connection", (socket) => {
             connected.open();
-            socket.on("message", (data) => {
-                gotMessage.resolve(data);
+            void readyForNotification.then(() => {
                 socket.send(
                     JSON.stringify({
                         jsonrpc: "2.0",
-                        id: 1,
-                        result: [4, 5, 6],
+                        method: "test-notification",
+                        params: [4, 5, 6],
                     }),
                 );
             });
@@ -38,14 +64,27 @@ suite("jsonrpc.Connection", function () {
 
         assert.isTrue(ws.status == "connected");
 
-        const client = new Client(url, transport);
+        const client = new Client(new StubTransport(), wsNotifications.channel);
 
-        const req = client.call("test-method", [1, 2, 3]);
+        const gotNotification = new DeferredPromise<unknown>();
+        client.subscribe("test-notification", (params) => gotNotification.resolve(params));
 
-        const sentData = await gotMessage;
-        assert.equal(sentData, `{"jsonrpc":"2.0","method":"test-method","id":1,"params":[1,2,3]}`);
+        readyForNotification.open();
 
-        const resp = await req;
+        const notification = await gotNotification;
+        assert.deepEqual(notification, [4, 5, 6]);
+    });
+
+    test("stub", async function () {
+        const transport = new StubTransport();
+        const client = new Client(transport);
+
+        transport.stub("test-method", (request) => {
+            assert.deepEqual(request.params, [1, 2, 3]);
+            return { result: [4, 5, 6] };
+        });
+
+        const resp = await client.call("test-method", [1, 2, 3]);
         assert.deepEqual(resp, [4, 5, 6]);
     });
 });

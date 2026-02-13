@@ -7,34 +7,26 @@
 import type { IDisposable } from "@glimmer/common/disposable";
 import { Emitter } from "../events";
 import { TransportError } from "./errors";
-import type { Request, Response } from "./types";
+import type { Notification, Request, Response } from "./types";
 
 export type StubCallback<T = unknown> = (request: Request<T>) => Response | void | Promise<Response | void>;
 
 /**
  * A stub transport useful for testing.
  *
- * stub() can be used to quickly stub specific methods.
- * reply() and notify() can be used for sending responses and notifications.
- * onRequestSend() can be used to to listen for all requests.
+ * `stub()` can be used to provide implementations for specific methods.
+ * `notify()` can be used for sending notifications.
+ *
  */
+export class StubTransport {
+    public readonly url = new URL("stub://");
 
-export class TransportStub {
-    public closed: boolean = false;
-
-    private _onReceived = new Emitter<Response>();
-    onReceived = this._onReceived.event;
+    private _channel = new Emitter<Notification>();
+    channel = this._channel.event;
 
     protected _stubs: Map<string, StubCallback<unknown>> = new Map();
 
-    close() {
-        this.closed = true;
-    }
-
-    async send(request: Request<unknown>): Promise<void> {
-        if (this.closed) {
-            throw new TransportError("transport closed");
-        }
+    async send(request: Request<unknown>): Promise<Response<unknown>> {
         if (!request.method || !request.id) {
             throw new TransportError("invalid request");
         }
@@ -42,12 +34,16 @@ export class TransportStub {
         const stub = this._stubs.get(request.method);
 
         if (!stub) {
-            // this.reply({ id, method, error: { code: -1, message: "Method not stubbed" } });
-            return;
+            return this._makeResponse(request, { error: { code: -1, message: "Method not stubbed" } });
         }
 
         const resp = await stub(request);
-        this.reply({ id: request.id, method: request.method, ...resp });
+
+        return this._makeResponse(request, resp ?? {});
+    }
+
+    private _makeResponse(request: Request<unknown>, resp: Partial<Response>): Response {
+        return { id: request.id ?? -1, method: request.method ?? "", ...resp };
     }
 
     stub<T>(method: string, callback: StubCallback<T>): IDisposable {
@@ -63,11 +59,7 @@ export class TransportStub {
         };
     }
 
-    reply(response: Response) {
-        this._onReceived.fire(response);
-    }
-
-    notify(notification: Request) {
-        this._onReceived.fire(notification);
+    notify(notification: Notification) {
+        this._channel.fire(notification);
     }
 }

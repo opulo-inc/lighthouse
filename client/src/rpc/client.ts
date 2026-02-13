@@ -21,13 +21,9 @@
 
 import { DeferredPromise } from "@glimmer/common/async";
 import type { IDisposable } from "@glimmer/common/disposable";
-import { Client, TransportStub, WebSocketTransport } from "@glimmer/common/jsonrpc";
+import { Client, FetchTransport, StubTransport, WebSocketNotifications } from "@glimmer/common/jsonrpc";
 import type { NotificationCallback } from "@glimmer/common/jsonrpc/types";
-import {
-    ReconnectingWebSocket,
-    relativeWebSocketURL,
-    type ReconnectingWebSocketStatus,
-} from "@glimmer/common/websocket";
+import { ReconnectingWebSocket, toWebSocketURL, type ReconnectingWebSocketStatus } from "@glimmer/common/websocket";
 import { create } from "@glimmer/common/yrsa";
 
 let _client: Client | null = null;
@@ -36,10 +32,10 @@ const _clientPromise = new DeferredPromise<Client>();
 /**
  * Initializes the client with a stub transport, suitable for testing and for the gallery.
  */
-export function createStub(): { client: Client; transport: TransportStub } {
-    const transport = new TransportStub();
+export function createStub(): { client: Client; transport: StubTransport } {
+    const transport = new StubTransport();
 
-    _client = new Client(new URL("stub://"), transport);
+    _client = new Client(transport, transport.channel);
     _clientPromise.resolve(_client);
 
     _statusStore.set({ status: "connected" });
@@ -52,8 +48,9 @@ export function createStub(): { client: Client; transport: TransportStub } {
  */
 export function createWebSocket(url?: URL | null) {
     url ??= defaultHostURL;
+    const wsUrl = toWebSocketURL(url);
 
-    const ws = new ReconnectingWebSocket(url, {
+    const ws = new ReconnectingWebSocket(wsUrl, {
         onConnected: () => {
             _statusStore.set({ status: "connected" });
         },
@@ -65,9 +62,10 @@ export function createWebSocket(url?: URL | null) {
         },
     });
 
-    const transport = new WebSocketTransport(ws);
+    const wsNotifications = new WebSocketNotifications(ws);
+    const transport = new FetchTransport(url);
 
-    _client = new Client(url, transport);
+    _client = new Client(transport, wsNotifications.channel);
     _clientPromise.resolve(_client);
 
     _statusStore.set({ status: ws.status });
@@ -89,9 +87,9 @@ export const isConnected = _statusStore.select((s) => s.status === "connected");
 
 const defaultHostURL = window.location.port
     ? /* Special case for development where the host and client are running on different ports */
-      new URL(`ws://${window.location.hostname}:8080/rpc`)
+      new URL(`http://${window.location.hostname}:8080/rpc`)
     : /* Otherwise, same port, just with ws:// and the correct path */
-      relativeWebSocketURL("/rpc");
+      new URL("/rpc", window.location.href);
 
 /**
  * Calls a method on the host via RPC.

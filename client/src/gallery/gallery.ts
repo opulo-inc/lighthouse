@@ -6,7 +6,7 @@
 
 import { Disposables } from "@glimmer/common/disposable";
 import { enableLiveReload } from "@glimmer/common/esbuild";
-import { TransportStub, type StubCallback } from "@glimmer/common/jsonrpc";
+import { StubTransport, type StubCallback } from "@glimmer/common/jsonrpc";
 import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
@@ -45,7 +45,7 @@ for (const entry of processedEntries) {
 export class GlGallery extends GlimmerElement {
     static override styles = [designTokensStyles, ...GlimmerElement.styles, tableStyles, galleryStyles];
 
-    private _transportStub!: TransportStub;
+    private _transportStub!: StubTransport;
     private _context!: GalleryContext;
     private _router = new RouteController(this);
     private _nav = createRef<GlSidenav>();

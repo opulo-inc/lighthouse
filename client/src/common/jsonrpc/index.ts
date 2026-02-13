@@ -6,7 +6,8 @@
 
 export { Client } from "./client";
 export { CallError } from "./errors";
-export { TransportStub, type StubCallback } from "./transport-stub";
+export { FetchTransport } from "./fetch-transport";
+export { StubTransport, type StubCallback } from "./stub-transport";
 export {
     type Error,
     type Notification,
@@ -15,4 +16,4 @@ export {
     type RequestParams,
     type Response,
 } from "./types";
-export { WebSocketTransport } from "./websocket";
+export { WebSocketNotifications } from "./websocket-notifications";
