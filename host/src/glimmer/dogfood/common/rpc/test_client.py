@@ -29,7 +29,9 @@ class TestClient:
     def __post_init__(self):
         self.service.on_notify.add_listener(self.notifications.add)
 
-    async def call_with_response(self, method: str, params: jsonrpc.ParameterValues | None = None) -> jsonrpc.Response:
+    async def call_with_response(
+        self, method: str, params: jsonrpc.ParameterValues | None = None
+    ) -> jsonrpc.OkResponse:
         response = await self.service.dispatcher.dispatch(
             jsonrpc.Request(
                 id=next(self.id_),
@@ -40,7 +42,8 @@ class TestClient:
 
         assert response is not None, f"expected response from {method}"
 
-        response.raise_for_error()
+        if isinstance(response, jsonrpc.ErrResponse):
+            raise response.as_exception()
 
         return response
 
@@ -104,7 +107,8 @@ class ServerTestClient:
 
         assert response is not None, f"expected response from {method}"
 
-        response.raise_for_error()
+        if isinstance(response, jsonrpc.ErrResponse):
+            raise response.as_exception()
 
         return response
 
