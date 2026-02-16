@@ -72,6 +72,9 @@ class AsyncEventStream[V](AsyncIterator[V]):
 
     @override
     def __aiter__(self) -> AsyncEventStream[V]:
+        if not self._remove_listener:
+            msg = "AsyncEventStream must be used as a context manager"
+            raise RuntimeError(msg)
         return self
 
     @override
