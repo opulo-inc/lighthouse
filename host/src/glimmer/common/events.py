@@ -107,7 +107,6 @@ class Event[**T](IEvent[T]):
     @override
     def add_listener(self, callback):
         self._listeners.add(callback)
-        _LOG.debug("added listener", emitter="{self!r}", callback="{callback!r}")
         return RemoveListener(functools.partial(self.remove_listener, callback))
 
     __call__ = add_listener
@@ -115,7 +114,6 @@ class Event[**T](IEvent[T]):
     @override
     def remove_listener(self, callback):
         self._listeners.discard(callback)
-        _LOG.debug("removed listener", emitter="{self!r}", callback="{callback!r}")
 
 
 @dataclass(kw_only=True, slots=True, repr=False, frozen=True)
