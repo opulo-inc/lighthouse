@@ -6,39 +6,47 @@
 Request dispatcher, which given a method and a request, invokes the request and creates a response.
 """
 
+import inspect
 from collections.abc import Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
 
 from glimmer.common.contextvars_ext import use_contextvar
-from glimmer.common.jsonrpc import sansio
+from glimmer.common.jsonrpc.sansio import (
+    AsyncMethod,
+    ErrResponse,
+    Request,
+    Response,
+    create_response,
+    dispatcher,
+)
 
-current_request: ContextVar[sansio.Request | None] = ContextVar("current_request", default=None)
+current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
 class Dispatcher:
-    routes: Mapping[str, sansio.AsyncMethod]
+    routes: Mapping[str, AsyncMethod]
 
     async def handle(self, request: str) -> str | None:
         response = await self.dispatch(request)
+        return dispatcher.encode_response(response)
 
-        if response is None:
-            return None
-
-        return sansio.dispatcher.encode_response(response)
-
-    async def dispatch(self, request: sansio.Request | str) -> sansio.Response | None:
-        match sansio.dispatcher.resolve_request(self.routes, request):
-            case None:
-                # Request is a notification, no response
-                return None
-            case sansio.Response() as response:
-                # Request error
+    async def dispatch(self, request: Request | str) -> Response:
+        match dispatcher.resolve_request(self.routes, request):
+            case ErrResponse() as response:
                 return response
             case (request, method, bound):
                 pass
 
+        return await self.invoke(request, method, bound)
+
+    async def invoke(
+        self,
+        request: Request,
+        method: AsyncMethod,
+        bound: inspect.BoundArguments,
+    ) -> Response:
         try:
             with use_contextvar(current_request, request):
                 result = await method.invoke(bound)
@@ -46,4 +54,4 @@ class Dispatcher:
         except Exception as err:  # noqa: BLE001
             result = err
 
-        return sansio.dispatcher.create_response(request, result)
+        return create_response(request, result)

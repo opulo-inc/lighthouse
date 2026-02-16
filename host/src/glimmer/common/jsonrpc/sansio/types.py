@@ -11,13 +11,10 @@ from typing import Any
 type JSONArray = Sequence[Any]
 type JSONObject = Mapping[str, Any]
 
-# NOTE: JSON-RPC's spec calls these "Parameter Values" which is what we'd typically just call "Arguments". Therefore,
-# even though the field is named "params", the type is "ParameterValues".
-
-type ParameterValues = JSONArray | JSONObject | None
+type ParameterValues = JSONObject | None
 type Result = JSONArray | JSONObject | Any | None
-type ErrorData = JSONArray | JSONObject | Any | None
-type RequestID = int | str | None
+type ErrorData = JSONObject | None
+type MessageID = int | str
 
 
 class ErrorCode(enum.IntEnum):

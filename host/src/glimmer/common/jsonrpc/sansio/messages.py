@@ -3,20 +3,33 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Basic implementation of JSON-RPC 2.0 message types
+Message types used for RPC requests, responses, and notifications.
+
+These are modified versions of the usual JSON-RPC 2.0 messages, mostly simplifying for our use case:
+
+- We do not use the `jsonrpc` field.
+- Requests do not require an ID, simplifying the case of using basic HTTP since correlation of responses to requests is
+  handled by the transport layer (HTTP request/response correlation).
+- Request parameters are always passed by name, simplifying parameter parsing and validation.
+- Error data must be a JSON object or null, never an array, simplifying error handling and validation.
+- Instead of Notifications being a type of Request, Notifications are completely distinct, eliminating the
+  need for dealing with requests that might be notifications in our routing logic.
+- Responses and Notifications include a millisecond timestamp field (`ts`).
+- There are no batches.
 
 See:
--https://www.jsonrpc.org/specification
+- JSON-RPC Specification: https://www.jsonrpc.org/specification
+
 """
 
 from __future__ import annotations
 
-from typing import Self, final
+from typing import Self
 
 import pydantic
 from pydantic_core import PydanticSerializationError
 
-from glimmer.common.dataclasses_ext import DataclassInstance
+from glimmer.common.time_ext import time_ms
 
 from .errors import (
     EncodeError,
@@ -25,15 +38,7 @@ from .errors import (
     RequestError,
     RPCError,
 )
-from .types import ErrorCode, ErrorData, ParameterValues, RequestID, Result
-
-
-@final
-class Unset(pydantic.BaseModel):  # pyright: ignore[reportUninitializedInstanceVariable]
-    pass
-
-
-unset = Unset()
+from .types import ErrorCode, ErrorData, MessageID, ParameterValues, Result
 
 
 class _Base(pydantic.BaseModel):
@@ -50,58 +55,22 @@ class _Base(pydantic.BaseModel):
             raise InvalidParametersError(reason=f"{err}", cause=err) from err
 
     def encode(self) -> str:
-        exclude = set()
-        for k in self.__class__.model_fields:
-            if getattr(self, k) == unset:
-                exclude.add(k)
-
         try:
-            return self.model_dump_json(exclude_none=False, exclude=exclude, warnings="error")
+            return self.model_dump_json(exclude_none=False, warnings="error")
         except PydanticSerializationError as err:
             raise EncodeError(reason=f"{err}", cause=err) from err
 
 
 class Request(_Base):
-    jsonrpc: str = "2.0"
+    id: MessageID | None = None
     method: str
-    id: RequestID = None
     params: ParameterValues = None
-
-    @property
-    def is_notification(self):
-        return self.id is None
-
-    @pydantic.model_validator(mode="after")
-    def validate_request(self):
-        if self.jsonrpc != "2.0":
-            msg = "jsonrpc field must be '2.0'"
-            raise ValueError(msg)
-        return self
 
 
 class Notification(_Base):
-    jsonrpc: str = "2.0"
-    method: str
-    params: pydantic.SerializeAsAny[ParameterValues]
-
-    @classmethod
-    def create(
-        cls, method: str, params: pydantic.BaseModel | DataclassInstance | ParameterValues | None
-    ) -> Notification:
-        match params:
-            case (pydantic.BaseModel() | DataclassInstance()) as model:
-                params = (model,)
-            case _:
-                pass
-
-        return cls(
-            method=method,
-            params=params,
-        )
-
-    @property
-    def is_notification(self):
-        return True
+    name: str
+    ts: int = pydantic.Field(default_factory=time_ms)
+    value: pydantic.SerializeAsAny[Result] = None
 
 
 class Error(_Base):
@@ -110,121 +79,91 @@ class Error(_Base):
     data: pydantic.SerializeAsAny[ErrorData] = None
 
 
-class Response(_Base):
-    jsonrpc: str = "2.0"
-    id: RequestID
-    result: pydantic.SerializeAsAny[Result | Unset] = unset
-    error: Error | Unset = unset
-
-    @property
-    def is_error(self):
-        return self.error != unset
-
-    def raise_for_error(self) -> None:
-        error = self.error
-        if isinstance(error, Unset):
-            return
-
-        raise RequestError(
-            code=error.code,
-            msg=error.message or "",
-            data=error.data,
-        )
+class OkResponse(_Base):
+    id: MessageID
+    ts: int = pydantic.Field(default_factory=time_ms)
+    result: pydantic.SerializeAsAny[Result]
 
     def result_as[T](self, type_: type[T]) -> T:
-        if self.is_error:
-            msg = f"response is an error: {self.error!r}"
-            raise ValueError(msg)
-
-        if self.result is unset:
-            msg = "response has no result"
-            raise ValueError(msg)
-
         if not isinstance(self.result, type_):
             msg = f"response result is not of expected type {type_!r}, got {type(self.result)!r}"
             raise TypeError(msg)
-
         return self.result
 
-    @pydantic.model_validator(mode="after")
-    def validate_response(self):
-        if self.jsonrpc != "2.0":
-            msg = "jsonrpc field must be '2.0'"
-            raise ValueError(msg)
 
-        if self.result != unset and (self.id is None or self.id == ""):
-            msg = "id must be a valid int or non-empty string"
-            raise ValueError(msg)
+class ErrResponse(_Base):
+    id: MessageID | None
+    ts: int = pydantic.Field(default_factory=time_ms)
+    error: Error
 
-        if self.error == unset and self.result == unset:
-            msg = "result or error must be set"
-            raise ValueError(msg)
+    def as_exception(self):
+        return RequestError(
+            code=self.error.code,
+            msg=self.error.message or "",
+            data=self.error.data,
+        )
 
-        if self.error != unset and self.result != unset:  # noqa: PLR1714
-            msg = f"result can not be present if error is set, error is {self.error!r}"
-            raise ValueError(msg)
 
-        return self
+type Response = OkResponse | ErrResponse
 
-    @classmethod
-    def create(cls, *, request: Request | None, result: Result | Response | BaseException) -> Response:
-        if request and request.is_notification:
-            msg = "cannot create Response for notification Request"
-            raise ValueError(msg)
 
-        match result:
-            # It's already a response, so just set the ID.
-            case Response() as response:
-                response.id = request.id if request else None
-                return response
-
-            case RPCError() as err:
-                return cls.create_error(
-                    id=request.id if request else None,
+def create_err_response(result: Exception, id: MessageID | None = None) -> ErrResponse:
+    match result:
+        case RPCError() as err:
+            return ErrResponse(
+                id=id,
+                error=Error(
                     code=err.code,
                     message=err.message,
                     data=err.data,
-                )
+                ),
+            )
 
-            case Exception() as err:
-                return cls.create_error(
-                    id=request.id if request else None,
+        case Exception() as err:
+            return ErrResponse(
+                id=id,
+                error=Error(
                     code=ErrorCode.INTERNAL_ERROR,
                     message=f"{type(err).__name__}: {err}",
-                )
+                ),
+            )
 
-            case _:
-                pass
 
-        if request is None:
-            msg = "request must be provided for non-error results"
-            raise ValueError(msg)
+def create_response(request: Request | None, result: Result | Response | Exception) -> Response:
+    request_id = request.id if request else None
 
-        match result:
-            # Pydantic model / dataclasses
-            case (pydantic.BaseModel() | DataclassInstance()) as model:
-                return cls(
-                    id=request.id,
-                    result=model,
-                )
+    match result:
+        # If already a response, just ensure the ID is set correctly (if request is provided) and return it
+        case (OkResponse() | ErrResponse()) as response:
+            if request_id is not None:
+                response.id = request_id
+            return response
 
-            # Everything else
-            case _:
-                return cls(
-                    id=request.id,
-                    result=result,
-                )
+        case Exception() as err:
+            return create_err_response(err, request_id)
 
-    @classmethod
-    def create_error(
-        cls,
-        *,
-        id: int | str | None,
-        code: int,
-        message: str = "",
-        data: ErrorData = None,
-    ) -> Response:
-        return Response(
-            id=id,
-            error=Error(code=code, message=message, data=data),
-        )
+        case _:
+            pass
+
+    if request is None:
+        msg = "request must be provided for non-error results"
+        raise ValueError(msg)
+
+    return OkResponse(
+        id=request_id if request_id is not None else time_ms(),
+        result=result,
+    )
+
+
+def decode_response(data: str) -> Response:
+    adapter = pydantic.TypeAdapter(OkResponse | ErrResponse)
+    return adapter.validate_json(data)
+
+
+def result_as[T](response: Response, type_: type[T]) -> T:
+    match response:
+        case ErrResponse(error=error):
+            msg = f"response is an error {error.code}: {error.message!r}"
+            raise ValueError(msg) from response.as_exception()
+        case OkResponse():
+            return response.result_as(type_)

@@ -31,9 +31,6 @@ class Plugin:
         msg = await request.text()
         resp = await self.dispatcher.dispatch(msg)
 
-        if resp is None:
-            return web.Response()
-
         msg = resp.encode()
 
         return web.Response(

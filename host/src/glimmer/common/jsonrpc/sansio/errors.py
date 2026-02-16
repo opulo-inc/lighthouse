@@ -21,9 +21,9 @@ class InvalidSyncAsyncMethodError(InvalidMethodError):
     pass
 
 
-class ConflictingParameterBindingError(InvalidMethodError):
+class InvalidParameterBindingError(InvalidMethodError):
     def __init__(self, *, name: str) -> None:
-        super().__init__(f"Method {name!r} can not have both positional and named parameters")
+        super().__init__(f"Method {name!r} can not have positional-only arguments")
 
 
 class MissingParameterAnnotationError(InvalidMethodError):
@@ -115,13 +115,6 @@ class InvalidParametersError(RequestError):
         msg = f"{err.error_count()} validation errors for {err.title}"
 
         return dict(summary=msg, details=details)
-
-
-class InvalidParameterStructureError(RequestError):
-    CODE = ErrorCode.INVALID_PARAMS
-
-    def __init__(self, *, method: str, expected: str, actual: str):
-        super().__init__(f"Parameter values for {method} should be an {expected}, got {actual!r}")
 
 
 class InvalidParameterNameError(RequestError):

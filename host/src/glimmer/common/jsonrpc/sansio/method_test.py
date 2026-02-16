@@ -10,14 +10,13 @@ from typing import Any
 import pytest
 
 from .errors import (
-    ConflictingParameterBindingError,
+    InvalidParameterBindingError,
     InvalidParameterNameError,
-    InvalidParameterStructureError,
     InvalidParameterValueError,
     InvalidSyncAsyncMethodError,
     MissingParameterAnnotationError,
 )
-from .method import AsyncMethod, ParameterBinding, SyncMethod
+from .method import AsyncMethod, SyncMethod
 
 
 def test_invalid_sync_async():
@@ -35,52 +34,48 @@ def test_invalid_sync_async():
 
 
 def test_parameter_styles():
-    def pos_only(a: int, b: int, c: int, /):
+    def unspecified(a: int, b: int, c: int):
         pass
 
-    m = SyncMethod.create(pos_only)
-    assert m.binding == ParameterBinding.BY_POSITION
+    assert SyncMethod.create(unspecified)
 
     def kw_only(*, a: int, b: int, c: int):
         pass
 
-    m = SyncMethod.create(kw_only)
-    assert m.binding == ParameterBinding.BY_NAME
+    assert SyncMethod.create(kw_only)
 
-    def unspecified(a: int, b: int, c: int):
+    def pos_only(a: int, b: int, c: int, /):
         pass
 
-    m = SyncMethod.create(unspecified)
-    assert m.binding == ParameterBinding.BY_EITHER
+    with pytest.raises(InvalidParameterBindingError):
+        SyncMethod.create(pos_only)
 
     def pos_only_with_unspecified(a: int, b: int, /, c: int):
         pass
 
-    m = SyncMethod.create(pos_only_with_unspecified)
-    assert m.binding == ParameterBinding.BY_POSITION
+    with pytest.raises(InvalidParameterBindingError):
+        SyncMethod.create(pos_only_with_unspecified)
 
     def kw_only_with_unspecified(a: int, b: int, *, c: int):
         pass
 
-    m = SyncMethod.create(kw_only_with_unspecified)
-    assert m.binding == ParameterBinding.BY_NAME
+    assert SyncMethod.create(kw_only_with_unspecified)
 
-    def pos_only_var(a: int, b: int, c: int, /, *args: list[str]):
+    def pos_var(a: int, b: int, c: int, *args: list[str]):
         pass
 
-    m = SyncMethod.create(pos_only_var)
-    assert m.binding == ParameterBinding.BY_POSITION
+    with pytest.raises(InvalidParameterBindingError):
+        SyncMethod.create(pos_var)
 
     def named_only_var(*, a: int, b: int, c: int, **kwargs: dict[str, str]):
         pass
 
-    m = SyncMethod.create(named_only_var)
-    assert m.binding == ParameterBinding.BY_NAME
+    assert SyncMethod.create(named_only_var)
 
     def mixed(a: int, /, *, b: int):
         pass
 
-    with pytest.raises(ConflictingParameterBindingError):
+    with pytest.raises(InvalidParameterBindingError):
         _ = SyncMethod.create(mixed)
 
 
@@ -106,13 +101,18 @@ def test_parameter_styles_on_methods():
 
     e = Example()
 
-    assert SyncMethod.create(e.pos_only).binding == ParameterBinding.BY_POSITION
-    assert SyncMethod.create(e.kw_only).binding == ParameterBinding.BY_NAME
-    assert SyncMethod.create(e.unspecified).binding == ParameterBinding.BY_EITHER
-    assert SyncMethod.create(e.pos_only_with_unspecified).binding == ParameterBinding.BY_POSITION
-    assert SyncMethod.create(e.kw_only_with_unspecified).binding == ParameterBinding.BY_NAME
+    with pytest.raises(InvalidParameterBindingError):
+        SyncMethod.create(e.pos_only)
 
-    with pytest.raises(ConflictingParameterBindingError):
+    assert SyncMethod.create(e.kw_only)
+    assert SyncMethod.create(e.unspecified)
+
+    with pytest.raises(InvalidParameterBindingError):
+        SyncMethod.create(e.pos_only_with_unspecified)
+
+    assert SyncMethod.create(e.kw_only_with_unspecified)
+
+    with pytest.raises(InvalidParameterBindingError):
         SyncMethod.create(Example.mixed)
 
 
@@ -148,9 +148,6 @@ def test_validate_invocation_errors():
     with pytest.raises(InvalidParameterNameError):
         _ = m.bind(None)
 
-    with pytest.raises(InvalidParameterStructureError):
-        _ = m.bind(["hello", "world"])
-
     with pytest.raises(InvalidParameterNameError):
         _ = m.bind(dict(name="hello", not_valid="world"))
 
@@ -170,7 +167,7 @@ def test_validate_coercion():
         pass
 
     m = SyncMethod.create(has_coercion)
-    v = m.bind(["123.456"])
+    v = m.bind(dict(value="123.456"))
 
     assert isinstance(v.arguments["value"], decimal.Decimal)
     assert v.arguments["value"] == decimal.Decimal("123.456")
@@ -181,7 +178,7 @@ def test_validate_single_dict_param():
         return incoming
 
     m = SyncMethod.create(hello_dict)
-    v = m.bind([dict(a=1)])
+    v = m.bind(dict(incoming=dict(a=1)))
 
     assert isinstance(v.arguments["incoming"], dict)
     assert v.arguments["incoming"] == dict(a=1)
@@ -192,27 +189,22 @@ def test_lambda_nullary():
     m = SyncMethod.create(nullary_fn)
 
     assert m.name == "<lambda>"
-    assert m.binding == ParameterBinding.BY_EITHER  # This is the correct type for nullary functions
 
-    v = m.bind([])
+    v = m.bind(None)
     assert m.invoke(v) == "hello"
 
 
 def test_positional_lambda():
     pos_fn = lambda a, b, /: a + b
 
-    m = SyncMethod.create(pos_fn)
-    assert m.binding == ParameterBinding.BY_POSITION
-
-    v = m.bind([1, 2])
-    assert m.invoke(v) == 3
+    with pytest.raises(InvalidParameterBindingError):
+        SyncMethod.create(pos_fn)
 
 
 def test_named_lambda():
     pos_fn = lambda *, a, b: a + b
 
     m = SyncMethod.create(pos_fn)
-    assert m.binding == ParameterBinding.BY_NAME
 
     v = m.bind(dict(a=1, b=2))
     assert m.invoke(v) == 3
@@ -221,11 +213,8 @@ def test_named_lambda():
 def test_args_lambda():
     pos_fn = lambda *args: sum(args)
 
-    m = SyncMethod.create(pos_fn)
-    assert m.binding == ParameterBinding.BY_POSITION
-
-    v = m.bind([1, 2, 3])
-    assert m.invoke(v) == 6
+    with pytest.raises(InvalidParameterBindingError):
+        SyncMethod.create(pos_fn)
 
 
 @pytest.mark.asyncio
@@ -233,7 +222,6 @@ async def test_kwargs_lambda():
     pos_fn = lambda **kwargs: sum(kwargs.values())
 
     m = SyncMethod.create(pos_fn)
-    assert m.binding == ParameterBinding.BY_NAME
 
     v = m.bind(dict(a=1, b=2, c=3))
     assert m.invoke(v) == 6

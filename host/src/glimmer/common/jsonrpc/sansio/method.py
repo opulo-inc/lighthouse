@@ -4,18 +4,16 @@
 
 from __future__ import annotations
 
-import enum
 import inspect
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Self, override
 
 import pydantic
 
 from .errors import (
-    ConflictingParameterBindingError,
+    InvalidParameterBindingError,
     InvalidParameterNameError,
-    InvalidParameterStructureError,
     InvalidParameterValueError,
     InvalidSyncAsyncMethodError,
     InvalidValidationModelError,
@@ -25,6 +23,7 @@ from .messages import ParameterValues, Response, Result
 
 type MethodFnReturn = Response | Result
 type AsyncMethodFn = Callable[..., Awaitable[MethodFnReturn]]
+type AsyncGeneratorMethodFn = Callable[..., AsyncGenerator]
 type SyncMethodFn = Callable[..., MethodFnReturn]
 type MethodFn = AsyncMethodFn | SyncMethodFn
 type JSONSchema = dict[str, Any]
@@ -35,7 +34,6 @@ type Method = AsyncMethod | SyncMethod
 class BaseMethod[M: SyncMethodFn | AsyncMethodFn]:
     name: str
     fn: M
-    binding: ParameterBinding = field(repr=False)
     signature: inspect.Signature = field(repr=False)
     model: type[pydantic.BaseModel] = field(repr=False)
 
@@ -45,7 +43,7 @@ class BaseMethod[M: SyncMethodFn | AsyncMethodFn]:
             name = fn.__name__
 
         signature = inspect.signature(fn, follow_wrapped=True, eval_str=True)
-        binding = determine_parameter_binding(fn, signature)
+
         model = model_from_signature(
             name=name,
             fn=fn,
@@ -55,7 +53,6 @@ class BaseMethod[M: SyncMethodFn | AsyncMethodFn]:
         return cls(
             fn=fn,
             name=name,
-            binding=binding,
             signature=signature,
             model=model,
         )
@@ -69,53 +66,15 @@ class BaseMethod[M: SyncMethodFn | AsyncMethodFn]:
     def bind(self, parameter_values: ParameterValues) -> inspect.BoundArguments:
         """Given a set of parameter values, validates, processes, and creates a `BoundArguments` instance that can be
         used with `invoke`."""
-        args, kwargs = self.validate_argument_binding(parameter_values)
-        bound = self.validate_argument_names(args, kwargs)
+        if parameter_values is None:
+            parameter_values = {}
+
+        bound = self.validate_argument_names(parameter_values)
         bound = self.validate_argument_types(bound)
+
         return bound
 
-    def validate_argument_binding(self, parameter_values: ParameterValues) -> tuple[Sequence[Any], Mapping[str, Any]]:
-        """Lower-level helper for `bind()` that validates that the given parameter values match the binding style used
-        by this method."""
-
-        args_type_name = type(parameter_values).__qualname__
-
-        args: Sequence[Any] | None = ()
-        kwargs: Mapping[str, Any] | None = {}
-
-        match self.binding:
-            case ParameterBinding.BY_POSITION:
-                match parameter_values:
-                    case Mapping():
-                        raise InvalidParameterStructureError(
-                            method=self.name, expected="array (sequence)", actual=args_type_name
-                        )
-                    case Sequence():
-                        args = parameter_values
-                    case None:
-                        pass
-            case ParameterBinding.BY_NAME:
-                match parameter_values:
-                    case Mapping():
-                        kwargs = parameter_values
-                    case Sequence():
-                        raise InvalidParameterStructureError(
-                            method=self.name, expected="object (mapping)", actual=args_type_name
-                        )
-                    case None:
-                        pass
-            case ParameterBinding.BY_EITHER:
-                match parameter_values:
-                    case Mapping():
-                        kwargs = parameter_values
-                    case Sequence():
-                        args = parameter_values
-                    case None:
-                        pass
-
-        return args, kwargs
-
-    def validate_argument_names(self, args: Sequence[Any], kwargs: Mapping[str, Any]) -> inspect.BoundArguments:
+    def validate_argument_names(self, kwargs: Mapping[str, Any]) -> inspect.BoundArguments:
         """Lower-level helper for `bind()` that validates that the given parameters match the expected parameter
         names for this method."""
 
@@ -124,7 +83,7 @@ class BaseMethod[M: SyncMethodFn | AsyncMethodFn]:
         # both positional and named args with the given values, which gives us a nice dictionary to pass on to Pydantic.
 
         try:
-            bound = self.signature.bind(*args, **kwargs)
+            bound = self.signature.bind(**kwargs)
         except TypeError as err:
             raise InvalidParameterNameError(method=self.name, message=f"{err}") from err
 
@@ -183,45 +142,9 @@ class AsyncMethod(BaseMethod[AsyncMethodFn]):
         return await self.fn(*bound.args, **bound.kwargs)
 
 
-class ParameterBinding(enum.StrEnum):
-    BY_POSITION = enum.auto()
-    BY_NAME = enum.auto()
-    BY_EITHER = enum.auto()
-
-
-def determine_parameter_binding(fn: MethodFn, signature: inspect.Signature) -> ParameterBinding:
-    """Determines the function's parameter binding:
-
-    - If the function has only positional parameters, it's `BY_POSITION`.
-    - If the function has only named parameters, it's `BY_NAME`.
-    - If the function does specify any named-only or positional-only parameters, it's `BY_EITHER`.
-    - If the function has a mix of named-only, positional-only, and positional or named parameters,
-      then `InvalidMethodError` is raised.
-
-    This is needed because JSON-RPC requires that `Request.params` is either an `Array` (for positional parameters) or
-    an `Object` (for named parameters), whereas Python is a bit more loose.
-    """
-    has_pos_only = False
-    has_kw_only = False
-
-    for p in signature.parameters.values():
-        if p.kind in (inspect.Parameter.KEYWORD_ONLY, inspect.Parameter.VAR_KEYWORD):
-            has_kw_only = True
-        elif p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.VAR_POSITIONAL):
-            has_pos_only = True
-
-    if has_pos_only and has_kw_only:
-        raise ConflictingParameterBindingError(name=fn.__qualname__)
-
-    if has_kw_only:
-        return ParameterBinding.BY_NAME
-    if has_pos_only:
-        return ParameterBinding.BY_POSITION
-
-    return ParameterBinding.BY_EITHER
-
-
 def model_from_signature(name: str, fn: MethodFn, signature: inspect.Signature) -> type[pydantic.BaseModel]:
+    validate_parameter_binding(name, fn, signature)
+
     fields = {}
 
     # Note: this is actually the best way to check, since types.LambdaType is the same as types.FunctionType
@@ -254,3 +177,15 @@ def model_from_signature(name: str, fn: MethodFn, signature: inspect.Signature) 
         raise InvalidValidationModelError(fn=fn, message=f"{err}") from err
 
     return model
+
+
+def validate_parameter_binding(name: str, fn: MethodFn, signature: inspect.Signature):
+    """Checks if a function has any positional-only arguments.
+
+    This is needed because our RPC messages expect to pass parameters by name (keyword arguments), but Python allows
+    a function to have a mix of binding types, and it's not possible for us to pass positional-only parameters by name.
+    """
+
+    for p in signature.parameters.values():
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.VAR_POSITIONAL):
+            raise InvalidParameterBindingError(name=name)
