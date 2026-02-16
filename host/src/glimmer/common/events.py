@@ -11,8 +11,11 @@ from collections.abc import Callable, Generator, Hashable, Iterable
 from dataclasses import dataclass, field
 from typing import Any, Protocol, override, runtime_checkable
 
+from . import logging
+
+_LOG = logging.bind(prefix="events")
+
 type Callback[**T] = Callable[T, Any]
-type RemoveListener = Callable[..., None]
 
 
 class Listen[**T](Protocol):
@@ -25,14 +28,24 @@ class Listen[**T](Protocol):
     def __call__(self, callback: Callback[T]) -> RemoveListener: ...
 
 
-class Emit[**T](Protocol):
-    """Protocol for the `emit()` function.
+@dataclass(slots=True, repr=False, frozen=True)
+class RemoveListener:
+    """A callable that removes a listener when called, returned by `Listen` and `IListenable.add_listener()`.
 
-    Useful for when you want to pass around just `emit()` without everything else, useful for
-    narrowing interfaces for testing, and stubbing.
+    Presented as a small wrapper instead of a bare callable so that it can be used as a context manager to automatically
+    remove the listener when the context exits.
     """
 
-    def __call__(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
+    _remove_callback: Callable[[], None]
+
+    def __call__(self):
+        self._remove_callback()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self._remove_callback()
 
 
 @runtime_checkable
@@ -44,6 +57,16 @@ class IListenable[**T](Protocol):
     def add_listener(self, callback: Callback[T]) -> RemoveListener: ...
     def remove_listener(self, callback: Callback[T]) -> None: ...
     def remove_listeners(self) -> None: ...
+
+
+class Emit[**T](Protocol):
+    """Protocol for the `emit()` function.
+
+    Useful for when you want to pass around just `emit()` without everything else, useful for
+    narrowing interfaces for testing, and stubbing.
+    """
+
+    def __call__(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
 
 class IEvent[**T](Listen[T], IListenable[T], Protocol):
@@ -84,13 +107,15 @@ class Event[**T](IEvent[T]):
     @override
     def add_listener(self, callback):
         self._listeners.add(callback)
-        return functools.partial(self.remove_listener, callback)
+        _LOG.debug("added listener", emitter="{self!r}", callback="{callback!r}")
+        return RemoveListener(functools.partial(self.remove_listener, callback))
 
     __call__ = add_listener
 
     @override
     def remove_listener(self, callback):
         self._listeners.discard(callback)
+        _LOG.debug("removed listener", emitter="{self!r}", callback="{callback!r}")
 
 
 @dataclass(kw_only=True, slots=True, repr=False, frozen=True)

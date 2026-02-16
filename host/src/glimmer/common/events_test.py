@@ -5,6 +5,8 @@
 from collections.abc import Callable
 from typing import assert_type
 
+import pytest
+
 from .events import Event
 
 
@@ -42,6 +44,32 @@ def test_event_with_args():
     event.emit(1, "2")
 
     assert callback.calls[0] == ((1, "2"), {})
+
+
+def test_remove_listener_context():
+    event = Event()
+    callback = CallRecorder()
+
+    with event(callback):
+        event.emit()
+
+    event.emit()
+
+    assert len(callback.calls) == 1, "listener should only be called once since it was removed after the context exited"
+
+
+def test_remove_listener_context_exception():
+    event = Event()
+    callback = CallRecorder()
+
+    with pytest.raises(ValueError, match="test exception"):  # noqa: PT012, SIM117
+        with event(callback):
+            event.emit()
+            raise ValueError("test exception")
+
+    event.emit()
+
+    assert len(callback.calls) == 1, "listener should still be removed even if an exception is raised in the context"
 
 
 def test_add_listener_during_callback():
