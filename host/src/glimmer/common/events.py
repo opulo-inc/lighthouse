@@ -34,6 +34,9 @@ class RemoveListener:
 
     Presented as a small wrapper instead of a bare callable so that it can be used as a context manager to automatically
     remove the listener when the context exits.
+
+    It is safe to invoke this multiple times, and from any thread, since the underlying listener will only be removed
+    once.
     """
 
     _remove_callback: Callable[[], None]
