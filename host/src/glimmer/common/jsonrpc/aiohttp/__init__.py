@@ -4,13 +4,15 @@
 
 from __future__ import annotations
 
-from .dispatcher import Dispatcher, current_request
+from .dispatcher import Routes, current_request, dispatch, handle
 from .http import Plugin as HTTPPlugin
-from .websockets import Plugin as WebSocketsPlugin
+from .websocket_notifications import WebsocketNotifications
 
 __all__ = [
-    "Dispatcher",
     "HTTPPlugin",
-    "WebSocketsPlugin",
+    "Routes",
+    "WebsocketNotifications",
     "current_request",
+    "dispatch",
+    "handle",
 ]

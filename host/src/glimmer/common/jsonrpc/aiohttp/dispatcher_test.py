@@ -7,14 +7,15 @@ import pytest
 
 from glimmer.common.jsonrpc import AsyncMethod, ErrorCode, ErrResponse, OkResponse, Request
 
-from . import Dispatcher, current_request
+from .dispatcher import Routes, current_request, dispatch
 
 
 class ExampleModel(pydantic.BaseModel):
     field: str
 
 
-def create_routes() -> dict[str, AsyncMethod]:
+@pytest.fixture
+def routes() -> Routes:
     routes = {}
 
     async def nullary():
@@ -68,72 +69,64 @@ def create_routes() -> dict[str, AsyncMethod]:
 
 
 @pytest.mark.asyncio
-async def test_basics():
-    dispatcher = Dispatcher(routes=create_routes())
-
-    resp = await dispatcher.dispatch(Request(method="nullary", id=0))
+async def test_basics(routes: Routes):
+    resp = await dispatch(routes, Request(method="nullary", id=0))
     assert isinstance(resp, OkResponse)
     assert resp.id == 0
     assert resp.result is None
 
-    resp = await dispatcher.dispatch(Request(method="returns_list", id=1))
+    resp = await dispatch(routes, Request(method="returns_list", id=1))
     assert isinstance(resp, OkResponse)
     assert resp.id == 1
     assert resp.result == [1, 2, 3]
 
-    resp = await dispatcher.dispatch(Request(method="returns_dict", id=2))
+    resp = await dispatch(routes, Request(method="returns_dict", id=2))
     assert isinstance(resp, OkResponse)
     assert resp.id == 2
     assert resp.result == dict(a=1, b="2")
 
-    resp = await dispatcher.dispatch(Request(method="returns_response", id=3))
+    resp = await dispatch(routes, Request(method="returns_response", id=3))
     assert isinstance(resp, OkResponse)
     assert resp.id == 3
     assert resp.result == "cool!"
 
-    resp = await dispatcher.dispatch(Request(method="returns_model", id=4))
+    resp = await dispatch(routes, Request(method="returns_model", id=4))
     assert isinstance(resp, OkResponse)
     assert resp.id == 4
     assert isinstance(resp.result, ExampleModel)
     assert resp.result.field == "hello!"
 
-    resp = await dispatcher.dispatch(Request(method="hello_named", id=6, params=dict(name="george")))
+    resp = await dispatch(routes, Request(method="hello_named", id=6, params=dict(name="george")))
     assert isinstance(resp, OkResponse)
     assert resp.result == "hello, george"
 
 
 @pytest.mark.asyncio
-async def test_invalid_arguments():
-    dispatcher = Dispatcher(routes=create_routes())
-
+async def test_invalid_arguments(routes: Routes):
     # Unexpected params
-    resp = await dispatcher.dispatch(Request(method="nullary", id=0, params=dict(a=1)))
+    resp = await dispatch(routes, Request(method="nullary", id=0, params=dict(a=1)))
     assert isinstance(resp, ErrResponse)
     assert resp.id == 0
     assert resp.error.code == ErrorCode.INVALID_PARAMS
     assert "unexpected keyword" in str(resp.error.message)
 
     # Missing params
-    resp = await dispatcher.dispatch(Request(method="hello_named", id=0))
+    resp = await dispatch(routes, Request(method="hello_named", id=0))
     assert isinstance(resp, ErrResponse)
     assert resp.error.code == ErrorCode.INVALID_PARAMS
     assert "missing" in str(resp.error.message)
 
 
 @pytest.mark.asyncio
-async def test_not_found():
-    dispatcher = Dispatcher(routes=create_routes())
-
-    resp = await dispatcher.dispatch(Request(method="does_not_exist", id=0))
+async def test_not_found(routes: Routes):
+    resp = await dispatch(routes, Request(method="does_not_exist", id=0))
     assert isinstance(resp, ErrResponse)
     assert resp.error.code == ErrorCode.METHOD_NOT_FOUND
 
 
 @pytest.mark.asyncio
-async def test_exception():
-    dispatcher = Dispatcher(routes=create_routes())
-
-    resp = await dispatcher.dispatch(Request(method="raises", id=0))
+async def test_exception(routes: Routes):
+    resp = await dispatch(routes, Request(method="raises", id=0))
     assert isinstance(resp, ErrResponse)
     assert resp.error.code == ErrorCode.INTERNAL_ERROR
     assert "RuntimeError" in str(resp.error.message)
@@ -141,18 +134,28 @@ async def test_exception():
 
 
 @pytest.mark.asyncio
-async def test_current_request():
-    dispatcher = Dispatcher(routes=create_routes())
-
-    resp = await dispatcher.dispatch(Request(method="check_current_request", id=42, params=dict(id_should_be=42)))
+async def test_current_request(routes: Routes):
+    resp = await dispatch(
+        routes,
+        Request(
+            method="check_current_request",
+            id=42,
+            params=dict(id_should_be=42),
+        ),
+    )
     assert isinstance(resp, OkResponse)
     assert resp.result is True
 
 
 @pytest.mark.asyncio
-async def test_reflect_dict():
-    dispatcher = Dispatcher(routes=create_routes())
-
-    resp = await dispatcher.dispatch(Request(method="reflects_dict", id=42, params=dict(value=dict(a=1))))
+async def test_reflect_dict(routes: Routes):
+    resp = await dispatch(
+        routes,
+        Request(
+            method="reflects_dict",
+            id=42,
+            params=dict(value=dict(a=1)),
+        ),
+    )
     assert isinstance(resp, OkResponse)
     assert resp.result == dict(a=1)

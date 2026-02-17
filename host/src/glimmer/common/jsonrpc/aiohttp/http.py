@@ -8,14 +8,14 @@ from dataclasses import dataclass
 
 from aiohttp import web
 
-from .dispatcher import Dispatcher
+from .dispatcher import Routes, handle
 
 
 @dataclass(repr=False, slots=True)
 class Plugin:
-    """Plugin for aiohttp that handles JSON-RPC over HTTP."""
+    """Plugin for aiohttp that handles JSON-RPC request & response over HTTP."""
 
-    dispatcher: Dispatcher
+    routes: Routes
 
     def setup(self, app: web.Application, path: str = "/rpc"):
         app.add_routes(
@@ -28,12 +28,14 @@ class Plugin:
         )
 
     async def handle_rpc(self, request: web.Request) -> web.Response:
-        msg = await request.text()
-        resp = await self.dispatcher.dispatch(msg)
+        encoded_rpc_request = await request.text()
 
-        msg = resp.encode()
+        encoded_rpc_response = await handle(
+            self.routes,
+            encoded_rpc_request,
+        )
 
         return web.Response(
-            body=msg,
+            body=encoded_rpc_response,
             content_type="application/json",
         )
