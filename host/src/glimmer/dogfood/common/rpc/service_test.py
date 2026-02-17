@@ -154,7 +154,7 @@ async def test_notifiers(server: Server, service: Service):
 
     with lifespan.enter(server, service):
         async with aiohttp.ClientSession(base_url=server.url) as session:
-            async with session.ws_connect("/rpc/events") as ws:
+            async with session.ws_connect("/rpc/notifications") as ws:
                 for _ in range(5):
                     msg = await ws.receive()
                     assert msg.type == aiohttp.WSMsgType.TEXT

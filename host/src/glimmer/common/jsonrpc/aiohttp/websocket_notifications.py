@@ -32,7 +32,7 @@ class WebsocketNotifications:
 
     connections: websocket.ConnectionManager = field(default_factory=websocket.ConnectionManager, init=False)
 
-    def setup_app(self, app: aiohttp.web.Application, path: str = "/rpc/events"):
+    def setup_app(self, app: aiohttp.web.Application, path: str = "/rpc/notifications"):
         self.connections.setup_app(app)
         app.add_routes(
             [
