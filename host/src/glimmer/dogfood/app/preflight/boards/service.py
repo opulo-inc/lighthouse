@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, override
 
+from glimmer.common.events import Event
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import check, fiducial
 from glimmer.dogfood.common.store import NotFoundError
@@ -146,9 +147,24 @@ class BoardService:
         return board
 
 
+# TODO: I don't like this, we should pull fiducial into boards and just have a single store/session. This is a bit of a
+# hack to avoid doing that refactor right now.
 @dataclass
 class _FiducialStore(check.IStore[fiducial.Check]):
     parent: Final[Store]
+    on_saved: Event[check.SavedEvent[fiducial.Check]] = field(init=False, default_factory=Event)
+
+    def __post_init__(self):
+        self.parent.on_saved.add_listener(self._handle_parent_saved)
+
+    def _handle_parent_saved(self, event: check.SavedEvent[Check]) -> None:
+        if (board := event.check.current_board) is None:
+            return
+
+        if (fiducial := board.current_fiducial) is None:
+            return
+
+        self.on_saved.emit(check.SavedEvent(check=fiducial))
 
     @override
     def check(self):
