@@ -20,14 +20,14 @@ suite("jsonrpc.client", function () {
         // eslint-disable-next-line @typescript-eslint/require-await
         const fetchImpl = async (url: URL | string, options: RequestInit) => {
             fetchCalled.resolve({ url: new URL(url), options });
-            return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: [4, 5, 6] }));
+            return new Response(JSON.stringify({ id: 1, result: [4, 5, 6], ts: 0 }));
         };
 
         const url = new URL("http://example.local/rpc");
         const transport = new FetchTransport(url, true, fetchImpl);
         const client = new Client(transport);
 
-        const req = client.call("test-method", [1, 2, 3]);
+        const req = client.call("test-method", { a: 1, b: 2, c: 3 });
 
         const resp = await req;
         assert.deepEqual(resp, [4, 5, 6]);
@@ -52,9 +52,8 @@ suite("jsonrpc.client", function () {
             void readyForNotification.then(() => {
                 socket.send(
                     JSON.stringify({
-                        jsonrpc: "2.0",
-                        method: "test-notification",
-                        params: [4, 5, 6],
+                        name: "test-notification",
+                        value: [4, 5, 6],
                     }),
                 );
             });
@@ -67,7 +66,7 @@ suite("jsonrpc.client", function () {
         const client = new Client(new StubTransport(), wsNotifications.channel);
 
         const gotNotification = new DeferredPromise<unknown>();
-        client.subscribe("test-notification", (params) => gotNotification.resolve(params));
+        client.subscribe("test-notification", (value) => gotNotification.resolve(value));
 
         readyForNotification.open();
 
@@ -80,11 +79,11 @@ suite("jsonrpc.client", function () {
         const client = new Client(transport);
 
         transport.stub("test-method", (request) => {
-            assert.deepEqual(request.params, [1, 2, 3]);
+            assert.deepEqual(request.params, { a: 1, b: 2, c: 3 });
             return { result: [4, 5, 6] };
         });
 
-        const resp = await client.call("test-method", [1, 2, 3]);
+        const resp = await client.call("test-method", { a: 1, b: 2, c: 3 });
         assert.deepEqual(resp, [4, 5, 6]);
     });
 });

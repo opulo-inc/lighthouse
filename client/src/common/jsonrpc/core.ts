@@ -20,7 +20,6 @@ export class Requests {
         const id = ++this.nextId;
 
         const request: Request<unknown> = {
-            jsonrpc: "2.0",
             method,
             id,
             params,
@@ -52,12 +51,8 @@ export class Requests {
         return true;
     }
 
-    public handleResponse(response: Response<unknown>): "notification" | "error" | "response" {
+    public handleResponse(response: Response<unknown>): "error" | "response" {
         const id = response.id;
-
-        if (id == null) {
-            return "notification";
-        }
 
         const { promise } = this._pop(id);
 
@@ -90,22 +85,17 @@ export function createErrorFromResponse(response: ResponseWithError): CallError 
 }
 
 export class Notifications {
-    private emitter = new Emitter<Request<unknown>>();
+    private emitter = new Emitter<Notification<unknown>>();
 
-    public handleNotification(notification: Request<unknown>): boolean {
-        if (notification.id) {
-            return false;
-        }
-
+    public handleNotification(notification: Notification<unknown>): boolean {
         this.emitter.fire(notification);
-
         return true;
     }
 
     subscribe<T>(name: string, callback: NotificationCallback<T>): IDisposable {
         return this.emitter.event(async (notification) => {
-            if (notification.method == name) {
-                await callback(notification.params as T, notification as Notification<T>);
+            if (notification.name == name) {
+                await callback(notification.value as T, notification as Notification<T>);
             }
         });
     }

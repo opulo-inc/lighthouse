@@ -4,21 +4,26 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export type RequestParams = Array<unknown> | Record<string, unknown>;
+export type RequestParams = Record<string, unknown>;
 
 export type Request<T = RequestParams> = {
-    jsonrpc?: string;
     id?: number;
     method?: string;
     params?: T;
 };
 
 export type Response<R = unknown, E = unknown> = {
-    jsonrpc?: string;
-    id?: number;
-    method?: string;
+    id: number;
+    method: string;
+    ts: number;
     result?: R;
     error?: Error<E>;
+};
+
+export type Notification<T = RequestParams> = {
+    name: string;
+    value: T;
+    ts: number;
 };
 
 export type Error<T = unknown> = {
@@ -30,5 +35,4 @@ export type Error<T = unknown> = {
 export type ResponseWithResult<R = unknown> = Response<R, never> & { result: R };
 export type ResponseWithError<E = unknown> = Response<never, E> & { error: Error<E> };
 
-export type Notification<T = unknown> = Request<T>;
 export type NotificationCallback<T = unknown> = (payload: T, notification: Notification<T>) => void | Promise<void>;

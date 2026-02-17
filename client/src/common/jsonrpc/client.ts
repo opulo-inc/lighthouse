@@ -23,8 +23,8 @@ export class Client {
         public readonly transport: ITransport,
         public readonly notificationsChannel?: INotificationsChannel,
     ) {
-        notificationsChannel?.((response) => {
-            this._notifications.handleNotification(response);
+        notificationsChannel?.((notificaton) => {
+            this._notifications.handleNotification(notificaton);
         });
     }
 

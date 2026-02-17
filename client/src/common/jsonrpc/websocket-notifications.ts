@@ -6,7 +6,7 @@
 
 import { Emitter } from "../events";
 import { ReconnectingWebSocket } from "../websocket";
-import type { Notification, Response } from "./types";
+import type { Notification } from "./types";
 
 export class WebSocketNotifications {
     private _channel = new Emitter<Notification>();
@@ -16,7 +16,7 @@ export class WebSocketNotifications {
         ws.options.onMessage = (event: MessageEvent<string>) => {
             try {
                 const data: unknown = JSON.parse(event.data);
-                this._channel.fire(data as Response | Notification);
+                this._channel.fire(data as Notification);
             } catch (err) {
                 console.error("Failed to parse WebSocket message", err);
             }

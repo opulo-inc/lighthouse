@@ -9,7 +9,10 @@ import { Emitter } from "../events";
 import { TransportError } from "./errors";
 import type { Notification, Request, Response } from "./types";
 
-export type StubCallback<T = unknown> = (request: Request<T>) => Response | void | Promise<Response | void>;
+export type PartialResponse = Partial<Response>;
+export type StubCallback<T = unknown> = (
+    request: Request<T>,
+) => PartialResponse | void | Promise<PartialResponse | void>;
 
 /**
  * A stub transport useful for testing.
@@ -42,8 +45,8 @@ export class StubTransport {
         return this._makeResponse(request, resp ?? {});
     }
 
-    private _makeResponse(request: Request<unknown>, resp: Partial<Response>): Response {
-        return { id: request.id ?? -1, method: request.method ?? "", ...resp };
+    private _makeResponse(request: Request<unknown>, resp: PartialResponse): Response {
+        return { id: request.id ?? -1, method: request.method ?? "", ...resp, ts: 0 };
     }
 
     stub<T>(method: string, callback: StubCallback<T>): IDisposable {
