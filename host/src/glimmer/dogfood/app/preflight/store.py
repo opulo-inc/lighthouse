@@ -75,7 +75,6 @@ class CheckStore[C: Check](check.IStore[C]):
         self.parent.on_preflight_saved.add_listener(self._handle_parent_saved)
 
     def _handle_parent_saved(self, event: SavedEvent) -> None:
-        print("saw parent saved", event, self.type, isinstance(event.check, self.type))
         if not isinstance(event.check, self.type):
             return
         self.on_saved.emit(check.SavedEvent(check=event.check))
