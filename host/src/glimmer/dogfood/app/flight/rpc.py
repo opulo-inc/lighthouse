@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from loglady import CapturedException
 
-from glimmer.common.events import Listen
+from glimmer.common.event_stream import stream_many
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
@@ -24,29 +24,6 @@ from . import runner as r
 from .service import Service
 
 
-def setup(
-    *,
-    rpc: rpc.Registrar,
-    runner: r.Runner,
-    on_flight_saved: Listen[m.Flight],
-):
-    rpc.register(
-        controller=Controller(
-            runner=runner,
-        ),
-    )
-
-    def handle_saved_or_changed(*args, **kwargs):
-        with suppress(NotFoundError):
-            rpc.notify(
-                "flight",
-                [Flight.from_runner(runner)],
-            )
-
-    on_flight_saved(handle_saved_or_changed)
-    runner.on_changed.add_listener(handle_saved_or_changed)
-
-
 @rpc.controller(prefix="flight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
@@ -55,6 +32,24 @@ class Controller:
     @property
     def flight(self) -> Service:
         return self.runner.flight
+
+    @rpc.notifier
+    async def changed(self):
+        yield await self.get()
+
+        def transformer(_):
+            with suppress(NotFoundError):
+                return Flight.from_runner(self.runner)
+
+        with stream_many(
+            self.runner.on_changed,
+            self.flight.store.on_flight_saved,
+            transformer=transformer,
+        ) as events:
+            async for flight in events:
+                if flight is None:
+                    continue
+                yield flight
 
     @rpc.method
     async def get(self) -> Flight | None:

@@ -24,7 +24,7 @@ class Runner(lifespan.SupportsLifespan):
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     paused_on: PausedOn | None = field(init=False, default=None, repr=False)
 
-    on_changed: Final[Event] = field(default_factory=Event, init=False, repr=False)
+    on_changed: Final[Event[State | LastAction | PausedOn]] = field(default_factory=Event, init=False, repr=False)
     on_state_changed: Final[Event[State]] = field(default_factory=Event, init=False, repr=False)
     on_advanced: Final[Event[LastAction]] = field(default_factory=Event, init=False, repr=False)
     on_hit_pause_point: Final[Event[PausedOn]] = field(default_factory=Event, init=False, repr=False)
@@ -37,9 +37,9 @@ class Runner(lifespan.SupportsLifespan):
             loop=self._worker_loop,
         )
         self._worker.on_state_changed.add_listener(self.on_state_changed.emit)
-        self.on_state_changed.add_listener(lambda _: self.on_changed.emit())
-        self.on_advanced.add_listener(lambda _: self.on_changed.emit())
-        self.on_hit_pause_point.add_listener(lambda _: self.on_changed.emit())
+        self.on_state_changed.add_listener(self.on_changed.emit)
+        self.on_advanced.add_listener(self.on_changed.emit)
+        self.on_hit_pause_point.add_listener(self.on_changed.emit)
 
     @property
     def state(self) -> State:

@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import AsyncGenerator, Callable, Generator
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.timeout import Timeout
@@ -14,10 +15,9 @@ from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import lifespan, rpc
 
 from .conftest import Helper
-from .rpc import Flight, Placement, setup
+from .rpc import Controller, Flight, Placement
 from .runner import Runner
 from .service import Service
-from .store import StoreStub
 
 # NOTE: Most of these tests are simplified versions of those in runner_test.py and service_test.py. They mostly serve
 # to exercise the RPC layer and generate usable example data for the client.
@@ -33,15 +33,11 @@ def runner(service: Service) -> Generator[Runner]:
         yield runner
 
 
-@pytest.fixture
-def client(store: StoreStub, runner: Runner) -> rpc.TestClient:
-    rpc_service = rpc.TestService()
-    setup(
-        rpc=rpc_service,
-        runner=runner,
-        on_flight_saved=store.on_flight_saved.add_listener,
-    )
-    return rpc.TestClient(rpc_service)
+@pytest_asyncio.fixture
+async def client(runner: Runner) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(runner=runner)
+    async with rpc.create_test_client(controller) as client:
+        yield client
 
 
 @pytest.mark.asyncio
@@ -83,7 +79,7 @@ async def wait_paused(client: rpc.TestClient) -> Flight:
 
 
 def save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
-    events = unique_justseen(client.notifications.pluck(type=Flight))
+    events = unique_justseen(client.notifications.of_type(type=Flight))
     for n, event in enumerate(events):
         suffix = "-".join(
             (
