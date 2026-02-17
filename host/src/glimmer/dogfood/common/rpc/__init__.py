@@ -4,14 +4,14 @@
 
 from glimmer.common.jsonrpc.aio import CapturedNotifications
 
-from .core import IRegistrar
+from .core import Core
 from .marks import controller, method, notifier
 from .service import Service
 from .test_client import ServiceStub, TestClient, create_http_test_client, create_server_test_client, create_test_client
 
 __all__ = [
     "CapturedNotifications",
-    "IRegistrar",
+    "Core",
     "Service",
     "ServiceStub",
     "TestClient",

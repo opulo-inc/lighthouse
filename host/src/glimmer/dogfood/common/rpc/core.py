@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
-from typing import Final, Protocol, override
+from typing import Final
 
 from glimmer.common import jsonrpc, logging
 from glimmer.common.aio.itertools_ext import amerge
@@ -14,10 +14,6 @@ from glimmer.common.jsonrpc import aiohttp as jsonrpc_aiohttp
 
 from . import marks
 from .blocking import IPortal, Tracker, is_blocking
-
-
-class IRegistrar(Protocol):
-    def register(self, controller: object) -> None: ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -46,9 +42,9 @@ class Notifiers:
 
 
 @dataclass(slots=True, repr=False)
-class Core(IRegistrar):
-    """Composes the lower-level `jsonrpc.aiohttp.Dispatcher`, routes, and `Notifiers` into a single object that
-    can be used by both the HTTP-server backed `Service` and the lighter-weight `TestService`."""
+class Core:
+    """Composes the lower-level `jsonrpc.aiohttp`, routes, and `Notifiers` into a single object that
+    can be used by both the HTTP-server backed `Service` and the lighter-weight `ServiceStub`."""
 
     portal: IPortal
 
@@ -57,7 +53,6 @@ class Core(IRegistrar):
 
     log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
 
-    @override
     def register(self, controller: object):
         for name, fn in marks.methods(controller):
             self.register_method(fn=fn, name=name)

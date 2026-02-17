@@ -8,7 +8,7 @@ import contextlib
 import itertools
 from collections.abc import AsyncGenerator, Iterator
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Final, Literal, cast, overload, override
+from typing import Any, ClassVar, Final, Literal, cast, overload
 
 import aiohttp
 
@@ -19,7 +19,7 @@ from glimmer.dogfood.common import web
 
 from .blocking import PortalStub
 from .core import Core
-from .service import IRegistrar, Service
+from .service import Service
 
 
 @contextlib.asynccontextmanager
@@ -186,10 +186,8 @@ class _HTTPDispatcher:
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
-class ServiceStub(IRegistrar):
+class ServiceStub:
     """A minimal RPC service implementation useful for tests that don't need a full server."""
-
-    __test__: ClassVar[Literal[False]] = False
 
     core: Core = field(init=False)
 
@@ -198,7 +196,6 @@ class ServiceStub(IRegistrar):
             portal=PortalStub(),
         )
 
-    @override
     def register(self, controller: object) -> None:
         self.core.register(controller)
 

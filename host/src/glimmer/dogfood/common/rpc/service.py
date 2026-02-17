@@ -16,11 +16,11 @@ from glimmer.dogfood.common.background import Scheduler
 
 from . import meta_controller
 from .blocking import Portal
-from .core import Core, IRegistrar
+from .core import Core
 
 
 @dataclass(repr=False, slots=True)
-class Service(lifespan.SupportsLifespan, IRegistrar):
+class Service(lifespan.SupportsLifespan):
     webapp: aiohttp.web.Application
 
     core: Core = field(init=False)
@@ -65,6 +65,5 @@ class Service(lifespan.SupportsLifespan, IRegistrar):
     def connected_clients_count(self) -> int:
         return len(self._ws_notifications.connections.connections)
 
-    @override
     def register(self, controller: object) -> None:
         self.core.register(controller)
