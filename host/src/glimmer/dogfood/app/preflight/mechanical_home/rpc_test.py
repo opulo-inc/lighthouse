@@ -92,7 +92,7 @@ async def test_not_homed_flow(
     ], "should have notified all state transitions"
 
     for check in notified:
-        generated_output.save(check.state, check, numbered=True)
+        generated_output.save_numbered(check.state, check)
 
 
 @pytest.mark.asyncio

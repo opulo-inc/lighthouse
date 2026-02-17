@@ -159,7 +159,7 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
     ], "should have received notifications for each state change"
 
     for check in notified:
-        generated_output.save(check.state, check, numbered=True)
+        generated_output.save_numbered(check.state, check)
 
 
 @pytest.mark.asyncio

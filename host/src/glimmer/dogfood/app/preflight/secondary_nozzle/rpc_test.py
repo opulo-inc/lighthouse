@@ -132,7 +132,7 @@ async def test_basic_flow(
     ], "should have notified all state changes in order"
 
     for check in notified:
-        generated_output.save(check.state, check, numbered=True)
+        generated_output.save_numbered(check.state, check)
 
 
 @pytest.mark.asyncio

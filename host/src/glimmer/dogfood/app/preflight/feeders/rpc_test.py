@@ -88,7 +88,7 @@ async def test_check_all_flow(
 
     # Save all notified states up to this point
     for n in client.notifications.of_type(type=Check):
-        generated_output.save(n.state, n, numbered=True)
+        generated_output.save_numbered(n.state, n)
 
     assert pstub.method(machine.initialize_feeders).was_called is True, (
         "should've invoked machine to initialize feeders"
@@ -100,7 +100,7 @@ async def test_check_all_flow(
         feeder = await client.call("preflight.feeder.get", result_type=FeederCheck)
         assert feeder.name == expected_name
         assert feeder.state == "initial"
-        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
 
         pstub.method(machine.check_feeder_presence).return_value = True
 
@@ -108,15 +108,15 @@ async def test_check_all_flow(
 
         assert feeder.state == "present"
         assert feeder.is_present is True, "feeder should be marked present after presence check"
-        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
 
         feeder = await client.call("preflight.feeder.check_pick_position", result_type=FeederCheck)
 
         assert feeder.state == "checking_pick_position"
-        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
 
         feeder = await client.call("preflight.feeder.adjust_pick_position", dict(position=(n, n * 2, n * 3)))
-        generated_output.save(f"{check.state}-{n}-{feeder.state}", feeder, numbered=True)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
 
         await client.call("preflight.feeder.confirm_pick_position")
 
@@ -127,7 +127,7 @@ async def test_check_all_flow(
     assert check.state == "ready", "should be in ready state after all feeders are done"
     assert check.current_feeder is None, "there should be no current feeder after all are done"
     assert check.is_all_feeders_done is True, "all feeders should be marked done"
-    generated_output.save(check.state, check, numbered=True)
+    generated_output.save_numbered(check.state, check)
 
     # Trying to get the current feeder should return None
     assert (await client.call_with_response("preflight.feeder.get")).result is None
@@ -136,7 +136,7 @@ async def test_check_all_flow(
 
     assert check.state == "done", "check should be done after confirmation"
     assert check.outcome == "completed"
-    generated_output.save(check.state, check, numbered=True)
+    generated_output.save_numbered(check.state, check)
 
 
 @pytest.fixture

@@ -6,60 +6,62 @@ from __future__ import annotations
 
 import itertools
 import json
+import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, overload
 
 import pydantic
 import pytest
 
 from glimmer.common import resources
+from glimmer.common.pathlib_ext import sanitize_filename, sanitize_path_name
 from glimmer.dogfood.app.managed_images import ImageSaverStub
 
 from . import job
 
 
 @pytest.fixture(scope="function")
-def generated_output_path(request: pytest.FixtureRequest) -> Path:
-    example_dir = resources.resources_path("generated", anchor=request.module)
+def generated_output(request: pytest.FixtureRequest) -> GeneratedOutputFixture:
+    cleaned_test_name = sanitize_filename(request.node.name.replace("test_", "").replace("Test", ""))
+    destination = resources.resources_path("generated", anchor=request.module) / cleaned_test_name
 
-    if not example_dir.exists():
-        example_dir.mkdir(parents=True)
+    if destination.exists():
+        shutil.rmtree(destination)
 
-    return example_dir
+    destination.mkdir(parents=True, exist_ok=True)
+
+    return GeneratedOutputFixture(
+        destination=destination,
+    )
 
 
 @dataclass(kw_only=True, slots=True)
 class GeneratedOutputFixture:
-    test_name: Final[str]
     destination: Final[Path]
     count: Final[Iterator[int]] = field(default_factory=lambda: itertools.count(0))
 
-    def save(
-        self,
-        name: str,
-        value: Any,
-        *,
-        prefixed: bool = False,
-        numbered: bool = False,
-    ) -> Path:
-        n = next(self.count)
+    @overload
+    def save(self, value: Any, /) -> Path: ...
+    @overload
+    def save(self, name: Path | str, value: Any, /) -> Path: ...
 
-        if numbered:
-            name = f"{n:02n}-{name}"
+    def save(self, name_or_value: Path | str, value: Any = None, /) -> Path:
+        if value is None:
+            value = name_or_value
+            name = f"{next(self.count):02n}"
+        else:
+            name = name_or_value
 
-        if prefixed:
-            name = f"{self.test_name}-{name}"
+        name = Path(name)
 
-        name_ = Path(name)
+        if name.suffix != ".json":
+            name = name.with_suffix(".json")
 
-        if name_.suffix != ".json":
-            name_ = name_.with_suffix(".json")
+        name = sanitize_path_name(name)
 
-        dst = self.destination / name_
-
-        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst = self.destination / name
 
         if isinstance(value, pydantic.BaseModel):
             out = value.model_dump_json(indent=2)
@@ -71,24 +73,15 @@ class GeneratedOutputFixture:
         return dst
 
     def save_numbered(self, name: str, value: Any):
+        n = next(self.count)
+        name = f"{n:02n}-{name}"
+
         return self.save(
             name,
             value,
-            numbered=True,
-            prefixed=True,
         )
 
     __call__ = save
-
-
-@pytest.fixture
-def generated_output(request: pytest.FixtureRequest, generated_output_path: Path) -> GeneratedOutputFixture:
-    test_name = request.node.name.replace("test_", "")
-
-    return GeneratedOutputFixture(
-        test_name=test_name,
-        destination=generated_output_path,
-    )
 
 
 @pytest.fixture

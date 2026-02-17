@@ -109,4 +109,4 @@ async def test_basic_flow(
     ]
 
     for check in notified:
-        generated_output.save(check.state, check, numbered=True)
+        generated_output.save_numbered(check.state, check)

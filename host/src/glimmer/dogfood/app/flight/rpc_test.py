@@ -48,7 +48,7 @@ async def test_get(client: rpc.TestClient, generated_output: GeneratedOutputFixt
     assert flight.next_action is not None
     assert flight.next_action.action == "start_flight"
 
-    generated_output.save("initial", flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -57,8 +57,10 @@ async def test_advance(client: rpc.TestClient, generated_output: GeneratedOutput
     await client.call("flight.advance")
     await client.call("flight.advance")
     await client.call("flight.advance")
+
     flight = await client.call("flight.get", result_type=Flight)
-    generated_output.save(generated_output.test_name, flight)
+
+    generated_output.save(flight)
 
 
 async def wait(client: rpc.TestClient, predicate: Callable[[Flight], bool]) -> Flight:
@@ -80,14 +82,14 @@ async def wait_paused(client: rpc.TestClient) -> Flight:
 
 def save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
     events = unique_justseen(client.notifications.of_type(type=Flight))
-    for n, event in enumerate(events):
+    for event in events:
         suffix = "-".join(
             (
                 event.last_action.type if event.last_action else "none",
                 event.next_action.action if event.next_action else "none",
             ),
         )
-        generated_output.save(f"{generated_output.test_name}/{n:02}-{suffix}", event)
+        generated_output.save_numbered(suffix, event)
 
 
 @pytest.mark.asyncio
@@ -126,7 +128,7 @@ async def test_pause_on_fail(h: Helper, client: rpc.TestClient, generated_output
 
     assert flight.paused_on is not None
 
-    generated_output.save("paused_on_fail", flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -138,7 +140,7 @@ async def test_skip_placement(client: rpc.TestClient, generated_output: Generate
 
     assert flight.outcome == "partially_completed"
 
-    generated_output.save("skip_placement", flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -157,7 +159,7 @@ async def test_cancel_placement(h: Helper, client: rpc.TestClient, generated_out
     await client.call("flight.resume")
     flight = await wait_done(client)
 
-    generated_output.save("cancel_placement", flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -185,7 +187,7 @@ async def test_takeover_feed_ok(
     assert flight.current_placement.takeover_state == "feed"
     assert flight.current_placement.takeover_reason == "feed"
 
-    generated_output.save(generated_output.test_name, flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -213,7 +215,7 @@ async def test_takeover_feed_err(
     assert flight.current_placement.takeover_state == "feed"
     assert flight.current_placement.takeover_reason == "feed"
 
-    generated_output.save(generated_output.test_name, flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -242,7 +244,7 @@ async def test_takeover_pick_ok(
     assert flight.current_placement.takeover_state == "pick"
     assert flight.current_placement.takeover_reason == "pick"
 
-    generated_output.save(generated_output.test_name, flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -270,7 +272,7 @@ async def test_takeover_pick_err(
     assert flight.current_placement.takeover_state == "pick"
     assert flight.current_placement.takeover_reason == "pick"
 
-    generated_output.save(generated_output.test_name, flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio
@@ -299,12 +301,12 @@ async def test_takeover_align_ok(
     assert flight.current_placement.takeover_state == "align"
     assert flight.current_placement.takeover_reason == "align"
 
-    generated_output.save(generated_output.test_name, flight)
+    generated_output.save("aligned", flight)
 
     await client.call("flight.adjust_alignment", params=dict(position=[5, 6], rotation=7), result_type=Placement)
 
     flight = await client.call("flight.get", result_type=Flight)
-    generated_output.save(f"{generated_output.test_name}+adjusted", flight)
+    generated_output.save("adjusted", flight)
 
 
 @pytest.mark.asyncio
@@ -332,7 +334,7 @@ async def test_takeover_align_err(
     assert flight.current_placement.takeover_state == "align"
     assert flight.current_placement.takeover_reason == "align"
 
-    generated_output.save(generated_output.test_name, flight)
+    generated_output.save(flight)
 
 
 @pytest.mark.asyncio

@@ -94,7 +94,7 @@ async def test_check_all_flow(
     assert check.current_board == "ring-light"
     assert check.is_done is False
     assert check.is_all_boards_done is False
-    generated_output.save(check.state, check, numbered=True)
+    generated_output.save_numbered(check.state, check)
 
     board_names = [board.name for board in check.boards]
 
@@ -106,7 +106,7 @@ async def test_check_all_flow(
         assert board.is_all_fiducials_done is False
         assert board.has_calculated_pose is False
         assert board.is_done is False
-        generated_output.save(f"{check.state}-{n}-{board.state}", board, numbered=True)
+        generated_output.save_numbered(f"{check.state}-{n}-{board.state}", board)
 
         fiducial_names = [fiducial.name for fiducial in board.fiducials]
 
@@ -129,7 +129,7 @@ async def test_check_all_flow(
         assert board.is_all_fiducials_done is True
         assert board.has_calculated_pose is True
         assert board.is_done is False
-        generated_output.save(f"{check.state}-{n}-{board.state}", board, numbered=True)
+        generated_output.save_numbered(f"{check.state}-{n}-{board.state}", board)
 
         await client.call("preflight.board.confirm")
 
@@ -140,14 +140,14 @@ async def test_check_all_flow(
     assert check.state == "ready"
     assert check.current_board is None
     assert check.is_all_boards_done is True
-    generated_output.save(check.state, check, numbered=True)
+    generated_output.save_numbered(check.state, check)
 
     check = await client.call("preflight.boards.confirm", result_type=Check)
 
     assert check.is_done is True
     assert check.state == "done"
     assert check.outcome == "completed"
-    generated_output.save(check.state, check, numbered=True)
+    generated_output.save_numbered(check.state, check)
 
 
 @pytest.mark.asyncio
@@ -197,7 +197,7 @@ async def test_optional_skip_individual_flow(
 
         assert board.is_ready_for_flight is True
         assert board.is_optional is True
-        generated_output.save(f"optional-{n}-{board.state}", board)
+        generated_output.save_numbered(f"optional-{n}-{board.state}", board)
 
         await client.call("preflight.board.skip")
 

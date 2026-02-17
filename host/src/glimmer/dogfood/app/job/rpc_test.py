@@ -30,11 +30,11 @@ async def test_get(client: rpc.TestClient, generated_output: GeneratedOutputFixt
     job = await client.call("job.get", result_type=Job)
     assert job
 
-    generated_output.save("example.json", job)
+    generated_output.save(job)
 
 
 @pytest.mark.asyncio
-async def test_change(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+async def test_change(client: rpc.TestClient):
     await client.call("job.set_feeder_enabled", dict(feeder_name="photon:1", enabled=False))
 
     job = await client.call("job.get", result_type=Job)
