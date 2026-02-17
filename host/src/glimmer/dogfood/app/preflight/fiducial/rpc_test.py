@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry.vec2 import Vec2
@@ -16,7 +17,7 @@ from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import CheckSavedEvent, StoreStub
+from glimmer.dogfood.app.preflight.check import StoreStub
 from glimmer.dogfood.common import rpc
 from glimmer.vision.image import VisionImage
 
@@ -63,22 +64,11 @@ def create_service(
     return factory
 
 
-@pytest.fixture
-def client(store: StoreStub[model.Check], create_service) -> rpc.TestClient:
-    rpc_service = rpc.TestService()
-
-    rpc_service.register(Controller(create_service=create_service))
-
-    def handle_saved(event: CheckSavedEvent):
-        assert isinstance(event.check, model.Check)
-        rpc_service.notify(
-            "preflight.fiducial",
-            [Check.from_model(event.check)],
-        )
-
-    store.on_saved.add_listener(handle_saved)
-
-    return rpc.TestClient(rpc_service)
+@pytest_asyncio.fixture
+async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(create_service=create_service)
+    async with rpc.create_test_client(controller) as client:
+        yield client
 
 
 @pytest.mark.asyncio
@@ -126,10 +116,11 @@ async def test_basic_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = list(unique_justseen(client.notifications.pluck(type=Check), key=lambda c: c.state))
+    notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
+        "initial",
         "started",
         "moving_to_initial",
         "moved_to_initial",

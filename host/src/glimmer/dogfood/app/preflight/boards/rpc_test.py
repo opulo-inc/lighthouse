@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 
 import pytest
+import pytest_asyncio
 
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
@@ -15,7 +16,7 @@ from glimmer.dogfood.app.preflight.fiducial.machine import IMachine, create_mach
 from glimmer.dogfood.common import rpc
 
 from . import model
-from .rpc import BoardCheck, Check, setup
+from .rpc import BoardCheck, Check, create_controllers
 from .service import Service
 
 
@@ -65,15 +66,10 @@ def create_service(
     return factory
 
 
-@pytest.fixture
-def client(store: StoreStub[model.Check], create_service: Callable[[], Service]) -> rpc.TestClient:
-    rpc_service = rpc.TestService()
-    setup(
-        rpc=rpc_service,
-        create_service=create_service,
-        on_check_saved=store.on_saved.add_listener,
-    )
-    return rpc.TestClient(rpc_service)
+@pytest_asyncio.fixture
+async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
+    async with rpc.create_test_client(create_controllers(create_service=create_service)) as client:
+        yield client
 
 
 @pytest.mark.asyncio

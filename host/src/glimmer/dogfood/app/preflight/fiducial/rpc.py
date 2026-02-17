@@ -9,10 +9,11 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.common.event_stream import stream
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.preflight.check import Outcome, SavedEvent
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
 
@@ -28,6 +29,17 @@ class Controller:
     @property
     def service(self) -> Service:
         return self.create_service()
+
+    @rpc.notifier
+    async def changed(self):
+        yield await self.get()
+
+        def transformer(event: SavedEvent[m.Check]) -> Check:
+            return Check.from_model(event.check)
+
+        with stream(self.service.store.on_saved, transformer=transformer) as events:
+            async for saved in events:
+                yield saved
 
     @rpc.method
     async def get(self) -> Check | None:

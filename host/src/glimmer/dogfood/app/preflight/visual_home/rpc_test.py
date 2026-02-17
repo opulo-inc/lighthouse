@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2
@@ -21,7 +22,7 @@ from glimmer.vision.image import VisionImage
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, setup
+from .rpc import Check, Controller
 from .service import Service
 
 
@@ -51,15 +52,11 @@ def create_service(
     return factory
 
 
-@pytest.fixture
-def client(store: StoreStub[model.Check], create_service: Callable[[], Service]) -> rpc.TestClient:
-    rpc_service = rpc.TestService()
-    setup(
-        rpc=rpc_service,
-        create_service=create_service,
-        on_check_saved=store.on_saved.add_listener,
-    )
-    return rpc.TestClient(rpc_service)
+@pytest_asyncio.fixture
+async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(create_service=create_service)
+    async with rpc.create_test_client(controller) as client:
+        yield client
 
 
 @pytest.mark.asyncio
@@ -104,10 +101,11 @@ async def test_basic_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = list(unique_justseen(client.notifications.pluck(type=Check), key=lambda c: c.state))
+    notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
+        "initial",
         "started",
         "moving_to_initial",
         "moved_to_initial",
@@ -219,9 +217,10 @@ async def test_measure_fail_and_retry_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified_states = list(unique_justseen(c.state for c in client.notifications.pluck(type=Check)))
+    notified_states = list(unique_justseen(c.state for c in client.notifications.of_type(type=Check)))
 
     assert notified_states == [
+        "initial",
         "started",
         "moving_to_initial",
         "moved_to_initial",

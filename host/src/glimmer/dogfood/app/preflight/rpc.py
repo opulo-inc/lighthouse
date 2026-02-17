@@ -9,7 +9,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from glimmer.common.events import Event, Listen
+from glimmer.common.event_stream import stream
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
@@ -17,7 +17,6 @@ from glimmer.dogfood.common.store import NotFoundError
 from . import (
     boards,
     bottom_camera,
-    check,
     feeders,
     mechanical_home,
     primary_nozzle,
@@ -25,78 +24,42 @@ from . import (
     secondary_nozzle,
     visual_home,
 )
+from . import check as c_m
 from . import model as m
 from .service import Service
 from .store import SavedEvent
 
 
-def setup(
+def create_controllers(
     *,
-    rpc: rpc.Registrar,
     create_service: Callable[[], Service],
-    on_preflight_saved: Listen[SavedEvent],
 ):
-    rpc.register(
-        controller=Controller(
-            create_service=create_service,
-        ),
+    yield Controller(
+        create_service=create_service,
     )
-
-    on_any_check_saved: Event[check.CheckSavedEvent] = Event()
-
-    def handle_saved(event: SavedEvent):
-        rpc.notify(
-            "preflight",
-            [Preflight.from_model(event.preflight)],
-        )
-        if event.check is not None:
-            on_any_check_saved.emit(
-                check.CheckSavedEvent(
-                    check=event.check,
-                )
-            )
-
-    on_preflight_saved(handle_saved)
-
-    mechanical_home.rpc.setup(
-        rpc=rpc,
+    yield mechanical_home.rpc.Controller(
         create_service=lambda: create_service().mechanical_home,
-        on_check_saved=on_any_check_saved.add_listener,
     )
-    visual_home.rpc.setup(
-        rpc=rpc,
+    yield visual_home.rpc.Controller(
         create_service=lambda: create_service().visual_home,
-        on_check_saved=on_any_check_saved.add_listener,
     )
-    primary_nozzle.rpc.setup(
-        rpc=rpc,
+    yield primary_nozzle.rpc.Controller(
         create_service=lambda: create_service().primary_nozzle,
-        on_check_saved=on_any_check_saved.add_listener,
     )
-    bottom_camera.rpc.setup(
-        rpc=rpc,
+    yield bottom_camera.rpc.Controller(
         create_service=lambda: create_service().bottom_camera,
-        on_check_saved=on_any_check_saved.add_listener,
     )
-    secondary_nozzle.rpc.setup(
-        rpc=rpc,
+    yield secondary_nozzle.rpc.Controller(
         create_service=lambda: create_service().secondary_nozzle,
-        on_check_saved=on_any_check_saved.add_listener,
     )
-    feeders.rpc.setup(
-        rpc=rpc,
+    yield from feeders.rpc.create_controllers(
         create_service=lambda: create_service().feeders,
-        on_check_saved=on_any_check_saved.add_listener,
     )
-    boards.rpc.setup(
-        rpc=rpc,
+    yield from boards.rpc.create_controllers(
         create_service=lambda: create_service().boards,
-        on_check_saved=on_any_check_saved.add_listener,
     )
-    review.rpc.setup(
-        rpc=rpc,
+    yield review.rpc.Controller(
         create_service=lambda: create_service().review,
-        on_check_saved=on_any_check_saved.add_listener,
     )
 
 
@@ -108,6 +71,17 @@ class Controller:
     @property
     def service(self) -> Service:
         return self.create_service()
+
+    @rpc.notifier
+    async def changed(self):
+        yield await self.get()
+
+        def transformer(event: SavedEvent) -> Preflight:
+            return Preflight.from_model(event.preflight)
+
+        with stream(self.service.store.on_preflight_saved, transformer=transformer) as events:
+            async for saved in events:
+                yield saved
 
     @rpc.method
     async def get(self) -> Preflight | None:
@@ -149,7 +123,7 @@ class Preflight(Schema, frozen=True):
 
 class Step(Schema, frozen=True):
     name: str
-    state: Literal["not_started", "in_progress", "skipped", "completed"]
+    state: Literal["in_progress"] | c_m.Outcome
 
     @classmethod
     def from_model(cls, model: m.Step, *, is_current: bool):

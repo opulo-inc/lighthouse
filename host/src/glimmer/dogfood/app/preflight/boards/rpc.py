@@ -10,10 +10,11 @@ from typing import Final
 
 from attr import dataclass
 
+from glimmer.common.event_stream import stream
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import fiducial
-from glimmer.dogfood.app.preflight.check import CheckSavedEvent, CheckSavedEventSubscriber, Outcome
+from glimmer.dogfood.app.preflight.check import Outcome, SavedEvent
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
 
@@ -21,57 +22,16 @@ from . import model as m
 from .service import BoardService, Service
 
 
-def setup(
-    *,
-    rpc: rpc.Registrar,
-    create_service: Callable[[], Service],
-    on_check_saved: CheckSavedEventSubscriber,
-):
-    rpc.register(
-        controller=Controller(
-            create_service=create_service,
-        ),
+def create_controllers(*, create_service: Callable[[], Service]):
+    yield Controller(
+        create_service=create_service,
     )
-    rpc.register(
-        controller=BoardController(
-            create_service=create_service,
-        ),
+    yield BoardController(
+        create_service=create_service,
     )
-
-    rpc.register(
-        controller=fiducial.rpc.Controller(
-            create_service=lambda: create_service().current_board.current_fiducial,
-        ),
+    yield fiducial.rpc.Controller(
+        create_service=lambda: create_service().current_board.current_fiducial,
     )
-
-    def handle_saved(event: CheckSavedEvent):
-        check = event.check
-
-        if not isinstance(check, m.Check):
-            return
-
-        rpc.notify(
-            "preflight.boards",
-            [Check.from_model(check)],
-        )
-
-        if not (board := check.current_board):
-            return
-
-        rpc.notify(
-            "preflight.board",
-            [BoardCheck.from_model(board)],
-        )
-
-        if not (fiducial_ := board.current_fiducial):
-            return
-
-        rpc.notify(
-            "preflight.fiducial",
-            [fiducial.rpc.Check.from_model(fiducial_)],
-        )
-
-    on_check_saved(handle_saved)
 
 
 @rpc.controller(prefix="preflight.boards")
@@ -82,6 +42,17 @@ class Controller:
     @property
     def service(self) -> Service:
         return self.create_service()
+
+    @rpc.notifier
+    async def changed(self):
+        yield await self.get()
+
+        def transformer(event: SavedEvent[m.Check]):
+            return Check.from_model(event.check)
+
+        with stream(self.service.store.on_saved, transformer=transformer) as events:
+            async for saved in events:
+                yield saved
 
     @rpc.method
     async def get(self) -> Check | None:
@@ -118,6 +89,20 @@ class BoardController:
     @property
     def service(self) -> BoardService:
         return self.create_service().current_board
+
+    @rpc.notifier
+    async def changed(self):
+        yield await self.get()
+
+        def transformer(event: SavedEvent[m.Check]):
+            if not (board := event.check.current_board):
+                return None
+
+            return BoardCheck.from_model(board)
+
+        with stream(self.service.store.on_saved, transformer=transformer) as events:
+            async for saved in events:
+                yield saved
 
     @rpc.method
     async def get(self) -> BoardCheck | None:

@@ -9,38 +9,15 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.common.event_stream import stream
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.check import CheckSavedEvent, CheckSavedEventSubscriber, Outcome
+from glimmer.dogfood.app.preflight.check import Outcome, SavedEvent
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
 
 from . import model as m
 from .service import Service
-
-
-def setup(
-    *,
-    rpc: rpc.Registrar,
-    create_service: Callable[[], Service],
-    on_check_saved: CheckSavedEventSubscriber,
-):
-    rpc.register(
-        controller=Controller(
-            create_service=create_service,
-        ),
-    )
-
-    def handle_saved(event: CheckSavedEvent):
-        if not isinstance(event.check, m.Check):
-            return
-
-        rpc.notify(
-            "preflight.primary_nozzle",
-            [Check.from_model(event.check)],
-        )
-
-    on_check_saved(handle_saved)
 
 
 @rpc.controller(prefix="preflight.primary_nozzle")
@@ -51,6 +28,17 @@ class Controller:
     @property
     def service(self) -> Service:
         return self.create_service()
+
+    @rpc.notifier
+    async def changed(self):
+        yield await self.get()
+
+        def transformer(event: SavedEvent[m.Check]) -> Check:
+            return Check.from_model(event.check)
+
+        with stream(self.service.store.on_saved, transformer=transformer) as events:
+            async for saved in events:
+                yield saved
 
     @rpc.method
     async def get(self) -> Check | None:

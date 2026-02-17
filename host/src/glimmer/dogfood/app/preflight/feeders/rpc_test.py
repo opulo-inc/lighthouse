@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app import job
@@ -16,7 +17,7 @@ from glimmer.dogfood.common import rpc
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, FeederCheck, setup
+from .rpc import Check, FeederCheck, create_controllers
 from .service import Service
 
 
@@ -53,15 +54,10 @@ def create_service(
     return factory
 
 
-@pytest.fixture
-def client(store, create_service) -> rpc.TestClient:
-    rpc_service = rpc.TestService()
-    setup(
-        rpc=rpc_service,
-        create_service=create_service,
-        on_check_saved=store.on_saved.add_listener,
-    )
-    return rpc.TestClient(rpc_service)
+@pytest_asyncio.fixture
+async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
+    async with rpc.create_test_client(create_controllers(create_service=create_service)) as client:
+        yield client
 
 
 @pytest.mark.asyncio
@@ -91,7 +87,7 @@ async def test_check_all_flow(
     assert all(feeder.is_optional is False for feeder in check.feeders), "all feeders should be required"
 
     # Save all notified states up to this point
-    for n in client.notifications.pluck(type=Check):
+    for n in client.notifications.of_type(type=Check):
         generated_output.save(n.state, n, numbered=True)
 
     assert pstub.method(machine.initialize_feeders).was_called is True, (

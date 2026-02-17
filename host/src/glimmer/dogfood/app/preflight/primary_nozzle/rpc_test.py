@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
@@ -16,7 +17,7 @@ from glimmer.dogfood.common import rpc
 
 from . import model
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, setup
+from .rpc import Check, Controller
 from .service import Service
 
 REFERENCE_POSITION = Vec3(10, 20, 5)
@@ -45,15 +46,11 @@ def create_service(machine: IMachine, store: StoreStub[model.Check]) -> Callable
     return factory
 
 
-@pytest.fixture
-def client(store: StoreStub[model.Check], create_service: Callable[[], Service]) -> rpc.TestClient:
-    rpc_service = rpc.TestService()
-    setup(
-        rpc=rpc_service,
-        create_service=create_service,
-        on_check_saved=store.on_saved.add_listener,
-    )
-    return rpc.TestClient(rpc_service)
+@pytest_asyncio.fixture
+async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(create_service=create_service)
+    async with rpc.create_test_client(controller) as client:
+        yield client
 
 
 @pytest.mark.asyncio
@@ -98,10 +95,11 @@ async def test_basic_flow(
     assert check.outcome == Outcome.COMPLETED
 
     # Check notifications
-    notified = list(client.notifications.pluck(type=Check))
+    notified = list(client.notifications.of_type(type=Check))
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
+        "initial",
         "started",
         "moving_to_reference",
         # NOTE: Pending is notified twice: once after moving to reference, once after adjusting position
