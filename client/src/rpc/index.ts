@@ -5,11 +5,12 @@
  */
 
 export {
+    asClientUrl,
+    asHostUrl,
     connectionStatus,
     createStub,
     createWithWebSocketNotifications as createWebSocket,
     isConnected,
-    resolveHostUrl,
     type ConnectionStatus,
 } from "./client";
 

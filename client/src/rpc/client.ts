@@ -127,27 +127,47 @@ export function subscribe<T>(name: string, callback: NotificationCallback<T>) {
 }
 
 /**
- * Resolves a URL to a host-side resource.
+ * Re-writes a URL to be relative to the host URL instead of the client URL.
  *
  * This is most useful in the case where the host and the client are running on different ports, such as during
  * development. This specifically handles two cases:
  *
  * 1. The host may provide relative URLs, which need to be resolved against the host URL, not the client URL. This
- *    is the case with host-managed images.
+ *    is the case with host-managed images. In this case, the URL be changed have the host's hostname and port.
  * 2. The host may provide a URL like `http://0.0.0.0:8081/stream` which needs to be rewritten to have the correct
- *    hostname in order to be accessible from the client. This is the case for ustreamer URLs.
+ *    hostname in order to be accessible from the client. This is the case for ustreamer URLs. In this case,
+ *    the URL will be changed to have the host's hostname but will *retain* the port.
  *
- * In both cases, this function will rewrite the URL to have the same hostname and port as the host URL, while keeping the rest of the path and query intact.
+ * In either case, it will keep the rest of the URL, including the relative path and query intact.
+ *
  */
-export function resolveHostUrl(url: URL | string): URL {
+export function asHostUrl(url: URL | string): URL {
     const hostUrl = _client?.url;
     if (!hostUrl) {
         throw new Error("Cannot resolve host URL, no client available");
     }
-    const modified = new URL(url, window.location.href);
+
+    const clientUrl = new URL(window.location.href);
+    const modified = new URL(url, hostUrl);
 
     modified.hostname = hostUrl.hostname;
-    modified.port = hostUrl.port;
+
+    if (modified.port === clientUrl.port) {
+        modified.port = hostUrl.port;
+    }
 
     return modified;
+}
+
+/**
+ * Essentially the inverse of `resolveHostUrl`, this rewrites a URL to have the client's hostname and port.
+ */
+export function asClientUrl(url: URL | string): URL {
+    const parsed = new URL(url, window.location.href);
+    const clientUrl = new URL(window.location.href);
+
+    parsed.hostname = clientUrl.hostname;
+    parsed.port = clientUrl.port;
+
+    return parsed;
 }

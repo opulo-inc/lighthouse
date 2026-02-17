@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { resolveHostUrl } from "@glimmer/rpc";
+import { asClientUrl, asHostUrl } from "@glimmer/rpc";
 
 export function resolveImageUrl(imageUrl: URL | string): URL;
 export function resolveImageUrl(imageUrl: URL | string | null | undefined): URL | null;
@@ -13,18 +13,18 @@ export function resolveImageUrl(imageUrl: URL | string | null | undefined): URL 
         return null;
     }
 
-    const parsed = new URL(imageUrl, window.location.href);
+    const resolved = asHostUrl(imageUrl);
 
-    if (parsed.pathname.startsWith("/static/")) {
-        return parsed;
+    /* Special case: if this a relative URL to /static, then this should resolve to the client's resources */
+    if (resolved.pathname.startsWith("/static/")) {
+        return asClientUrl(imageUrl);
     }
 
-    /* Special case: this is a stub-generated image, which is usually seen in gallery entries */
-    if (parsed.pathname.startsWith("/managed-images/00000")) {
+    /* Special case: if this is a stub-generated image, which is usually seen in gallery entries, then resolve to our
+    placeholder image */
+    if (resolved.pathname.startsWith("/managed-images/00000")) {
         return new URL("/static/images/color-bars-eye.svg", window.location.href);
     }
 
-    console.log(imageUrl, parsed);
-
-    return resolveHostUrl(parsed);
+    return resolved;
 }
