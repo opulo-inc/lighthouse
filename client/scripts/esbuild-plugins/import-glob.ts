@@ -6,32 +6,39 @@
 
 import type { Plugin, PluginBuild } from "esbuild";
 import { globby } from "globby";
+import * as NodePath from "node:path";
 
 export const ImportGlobPlugin: Plugin = {
     name: "ImportGlob",
     setup(build: PluginBuild) {
-        build.onResolve({ filter: /(^glob:)|(\*)/ }, (args) => ({
-            path: args.path,
-            namespace: "import-glob",
-            pluginData: { pattern: args.path, resolveDir: args.resolveDir },
-        }));
+        const projectRoot = process.cwd();
 
-        build.onLoad({ filter: /.*/, namespace: "import-glob" }, async (args) => {
-            const { pattern, resolveDir } = args.pluginData as { pattern: string; resolveDir: string };
+        build.onResolve({ filter: /(^glob:)|(\*)/ }, (args) => {
+            const cleanedPattern = args.path.replace(/^glob:/, "");
+            const resolvedPattern = NodePath.resolve(args.resolveDir, cleanedPattern);
+            return {
+                path: resolvedPattern,
+                namespace: "import-glob",
+                pluginData: { pattern: cleanedPattern, resolveDir: args.resolveDir, importer: args.importer },
+            };
+        });
 
-            let cleanedPattern = pattern.replace(/^glob:/, "");
+        build.onLoad({ filter: /.*/, namespace: "import-glob" }, async ({ path }) => {
+            const globbedPaths = Array.from(await globby(path, { cwd: projectRoot })).sort();
 
-            const globbedPaths = Array.from(await globby(cleanedPattern, { cwd: resolveDir })).sort();
+            // Use relative paths for the generated import names to make sure they are consistent regardless of where
+            // this is built.
+            const relativePaths = globbedPaths.map((p) => NodePath.relative(projectRoot, p));
 
             const contents =
-                globbedPaths.map((path, index) => `import * as __glob_${index} from "${path}";`).join("\n") +
+                relativePaths.map((path, index) => `import * as __glob_${index} from "./${path}";`).join("\n") +
                 `\nexport default {\n` +
-                globbedPaths.map((path, index) => `\t"${path}": __glob_${index},`).join("\n") +
+                relativePaths.map((path, index) => `\t"./${path}": __glob_${index},`).join("\n") +
                 `\n};\n`;
 
             return {
                 contents,
-                resolveDir,
+                resolveDir: projectRoot,
             };
         });
     },
