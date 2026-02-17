@@ -38,6 +38,8 @@ class MetaController:
     async def changed(self):
         # NOTE: The only notifications currently wired up are just for busy state, since its the only one the client
         # actually uses.
+        yield Meta.from_service(self.service)
+
         with stream_many(
             self.service.core.blocking_tracker.on_started,
             self.service.core.blocking_tracker.on_completed,
