@@ -8,30 +8,14 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Final
 
 from glimmer.cameraio import CameraIOState
 from glimmer.cameraio.cameraio import ICameraIO
+from glimmer.common.event_stream import stream
 from glimmer.dogfood.common import rpc
-
-
-def setup(
-    *,
-    rpc: rpc.Registrar,
-    cameraio: ICameraIO,
-):
-    rpc.register(
-        controller=Controller(cameraio=cameraio),
-    )
-
-    def handle_changed(state: CameraIOState):
-        rpc.notify(
-            "cameraio",
-            [state],
-        )
-
-    cameraio.on_state_changed(handle_changed)
 
 
 @rpc.controller(prefix="cameraio")
@@ -42,3 +26,11 @@ class Controller:
     @rpc.method
     async def get(self) -> CameraIOState:
         return self.cameraio.state()
+
+    @rpc.notifier
+    async def changed(self) -> AsyncGenerator[CameraIOState]:
+        yield await self.get()
+
+        with stream(self.cameraio.on_state_changed) as events:
+            async for state in events:
+                yield state

@@ -4,25 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.common.event_stream import stream
 from glimmer.dogfood.app import App, AppState
 from glimmer.dogfood.common import rpc
-
-
-def setup(app: App, rpc: rpc.Service):
-    rpc.register(
-        AppController(app=app),
-    )
-
-    def handle_app_saved(app_state: AppState):
-        rpc.notify(
-            "app",
-            [app_state],
-        )
-
-    app.datastore.on_app_saved.add_listener(handle_app_saved)
 
 
 @rpc.controller(prefix="app")
@@ -33,6 +21,14 @@ class AppController:
     @rpc.method
     async def get(self) -> AppState:
         return self.app.datastore.app()
+
+    @rpc.notifier
+    async def changed(self) -> AsyncGenerator[AppState]:
+        yield await self.get()
+
+        with stream(self.app.datastore.on_app_saved) as events:
+            async for _ in events:
+                yield await self.get()
 
     @rpc.method
     def start_preflight(self) -> None:
