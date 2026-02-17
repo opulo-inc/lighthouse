@@ -8,32 +8,13 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.events import Listen
+from glimmer.common.event_stream import stream
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
 from . import models as m
 from .service import Service
-
-
-def setup(
-    *,
-    rpc: rpc.Registrar,
-    create_service: Callable[[], Service],
-    on_job_saved: Listen[m.Job],
-):
-    rpc.register(
-        controller=Controller(create_service=create_service),
-    )
-
-    def handle_saved(job: m.Job):
-        rpc.notify(
-            "job",
-            [Job.from_model(job)],
-        )
-
-    on_job_saved(handle_saved)
 
 
 @rpc.controller(prefix="job")
@@ -44,6 +25,17 @@ class Controller:
     @property
     def service(self) -> Service:
         return self.create_service()
+
+    @rpc.notifier
+    async def changed(self):
+        yield await self.get()
+
+        def transformer(saved: m.Job) -> Job:
+            return Job.from_model(saved)
+
+        with stream(self.service.store.on_job_saved, transformer=transformer) as events:
+            async for saved in events:
+                yield saved
 
     @rpc.method
     async def get(self) -> Job:

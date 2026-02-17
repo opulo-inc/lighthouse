@@ -4,26 +4,25 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
+
 import pytest
+import pytest_asyncio
 
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
-from .rpc import Job, setup
+from .rpc import Controller, Job
 from .service import Service
 from .store import StoreStub
 
 
-@pytest.fixture
-def client(example_job_store: StoreStub) -> rpc.TestClient:
-    rpc_service = rpc.TestService()
+@pytest_asyncio.fixture
+async def client(example_job_store: StoreStub) -> AsyncGenerator[rpc.TestClient]:
     service = Service(store=example_job_store)
-    setup(
-        rpc=rpc_service,
-        create_service=lambda: service,
-        on_job_saved=example_job_store.on_job_saved.add_listener,
-    )
-    return rpc.TestClient(rpc_service)
+    controller = Controller(create_service=lambda: service)
+    async with rpc.create_test_client(controller) as client:
+        yield client
 
 
 @pytest.mark.asyncio
@@ -41,4 +40,5 @@ async def test_change(client: rpc.TestClient, generated_output: GeneratedOutputF
     job = await client.call("job.get", result_type=Job)
     assert job.feeders[0].is_enabled is False
 
-    assert len(client.notifications) == 1
+    # one for initial subscription, one for the change
+    assert len(client.notifications) == 2
