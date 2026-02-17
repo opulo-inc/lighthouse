@@ -1,0 +1,58 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncGenerator, Callable
+from dataclasses import dataclass, field
+
+import aiohttp.web
+
+from glimmer.common.aio.types import AsyncCoroutine
+from glimmer.common.jsonrpc import sansio
+from glimmer.common.web import websocket
+
+
+@dataclass(repr=False, slots=True)
+class WebsocketNotifications:
+    """A simple websocket-based notification stream
+
+    Adds a single websocket endpoint to the app that clients can connect to. The server will push notifications to all
+    connected clients as they are emitted by the provided stream. Each client will create a new subscription to the
+    stream, so they only receive notifications emitted after they connect. The stream is expected to be infinite, so
+    the server will continuously push notifications to all connected clients.
+
+    Note that this does incur repeated encoding costs for each client, but it's designed specifically for our use
+    case of having a very small number of clients.
+    """
+
+    subscribe: Callable[[], AsyncGenerator[sansio.Notification]]
+
+    connections: websocket.ConnectionManager = field(default_factory=websocket.ConnectionManager, init=False)
+
+    def setup_app(self, app: aiohttp.web.Application, path: str = "/rpc/events"):
+        self.connections.setup_app(app)
+        app.add_routes(
+            [
+                aiohttp.web.get(path, self._handler),
+            ]
+        )
+
+    async def _handler(self, request: aiohttp.web.Request):
+        async with self.connections.connect(request) as connection:
+            async with asyncio.TaskGroup() as tg:
+                sender = tg.create_task(self._sender(connection.send_str))
+
+                async for _ in connection:
+                    pass
+
+                sender.cancel()
+
+            return connection.socket
+
+    async def _sender(self, send: Callable[[str], AsyncCoroutine[None]]):
+        async for notification in self.subscribe():
+            # TODO: Handle encode errors
+            await send(notification.encode())
