@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import App, preflight
 from glimmer.dogfood.app.preflight import (
@@ -23,16 +25,17 @@ from glimmer.pnp import PickAndPlace
 from glimmer.simulator import Simulator
 
 
-def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
-    result = client.call("app.get", result_type=AppState)
+@pytest.mark.asyncio
+async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
+    result = await client.call("app.get", result_type=AppState)
     assert result.mode == "idle", "app should start in idle mode"
 
-    client.call("app.start_preflight")
+    await client.call("app.start_preflight")
 
-    result = client.call("app.get", result_type=AppState)
+    result = await client.call("app.get", result_type=AppState)
     assert result.mode == "preflight", "app should now be in preflight mode"
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
 
     #
     # MECHANICAL HOME
@@ -40,18 +43,18 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
 
     assert result.current_step == "mechanical_home", "should have immediately started mechanical home step"
 
-    result = client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
     assert result.is_optional is False, "mechanical home should not be optional"
     assert result.state == "prepared", "mechanical home step should have already disabled steppers"
 
-    client.call("preflight.mechanical_home.home")
+    await client.call("preflight.mechanical_home.home")
 
-    result = client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
     assert result.state == "homed", "should now be homed"
 
-    client.call("preflight.mechanical_home.confirm")
+    await client.call("preflight.mechanical_home.confirm")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step != "mechanical_home", "should no longer be the current step"
     assert result.steps[0].state == "completed", "should be completed"
 
@@ -61,21 +64,21 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     # VISUAL HOME
     #
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "visual_home", "should have moved on to visual home step"
 
-    result = client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
     assert result.is_optional is False, "visual home should not be optional"
     assert result.state == "started", "should be at 'started', waiting for the operator to start the step"
 
-    client.call("preflight.visual_home.measure")
+    await client.call("preflight.visual_home.measure")
 
-    result = client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
     assert result.state == "measured", "should be at 'measured', waiting for the operator to confirm the measurement"
 
-    client.call("preflight.visual_home.confirm_measured")
+    await client.call("preflight.visual_home.confirm_measured")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step != "visual_home", "should no longer be the current step"
     assert result.steps[1].state == "completed", "should be completed"
 
@@ -88,24 +91,24 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     # PRIMARY NOZZLE
     #
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "primary_nozzle", "should have moved on to primary nozzle step"
 
     true_offset = Vec3(simulator.lumen.left_nozzle.offset, 0)
 
-    result = client.call("preflight.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
+    result = await client.call("preflight.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
     assert result.state == "started", "should have been started"
     assert result.name == "left", "should be for the left nozzle"
 
-    client.call("preflight.primary_nozzle.move_to_reference")
+    await client.call("preflight.primary_nozzle.move_to_reference")
 
-    result = client.call("preflight.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
+    result = await client.call("preflight.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
     assert result.state == "pending", "should be at reference point"
     assert result.offset == true_offset, "should be at the true offset"
 
-    client.call("preflight.primary_nozzle.confirm")
+    await client.call("preflight.primary_nozzle.confirm")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step != "primary_nozzle", "should no longer be the current step"
     assert result.steps[2].state == "completed", "should be completed"
 
@@ -116,35 +119,35 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     # BOTTOM CAMERA
     #
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "bottom_camera", "should have moved on to bottom camera step"
 
     true_position = simulator.lumen.bottom_camera_xyz().xy
     true_pixels_per_mm = simulator.lumen.bottom_camera.pixels_per_mm
 
-    result = client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
     assert result.state == "started", "should have been started"
 
-    client.call("preflight.bottom_camera.measure_position")
+    await client.call("preflight.bottom_camera.measure_position")
 
-    result = client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
     assert result.state == "position_measured"
     assert result.position.xy == true_position, "should have measured the correct position"
 
-    client.call("preflight.bottom_camera.confirm_measured_position")
+    await client.call("preflight.bottom_camera.confirm_measured_position")
 
-    result = client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
     assert result.state == "position_confirmed"
 
-    client.call("preflight.bottom_camera.measure_pixels_per_mm")
+    await client.call("preflight.bottom_camera.measure_pixels_per_mm")
 
-    result = client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
     assert result.state == "pixels_per_mm_measured"
     assert result.pixels_per_mm == true_pixels_per_mm, "should have measured the correct pixels_per_mm"
 
-    client.call("preflight.bottom_camera.confirm_measured_pixels_per_mm")
+    await client.call("preflight.bottom_camera.confirm_measured_pixels_per_mm")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step != "bottom_camera", "should no longer be the current step"
     assert result.steps[3].state == "completed", "should be completed"
 
@@ -157,24 +160,24 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     # SECONDARY NOZZLE
     #
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "secondary_nozzle", "should have moved on to secondary nozzle step"
 
     true_offset = Vec3(simulator.lumen.right_nozzle.offset, 0)
 
-    result = client.call("preflight.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
+    result = await client.call("preflight.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
     assert result.state == "started", "should have been started"
     assert result.name == "right", "should be for the right nozzle"
 
-    client.call("preflight.secondary_nozzle.measure")
+    await client.call("preflight.secondary_nozzle.measure")
 
-    result = client.call("preflight.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
+    result = await client.call("preflight.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
     assert result.state == "measured"
     assert result.offset == true_offset, "should have measured the correct offset"
 
-    client.call("preflight.secondary_nozzle.confirm_measured")
+    await client.call("preflight.secondary_nozzle.confirm_measured")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step != "secondary_nozzle", "should no longer be the current step"
     assert result.steps[4].state == "completed", "should be completed"
 
@@ -185,10 +188,10 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     # FEEDERS
     #
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "feeders", "should have moved on to feeders step"
 
-    result = client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
+    result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
     assert result.state == "checking_feeders", (
         "should have gone through initial -> checking_presence -> checking_feeders"
     )
@@ -196,26 +199,26 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     feeder_names = [feeder.name for feeder in result.feeders]
 
     for name in feeder_names:
-        result = client.call("preflight.feeder.get", result_type=feeders.rpc.FeederCheck)
+        result = await client.call("preflight.feeder.get", result_type=feeders.rpc.FeederCheck)
         assert result.name == name, "should be at the correct feeder"
         assert result.state == "present", (
             "should have already checked presence and all feeders are present in the simulator"
         )
 
-        client.call("preflight.feeder.check_pick_position")
-        client.call("preflight.feeder.adjust_pick_position", dict(position=(1, 2, 3)))
-        client.call("preflight.feeder.confirm_pick_position")
+        await client.call("preflight.feeder.check_pick_position")
+        await client.call("preflight.feeder.adjust_pick_position", dict(position=(1, 2, 3)))
+        await client.call("preflight.feeder.confirm_pick_position")
 
         assert app.datastore.job().feeders[name].pick_position == (1, 2, 3), (
             "should have saved the pick position adjustment"
         )
 
-    result = client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
+    result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
     assert result.state == "ready", "should now be ready after checking all feeders"
 
-    client.call("preflight.feeders.confirm")
+    await client.call("preflight.feeders.confirm")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step != "feeders", "should no longer be the current step"
     assert result.steps[5].state == "completed", "should be completed"
 
@@ -223,10 +226,10 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     # BOARDS
     #
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "boards", "should have moved on to boards step"
 
-    result = client.call("preflight.boards.get", result_type=boards.rpc.Check)
+    result = await client.call("preflight.boards.get", result_type=boards.rpc.Check)
     assert result.state == "checking_boards", "should have advanced to checking boards"
     assert result.current_board == "ring-light", "should be at the first board"
 
@@ -234,34 +237,34 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     board_names = [board.name for board in result.boards]
 
     for board_name in board_names:
-        result = client.call("preflight.board.get", result_type=boards.rpc.BoardCheck)
+        result = await client.call("preflight.board.get", result_type=boards.rpc.BoardCheck)
         assert result.name == board_name, "should be at the correct board"
         assert result.state == "checking_fiducials", "should have advanced to checking fiducials"
 
         fiducial_names = [fiducial.name for fiducial in result.fiducials]
 
         for fiducial_name in fiducial_names:
-            result = client.call("preflight.fiducial.get", result_type=fiducial.rpc.Check)
+            result = await client.call("preflight.fiducial.get", result_type=fiducial.rpc.Check)
             assert result.name == fiducial_name, "should be at the correct fiducial"
             assert result.state == "started"
 
-            client.call("preflight.fiducial.measure")
-            client.call("preflight.fiducial.confirm_measured")
+            await client.call("preflight.fiducial.measure")
+            await client.call("preflight.fiducial.confirm_measured")
 
-        result = client.call("preflight.board.get", result_type=boards.rpc.BoardCheck)
+        result = await client.call("preflight.board.get", result_type=boards.rpc.BoardCheck)
         assert result.state == "ready", "should be ready after measuring all fiducials"
 
-        client.call("preflight.board.confirm")
+        await client.call("preflight.board.confirm")
 
-        result = client.call("preflight.boards.get", result_type=boards.rpc.Check)
+        result = await client.call("preflight.boards.get", result_type=boards.rpc.Check)
         assert result.current_board != board_name, "should have advanced to the next board"
 
-    result = client.call("preflight.boards.get", result_type=boards.rpc.Check)
+    result = await client.call("preflight.boards.get", result_type=boards.rpc.Check)
     assert result.state == "ready", "should be ready after checking all boards"
 
-    client.call("preflight.boards.confirm")
+    await client.call("preflight.boards.confirm")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step != "boards", "should no longer be the current step"
     assert result.steps[6].state == "completed", "should be completed"
 
@@ -269,64 +272,66 @@ def test_full_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: S
     # REVIEW
     #
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "review", "should have moved on to review step"
 
-    result = client.call("preflight.review.get", result_type=review.rpc.Check)
+    result = await client.call("preflight.review.get", result_type=review.rpc.Check)
     assert result.state == "ready", "review should start in ready state"
 
-    client.call("preflight.review.confirm")
+    await client.call("preflight.review.confirm")
 
-    result = client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step is None, "preflight should be complete"
     assert result.is_cancelled is False, "preflight should not have been cancelled"
     assert result.is_done is True, "preflight should be done"
     assert result.outcome == "completed", "preflight should be completed"
 
     # Check that the app is now in flight
-    result = client.call("app.get", result_type=AppState)
+    result = await client.call("app.get", result_type=AppState)
     assert result.mode == "flight", "app should now be in flight mode"
 
 
-def test_optional_homing_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator):
+@pytest.mark.asyncio
+async def test_optional_homing_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: Simulator):
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
-    client.call("app.start_preflight")
+    await client.call("app.start_preflight")
 
-    result = client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
     assert result.is_optional is True, "mechanical home should be optional when already homed"
     assert result.state == "homed", "should start at homed, since it was previously homed"
 
-    client.call("preflight.mechanical_home.skip")
+    await client.call("preflight.mechanical_home.skip")
 
-    result = client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
     assert result.is_optional is True, "visual home should be optional when already visually homed"
     assert result.state == "started", "should start at started, since it was previously visually homed"
 
-    client.call("preflight.visual_home.skip")
-    client.call("preflight.cancel")
+    await client.call("preflight.visual_home.skip")
+    await client.call("preflight.cancel")
 
     # App should now be back in idle after cancel
-    result = client.call("app.get", result_type=AppState)
+    result = await client.call("app.get", result_type=AppState)
     assert result.mode == "idle", "app should be idle after cancelling preflight"
 
 
-def test_dependent_homing_flow(client: rpc.ServerTestClient, pnp: PickAndPlace, simulator: Simulator):
+@pytest.mark.asyncio
+async def test_dependent_homing_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: Simulator):
     # Like the previous test, but mechanical homing is re-done, which should require visual homing to be repeated.
 
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
-    client.call("app.start_preflight")
+    await client.call("app.start_preflight")
 
-    result = client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
     assert result.state == "homed"
 
-    client.call("preflight.mechanical_home.prepare")
-    client.call("preflight.mechanical_home.home")
-    client.call("preflight.mechanical_home.confirm")
+    await client.call("preflight.mechanical_home.prepare")
+    await client.call("preflight.mechanical_home.home")
+    await client.call("preflight.mechanical_home.confirm")
 
-    result = client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
     assert result.is_optional is False, "visual home should not be optional after re-doing mechanical home"
     assert result.state == "started", "should be at started, waiting for the operator to begin measurement"

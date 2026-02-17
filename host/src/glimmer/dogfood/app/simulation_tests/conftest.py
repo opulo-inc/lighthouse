@@ -4,12 +4,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
-from contextlib import AbstractContextManager, contextmanager
+from collections.abc import AsyncGenerator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common import resources
 from glimmer.dogfood import app as app_pkg
@@ -63,8 +64,9 @@ def create_context(
     machineio: MachineIOShell,
     pnp: PickAndPlace,
 ) -> CreateContextFixture:
-    @contextmanager
-    def factory(config_name: str):
+
+    @asynccontextmanager
+    async def factory(config_name: str):
         config_path = resources.copy(
             resources.path(f"configs/{config_name}"),
             tmp_path,
@@ -93,22 +95,21 @@ def create_context(
 
             app_rpc.setup(app, rpc_)
 
-            client = rpc.ServerTestClient(web_, rpc_)
-
-            yield Context(
-                config_path=config_path,
-                simulator=simulator,
-                machineio=machineio,
-                pnp=pnp,
-                app=app,
-                rpc=rpc_,
-                client=client,
-            )
+            async with rpc.create_http_test_client(web_, rpc_) as client:
+                yield Context(
+                    config_path=config_path,
+                    simulator=simulator,
+                    machineio=machineio,
+                    pnp=pnp,
+                    app=app,
+                    rpc=rpc_,
+                    client=client,
+                )
 
     return factory
 
 
-type CreateContextFixture = Callable[[str], AbstractContextManager[Context]]
+type CreateContextFixture = Callable[[str], AbstractAsyncContextManager[Context]]
 
 
 @dataclass(frozen=True, repr=False, slots=True, kw_only=True)
@@ -119,7 +120,7 @@ class Context:
     pnp: PickAndPlace
     app: app_pkg.App
     rpc: rpc.Service
-    client: rpc.ServerTestClient
+    client: rpc.TestClient
 
     def setup_flight(self):
         # Initialize all feeders
@@ -136,17 +137,17 @@ class Context:
         self.pnp.set_xy_calibrated()
 
 
-@pytest.fixture
-def context(create_context: CreateContextFixture) -> Generator[Context]:
-    with create_context("ring-light-two") as ctx:
+@pytest_asyncio.fixture
+async def context(create_context: CreateContextFixture) -> AsyncGenerator[Context]:
+    async with create_context("ring-light-two") as ctx:
         yield ctx
 
 
-@pytest.fixture
-def app(context: Context) -> app_pkg.App:
+@pytest_asyncio.fixture
+async def app(context: Context) -> app_pkg.App:
     return context.app
 
 
-@pytest.fixture
-def client(context: Context) -> rpc.ServerTestClient:
+@pytest_asyncio.fixture
+async def client(context: Context) -> rpc.TestClient:
     return context.client

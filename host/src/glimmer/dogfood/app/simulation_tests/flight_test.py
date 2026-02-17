@@ -4,17 +4,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import asyncio
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import is_ok
 from glimmer.common.testing import OnFailFixture
-from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app import App, flight
+from glimmer.dogfood.app.flight.rpc import Flight, LastAction
 from glimmer.dogfood.common import rpc
 
 from . import flight_checker
@@ -30,7 +32,7 @@ def context(context: Context) -> Context:
 @dataclass(repr=False, slots=True, kw_only=True)
 class Helper:
     context: Context
-    client: rpc.ServerTestClient = field(init=False)
+    client: rpc.TestClient = field(init=False)
     checker: flight_checker.Checker = field(init=False)
 
     def __post_init__(self):
@@ -60,83 +62,87 @@ class Helper:
     def job(self):
         return self.datastore.job()
 
-    def get(self):
-        return self.client.call("flight.get", result_type=flight.rpc.Flight)
+    async def get(self) -> Flight:
+        return await self.client.call("flight.get", result_type=flight.rpc.Flight)
 
-    def wait_for_state(self, state: str, timeout: float = 10.0):
+    async def wait_for(self, predicate: Callable[[flight.rpc.Flight], bool], timeout: float = 10.0):  # noqa: ASYNC109
         # TODO: On slower machines, this may cause tests to fail if the timeout is too short. Consider checking if
         # flight is making progress or is stuck?
-        timer = Timeout(timeout)
-        timer.wait_for(lambda: self.get().state == state)
+        async with asyncio.timeout(timeout):
+            while not predicate(await self.get()):  # noqa: ASYNC110
+                await asyncio.sleep(0)
 
-    def wait_for_pause(self, timeout: float = 10):
-        timer = Timeout(timeout)
-        timer.wait_for(lambda: self.get().runner_state == "paused")
+    async def wait_for_state(self, state: str, timeout: float = 10.0):  # noqa: ASYNC109
+        await self.wait_for(lambda flight: flight.state == state, timeout=timeout)
 
-    def advance(self):
-        return self.client.call("flight.advance", result_type=flight.rpc.LastAction)
+    async def wait_for_pause(self, timeout: float = 10):  # noqa: ASYNC109
+        await self.wait_for(lambda flight: flight.runner_state == "paused", timeout=timeout)
+
+    async def advance(self) -> LastAction:
+        return await self.client.call("flight.advance", result_type=flight.rpc.LastAction)
 
     def advance_notifications(self) -> Iterable[tuple[str, str | None, str | None]]:
-        all_notifs = self.client.notifications.pluck(type=flight.rpc.Flight)
+        all_notifs = self.client.notifications.of_type(type=flight.rpc.Flight)
         advance_notifs = (result for notif in all_notifs if (result := notif.last_action) is not None)
         tupled = ((notif.type, notif.board, notif.placement) for notif in advance_notifs)
         unique = unique_justseen(tupled)
         return unique
 
 
-@pytest.fixture
-def h(context: Context) -> Helper:
+@pytest_asyncio.fixture
+async def h(context: Context) -> Helper:
     return Helper(context=context)
 
 
 @pytest.mark.slow
-def test_step_by_step(h: Helper, client: rpc.ServerTestClient):
+@pytest.mark.asyncio
+async def test_step_by_step(h: Helper, client: rpc.TestClient):
     # NOTE: This largely mirrors the steps in flight/service_test.py, just via RPC and with the simulator.
-    client.call("app.start_flight")
+    await client.call("app.start_flight")
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.runner_state == "paused", "flight should be paused at start"
     assert resp.state == "not_started", "flight should be not started"
     assert resp.current_board is None, "there should not be a current board yet"
     assert resp.current_placement is None, "there should not be a current placement yet"
 
-    assert h.advance().type == "started_flight"
+    assert (await h.advance()).type == "started_flight"
 
-    resp = h.advance()
+    resp = await h.advance()
     assert resp.type == "started_board"
     assert resp.board == "ring-light"
 
     placement_names = ("D1", "R1", "U1")
 
     for placement_name in placement_names:
-        resp = h.advance()
+        resp = await h.advance()
         assert resp.type == "started_placement"
         assert resp.board == "ring-light"
         assert resp.placement == placement_name
 
-        resp = h.advance()
+        resp = await h.advance()
         assert resp.type == "fed_placement"
 
-        resp = h.advance()
+        resp = await h.advance()
         assert resp.type == "picked_placement"
 
-        resp = h.advance()
+        resp = await h.advance()
         assert resp.type == "aligned_placement"
 
-        resp = h.advance()
+        resp = await h.advance()
         assert resp.type == "placed_placement"
 
-        resp = h.advance()
+        resp = await h.advance()
         assert resp.type == "finished_placement"
 
-    resp = h.advance()
+    resp = await h.advance()
     assert resp.type == "finished_board"
     assert resp.board == "ring-light"
 
-    resp = h.advance()
+    resp = await h.advance()
     assert resp.type == "finished_flight"
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.state == "done", "flight should be done"
     assert resp.runner_state == "paused", "runner should still be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
@@ -144,13 +150,14 @@ def test_step_by_step(h: Helper, client: rpc.ServerTestClient):
 
 
 @pytest.mark.slow
-def test_automated(h: Helper, client: rpc.ServerTestClient):
+@pytest.mark.asyncio
+async def test_automated(h: Helper, client: rpc.TestClient):
     # NOTE: The largely mirrors the steps in flight/runner_test.py, just via RPC and with the simulator.
 
-    client.call("app.start_flight")
-    client.call("flight.resume")
+    await client.call("app.start_flight")
+    await client.call("flight.resume")
 
-    h.wait_for_state("done")
+    await h.wait_for_state("done")
 
     # Pluck all unique advance results from notifications
     advances = iter(h.advance_notifications())
@@ -170,14 +177,13 @@ def test_automated(h: Helper, client: rpc.ServerTestClient):
     assert next(advances) == ("finished_board", "ring-light", None)
     assert next(advances) == ("finished_flight", None, None)
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.state == "done", "flight should be done"
     assert resp.runner_state == "paused", "runner should be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
     assert resp.current_placement is None, "there should not be a current placement"
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize(
     ("name", "expected_failures"),
     [
@@ -188,18 +194,22 @@ def test_automated(h: Helper, client: rpc.ServerTestClient):
         pytest.param("hydrogen", {"D1", "D2"}, id="hydrogen"),
     ],
 )
-def test_checked(name: str, expected_failures: set[str], create_context: CreateContextFixture, onfail: OnFailFixture):
-    with create_context(name) as ctx:
+@pytest.mark.slow
+@pytest.mark.asyncio
+async def test_checked(
+    name: str, expected_failures: set[str], create_context: CreateContextFixture, onfail: OnFailFixture
+):
+    async with create_context(name) as ctx:
         h = Helper(context=ctx)
         job = h.job
 
         ctx.setup_flight()
 
         client = ctx.client
-        client.call("app.start_flight")
-        client.call("flight.resume")
+        await client.call("app.start_flight")
+        await client.call("flight.resume")
 
-        h.wait_for_state("done", timeout=30)
+        await h.wait_for_state("done", timeout=30)
 
     result = h.checker.check_board(
         placements=(
@@ -220,55 +230,59 @@ def test_checked(name: str, expected_failures: set[str], create_context: CreateC
 
 
 @pytest.mark.slow
-def test_operator_cancels_immediately(h: Helper, client: rpc.ServerTestClient):
-    client.call("app.start_flight")
-    resp = client.call("flight.cancel", result_type=flight.rpc.Flight)
+@pytest.mark.asyncio
+async def test_operator_cancels_immediately(h: Helper, client: rpc.TestClient):
+    await client.call("app.start_flight")
+    resp = await client.call("flight.cancel", result_type=flight.rpc.Flight)
 
     assert resp.state == "done"
     assert resp.outcome == "cancelled"
 
 
 @pytest.mark.slow
-def test_operator_cancels_and_restarts(h: Helper, client: rpc.ServerTestClient):
-    client.call("app.start_flight")
-    resp = client.call("flight.cancel", result_type=flight.rpc.Flight)
+@pytest.mark.asyncio
+async def test_operator_cancels_and_restarts(h: Helper, client: rpc.TestClient):
+    await client.call("app.start_flight")
+    resp = await client.call("flight.cancel", result_type=flight.rpc.Flight)
 
     assert resp.state == "done"
     assert resp.outcome == "cancelled"
 
-    client.call("app.start_flight")
-    resp = h.get()
+    await client.call("app.start_flight")
+    resp = await h.get()
 
     assert resp.state != "done", "after starting a new flight, state should no longer be done"
 
 
 @pytest.mark.slow
-def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient):
+@pytest.mark.asyncio
+async def test_operator_retries_feed(h: Helper, client: rpc.TestClient):
     h.r1_sim_feeder.last_feed_status = "unknown_error"
 
-    client.call("app.start_flight")
-    client.call("flight.set_pause_on_fail", dict(enabled=True))
-    client.call("flight.resume")
+    await client.call("app.start_flight")
+    await client.call("flight.set_pause_on_fail", dict(enabled=True))
+    await client.call("flight.resume")
 
-    h.wait_for_pause()
+    await h.wait_for_pause()
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.runner_state == "paused"
-    assert resp.current_placement == "R1"
+    assert resp.current_placement is not None
+    assert resp.current_placement.name == "R1"
     assert resp.paused_on is not None
     assert resp.paused_on.placement == "R1"
     assert resp.paused_on.board == "ring-light"
 
     h.r1_sim_feeder.last_feed_status = "success"
 
-    resp = client.call("flight.retry_feed", result_type=flight.rpc.Placement)
+    resp = await client.call("flight.retry_feed", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
     assert resp.state == "fed"
 
-    client.call("flight.resume")
-    h.wait_for_state("done")
+    await client.call("flight.resume")
+    await h.wait_for_state("done")
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.outcome == "completed", "should be fully completed, since the feed was retried successfully"
     assert resp.boards[0].outcome == "completed", "board should be fully completed"
     assert resp.boards[0].placements[1].name == "R1"
@@ -276,24 +290,25 @@ def test_operator_retries_feed(h: Helper, client: rpc.ServerTestClient):
 
 
 @pytest.mark.slow
-def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.ServerTestClient):
+@pytest.mark.asyncio
+async def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.TestClient):
     h.r1_sim_feeder.last_feed_status = "unknown_error"
 
-    client.call("app.start_flight")
-    client.call("flight.set_pause_on_fail", dict(enabled=True))
-    client.call("flight.resume")
+    await client.call("app.start_flight")
+    await client.call("flight.set_pause_on_fail", dict(enabled=True))
+    await client.call("flight.resume")
 
-    h.wait_for_pause()
-    resp = h.get()
+    await h.wait_for_pause()
+    resp = await h.get()
     assert resp.paused_on is not None
     assert resp.paused_on.placement == "R1"
 
     # Don't clear the feed error, just resume. This should cause the placement to be marked as failed.
 
-    client.call("flight.resume")
-    h.wait_for_state("done")
+    await client.call("flight.resume")
+    await h.wait_for_state("done")
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.outcome == "partially_completed", "flight should be partially completed due to R1 failing"
     assert resp.boards[0].outcome == "partially_completed", "board should be partially completed"
     assert resp.boards[0].placements[1].name == "R1"
@@ -302,27 +317,29 @@ def test_operator_resumes_after_feed_failure(h: Helper, client: rpc.ServerTestCl
 
 
 @pytest.mark.slow
-def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient):
+@pytest.mark.asyncio
+async def test_operator_retries_pick(h: Helper, client: rpc.TestClient):
     # NOTE: At the moment, there's no real machine-level feedback on if a pick fails or succeeds, since we're not doing
     # vacuum sensing yet. Even if we did, there's still a chance of a false negative. So for this test, we pause right
     # after picking, as if the operator noticed the pick failed.
 
-    client.call("app.start_flight")
-    client.call(
+    await client.call("app.start_flight")
+    await client.call(
         "flight.add_pause_point",
         dict(pause_point=dict(board="ring-light", placement="R1", type="picked")),
     )
-    client.call("flight.resume")
+    await client.call("flight.resume")
 
-    h.wait_for_pause()
+    await h.wait_for_pause()
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.runner_state == "paused"
-    assert resp.current_placement == "R1"
+    assert resp.current_placement is not None
+    assert resp.current_placement.name == "R1"
     assert resp.paused_on is not None
     assert resp.paused_on.placement == "R1"
 
-    resp = client.call("flight.retry_pick", result_type=flight.rpc.Placement)
+    resp = await client.call("flight.retry_pick", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
     assert resp.state == "picked"
     assert resp.discard_count == 1, "should have discard the first pick"
@@ -330,7 +347,8 @@ def test_operator_retries_pick(h: Helper, client: rpc.ServerTestClient):
 
 
 @pytest.mark.slow
-def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.ServerTestClient):
+@pytest.mark.asyncio
+async def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.TestClient):
     # In this test, we'll simulate the operator noticing that the pick location for R1 is bad (e.g. part is missing),
     # pausing the job, changing the pick location, and the resuming the job.
 
@@ -340,26 +358,27 @@ def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.ServerT
     h.r1_sim_feeder.pick_xyz = new_pick_position
 
     # Run flight until after R1 is picked.
-    client.call("app.start_flight")
-    client.call(
+    await client.call("app.start_flight")
+    await client.call(
         "flight.add_pause_point",
         dict(pause_point=dict(board="ring-light", placement="R1", type="picked")),
     )
-    client.call("flight.resume")
-    h.wait_for_pause()
+    await client.call("flight.resume")
+    await h.wait_for_pause()
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.runner_state == "paused"
-    assert resp.current_placement == "R1"
+    assert resp.current_placement is not None
+    assert resp.current_placement.name == "R1"
 
     assert h.r1_sim_nozzle.part() is None, "simulator nozzle should not have a part since the feeder location is wrong"
 
     # Now do operator takeover to change the pick location.
-    resp = client.call("flight.takeover_pick", result_type=flight.rpc.Placement)
-    assert resp.state == "operator_pick"
+    resp = await client.call("flight.takeover_pick", result_type=flight.rpc.Placement)
+    assert resp.takeover_state == "pick"
 
-    resp = client.call("flight.disable_vacuum", result_type=flight.rpc.Placement)
-    resp = client.call(
+    resp = await client.call("flight.disable_vacuum", result_type=flight.rpc.Placement)
+    resp = await client.call(
         "flight.adjust_pick_position",
         dict(position=new_pick_position),
         result_type=flight.rpc.Placement,
@@ -368,13 +387,17 @@ def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.ServerT
     assert resp.pick_position == new_pick_position, "adjusted pick position should be set"
     assert h.r1_sim_nozzle.xyz() == new_pick_position, "nozzle should have moved to new pick position"
 
-    # Confirm the pick
-    resp = client.call("flight.retry_pick", result_type=flight.rpc.Placement)
+    # Retry the pick
+    resp = await client.call("flight.retry_pick", result_type=flight.rpc.Placement)
     assert resp.state == "picked"
 
     assert h.r1_sim_nozzle.part() is not None, (
         "simulator nozzle should have a part because the new pick location is correct"
     )
+
+    # Confirm the pick
+    resp = await client.call("flight.confirm_picked", result_type=flight.rpc.Placement)
+    assert resp.state == "picked"
 
     # Make sure the new pick location is saved to the job and persisted.
     feeder = h.job.feeders["photon:1"]
@@ -385,10 +408,8 @@ def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.ServerT
 
 
 @pytest.mark.slow
-def test_operator_changes_detection_options(
-    h: Helper,
-    client: rpc.ServerTestClient,
-):
+@pytest.mark.asyncio
+async def test_operator_changes_detection_options(h: Helper, client: rpc.TestClient):
     # Similar to `test_operator_changes_pick_location`, but this time we pause after aligning and change detection
     # options.
 
@@ -403,22 +424,24 @@ def test_operator_changes_detection_options(
     job_part.light_sensitivity = 0
     job_part.size = Vec2(0.01, 0.01)
 
-    client.call("app.start_flight")
-    client.call("flight.resume")
+    await client.call("app.start_flight")
+    await client.call("flight.resume")
 
-    h.wait_for_pause()
+    await h.wait_for_pause()
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.runner_state == "paused"
-    assert resp.current_placement == "R1"
+    assert resp.current_placement is not None
+    assert resp.current_placement.name == "R1"
     assert resp.paused_on is not None
     assert resp.paused_on.placement == "R1"
 
     # Takeover, change detection options to reasonable values, retry align.
-    resp = client.call("flight.takeover_align", result_type=flight.rpc.Placement)
-    assert resp.state == "operator_align"
+    resp = await client.call("flight.takeover_align", result_type=flight.rpc.Placement)
+    assert resp.state == "align_failed"
+    assert resp.takeover_state == "align"
 
-    resp = client.call(
+    resp = await client.call(
         "flight.adjust_detection_options",
         dict(
             options=dict(
@@ -428,13 +451,17 @@ def test_operator_changes_detection_options(
         ),
     )
 
-    resp = client.call("flight.retry_align", result_type=flight.rpc.Placement)
+    resp = await client.call("flight.retry_align", result_type=flight.rpc.Placement)
     assert resp.name == "R1"
     assert resp.detection_options.light_sensitivity == original_light_sensitivity
     assert resp.detection_options.diameter == original_diameter
     assert resp.state == "aligned"
     assert is_ok(resp.align_result)
     assert resp.align_result.value.image_url is not None
+
+    # Confirm align
+    resp = await client.call("flight.confirm_aligned", result_type=flight.rpc.Placement)
+    assert resp.state == "aligned"
 
     # Check that the new detection options are saved to the job and persisted.
     part = h.job.parts[job_part.name]
@@ -444,34 +471,34 @@ def test_operator_changes_detection_options(
 
 
 @pytest.mark.slow
-def test_operator_adjusts_alignment(
-    h: Helper,
-    client: rpc.ServerTestClient,
-):
-    client.call("app.start_flight")
-    client.call(
+@pytest.mark.asyncio
+async def test_operator_adjusts_alignment(h: Helper, client: rpc.TestClient):
+    await client.call("app.start_flight")
+    await client.call(
         "flight.add_pause_point",
         dict(pause_point=dict(board="ring-light", placement="R1", type="aligned")),
     )
-    client.call("flight.resume")
+    await client.call("flight.resume")
 
-    h.wait_for_pause()
+    await h.wait_for_pause()
 
-    resp = h.get()
+    resp = await h.get()
     assert resp.runner_state == "paused"
-    assert resp.current_placement == "R1"
+    assert resp.current_placement is not None
+    assert resp.current_placement.name == "R1"
     placement = resp.boards[0].placements[1]
     aligned = placement.aligned_part
 
     assert aligned is not None, "there should be an aligned part to adjust"
 
     # Takeover and adjust alignment.
-    resp = client.call("flight.takeover_align", result_type=flight.rpc.Placement)
-    assert resp.state == "operator_align"
+    resp = await client.call("flight.takeover_align", result_type=flight.rpc.Placement)
+    assert resp.state == "aligned"
+    assert resp.takeover_state == "align"
 
     new_position = aligned.position.xy + Vec2(0.25, 0.25)
 
-    resp = client.call(
+    resp = await client.call(
         "flight.adjust_alignment",
         dict(
             position=new_position,
@@ -479,10 +506,10 @@ def test_operator_adjusts_alignment(
         ),
         result_type=flight.rpc.Placement,
     )
-    resp = client.call("flight.confirm_aligned", result_type=flight.rpc.Placement)
+    resp = await client.call("flight.confirm_aligned", result_type=flight.rpc.Placement)
 
-    client.call("flight.resume")
-    h.wait_for_state("done")
+    await client.call("flight.resume")
+    await h.wait_for_state("done")
 
     placement = h.job.boards["ring-light"].placements["R1"]
     checked = h.checker.check_placement(
