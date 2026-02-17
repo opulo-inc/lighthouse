@@ -42,6 +42,7 @@ class CapturedNotifications:
     def reset(self):
         self.all.clear()
 
+    @property
     def last(self) -> jsonrpc.Notification | None:
         return self.all[-1] if self.all else None
 
@@ -51,10 +52,13 @@ class CapturedNotifications:
     def __iter__(self):
         return iter(self.all)
 
-    def named(self, name: str) -> list[jsonrpc.Notification]:
+    def __getitem__(self, index: int) -> jsonrpc.Notification:
+        return self.all[index]
+
+    def of_name(self, name: str) -> list[jsonrpc.Notification]:
         return [n for n in self.all if n.name == name]
 
-    def pluck[T = Any](
+    def of_type[T = Any](
         self,
         type: type[T],
     ) -> list[T]:
@@ -70,6 +74,12 @@ class CapturedNotifications:
 
         return list(gen())
 
+    def last_of_type[T = Any](
+        self,
+        type: type[T],
+    ) -> T:
+        return self.of_type(type)[-1]
+
     async def wait(self, count: int | None = None):
         # Keep yielding to the event loop until we've seen all notifications that have been emitted so far or until
         # count notifications have been seen, whichever is greater.
@@ -77,7 +87,10 @@ class CapturedNotifications:
 
         async with asyncio.timeout(3):
             while True:
-                await asyncio.sleep(0)
+                # yield a few times, allowing the event loop both run pending enqueues and then switch back to the async
+                # generator that consumes the queue.
+                for _ in range(4):
+                    await asyncio.sleep(0)
 
                 new_count = len(self)
 
