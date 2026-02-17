@@ -7,25 +7,28 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import functools
+import inspect
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import cast
+from typing import Protocol, TypeIs, cast, override
 
 from ulid import ULID
 
+from glimmer.common import jsonrpc
 from glimmer.common.aio.types import AsyncFunction
 from glimmer.common.events import Event
 from glimmer.common.time_ext import time_ms
+from glimmer.dogfood.common import background
+
+
+def is_blocking(fn: jsonrpc.MethodFn) -> TypeIs[jsonrpc.AsyncMethodFn]:
+    return not inspect.iscoroutinefunction(fn)
 
 
 @dataclass(repr=False, slots=True)
 class Tracker:
-    """A simple tracker for (long running) operations.
-
-    NOTE: This is currently used exclusively by the RPC service to keep track of blocking RPC calls so that it can
-    inform the client when it's busy.
-    """
+    """A simple tracker for (long running), blocking RPC calls."""
 
     max_completed_len: int = 2
 
@@ -106,3 +109,43 @@ class Span:
     def duration_ms(self) -> int:
         finished = self.finished_ms or time_ms()
         return finished - self.started_ms
+
+
+class IPortal(Protocol):
+    """Used by `Core` to run blocking methods so that they can be safely called from the async RPC server.
+    The wrapper is also responsible for tracking long-running calls (see `Tracker`) so that the service can inform
+    clients when it's busy."""
+
+    tracker: Tracker
+
+    def wrap(self, fn: jsonrpc.SyncMethodFn, name: str | None = None) -> jsonrpc.AsyncMethodFn: ...
+
+
+@dataclass(repr=False, slots=True)
+class Portal(IPortal):
+    """An `IPortal` that uses a `Scheduler` to run blocking methods in a separate thread, allowing the RPC
+    server to respond to async methods and notifications while blocking methods are running."""
+
+    scheduler: background.Scheduler
+    tracker: Tracker = field(default_factory=Tracker, init=False)
+
+    @override
+    def wrap(self, fn: jsonrpc.SyncMethodFn, name: str | None = None) -> jsonrpc.AsyncMethodFn:
+        wrapped = self.scheduler.wrap(fn)
+        wrapped_tracked = self.tracker.wrap(wrapped, name or fn.__name__)
+        return wrapped_tracked
+
+
+@dataclass(repr=False, slots=True)
+class PortalStub(IPortal):
+    """A stub `IPortal` that doesn't actually run methods in a separate thread, useful for tests."""
+
+    tracker: Tracker = field(default_factory=Tracker, init=False)
+
+    @override
+    def wrap(self, fn: jsonrpc.SyncMethodFn, name: str | None = None) -> jsonrpc.AsyncMethodFn:
+        @functools.wraps(fn)
+        async def wrapper(*args, **kwargs):
+            return fn(*args, **kwargs)
+
+        return wrapper

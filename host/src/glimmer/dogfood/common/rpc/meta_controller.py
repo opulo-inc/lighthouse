@@ -10,10 +10,11 @@ from typing import TYPE_CHECKING
 from ulid import ULID
 
 from glimmer.common import system_info
+from glimmer.common.event_stream import stream_many
 from glimmer.common.schema import Schema
 
-from .marks import controller, method
-from .tracker import Span
+from .blocking import Span
+from .marks import controller, method, notifier
 
 if TYPE_CHECKING:
     from .service import Service
@@ -21,34 +22,39 @@ if TYPE_CHECKING:
 
 def setup(service: Service):
     service.register(
-        HostController(service=service),
+        MetaController(service=service),
     )
 
-    # NOTE: The only notifications currently wired up are just for busy state, since its the only one the client
-    # actually uses.
 
-    def notify(*args, **kwargs):
-        service.notify("host", [Host.from_service(service)])
-
-    service.blocking_tracker.on_started.add_listener(notify)
-    service.blocking_tracker.on_completed.add_listener(notify)
-
-
-@controller(prefix="host")
+@controller(prefix="meta")
 @dataclass(kw_only=True, repr=False, slots=True)
-class HostController:
+class MetaController:
+    """Provides basic information about the rpc service, such as how long it's been running, how many clients are
+    connected, and what the current blocking call is (if any)."""
+
     service: Service
+
+    @notifier
+    async def changed(self):
+        # NOTE: The only notifications currently wired up are just for busy state, since its the only one the client
+        # actually uses.
+        with stream_many(
+            self.service.core.blocking_tracker.on_started,
+            self.service.core.blocking_tracker.on_completed,
+        ) as events:
+            async for _ in events:
+                yield Meta.from_service(self.service)
 
     @method
     async def system_info(self) -> system_info.SystemInfo:
         return system_info.system_info()
 
     @method
-    async def get(self) -> Host:
-        return Host.from_service(self.service)
+    async def get(self) -> Meta:
+        return Meta.from_service(self.service)
 
 
-class Host(Schema, frozen=True):
+class Meta(Schema, frozen=True):
     started_ms: int
     clients: int
     current_blocking_call: BlockingCall | None = None
@@ -57,12 +63,12 @@ class Host(Schema, frozen=True):
 
     @classmethod
     def from_service(cls, service: Service):
-        current_blocking_call = service.blocking_tracker.last_pending
-        last_blocking_call = service.blocking_tracker.last_completed
+        current_blocking_call = service.core.blocking_tracker.last_pending
+        last_blocking_call = service.core.blocking_tracker.last_completed
 
-        return Host(
+        return Meta(
             started_ms=service.start_ms,
-            clients=service.client_count,
+            clients=service.connected_clients_count,
             current_blocking_call=BlockingCall.from_span(current_blocking_call),
             last_blocking_call=BlockingCall.from_span(last_blocking_call),
             busy=current_blocking_call is not None,

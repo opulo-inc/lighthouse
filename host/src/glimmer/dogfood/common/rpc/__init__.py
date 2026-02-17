@@ -2,19 +2,23 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .captured_notifications import CapturedNotifications
-from .marks import controller, method
-from .service import Registrar, Service
-from .test_client import ServerTestClient, TestClient
-from .test_service import TestService
+from glimmer.common.jsonrpc.aio import CapturedNotifications
+
+from .core import IRegistrar
+from .marks import controller, method, notifier
+from .service import Service
+from .test_client import ServiceStub, TestClient, create_http_test_client, create_server_test_client, create_test_client
 
 __all__ = [
     "CapturedNotifications",
-    "Registrar",
-    "ServerTestClient",
+    "IRegistrar",
     "Service",
+    "ServiceStub",
     "TestClient",
-    "TestService",
     "controller",
+    "create_http_test_client",
+    "create_server_test_client",
+    "create_test_client",
     "method",
+    "notifier",
 ]
