@@ -40,7 +40,7 @@ class Outcome(StateEnum):
     CANCELLED = enum.auto()
 
 
-@dataclass(kw_only=True, slots=True)
+@dataclass(kw_only=True, slots=True, repr=False)
 class Preflight:
     job: Final[Job]
 
