@@ -7,60 +7,89 @@
 This code takes a lot of cues from on HomeAssistant's approach, specifically
 WebSocketHandler and ActiveConnection, though simplified since they aggressively
 optimize for memory and performance since they have to deal with potentionally
-hundreds of clients at once. Also note the difference in terminology - they
-refer to the Handler as Connection and vice-versa.
-
-See:
-- https://github.com/home-assistant/core/blob/b3452dc3f3c41d9efee3c3cc63f6981fc5da3f5d/homeassistant/components/websocket_api/http.py
-- https://github.com/home-assistant/core/blob/b3452dc3f3c41d9efee3c3cc63f6981fc5da3f5d/homeassistant/components/websocket_api/connection.py
+hundreds of clients at once.
 """
 
 from __future__ import annotations
 
-import abc
 import asyncio
 import contextlib
-import functools
+from collections.abc import AsyncGenerator
+from dataclasses import dataclass, field
+from typing import override
 
-from aiohttp import WSCloseCode, WSMessage, WSMsgType, web
+from aiohttp import WSCloseCode, WSMessage, web
 
 from glimmer.common import colormaps, logging
 
 
-class AbstractHandler(abc.ABC):
-    """
-    Base class for handling incoming messages from a WebSocket connection as
-    well as providing means to send messages back to the client.
+@dataclass(repr=False, slots=True, kw_only=True)
+class ConnectionManager:
+    """Manages a set of connections to clients over WebSockets.
 
-    This is intentionally modeled after the WebSocket() Web API.
-
-    See:
-    - https://developer.mozilla.org/en-US/docs/Web/API/WebSocket
+    This is mostly a basic wrapper over aiohttp's WebSocketResponse, but handles closing connections when the server
+    shuts down, and provides some basic logging and connection tracking.
     """
 
-    connection: Connection | None = None
+    connection_count: int = field(init=False, default=0)
+    is_closed: bool = field(init=False, default=False)
 
-    def send_str(self, msg: str):
-        assert self.connection
-        self.connection.send(msg)
+    _connections: set[Connection] = field(init=False, default_factory=set)
+    _log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("ws"))
 
-    async def on_open(self, connection: Connection):
-        self.connection = connection
+    def setup_app(self, app: web.Application):
+        async def shutdown_websockets(app):
+            await self.close()
 
-    @abc.abstractmethod
-    async def on_message(self, msg: str):
-        raise NotImplementedError
+        app.on_shutdown.append(shutdown_websockets)
 
-    @abc.abstractmethod
-    async def on_close(self):
-        raise NotImplementedError
+    @contextlib.asynccontextmanager
+    async def connect(self, request: web.Request) -> AsyncGenerator[Connection]:
+        if self.is_closed:
+            msg = "can't create a new websocket connection after close()"
+            raise RuntimeError(msg)
 
-    @abc.abstractmethod
-    async def on_error(self, exc: Exception):
-        raise NotImplementedError
+        self.connection_count += 1
+
+        response = web.WebSocketResponse()
+
+        try:
+            async with asyncio.timeout(10):
+                await response.prepare(request)
+        except TimeoutError:
+            self._log.warning("timeout preparing connection")
+            msg = "timeout preparing websocket connection"
+            raise web.HTTPRequestTimeout(text=msg) from TimeoutError
+
+        connection = Connection(
+            id=self.connection_count,
+            request=request,
+            socket=response,
+        )
+        self._connections.add(connection)
+
+        try:
+            async with connection:
+                yield connection
+
+        finally:
+            self._connections.remove(connection)
+
+    @property
+    def connections(self):
+        return list(self._connections)
+
+    async def close(self):
+        self.is_closed = True
+        connections = list(self._connections)
+        logging.debug(f"closing {len(connections)} websocket connections")
+
+        for conn in connections:
+            await conn.socket.close(code=WSCloseCode.GOING_AWAY)
 
 
-class Connection[T: AbstractHandler]:
+@dataclass(repr=False, slots=True, kw_only=True)
+class Connection:
     """
     Manages a connection from a client over WebSockets.
 
@@ -77,236 +106,46 @@ class Connection[T: AbstractHandler]:
     an event stream or pub/sub.
     """
 
-    __slots__ = (
-        "__dict__",  # Required for @cached_property
-        "_log",
-        "_send_queue",
-        "_socket",
-        "handler",
-        "id",
-        "log_messages",
-        "manager",
-        "request",
-    )
+    id: int
+    request: web.Request
+    socket: web.WebSocketResponse
+    log_messages: bool = False
 
-    def __init__(
-        self,
-        manager: ConnectionManager,
-        connection_id: int,
-        request: web.Request,
-        handler: T,
-        *,
-        log_messages: bool = False,
-    ):
-        super().__init__()
-        self.manager = manager
-        self.id: int = connection_id
-        self.request: web.Request = request
-        self.handler: T = handler
-        self._send_queue: asyncio.Queue = asyncio.Queue()
-        self._socket: web.WebSocketResponse | None = None
+    peer: str = field(init=False, default="")
+    _log: logging.Logger = field(init=False)
 
+    def __post_init__(self):
         color = colormaps.wheel(self.id, step=15)
         self._log = logging.bind(prefix=f"ws [{color}]{self.id}[/]")
-        self.log_messages = log_messages
 
-    def __del__(self):
-        # Typically this will already be removed from the manager, but it's
-        # fine to call it again to be sure.
-        with contextlib.suppress(AttributeError):
-            self.manager.remove(self)
+        if self.request.transport is not None:
+            peername = self.request.transport.get_extra_info("peername")
+            self.peer = f"{peername[0]}:{peername[1]}"
 
-    async def close(self):
-        if self._socket is not None:
-            _ = await self._socket.close(code=WSCloseCode.GOING_AWAY)
-
-    def _dispose(self):
-        self.manager.remove(self)
-
-    @functools.cached_property
-    def peer(self):
-        assert self.request.transport is not None
-        peername = self.request.transport.get_extra_info("peername")
-        return f"{peername[0]}:{peername[1]}"
-
-    def send(self, msg: str):
-        """Queues a message to be sent to the client. Returns immediately."""
-        if self._socket is None or self._socket.closed:
-            self._log.debug("message not queued, connection closed")
-            return
-
-        self._send_queue.put_nowait(msg)
-
-    async def handle(self) -> web.WebSocketResponse:
-        """Called by an aiohttp Application to serve a WebSocket connection"""
-        req = self.request
-        sock = self._socket = web.WebSocketResponse()
-
-        try:
-            async with asyncio.timeout(10):
-                await sock.prepare(req)
-        except TimeoutError:
-            self._log.warning(f"timeout preparing connection from {self.peer}")
-            return sock
-
+    async def __aenter__(self):
         self._log.info(f"connection from {self.peer} established")
 
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        self._log.debug("closing connection")
+        await self.socket.close()
+        self._log.info("connection closed")
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self) -> WSMessage:
+        return await anext(self.socket)
+
+    async def send_str(self, msg: str):
         try:
-            await self.handler.on_open(self)
-
-            async with asyncio.TaskGroup() as tg:
-                sender = tg.create_task(self._sender())
-                await self._receiver(tg)
-                sender.cancel()
-
-        except asyncio.CancelledError:
-            self._log.debug("cancelled")
-            raise
-
-        except Exception as exc:  # noqa: BLE001
-            self._log.exception("unexpected error")
-            await self.handler.on_error(exc)
-
-        finally:
-            try:
-                self._log.debug("closing connection")
-                await asyncio.shield(self.handler.on_close())
-                _ = await sock.close()
-
-            finally:
-                self._log.info("connection closed")
-                self._dispose()
-
-        return sock
-
-    async def _receiver(self, tg: asyncio.TaskGroup):
-        """Coroutine to handle receiving messages from the client"""
-        sock = self._socket
-        log = self._log.bind(icon="🡰")
-
-        if sock is None:
-            return
-
-        async def relay_msg(msg: WSMessage):
-            try:
-                await self.handler.on_message(msg.data)
-            except Exception as exc:  # noqa: BLE001
-                self._log.exception("unexpected error")
-                try:
-                    await self.handler.on_error(exc)
-                finally:
-                    await self.close()
-
-        while not sock.closed:
-            msg = await sock.receive()
-
-            if msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.CLOSING):
-                log.debug("received close message", icon="🡰")
-                break
-
-            if msg.type is WSMsgType.BINARY:
-                log.warning("received binary message, ignoring")
-                continue
-
-            if msg.type is not WSMsgType.TEXT:
-                log.warning("received non-text message {msg.type}, aborting")
-                break
+            await self.socket.send_str(msg)
 
             if self.log_messages:
-                log.debug(logging.shorten(f"{msg.data}"))
-
-            _ = tg.create_task(relay_msg(msg))
-
-    async def _sender(self):
-        """Coroutine to handle sending queued messages to the client.
-
-        This is started by handle() and runs concurrently with _receiver().
-        """
-        log = self._log.bind(icon="🡲")
-        q = self._send_queue
-        sock = self._socket
-
-        if sock is None:
-            return
-
-        msg = None
-
-        try:
-            while not sock.closed:
-                msg = await q.get()
-
-                if msg is None:
-                    return
-
-                await sock.send_str(msg)
-
-                if self.log_messages:
-                    log.debug(logging.shorten(msg))
-
-        except asyncio.CancelledError:
-            log.debug("cancelled")
-            raise
+                self._log.debug(logging.shorten(msg), icon="🡲")
 
         except ConnectionResetError:
-            log.debug("remote connection closed")
+            self._log.debug("remote connection closed, send dropped")
 
-        except:
-            log.error("error while sending message", ws_msg=msg)
-            raise
-
-
-class ConnectionManager[T: AbstractHandler]:
-    """Manages a set of connections to clients over WebSockets.
-
-    Critically, this allows the application to track open connections, broadcast
-    messages, and close connections properly during termination.
-    """
-
-    connection_count: int = 0
-    _connections: set[Connection[T]]
-
-    def __init__(self):
-        super().__init__()
-        self._is_closed = False
-        self._connections = set()
-
-    def is_closed(self):
-        return self._is_closed
-
-    def setup_app(self, app: web.Application):
-        async def shutdown_websockets(app):
-            await self.close()
-
-        app.on_shutdown.append(shutdown_websockets)
-
-    def create(self, request: web.Request, handler: T):
-        if self._is_closed:
-            msg = "can't create a new websocket connection after close()"
-            raise RuntimeError(msg)
-
-        self.connection_count += 1
-        conn = Connection(
-            self,
-            connection_id=self.connection_count,
-            request=request,
-            handler=handler,
-        )
-        self.add(conn)
-        return conn
-
-    def add(self, conn):
-        self._connections.add(conn)
-
-    def remove(self, conn):
-        self._connections.discard(conn)
-
-    @property
-    def connections(self):
-        return list(self._connections)
-
-    async def close(self):
-        self._is_closed = True
-        connections = list(self._connections)
-        logging.debug(f"closing {len(connections)} websocket connections")
-        for conn in connections:
-            await conn.close()
+    @override
+    def __hash__(self) -> int:
+        return object.__hash__(self)
