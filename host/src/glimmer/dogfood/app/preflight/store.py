@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Protocol, override
 
 from glimmer.common.events import Event
@@ -63,10 +63,22 @@ class ISession(Protocol):
     def save_job(self) -> None: ...
 
 
-@dataclass
+@dataclass(kw_only=True, slots=True, frozen=True, repr=False)
 class CheckStore[C: Check](check.IStore[C]):
     parent: IStore
+    type: type[C]
     getter: Callable[[model.Preflight], C]
+
+    on_saved: Event[check.SavedEvent[C]] = field(init=False, default_factory=Event)
+
+    def __post_init__(self):
+        self.parent.on_preflight_saved.add_listener(self._handle_parent_saved)
+
+    def _handle_parent_saved(self, event: SavedEvent) -> None:
+        print("saw parent saved", event, self.type, isinstance(event.check, self.type))
+        if not isinstance(event.check, self.type):
+            return
+        self.on_saved.emit(check.SavedEvent(check=event.check))
 
     @override
     def check(self) -> C:

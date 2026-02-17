@@ -54,46 +54,78 @@ class Service:
 
     def __post_init__(self):
         self.mechanical_home = mechanical_home.Service(
-            store=CheckStore(self.store, lambda p: p.mechanical_home),
+            store=CheckStore(
+                parent=self.store,
+                type=mechanical_home.Check,
+                getter=lambda p: p.mechanical_home,
+            ),
             machine=self.machine.mechanical_home,
             on_done=self._handle_step_done,
         )
         self.visual_home = visual_home.Service(
-            store=CheckStore(self.store, lambda p: p.visual_home),
+            store=CheckStore(
+                parent=self.store,
+                type=visual_home.Check,
+                getter=lambda p: p.visual_home,
+            ),
             machine=self.machine.visual_home,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.primary_nozzle = primary_nozzle.Service(
-            store=CheckStore(self.store, lambda p: p.primary_nozzle),
+            store=CheckStore(
+                parent=self.store,
+                type=primary_nozzle.Check,
+                getter=lambda p: p.primary_nozzle,
+            ),
             machine=self.machine.primary_nozzle,
             on_done=self._handle_step_done,
         )
         self.bottom_camera = bottom_camera.Service(
-            store=CheckStore(self.store, lambda p: p.bottom_camera),
+            store=CheckStore(
+                parent=self.store,
+                type=bottom_camera.Check,
+                getter=lambda p: p.bottom_camera,
+            ),
             machine=self.machine.bottom_camera,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.secondary_nozzle = secondary_nozzle.Service(
-            store=CheckStore(self.store, lambda p: p.secondary_nozzle),
+            store=CheckStore(
+                parent=self.store,
+                type=secondary_nozzle.Check,
+                getter=lambda p: p.secondary_nozzle,
+            ),
             machine=self.machine.secondary_nozzle,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.feeders = feeders.Service(
-            store=CheckStore(self.store, lambda p: p.feeders),
+            store=CheckStore(
+                parent=self.store,
+                type=feeders.Check,
+                getter=lambda p: p.feeders,
+            ),
             machine=self.machine.feeders,
             on_done=self._handle_step_done,
         )
         self.boards = boards.Service(
-            store=CheckStore(self.store, lambda p: p.boards),
+            store=CheckStore(
+                parent=self.store,
+                type=boards.Check,
+                getter=lambda p: p.boards,
+            ),
             machine=self.machine.boards,
             image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.review = review.Service(
-            store=CheckStore(self.store, lambda p: p.review),
+            store=CheckStore(
+                parent=self.store,
+                type=review.Check,
+                getter=lambda p: p.review,
+            ),
             machine=self.machine.review,
             on_done=self._handle_step_done,
         )

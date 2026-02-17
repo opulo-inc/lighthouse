@@ -8,9 +8,9 @@ import enum
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import ClassVar, Protocol, override
+from typing import ClassVar, Final, Protocol, override
 
-from glimmer.common.events import Event, Listen
+from glimmer.common.events import Event
 from glimmer.common.statemachine import StateEnum
 
 
@@ -32,6 +32,8 @@ class Check:
 
 
 class IStore[C: Check](Protocol):
+    on_saved: Event[SavedEvent[C]]
+
     def check(self) -> C: ...
 
     @contextmanager
@@ -46,17 +48,14 @@ class ISession[C: Check]:
 
 
 @dataclass(frozen=True, slots=True)
-class CheckSavedEvent:
-    check: Check
-
-
-type CheckSavedEventSubscriber = Listen[CheckSavedEvent]
+class SavedEvent[C: Check]:
+    check: Final[C]
 
 
 @dataclass
 class StoreStub[C: Check](IStore[C]):
     check_: C
-    on_saved: Event[CheckSavedEvent] = field(init=False, default_factory=Event)
+    on_saved: Event[SavedEvent[C]] = field(init=False, default_factory=Event)
 
     save_check_count: int = field(init=False, default=0)
     save_job_count: int = field(init=False, default=0)
@@ -84,7 +83,7 @@ class SessionStub[C: Check](ISession[C]):
     @override
     def save_check(self) -> None:
         self.store.save_check_count += 1
-        self.store.on_saved.emit(CheckSavedEvent(check=self.check))
+        self.store.on_saved.emit(SavedEvent(check=self.check))
 
     @override
     def save_job(self) -> None:
