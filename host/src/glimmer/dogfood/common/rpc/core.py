@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterable
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -23,6 +23,10 @@ class Notifiers:
     def register(self, fn: marks.NotifierMethod, name: str | None = None):
         name = name or fn.__name__
         self._notifiers[name] = fn
+
+    @property
+    def names(self) -> Iterable[str]:
+        return self._notifiers.keys()
 
     async def one(self, name: str) -> AsyncGenerator[jsonrpc.Notification]:
         method = self._notifiers[name]

@@ -12,30 +12,34 @@ from . import cameraio as cameraio_rpc
 
 
 def setup(app: App, rpc: rpc.Service):
-    log = rpc.log
+    log = rpc.core.log
 
-    app_rpc.setup(app=app, rpc=rpc)
-    cameraio_rpc.setup(cameraio=app.cameraio, rpc=rpc)
-
-    job.rpc.setup(
-        rpc=rpc,
-        create_service=lambda: app.job,
-        on_job_saved=app.datastore.on_job_saved.add_listener,
+    rpc.register(
+        app_rpc.AppController(app=app),
     )
 
-    preflight.rpc.setup(
-        rpc=rpc,
-        create_service=lambda: app.preflight,
-        on_preflight_saved=app.datastore.on_preflight_saved.add_listener,
+    rpc.register(
+        cameraio_rpc.Controller(cameraio=app.cameraio),
     )
 
-    flight.rpc.setup(
-        rpc=rpc,
-        runner=app.flight_runner,
-        on_flight_saved=app.datastore.on_flight_saved.add_listener,
+    rpc.register(
+        job.rpc.Controller(
+            create_service=lambda: app.job,
+        )
     )
 
-    log.debug("rpc setup, available methods: ")
-    routes = rpc.routes
-    for k in sorted(routes.keys()):
+    for controller in preflight.rpc.create_controllers(create_service=lambda: app.preflight):
+        rpc.register(controller)
+
+    rpc.register(
+        flight.rpc.Controller(
+            runner=app.flight_runner,
+        )
+    )
+
+    log.debug("rpc setup, methods: ")
+    for k in sorted(rpc.core.routes.keys()):
+        log.debug(f" - {k}")
+    log.debug("notifiers: ")
+    for k in sorted(rpc.core.notifiers.names):
         log.debug(f" - {k}")
