@@ -21,12 +21,16 @@ from .blocking import PortalStub
 from .core import Core
 from .service import Service
 
+type ControllerInstanceOrType = object | type
+
 
 @contextlib.asynccontextmanager
-async def create_test_client(service_or_controller: ServiceStub | object | type, /) -> AsyncGenerator[TestClient]:
+async def create_test_client(
+    service_or_controller: ServiceStub | ControllerInstanceOrType | Iterator[ControllerInstanceOrType], /
+) -> AsyncGenerator[TestClient]:
     """Creates a `TestClient` for the given service or controller.
 
-    If a controller is given, it will be registered on a new TestService instance.
+    If a controller or iterable of controllers is given, they will be registered on a new TestService instance.
 
     This is the simplest way to create a client for use in tests, since it doesn't require setting up a server or
     making actual network requests, but it exercises the least amount of the RPC stack.
@@ -34,12 +38,18 @@ async def create_test_client(service_or_controller: ServiceStub | object | type,
     match service_or_controller:
         case ServiceStub() as service:
             pass
-        case type() as controller_cls:
+        case _ as controllers:
             service = ServiceStub()
-            service.register(controller_cls())
-        case _ as controller:
-            service = ServiceStub()
-            service.register(controller)
+
+            if not isinstance(controllers, Iterator):
+                controllers = [controllers]
+
+            for controller in controllers:
+                match controller:
+                    case type() as controller_cls:
+                        service.register(controller_cls())
+                    case _:
+                        service.register(controller)
 
     async with _create_client(service.core, dispatcher=service.core.dispatch) as client:
         yield client
@@ -145,7 +155,7 @@ class TestClient:
         if result_type is None:
             return cast(Any, response.result)
 
-        return response.result_as(result_type)
+        return response.decode_result(result_type)
 
 
 type _Dispatcher = AsyncCoroutineFactory[[jsonrpc.Request], jsonrpc.Response]
