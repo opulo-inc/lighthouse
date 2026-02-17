@@ -1,10 +1,10 @@
 {
-  "runner_state": "running",
+  "runner_state": "paused",
   "pause_points": [],
-  "pause_on_fail": false,
+  "pause_on_fail": true,
   "paused_on": null,
   "state": "done",
-  "outcome": "partially_completed",
+  "outcome": "completed",
   "last_action": {
     "type": "flight_done",
     "board": null,
@@ -21,7 +21,7 @@
     {
       "name": "ring-light",
       "state": "done",
-      "outcome": "partially_completed",
+      "outcome": "completed",
       "placements": [
         {
           "board_name": "ring-light",
@@ -35,8 +35,8 @@
           ],
           "world_rotation": 0.0,
           "state": "done",
-          "outcome": "failed",
-          "failed_reason": "align",
+          "outcome": "placed",
+          "failed_reason": null,
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -93,15 +93,63 @@
             "diameter": 5.4
           },
           "align_result": {
-            "error": {
-              "message": "simulated align error for part WS2812B",
-              "error": null,
+            "value": {
+              "by": "machine",
+              "reference": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "position": [
+                1.0,
+                2.0,
+                0.0
+              ],
+              "offset": [
+                -1.0,
+                -2.0,
+                0.0
+              ],
+              "rotation": 45,
+              "detection_options": {
+                "size": [
+                  5.4,
+                  5.0
+                ],
+                "light_sensitivity": 0.1
+              },
               "image_url": "/managed-images/00000000000000000000000001"
             }
           },
-          "aligned_part": null,
+          "aligned_part": {
+            "by": "machine",
+            "reference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              1.0,
+              2.0,
+              0.0
+            ],
+            "offset": [
+              -1.0,
+              -2.0,
+              0.0
+            ],
+            "rotation": 45,
+            "detection_options": {
+              "size": [
+                5.4,
+                5.0
+              ],
+              "light_sensitivity": 0.1
+            },
+            "image_url": "/managed-images/00000000000000000000000001"
+          },
           "adjusted_aligned_part": null,
-          "discard_count": 1,
+          "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
           "is_cancellable": false
@@ -118,8 +166,8 @@
           ],
           "world_rotation": 180.0,
           "state": "done",
-          "outcome": "failed",
-          "failed_reason": "align",
+          "outcome": "placed",
+          "failed_reason": null,
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -176,15 +224,63 @@
             "diameter": 2.0
           },
           "align_result": {
-            "error": {
-              "message": "simulated align error for part R-0805-330R",
-              "error": null,
+            "value": {
+              "by": "machine",
+              "reference": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "position": [
+                1.0,
+                2.0,
+                0.0
+              ],
+              "offset": [
+                -1.0,
+                -2.0,
+                0.0
+              ],
+              "rotation": 45,
+              "detection_options": {
+                "size": [
+                  2.0,
+                  1.2
+                ],
+                "light_sensitivity": 0.25
+              },
               "image_url": "/managed-images/00000000000000000000000002"
             }
           },
-          "aligned_part": null,
+          "aligned_part": {
+            "by": "machine",
+            "reference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              1.0,
+              2.0,
+              0.0
+            ],
+            "offset": [
+              -1.0,
+              -2.0,
+              0.0
+            ],
+            "rotation": 45,
+            "detection_options": {
+              "size": [
+                2.0,
+                1.2
+              ],
+              "light_sensitivity": 0.25
+            },
+            "image_url": "/managed-images/00000000000000000000000002"
+          },
           "adjusted_aligned_part": null,
-          "discard_count": 1,
+          "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
           "is_cancellable": false
@@ -201,8 +297,8 @@
           ],
           "world_rotation": 180.0,
           "state": "done",
-          "outcome": "failed",
-          "failed_reason": "align",
+          "outcome": "placed",
+          "failed_reason": null,
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -259,15 +355,63 @@
             "diameter": 2.0
           },
           "align_result": {
-            "error": {
-              "message": "simulated align error for part 74AHCT1G32",
-              "error": null,
+            "value": {
+              "by": "machine",
+              "reference": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "position": [
+                1.0,
+                2.0,
+                0.0
+              ],
+              "offset": [
+                -1.0,
+                -2.0,
+                0.0
+              ],
+              "rotation": 45,
+              "detection_options": {
+                "size": [
+                  2.0,
+                  2.0
+                ],
+                "light_sensitivity": 0.5
+              },
               "image_url": "/managed-images/00000000000000000000000003"
             }
           },
-          "aligned_part": null,
+          "aligned_part": {
+            "by": "machine",
+            "reference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "position": [
+              1.0,
+              2.0,
+              0.0
+            ],
+            "offset": [
+              -1.0,
+              -2.0,
+              0.0
+            ],
+            "rotation": 45,
+            "detection_options": {
+              "size": [
+                2.0,
+                2.0
+              ],
+              "light_sensitivity": 0.5
+            },
+            "image_url": "/managed-images/00000000000000000000000003"
+          },
           "adjusted_aligned_part": null,
-          "discard_count": 1,
+          "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
           "is_cancellable": false

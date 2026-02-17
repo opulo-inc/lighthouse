@@ -1,5 +1,5 @@
 {
-  "runner_state": "paused",
+  "runner_state": "pausing",
   "pause_points": [],
   "pause_on_fail": true,
   "paused_on": null,
