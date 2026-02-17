@@ -44,7 +44,7 @@ export const create = <T extends object>(
     const mutate = createTrackedCall(name, mutations.track, GlobalQueryAndMutate.mutate);
 
     const store = yrsa.create<T>(({ set }) => {
-        subscribe<T>(name, set, () => query("get"), options.debug);
+        subscribe<T | null>(`${name}.changed`, (v) => set(v ?? initial), options.debug);
         return initial;
     });
 

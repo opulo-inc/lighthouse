@@ -44,11 +44,12 @@ export function createStub(): { client: Client; transport: StubTransport } {
 }
 
 /**
- * Initializes the client with a websocket connection to the host.
+ * Initializes the client with a WebSocket transport for notifications and a fetch transport for queries and mutations.
  */
-export function createWebSocket(url?: URL | null) {
+export function createWithWebSocketNotifications(url?: URL | null) {
     url ??= defaultHostURL;
     const wsUrl = toWebSocketURL(url);
+    wsUrl.pathname += "/notifications";
 
     const ws = new ReconnectingWebSocket(wsUrl, {
         onConnected: () => {

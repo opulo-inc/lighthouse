@@ -7,13 +7,13 @@
 export {
     connectionStatus,
     createStub,
-    createWebSocket,
+    createWithWebSocketNotifications as createWebSocket,
     isConnected,
     resolveHostUrl,
     type ConnectionStatus,
 } from "./client";
 
 export * as Controller from "./controller";
-export * as Host from "./host";
+export * as Host from "./meta";
 export * from "./query-and-mutate";
 export { subscribe } from "./subscribe";

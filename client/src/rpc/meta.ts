@@ -10,10 +10,9 @@
 
 import { create } from "@glimmer/common/yrsa";
 
-import { call } from "./client";
 import { subscribe } from "./subscribe";
 
-export type Host = {
+export type Meta = {
     started_ms: number;
     clients: number;
     busy: boolean;
@@ -29,8 +28,8 @@ export type BlockingCall = {
     duration_ms: number;
 };
 
-const store = create<Host>(({ set }) => {
-    subscribe<Host>("host", set, () => call("host.get"), false);
+const store = create<Meta>(({ set }) => {
+    subscribe<Meta>("host", set);
     return {
         started_ms: 0,
         clients: 0,

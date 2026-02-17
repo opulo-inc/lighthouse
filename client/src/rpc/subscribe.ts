@@ -9,31 +9,14 @@ import type { Unsubscribe } from "@glimmer/common/yrsa";
 import { subscribe as _subscribe } from "./client";
 
 /**
- * A slightly more opinionated subscribe function that matches the typical usage pattern for RPC controller stores.
- *
- * This function takes care of unpacking the single-value notification payloads into direct values, and optionally
- * handles fetching the initial value via a provided `getInitial` function.
+ * A slightly more opinionated subscribe function that matches the typical usage pattern for RPC controller stores,
+ * and adds optional debug logging.
  */
-export function subscribe<T>(
-    name: string,
-    callback: (value: T) => void,
-    getInitial: (() => PromiseLike<T>) | null,
-    debug: boolean = false,
-): Unsubscribe {
-    if (getInitial) {
-        getInitial().then((initial) => {
-            if (debug) {
-                console.debug(`initial ${name}:`, initial);
-            }
-            callback(initial);
-        });
-    }
-
-    const disposer = _subscribe<[T]>(name, ([value]) => {
+export function subscribe<T>(name: string, callback: (value: T) => void, debug: boolean = false): Unsubscribe {
+    const disposer = _subscribe<T>(name, (value) => {
         if (debug) {
             console.debug(`update ${name}:`, value);
         }
-
         callback(value);
     });
 

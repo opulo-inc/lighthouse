@@ -7,7 +7,7 @@
 import type { RequestParams } from "@glimmer/common/jsonrpc";
 import * as yrsa from "@glimmer/common/yrsa";
 import { call } from "./client";
-import * as HostStore from "./host";
+import * as MetaStore from "./meta";
 import * as PromisesStore from "./promise-tracker";
 
 /**
@@ -42,4 +42,4 @@ export const isPending = yrsa.computed([isQuerying, isMutating], ([q, m]) => q |
 /**
  * Selects if the host has indicated that it's currently running a blocking RPC, or if any remote store is
  * currently querying or mutating */
-export const isBusy = yrsa.computed([isPending, HostStore.isBusy], ([p, b]) => p || b);
+export const isBusy = yrsa.computed([isPending, MetaStore.isBusy], ([p, b]) => p || b);
