@@ -11,6 +11,7 @@ from typing import Final
 from glimmer.cameraio import ICameraIO
 from glimmer.cameraio.cameraio import CameraIO
 from glimmer.common import logging
+from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app.model import Mode
 from glimmer.dogfood.common import lifespan
 from glimmer.dogfood.common.background import Scheduler, Schedulers
@@ -188,7 +189,7 @@ class App:
         self.log.info(f"changing mode to {new_mode}...")
 
         with self.datastore.session() as s:
-            s.app().mode = new_mode
+            s.app.mode = new_mode
             s.save_app()
 
     def _setup_events(self):
@@ -216,19 +217,6 @@ class App:
                     return
 
         ds.on_preflight_saved.add_listener(handle_preflight_saved)
-
-        def handle_flight_saved(flight: flight.Flight):
-            mode = self.datastore.app().mode
-            if mode != Mode.FLIGHT:
-                return
-
-            if flight.outcome is None:
-                return
-
-            self.log.info("flight done, returning to idle...")
-            self._change_mode(Mode.IDLE)
-
-        ds.on_flight_saved.add_listener(handle_flight_saved)
 
     def start_preflight(self) -> preflight.Service:
         with self.datastore.session() as s:
@@ -263,3 +251,16 @@ class App:
         self.pnp.set_xy_calibrated()
 
         return self.start_flight()
+
+    def exit_flight(self):
+        with self.datastore.session() as s:
+            if s.app.mode != Mode.FLIGHT:
+                msg = f"cannot exit flight if not in flight mode (current mode: {s.app.mode})"
+                raise InvalidStateError(msg)
+
+            if s.flight.outcome is None:
+                msg = "cannot exit flight if flight is not done"
+                raise InvalidStateError(msg)
+
+        self.log.info("exiting flight, returning to idle...")
+        self._change_mode(Mode.IDLE)

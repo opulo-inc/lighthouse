@@ -87,11 +87,12 @@ class Datastore(job.IStore, preflight.IStore, flight.IStore):
 class Session:
     datastore: Datastore
 
+    @property
     def app(self) -> AppState:
         return self.datastore.app()
 
     def save_app(self):
-        self.datastore.on_app_saved.emit(self.app())
+        self.datastore.on_app_saved.emit(self.app)
 
     @property
     def job(self) -> job.Job:

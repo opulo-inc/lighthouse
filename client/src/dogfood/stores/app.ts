@@ -26,6 +26,9 @@ export const actions = {
     async startFlight() {
         return await mutate("start_flight");
     },
+    async exitFlight() {
+        return await mutate("exit_flight");
+    },
     async internalDirectStartFlight() {
         return await mutate("internal_direct_start_flight");
     },

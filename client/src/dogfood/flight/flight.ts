@@ -12,6 +12,7 @@ import { element, html, nothing } from "@glimmer/lit";
 import "@glimmer/workbenches/base/workbench-layout";
 
 import "../preflight/components/step-layout";
+import { actions as appActions } from "../stores/app";
 
 import styles from "./flight.styles";
 import "./operator-align";
@@ -336,7 +337,9 @@ export class DfFlight extends GlimmerElement {
         }
 
         if (_state === "done") {
-            yield html`<gl-button slot="right" variant="success" quiet inert>Done!</gl-button>`;
+            yield html`<gl-button slot="right" variant="primary" @--button-click=${appActions.exitFlight}>
+                Exit
+            </gl-button>`;
             return;
         }
 
