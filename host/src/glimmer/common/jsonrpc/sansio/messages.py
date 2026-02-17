@@ -90,6 +90,13 @@ class OkResponse(_Base):
             raise TypeError(msg)
         return self.result
 
+    def decode_result[T](self, type_: type[T]) -> T:
+        if isinstance(self.result, type_):
+            return self.result
+
+        adapter = pydantic.TypeAdapter(type_)
+        return adapter.validate_python(self.result)
+
 
 class ErrResponse(_Base):
     id: MessageID | None
