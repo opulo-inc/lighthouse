@@ -4,45 +4,24 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { mapValues } from "@glimmer/common/object";
-import type { GalleryEntries } from "@glimmer/gallery";
+import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
-import { Host } from "@glimmer/rpc";
 
 import type { Check } from "./schema";
 import "./secondary-nozzle";
 import { store } from "./store";
 
-import exampleStarted from "./example-data/00-started.json";
-import exampleMovingToReference from "./example-data/01-moving_to_reference.json";
-import exampleMovedToReference from "./example-data/02-moved_to_reference.json";
-import exampleMeasuring from "./example-data/03-measuring.json";
-import exampleMeasured from "./example-data/04-measured.json";
-import exampleDone from "./example-data/05-done.json";
-import exampleFailed from "./example-data/failed.json";
-import exampleModified from "./example-data/modified.json";
+import examplesJson from "glob:./example-data/**/*.json";
 
-const entries = mapValues(
-    {
-        started: exampleStarted,
-        "moving to reference": { ...exampleMovingToReference, busy: true },
-        "moved to reference": exampleMovedToReference,
-        measuring: { ...exampleMeasuring, busy: true },
-        measured: exampleMeasured,
-        errored: exampleFailed,
-        modified: exampleModified,
-        done: exampleDone,
+const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
+    setup() {
+        setupExample(store, data, {
+            busy: ["measuring", "moving_to_reference"].includes(data.state),
+        });
     },
-    (data) => ({
-        setup() {
-            store.set(store.getInitial());
-            store.set(data as Check);
-            Host.store.set({ busy: (data as { busy?: boolean }).busy ?? false });
-        },
-        render() {
-            return html`<pf-secondary-nozzle></pf-secondary-nozzle>`;
-        },
-    }),
-) satisfies GalleryEntries;
+    render() {
+        return html`<pf-secondary-nozzle></pf-secondary-nozzle>`;
+    },
+}));
 
 export default entries;

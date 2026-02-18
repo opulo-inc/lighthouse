@@ -4,23 +4,22 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { GalleryEntries } from "@glimmer/gallery";
+import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
 
 import "./setup-job";
 import { store } from "./store";
 
-import exampleData from "./example-data/example.json";
+import examplesJson from "glob:./example-data/**/*.json";
 import type { Job } from "./schema";
 
-export default {
-    default: {
-        setup() {
-            store.set(store.getInitial());
-            store.set(exampleData as unknown as Job);
-        },
-        render() {
-            return html`<df-setup-job></df-setup-job>`;
-        },
+const entries = examplesToEntries(createExamples<Job>(examplesJson), ({ data }) => ({
+    setup() {
+        setupExample(store, data);
     },
-} satisfies GalleryEntries;
+    render() {
+        return html`<df-setup-job></df-setup-job>`;
+    },
+}));
+
+export default entries;

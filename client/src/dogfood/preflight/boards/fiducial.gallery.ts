@@ -4,45 +4,24 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { mapValues } from "@glimmer/common/object";
-import type { GalleryEntries } from "@glimmer/gallery";
+import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
-import { Host } from "@glimmer/rpc";
 
 import "./fiducial";
 import type { FiducialCheck } from "./schema";
 import { fiducialStore } from "./store";
 
-import exampleStarted from "./fiducial-example-data/00-started.json";
-import exampleMovingToInitial from "./fiducial-example-data/01-moving_to_initial.json";
-import exampleMovedToInitial from "./fiducial-example-data/02-moved_to_initial.json";
-import exampleMeasuring from "./fiducial-example-data/03-measuring.json";
-import exampleMeasured from "./fiducial-example-data/04-measured.json";
-import exampleDone from "./fiducial-example-data/05-done.json";
-import exampleFailed from "./fiducial-example-data/failed.json";
-import exampleOptional from "./fiducial-example-data/optional.json";
+import examplesJson from "glob:./fiducial-example-data/**/*.json";
 
-const entries = mapValues(
-    {
-        optional: exampleOptional,
-        started: exampleStarted,
-        "moving to initial": { ...exampleMovingToInitial, busy: true },
-        "moved to initial": exampleMovedToInitial,
-        measuring: { ...exampleMeasuring, busy: true },
-        measured: exampleMeasured,
-        failed: exampleFailed,
-        done: exampleDone,
+const entries = examplesToEntries(createExamples<FiducialCheck>(examplesJson), ({ data }) => ({
+    setup() {
+        setupExample(fiducialStore, data, {
+            busy: ["measuring", "moving_to_initial"].includes(data.state),
+        });
     },
-    (data) => ({
-        setup() {
-            fiducialStore.set(fiducialStore.getInitial());
-            fiducialStore.set(data as unknown as FiducialCheck);
-            Host.store.set({ busy: (data as { busy?: boolean }).busy ?? false });
-        },
-        render() {
-            return html`<pf-fiducial></pf-fiducial>`;
-        },
-    }),
-) satisfies GalleryEntries;
+    render() {
+        return html`<pf-fiducial></pf-fiducial>`;
+    },
+}));
 
 export default entries;

@@ -4,83 +4,74 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { mapValues } from "@glimmer/common/object";
-import type { GlSlider } from "@glimmer/elements";
-import type { GalleryContext, GalleryEntries } from "@glimmer/gallery";
+import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
+import type { GalleryContext } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./flight";
 
-import autonomousAllFailExamples from "glob:./example-data/autonomous_all_fail/*.json";
-import autonomousAllOkExamples from "glob:./example-data/autonomous_all_ok/*.json";
-import takeoverAlignAndRetryFeedExamples from "glob:./example-data/takeover_align_and_retry_feed/*.json";
-import oneStepExample from "./example-data/advance.json";
-import cancelledPlacementExample from "./example-data/cancel_placement.json";
-import pausedOnFailExample from "./example-data/paused_on_fail.json";
-import skippedPlacementExample from "./example-data/skip_placement.json";
-import takeoverAlignErrExample from "./example-data/takeover_align_err.json";
-import takeoverAlignOkAdjustedExample from "./example-data/takeover_align_ok+adjusted.json";
-import takeoverAlignOkExample from "./example-data/takeover_align_ok.json";
-import takeoverFeedErrExample from "./example-data/takeover_feed_err.json";
-import takeoverFeedOkExample from "./example-data/takeover_feed_ok.json";
-import takeoverPickErrExample from "./example-data/takeover_pick_err.json";
-import takeoverPickOkExample from "./example-data/takeover_pick_ok.json";
+import allExamplesJson from "glob:./example-data/**/*.json";
 
+import type { GlSlider } from "@glimmer/elements";
 import type { Flight } from "./schema";
 import { store } from "./store";
 
-let timelineKeys: string[] = [];
-let timelineKey: string | null | undefined = null;
+const allExamples = createExamples<Flight>(allExamplesJson);
+const groupedExamples = Object.groupBy(allExamples, (example) => example.group);
+const timelineGroupNames = ["autonomous_all_fail", "autonomous_all_ok", "takeover_align_and_retry_feed"];
+const nonTimelineExamples = allExamples.filter((example) => !timelineGroupNames.includes(example.group));
 
-const timelineEntries = mapValues(
-    {
-        "autonomous all ok": autonomousAllOkExamples,
-        "autonomous all fail": autonomousAllFailExamples,
-        "takeover align and retry feed": takeoverAlignAndRetryFeedExamples,
-    },
-    (timeline) => ({
-        setup() {
-            timelineKeys = Array.from(Object.keys(timeline));
-            timelineKey = timelineKeys[0];
-            console.log({ timelineKeys });
-        },
-        render({ host }: GalleryContext) {
-            const _handleSlider = (e: InputEvent) => {
-                const slider = e.target as GlSlider;
-                const index = slider.value;
-                timelineKey = timelineKeys[index];
-                host.requestUpdate();
-            };
+const timelineEntries = Object.fromEntries(
+    timelineGroupNames.map((groupName) => {
+        const timeline = groupedExamples[groupName] ?? [];
+        let timelineIndex = 0;
 
-            const data = timeline[timelineKey ?? ""];
+        return [
+            groupName,
+            {
+                setup() {
+                    timelineIndex = 0;
+                },
+                render({ host }: GalleryContext) {
+                    const _handleSlider = (e: InputEvent) => {
+                        const slider = e.target as GlSlider;
+                        timelineIndex = slider.value;
+                        host.requestUpdate();
+                    };
 
-            store.set(store.getInitial());
-            store.set(data as unknown as Flight);
+                    const example = timeline[timelineIndex ?? 0];
 
-            return html`<gl-stack style="width: 100%; height: 100%; overflow: hidden;">
-                <gl-slider min="0" max=${timelineKeys.length - 1} step="1" @input=${_handleSlider}></gl-slider>
-                <output>${timelineKey}</output>
-                <df-flight></df-flight>
-            </gl-stack>`;
-        },
+                    if (!example) {
+                        return html`<div>No example found for group ${groupName} : ${timelineIndex}</div>`;
+                    }
+
+                    setupExample(store, example.data);
+
+                    return html`<gl-stack style="width: 100%; height: 100%; overflow: hidden;">
+                        <gl-slider min="0" max=${timeline.length} step="1" @input=${_handleSlider}></gl-slider>
+                        <output>${example.path}</output>
+                        <df-flight></df-flight>
+                    </gl-stack>`;
+                },
+            },
+        ];
     }),
 );
 
 export default {
-    "one step": {
+    ...timelineEntries,
+    ...examplesToEntries(nonTimelineExamples, ({ data }) => ({
         setup() {
-            store.set(store.getInitial());
-            store.set(oneStepExample as unknown as Flight);
+            setupExample(store, data);
         },
-        render({ host }: GalleryContext) {
+        render() {
             return html`<df-flight></df-flight>`;
         },
-    },
+    })),
     "with pause points": {
         setup() {
-            store.set(store.getInitial());
-            store.set({
-                ...(oneStepExample as unknown as Flight),
+            const data = {
+                ...nonTimelineExamples[0]?.data,
                 pause_points: [
                     {
                         board: "ring-light",
@@ -95,101 +86,11 @@ export default {
                         part: null,
                     },
                 ],
-            });
+            };
+            setupExample(store, data as unknown as Flight);
         },
-        render({ host }: GalleryContext) {
+        render() {
             return html`<df-flight></df-flight>`;
         },
     },
-    "paused on error": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(pausedOnFailExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "skipped one": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(skippedPlacementExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "cancelled one": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(cancelledPlacementExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "takeover feed ok": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(takeoverFeedOkExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "takeover feed err": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(takeoverFeedErrExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "takeover pick ok": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(takeoverPickOkExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "takeover pick err": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(takeoverPickErrExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "takeover align ok": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(takeoverAlignOkExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "takeover align ok adjusted": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(takeoverAlignOkAdjustedExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    "takeover align err": {
-        setup() {
-            store.set(store.getInitial());
-            store.set(takeoverAlignErrExample as unknown as Flight);
-        },
-        render({ host }: GalleryContext) {
-            return html`<df-flight></df-flight>`;
-        },
-    },
-    ...timelineEntries,
-} satisfies GalleryEntries;
+};

@@ -4,35 +4,26 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { mapValues } from "@glimmer/common/object";
-import type { GalleryEntries } from "@glimmer/gallery";
+import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
 
 import "./boards";
-import type { Check } from "./schema";
-import { store } from "./store";
+import type { BoardCheck, Check } from "./schema";
+import { boardStore, store } from "./store";
 
-import exampleCheckingBoards from "./example-data/00-checking_boards.json";
-import exampleReady from "./example-data/03-ready.json";
-import exampleDone from "./example-data/04-done.json";
-import exampleOptional from "./example-data/optional.json";
+import examplesJson from "glob:./example-data/**/*.json";
 
-const entries = mapValues(
-    {
-        optional: exampleOptional,
-        checking: exampleCheckingBoards,
-        ready: exampleReady,
-        done: exampleDone,
+const entries = examplesToEntries(createExamples<Check | BoardCheck>(examplesJson), (example) => ({
+    setup() {
+        if (example.name.endsWith(".board.json")) {
+            setupExample(boardStore, example.data as BoardCheck);
+        } else {
+            setupExample(store, example.data as Check);
+        }
     },
-    (data) => ({
-        setup() {
-            store.set(store.getInitial());
-            store.set(data as unknown as Check);
-        },
-        render() {
-            return html`<pf-boards></pf-boards>`;
-        },
-    }),
-) satisfies GalleryEntries;
+    render() {
+        return html`<pf-boards></pf-boards>`;
+    },
+}));
 
 export default entries;
