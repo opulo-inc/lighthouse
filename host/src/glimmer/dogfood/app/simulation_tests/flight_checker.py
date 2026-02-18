@@ -260,11 +260,13 @@ class PlacementResult:
     def label(self) -> str:
         label = f"{self.name} part={self.expected_part.name} error={self.error * 100:0.0f}%"
 
+        actual = self.part
+
+        if not actual:
+            return f"{label} not found"
+
         delta_p = self.positional_difference
         delta_r = self.rotational_difference
-
-        if delta_p is None or delta_r is None:
-            return f"{label} not found"
 
         delta_p_part = f"{format_units.mm(delta_p.x)}, {format_units.mm(delta_p.y)}"
         delta_r_part = f"{delta_r::sh}"
@@ -293,27 +295,25 @@ class PlacementResult:
 
     @property
     def positional_error(self) -> float:
-        if (delta_p := self.positional_difference) is None:
-            return inf
-        return delta_p.magnitude() / self.options.max_positional_error
+        return self.positional_difference.magnitude() / self.options.max_positional_error
 
     @property
     def rotational_error(self) -> float:
-        if (delta_r := self.rotational_difference) is None:
-            return inf
-        return abs(delta_r.degrees) / self.options.max_rotational_error
+        return abs(self.rotational_difference.degrees) / self.options.max_rotational_error
 
     @property
-    def positional_difference(self) -> Vec2 | None:
+    def positional_difference(self) -> Vec2:
+        """The vector from the part's actual position to its expected position, such that actual position + positional_difference = expected position."""
         if not self.part:
-            return None
-        return self.expected_pose.world_position - self.part.xy()
+            return Vec2(inf, inf)
+        return self.part.xy() - self.expected_pose.world_position
 
     @property
-    def rotational_difference(self) -> Angle | None:
+    def rotational_difference(self) -> Angle:
+        """The difference between the part's actual rotation and its expected rotation, such that actual rotation + rotational_difference = expected rotation."""
         if not self.part:
-            return None
-        return (self.expected_pose.world_rotation - self.part.r()).normalize_180()
+            return Angle(degrees=inf)
+        return (self.part.r() - self.expected_pose.world_rotation).normalize_180()
 
     @property
     def expected_obb(self) -> OBBox2:
@@ -325,8 +325,7 @@ class PlacementResult:
         name = self.name
         error = self.error
         expected_obb = self.expected_obb
-        actual_xy = self.part.xy() if self.part is not None else None
-        actual_r = self.part.r() if self.part is not None else None
+        actual = self.part
         delta_r = self.rotational_difference
         max_rotational_error = self.options.max_rotational_error
 
@@ -343,9 +342,9 @@ class PlacementResult:
             space="world",
         )
 
-        if actual_xy:
+        if actual:
             annotator.draw_crosshairs(
-                *actual_xy,
+                *actual.xy(),
                 radius=0.3,
                 space="world",
                 color=color,
@@ -354,15 +353,10 @@ class PlacementResult:
                 direction=45,
             )
 
-        if (
-            actual_xy is not None
-            and actual_r is not None
-            and delta_r is not None
-            and abs(delta_r.degrees) > max_rotational_error
-        ):
+        if actual and abs(delta_r.degrees) > max_rotational_error:
             annotator.draw_rotation_marker(
-                position=actual_xy,
-                start=actual_r,
+                position=actual.xy(),
+                start=actual.r(),
                 delta=delta_r,
                 space="world",
                 radius=2,

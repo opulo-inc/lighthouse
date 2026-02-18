@@ -21,7 +21,12 @@ from .flight_checker import Checker, Placement
 TEST_PART_DEFINITION = "R_0603_1608Metric"
 
 
-def setup_placements(simulator: glimmer.simulator.Simulator) -> Iterable[Placement]:
+def setup_placements(
+    simulator: glimmer.simulator.Simulator,
+    *,
+    positional_offset: Vec2 | None = None,
+    rotational_offset: Angle | None = None,
+) -> Iterable[Placement]:
     lumen = simulator.lumen
     board = lumen.datum_board
 
@@ -50,8 +55,8 @@ def setup_placements(simulator: glimmer.simulator.Simulator) -> Iterable[Placeme
         lumen.add_part(
             name=placement.name,
             definition=TEST_PART_DEFINITION,
-            position=placement.pose.world_position,
-            rotation=placement.pose.world_rotation,
+            position=placement.pose.world_position + (positional_offset or Vec2.zero()),
+            rotation=placement.pose.world_rotation + (rotational_offset or Angle.zero()),
         )
 
     return placements
@@ -86,7 +91,11 @@ def test_consistency(onfail: OnFailFixture):
 def test_drawing():
     simulator = glimmer.simulator.Simulator()
 
-    placements = setup_placements(simulator)
+    placements = setup_placements(
+        simulator,
+        positional_offset=Vec2(0.1, -0.1),
+        rotational_offset=Angle(degrees=45),
+    )
     checker = setup_checker(simulator)
 
     result = checker.check_board(
