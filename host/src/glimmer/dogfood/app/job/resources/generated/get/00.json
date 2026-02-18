@@ -171,11 +171,18 @@
           "value": "WS2812B",
           "package": "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm",
           "is_placeable": true,
-          "world_position": [
-            320.0,
-            235.0
-          ],
-          "world_rotation": 0.0
+          "pose": {
+            "local_position": [
+              20.0,
+              35.0
+            ],
+            "local_rotation": 0.0,
+            "world_position": [
+              320.0,
+              235.0
+            ],
+            "world_rotation": 0.0
+          }
         },
         {
           "board_name": "ring-light",
@@ -191,11 +198,18 @@
           "value": "330R",
           "package": "R_0805_2012Metric",
           "is_placeable": true,
-          "world_position": [
-            325.3,
-            236.3
-          ],
-          "world_rotation": 180.0
+          "pose": {
+            "local_position": [
+              25.3,
+              36.3
+            ],
+            "local_rotation": 180.0,
+            "world_position": [
+              325.3,
+              236.3
+            ],
+            "world_rotation": 180.0
+          }
         },
         {
           "board_name": "ring-light",
@@ -211,11 +225,18 @@
           "value": "74AHCT1G32",
           "package": "SOT-353_SC-70-5",
           "is_placeable": true,
-          "world_position": [
-            325.1,
-            233.7
-          ],
-          "world_rotation": 180.0
+          "pose": {
+            "local_position": [
+              25.1,
+              33.7
+            ],
+            "local_rotation": 180.0,
+            "world_position": [
+              325.1,
+              233.7
+            ],
+            "world_rotation": 180.0
+          }
         }
       ]
     }
