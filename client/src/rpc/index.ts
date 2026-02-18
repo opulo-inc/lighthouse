@@ -15,6 +15,6 @@ export {
 } from "./client";
 
 export * as Controller from "./controller";
-export * as Host from "./meta";
+export * as Meta from "./meta";
 export * from "./query-and-mutate";
 export { subscribe } from "./subscribe";
