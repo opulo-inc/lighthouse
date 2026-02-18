@@ -100,4 +100,22 @@ suite("Path", function () {
         assertParents("/a", ["/"]);
         assertParents("/a/b/c/d/e.ext", ["/a/b/c/d", "/a/b/c", "/a/b", "/a", "/"]);
     });
+
+    test("commonAncestor", function () {
+        function assertCommonAncestor(src: (string | Path)[], expected: string) {
+            const ancestor = Path.commonAncestor(...src).path;
+            assert.equal(ancestor, expected);
+        }
+
+        assertCommonAncestor([""], "");
+        assertCommonAncestor(["", ""], "");
+        assertCommonAncestor(["a", "a"], "a");
+        assertCommonAncestor(["a", "b"], "");
+        assertCommonAncestor(["a/b", "a/b"], "a/b");
+        assertCommonAncestor(["a/b", "a/c"], "a");
+        assertCommonAncestor(["a/b/c/d", "a/b/c/d"], "a/b/c/d");
+        assertCommonAncestor(["a/b/c/d", "a/b/c/e"], "a/b/c");
+        assertCommonAncestor(["/a/b/c/d", "/a/b/c/e"], "/a/b/c");
+        assertCommonAncestor(["./a/b/c/d", "./a/b/c/e"], "a/b/c");
+    });
 });

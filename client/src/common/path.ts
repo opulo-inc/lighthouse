@@ -120,6 +120,31 @@ export class Path {
         const { stem } = this;
         return this.withName(stem + suffix);
     }
+
+    /** Static methods */
+
+    static commonAncestor(...paths: (string | Path)[]): Path {
+        const paths_ = paths.map((p) => new Path(p));
+        const minParts = Math.min(...paths_.map((p) => p.parts.length));
+        const firstPath = paths_[0];
+        if (firstPath == null || minParts == 0) {
+            return new Path("");
+        }
+
+        if (!paths_.every((p) => p.root == firstPath.root)) {
+            return new Path("");
+        }
+
+        const commonParts: string[] = [];
+        for (const part of firstPath.parts.slice(0, minParts)) {
+            if (!paths_.every((p) => p.parts[commonParts.length] == part)) {
+                break;
+            }
+            commonParts.push(part);
+        }
+
+        return new Path(firstPath.root, ...commonParts);
+    }
 }
 
 function splitRoot(path: string): ["." | "/" | "", string] {
