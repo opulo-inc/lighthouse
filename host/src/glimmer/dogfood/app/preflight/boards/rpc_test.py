@@ -106,7 +106,7 @@ async def test_check_all_flow(
         assert board.is_all_fiducials_done is False
         assert board.has_calculated_pose is False
         assert board.is_done is False
-        generated_output.save_numbered(f"{check.state}-{n}-{board.state}", board)
+        generated_output.save_numbered(f"{check.state}-{n}-{board.state}.board", board)
 
         fiducial_names = [fiducial.name for fiducial in board.fiducials]
 
@@ -129,7 +129,7 @@ async def test_check_all_flow(
         assert board.is_all_fiducials_done is True
         assert board.has_calculated_pose is True
         assert board.is_done is False
-        generated_output.save_numbered(f"{check.state}-{n}-{board.state}", board)
+        generated_output.save_numbered(f"{check.state}-{n}-{board.state}.board", board)
 
         await client.call("preflight.board.confirm")
 

@@ -57,7 +57,7 @@ class GeneratedOutputFixture:
         name = Path(name)
 
         if name.suffix != ".json":
-            name = name.with_suffix(".json")
+            name = name.with_suffix(f"{name.suffix}.json")
 
         name = sanitize_path_name(name)
 

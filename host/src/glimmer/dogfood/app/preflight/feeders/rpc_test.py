@@ -100,7 +100,7 @@ async def test_check_all_flow(
         feeder = await client.call("preflight.feeder.get", result_type=FeederCheck)
         assert feeder.name == expected_name
         assert feeder.state == "initial"
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
 
         pstub.method(machine.check_feeder_presence).return_value = True
 
@@ -108,15 +108,15 @@ async def test_check_all_flow(
 
         assert feeder.state == "present"
         assert feeder.is_present is True, "feeder should be marked present after presence check"
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
 
         feeder = await client.call("preflight.feeder.check_pick_position", result_type=FeederCheck)
 
         assert feeder.state == "checking_pick_position"
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
 
         feeder = await client.call("preflight.feeder.adjust_pick_position", dict(position=(n, n * 2, n * 3)))
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}", feeder)
+        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
 
         await client.call("preflight.feeder.confirm_pick_position")
 
