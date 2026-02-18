@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Generic, TypeIs, TypeVar
+from typing import Any, Generic, TypeIs, TypeVar, overload
 
 V_co = TypeVar("V_co", covariant=True)
 E_co = TypeVar("E_co", covariant=True, default=Exception)
@@ -85,11 +85,25 @@ def map_err[V = Any, E = Any, F = Any](result: Result[V, E], fn: Callable[[E], F
             return Err(fn(error))
 
 
+@overload
 def map_either[V = Any, E = Any, U = Any, F = Any](
     result: Result[V, E], ok_fn: Callable[[V], U], err_fn: Callable[[E], F]
-) -> Result[U, F]:
+) -> Result[U, F]: ...
+
+
+@overload
+def map_either[V = Any, E = Any, U = Any, F = Any](
+    result: Result[V, E] | None, ok_fn: Callable[[V], U], err_fn: Callable[[E], F]
+) -> Result[U, F] | None: ...
+
+
+def map_either[V = Any, E = Any, U = Any, F = Any](
+    result: Result[V, E] | None, ok_fn: Callable[[V], U], err_fn: Callable[[E], F]
+) -> Result[U, F] | None:
     match result:
         case Ok(value):
             return Ok(ok_fn(value))
         case Err(error):
             return Err(err_fn(error))
+        case None:
+            return None
