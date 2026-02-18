@@ -195,6 +195,22 @@ class Fiducial(Schema, frozen=True):
         )
 
 
+class PlacementPose(Schema, frozen=True):
+    local_position: Vec2
+    local_rotation: Angle
+    world_position: Vec2
+    world_rotation: Angle
+
+    @classmethod
+    def from_model(cls, pose: m.PlacementPose):
+        return cls(
+            local_position=pose.local_position,
+            local_rotation=pose.local_rotation,
+            world_position=pose.world_position,
+            world_rotation=pose.world_rotation,
+        )
+
+
 class Placement(Schema, frozen=True):
     board_name: str
     name: str
@@ -206,8 +222,7 @@ class Placement(Schema, frozen=True):
     value: str | None
     package: str | None
     is_placeable: bool
-    world_position: Vec2
-    world_rotation: Angle
+    pose: PlacementPose
 
     @classmethod
     def from_model(cls, placement: m.Placement):
@@ -222,8 +237,7 @@ class Placement(Schema, frozen=True):
             package=placement.package,
             is_placeable=placement.is_placeable,
             board_name=placement.board.name,
-            world_position=placement.pose.world_position,
-            world_rotation=placement.pose.world_rotation,
+            pose=PlacementPose.from_model(placement.pose),
         )
 
 
