@@ -329,6 +329,14 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
                 return self.__class__(degrees=self._value * other)
 
     #
+    # Comparison
+    #
+
+    # Default rel and abs chosen for 0.001 degree precision
+    def is_close(self, other: Angle, rel: float = 0.001, abs: float = 0.001) -> bool:
+        return math.isclose(self.degrees, other.degrees, rel_tol=rel, abs_tol=abs)
+
+    #
     # String formatting
     #
 
