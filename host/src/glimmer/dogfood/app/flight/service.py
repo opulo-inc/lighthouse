@@ -19,13 +19,13 @@ from glimmer.dogfood.common.store import NotFoundError
 
 from .machine import IMachine
 from .models import (
-    AlignResult,
     Board,
     DetectionOptions,
     FailedReason,
     Flight,
     LastAction,
     LastActionType,
+    MachineAlignResult,
     NextAction,
     NextActionType,
     Placement,
@@ -106,7 +106,7 @@ class Service:
                 self.pick()
                 return
             case NextActionType.ALIGN:
-                self.align()
+                self.machine_align()
                 return
             case NextActionType.PLACE:
                 self.place()
@@ -292,22 +292,21 @@ class Service:
     # Aligning
     #
 
-    def align(self) -> Placement:
+    def machine_align(self) -> Placement:
         with self.store.session() as session:
             placement = session.flight.expect_current_placement
 
-            part, pose, detection_options = placement.start_aligning()
+            target, options = placement.start_machine_aligning()
             session.save_flight()
 
-            result = self.machine.visual_align(
-                part=part,
-                pose=pose,
-                detection_options=detection_options,
+            result = self.machine.align(
+                target=target,
+                detection_options=options,
             )
 
             result = self._save_align_result_image(result)
 
-            _, modified_job = placement.finish_aligning(result=result)
+            _, modified_job = placement.finish_machine_aligning(result=result)
 
             session.save_flight()
 
@@ -316,7 +315,7 @@ class Service:
 
             return placement
 
-    def _save_align_result_image(self, result: AlignResult) -> AlignResult:
+    def _save_align_result_image(self, result: MachineAlignResult) -> MachineAlignResult:
         if not self.image_saver:
             return result
 
@@ -331,16 +330,13 @@ class Service:
                 return result
 
     def retry_align(self) -> Placement:
-        return self.align()
+        return self.machine_align()
 
     def takeover_align(self) -> Placement:
         with self._placement() as (placement, save):
-            initial = placement.aligned_part
+            initial_pose = self.machine.get_part_pose(placement.target_part_pose)
 
-            if initial is None:
-                initial = self.machine.start_operator_align(part=placement.part)
-
-            placement.takeover_align(initial)
+            placement.takeover_align(initial_pose)
 
             save()
             return placement
@@ -365,17 +361,17 @@ class Service:
 
             return placement
 
-    def adjust_alignment(self, position: Vec2, rotation: Angle) -> Placement:
+    def adjust_part_pose(self, offset: Vec2, rotation: Angle) -> Placement:
         with self._placement() as (placement, save):
             placement.expect_takeover_align()
 
-            aligned = self.machine.move_part(
-                part=placement.part,
-                position=position,
+            aligned = self.machine.adjust_part_pose(
+                target=placement.target_part_pose,
+                offset=offset,
                 rotation=rotation,
             )
 
-            placement.adjust_alignment(aligned)
+            placement.adjust_part_pose(aligned)
             save()
 
             return placement
@@ -386,14 +382,13 @@ class Service:
 
     def place(self) -> Placement:
         with self._placement() as (placement, save):
-            part, aligned, pose = placement.start_placing()
+            source, destination = placement.start_placing()
 
             save()
 
             self.machine.place(
-                part=part,
-                aligned=aligned,
-                pose=pose,
+                source,
+                destination,
             )
             placement.finish_placing()
             save()
@@ -459,7 +454,12 @@ class Service:
             if placement.is_discardable:
                 placement = self.discard()
 
-            placement.cancel()
+            if placement.is_skippable:
+                placement.skip()
+
+            elif placement.is_cancellable:
+                placement.cancel()
+
             session.save_flight()
 
             return placement

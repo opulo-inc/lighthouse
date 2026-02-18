@@ -18,6 +18,11 @@ from .placement import (
     FailedReason,
     FeedError,
     FeedFailedReason,
+    MachineAlignedPart,
+    MachineAlignResult,
+    OperatorAlignedPart,
+    OperatorAlignResult,
+    PartPose,
     PickedBy,
     PickedPart,
     PickError,
@@ -27,6 +32,7 @@ from .placement import (
     PlacementOutcome,
     PlacementState,
     TakeoverState,
+    TargetPartPose,
 )
 
 __all__ = [
@@ -44,9 +50,14 @@ __all__ = [
     "Flight",
     "LastAction",
     "LastActionType",
+    "MachineAlignResult",
+    "MachineAlignedPart",
     "NextAction",
     "NextActionType",
+    "OperatorAlignResult",
+    "OperatorAlignedPart",
     "Outcome",
+    "PartPose",
     "PauseContext",
     "PausePoint",
     "PausePointType",
@@ -62,4 +73,5 @@ __all__ = [
     "PlacementState",
     "State",
     "TakeoverState",
+    "TargetPartPose",
 ]

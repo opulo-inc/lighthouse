@@ -93,8 +93,6 @@ class Placement:
     outcome: PlacementOutcome | None = field(init=False, default=None)
     failed_reason: FailedReason | None = field(init=False, default=None)
 
-    pose: PlacementPose = field(init=False)
-
     # NOTE: This object keeps a lot of state related to specific phases, so most non-init properties are organized
     # alongside the relevant phase methods for clarity.
 
@@ -102,7 +100,9 @@ class Placement:
         self.board.placements[self.name] = self
         # NOTE: Cache placement pose here to avoid the overhead in recalculating it every time it's accessed, it should
         # not change during the flight.
-        self.pose = self.job.pose
+        self.destination_pose = self.job.pose
+
+        self.target_part_pose = TargetPartPose.create(self.part, self.destination_pose)
 
     @property
     def name(self) -> str:
@@ -451,12 +451,33 @@ class Placement:
     # Aligning
     #
 
-    align_count: int = field(init=False, default=0)
-    machine_align_result: AlignResult | None = field(init=False, default=None)
-    operator_align_result: AlignResult | None = field(init=False, default=None)
-    aligned_part_at_takeover: AlignedPart | None = field(init=False, default=None)
+    destination_pose: PlacementPose = field(init=False)
+    target_part_pose: TargetPartPose = field(init=False)
+
+    machine_align_count: int = field(init=False, default=0)
+    machine_align_result: MachineAlignResult | None = field(init=False, default=None)
+
+    part_pose_at_takeover: PartPose | None = field(init=False, default=None)
+    adjusted_part_pose: PartPose | None = field(init=False, default=None)
     adjusted_detection_options: DetectionOptions | None = field(init=False, default=None)
-    adjusted_aligned_part: AlignedPart | None = field(init=False, default=None)
+
+    operator_align_result: AlignResult | None = field(init=False, default=None)
+
+    @property
+    def part_pose(self) -> PartPose | None:
+        """The _effective_ part pose, which is, in order of priority:
+        - The operator-adjusted pose, if in takeover and the operator has adjusted the pose.
+        - The pose at the time of takeover, if in takeover and operator has not adjusted the pose.
+        - The pose from the effective aligned part, if any.
+        """
+        if self.takeover_state == TakeoverState.ALIGN:
+            if (pose := self.adjusted_part_pose) is not None:
+                return pose
+            if (pose := self.part_pose_at_takeover) is not None:
+                return pose
+        if (aligned := self.aligned_part) is not None:
+            return aligned.pose
+        return None
 
     @property
     def align_result(self) -> AlignResult | None:
@@ -467,19 +488,20 @@ class Placement:
 
     @property
     def aligned_part(self) -> AlignedPart | None:
-        """The _effective_ aligned part, which is either the one manipulated during operator takeover or the vision result."""
-        if self.takeover_state == TakeoverState.ALIGN:
-            if self.adjusted_aligned_part is not None:
-                return self.adjusted_aligned_part
-            if self.aligned_part_at_takeover is not None:
-                return self.aligned_part_at_takeover
+        """The _effective_ aligned part from the effective align result, if any."""
         if is_ok(self.align_result):
             return self.align_result.value
         return None
 
     @property
+    def machine_aligned_part(self) -> MachineAlignedPart | None:
+        if is_ok(self.machine_align_result):
+            return self.machine_align_result.value
+        return None
+
+    @property
     def detection_options(self) -> DetectionOptions:
-        """The detection options to use for alignment, either adjusted by the operator or from the job part."""
+        """The effective detection options to use for alignment, either adjusted by the operator or from the job part."""
         if (options := self.adjusted_detection_options) is not None:
             return options
         return DetectionOptions(
@@ -490,11 +512,11 @@ class Placement:
     def _clear_align(self):
         self.machine_align_result = None
         self.operator_align_result = None
-        self.adjusted_aligned_part = None
-        self.aligned_part_at_takeover = None
-        # NOTE: Keep adjusted_detection_options
+        self.adjusted_part_pose = None
+        self.part_pose_at_takeover = None
+        # NOTE: Keep adjusted detection options and count
 
-    def start_aligning(self) -> tuple[job.Part, PlacementPose, DetectionOptions]:
+    def start_machine_aligning(self) -> tuple[TargetPartPose, DetectionOptions]:
         self.state = self.state.transition(
             (
                 PlacementState.PICKED,
@@ -506,14 +528,14 @@ class Placement:
 
         self._clear_align()
 
-        return self.part, self.pose, self.detection_options
+        return self.target_part_pose, self.detection_options
 
-    def finish_aligning(self, result: AlignResult) -> tuple[bool, bool]:
+    def finish_machine_aligning(self, result: MachineAlignResult) -> tuple[bool, bool]:
         self.state.assert_in(PlacementState.ALIGNING)
         self.machine_align_result = result
-        self.align_count += 1
-        self.adjusted_aligned_part = None
-        self.aligned_part_at_takeover = None
+        self.machine_align_count += 1
+        self.adjusted_part_pose = None
+        self.part_pose_at_takeover = None
 
         self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
@@ -545,10 +567,7 @@ class Placement:
     def expect_takeover_align(self):
         self._expect_takeover(TakeoverState.ALIGN)
 
-    def takeover_align(self, initial: AlignedPart):
-        # NOTE: initial is required because takeover can happen after a failed align, which doesn't provide any
-        # information about the position/pose of the part. It might make sense for us to have failed aligns also
-        # provide the last pose attempted by vision.
+    def takeover_align(self, intial_pose: PartPose):
         self.state.assert_in(
             PlacementState.ALIGNING,
             PlacementState.ALIGNED,
@@ -556,8 +575,8 @@ class Placement:
         )
 
         self.operator_align_result = None
-        self.aligned_part_at_takeover = initial
-        self.adjusted_aligned_part = None
+        self.part_pose_at_takeover = intial_pose
+        self.adjusted_part_pose = None
 
         self._enter_takeover(TakeoverState.ALIGN)
 
@@ -565,30 +584,33 @@ class Placement:
         self.expect_takeover_align()
         self.adjusted_detection_options = options
 
-    def adjust_alignment(self, updated: AlignedPart):
+    def adjust_part_pose(self, pose: PartPose):
         self.expect_takeover_align()
-        self.adjusted_aligned_part = replace(updated, by=AlignedBy.OPERATOR)
+        self.adjusted_part_pose = pose
 
     def confirm_aligned(self):
-        # Using self.aligned_part will give us either:
-        # - The adjusted aligned part, if the operator adjusted the alignment during takeover
-        # - The aligned part at takeover, if the operator did not adjust the alignment during takeover
-        # - The machine align result, if the operator did not adjust the alignment during takeover and the machine align succeeded
-        # NOTE: Must be accessed before changing the state, since the aligned_part property checks the state to
-        # determine whether to return the adjusted part or the part at takeover.
-        confirmed: AlignedPart | None = self.aligned_part
+        self.expect_takeover_align()
+
+        # If the operator hasn't modified the pose and there is a valid machine align result, use that.
+        if self.adjusted_part_pose is None and (aligned_part := self.machine_aligned_part) is not None:
+            confirmed = aligned_part
+        # Otherwise, derive an operator-aligned part using either the operator-adjusted pose or the pose at takeover.
+        elif (pose := self.part_pose) is not None:
+            confirmed = OperatorAlignedPart(pose=pose)
+        else:
+            confirmed = None
 
         self.state = self.state.transition(
             ...,
             PlacementState.ALIGNED,
-            (confirmed is not None, "must have an aligned part to confirm alignment"),
+            (confirmed is not None, "unexpectedly have no pose to confirm aligned"),
         )
         assert confirmed is not None
 
         self.operator_align_result = Ok(confirmed)
 
         # Clear this, since the adjusted aligned part is now reflected in the operator align result.
-        self.adjusted_aligned_part = None
+        self.adjusted_part_pose = None
 
         self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
@@ -612,13 +634,13 @@ class Placement:
     # Placing
     #
 
-    def start_placing(self) -> tuple[job.Part, AlignedPart, PlacementPose]:
+    def start_placing(self) -> tuple[PartPose, PlacementPose]:
         self.state = self.state.transition(
             (PlacementState.ALIGNED,),
             PlacementState.PLACING,
         )
-        assert self.aligned_part is not None
-        return self.part, self.aligned_part, self.job.pose
+        assert self.part_pose is not None
+        return self.part_pose, self.job.pose
 
     def finish_placing(self):
         self.state.assert_in(PlacementState.PLACING)
@@ -663,7 +685,7 @@ class Placement:
 
         Use `skip()` for cancelling placements that have not yet started."""
         if not self.is_cancellable:
-            msg = "can not cancel a placement that is not in progress"
+            msg = f"can not cancel a placement {self.name}, it is not in progress, but is in state {self.state.value}"
             raise InvalidStateError(msg)
 
         self.state = PlacementState.DONE
@@ -762,49 +784,125 @@ class DetectionOptions:
                 return d
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TargetPartPose:
+    nozzle: str
+    """The nozzle to use, from `Part.nozzle`"""
+
+    part_name: str
+    """The name of the part being placed, from `Part.name`"""
+
+    part_thickness: float
+    """The part thickness, from `Part.thickness`, used to determine the correct placement height."""
+
+    destination_rotation: Angle
+    """The final world rotation of the placement, from `PlacementPose.world_rotation`"""
+
+    initial_rotation: Angle
+    """The initial rotation of the part when picked, copied from `Part.rotation_in_tape`."""
+    # TODO: feeders can introduce additional rotation due to their placement on the machine, for
+    # example, feeders on the back rail will have an additional 180 degrees of rotation. Eventually
+    # this should be accounted for.
+
+    @property
+    def estimated_nozzle_rotation(self) -> Angle:
+        """The estimated nozzle rotation needed to achieve the target world rotation, based on the initial rotation of
+        the part when picked and the intended world rotation."""
+        return -self.initial_rotation + self.destination_rotation
+
+    @classmethod
+    def create(cls, part: job.Part, destination: PlacementPose):
+        return cls(
+            nozzle=part.nozzle,
+            part_name=part.name,
+            part_thickness=part.thickness,
+            destination_rotation=destination.world_rotation,
+            initial_rotation=part.rotation_in_tape,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PartPose:
+    target: TargetPartPose
+
+    reference_position: Vec3
+    """The part alignment reference (bottom camera) position."""
+
+    head_position: Vec2
+    """The actual, absolute position of the machine's *head* when alignment was captured."""
+
+    nozzle_position: Vec3
+    """The actual, absolute position of the nozzle when alignment was captured."""
+
+    nozzle_rotation: Angle
+    """The actual, absolute rotation of the nozzle."""
+
+    @property
+    def nozzle(self) -> str:
+        return self.target.nozzle
+
+    @property
+    def offset_from_reference(self) -> Vec3:
+        """The offset from the part's reference position to the nozzle, such that reference + offset_from_reference == nozzle_position.
+
+        This is the conventional offset when viewed from the bottom camera, such that positive values move the part
+        towards the top-right of the image and negative values move it towards the bottom-left.
+        """
+        return self.nozzle_position - self.reference_position
+
+    @property
+    def offset_from_head(self) -> Vec2:
+        """The offset from the machine's head to the part's center, such that head_position + offset_from_head == reference.
+
+        This is used to place the part, removing the nozzle kinematics from the movement calculation.
+        """
+        return self.reference_position.xy - self.head_position
+
+    def with_position_and_rotation(
+        self, *, head_position: Vec2, nozzle_position: Vec3, nozzle_rotation: Angle
+    ) -> PartPose:
+        return replace(
+            self,
+            head_position=head_position,
+            nozzle_position=nozzle_position,
+            nozzle_rotation=nozzle_rotation,
+        )
+
+    def equivalent_to(self, other: PartPose) -> bool:
+        return (
+            self.nozzle == other.nozzle
+            and self.reference_position == other.reference_position
+            and self.head_position == other.head_position
+            and self.nozzle_rotation == other.nozzle_rotation
+        )
+
+
 class AlignedBy(StateEnum):
     MACHINE = enum.auto()
     OPERATOR = enum.auto()
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
-class AlignedPart:
-    by: AlignedBy
-
-    nozzle: str
-
-    reference: Vec3
-    """The part alignment reference (bottom camera) position."""
-
-    position: Vec3
-    """The absolute position of the machine's *head* when alignment was captured."""
-
-    rotation: Angle
-    """The absolute rotation of the nozzle"""
-
-    detection_options: DetectionOptions | None = None
-    """The detection options used for this alignment, if any were specified."""
-
+class MachineAlignedPart:
+    by: Final[AlignedBy] = AlignedBy.MACHINE
+    pose: PartPose
+    detection_options: DetectionOptions
     image: ImageOrRef | None = None
 
-    @property
-    def offset(self) -> Vec3:
-        """The offset from the machine's head to the part's center."""
-        return self.reference - self.position
-
-    def with_image_ref(self, image_ref: ImageRef) -> AlignedPart:
+    def with_image_ref(self, image_ref: ImageRef | None):
         return replace(
             self,
             image=image_ref,
         )
 
-    def equivalent_to(self, other: AlignedPart) -> bool:
-        return (
-            self.nozzle == other.nozzle
-            and self.reference == other.reference
-            and self.position == other.position
-            and self.rotation == other.rotation
-        )
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class OperatorAlignedPart:
+    by: Final[AlignedBy] = AlignedBy.OPERATOR
+    pose: PartPose
+
+
+type AlignedPart = MachineAlignedPart | OperatorAlignedPart
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -821,3 +919,5 @@ class AlignError:
 
 
 type AlignResult = Result[AlignedPart, AlignError]
+type MachineAlignResult = Result[MachineAlignedPart, AlignError]
+type OperatorAlignResult = Result[OperatorAlignedPart, AlignError]

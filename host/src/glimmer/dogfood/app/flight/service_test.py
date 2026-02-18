@@ -9,7 +9,6 @@ import pytest
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import is_err, is_err_type, is_ok
 from glimmer.common.statemachine import InvalidStateError
-from glimmer.dogfood.app.flight.models.placement import DetectionOptions, FeedError, PickedBy, TakeoverState
 
 from .conftest import Helper
 from .machine import IMachine
@@ -18,13 +17,18 @@ from .models import (
     AlignError,
     BoardOutcome,
     BoardState,
+    DetectionOptions,
     FailedReason,
+    FeedError,
     LastActionType,
+    MachineAlignedPart,
     Outcome,
+    PickedBy,
     PickError,
     PlacementOutcome,
     PlacementState,
     State,
+    TakeoverState,
 )
 from .service import Service
 
@@ -485,17 +489,20 @@ class TestAlignTakeover:
         # reference/reporting.
         self.setup(h)
 
-        new_position = Vec2(3, 4)
+        new_offset = Vec2(1, -2)
         new_rotation = Angle(degrees=15)
 
-        placement = service.adjust_alignment(
-            position=new_position,
+        placement = service.adjust_part_pose(
+            offset=new_offset,
             rotation=new_rotation,
         )
 
-        assert placement.aligned_part is not None
-        assert placement.aligned_part.position.xy == new_position, "should have updated position"
-        assert placement.aligned_part.rotation == new_rotation, "should have updated rotation"
+        assert placement.part_pose is not None
+        assert placement.part_pose != h.r1.part_pose_at_takeover, (
+            "should be different from the initial takeover value after adjust"
+        )
+        assert placement.part_pose.offset_from_reference.xy == new_offset
+        assert placement.part_pose.nozzle_rotation == new_rotation
 
         placement = service.confirm_aligned()
 
@@ -503,8 +510,8 @@ class TestAlignTakeover:
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
         assert placement.aligned_part is not None
         assert placement.aligned_part.by == AlignedBy.OPERATOR, "should now be marked as aligned by operator"
-        assert placement.aligned_part.position.xy == new_position
-        assert placement.aligned_part.rotation == new_rotation
+        assert placement.aligned_part.pose.offset_from_reference.xy == new_offset, "should have the adjusted offset"
+        assert placement.aligned_part.pose.nozzle_rotation == new_rotation, "should have the adjusted rotation"
 
         assert placement.machine_align_result is not None, "should still have the vision align result"
         assert placement.machine_align_result is not placement.align_result
@@ -517,12 +524,15 @@ class TestAlignTakeover:
 
         self.setup(h)
 
-        new_position = Vec2(3, 4)
+        new_offset = Vec2(3, 4)
         new_rotation = Angle(degrees=15)
-        placement = service.adjust_alignment(
-            position=new_position,
+        placement = service.adjust_part_pose(
+            offset=new_offset,
             rotation=new_rotation,
         )
+
+        adjusted_pose = placement.part_pose
+        assert adjusted_pose is not None
 
         placement = service.retry_align()
 
@@ -530,9 +540,7 @@ class TestAlignTakeover:
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
         assert placement.aligned_part is not None
         assert placement.aligned_part.by == AlignedBy.MACHINE, "should now be marked as aligned automatically"
-        assert placement.aligned_part.position.xy != new_position, "should use the automatic alignment position"
-        assert placement.aligned_part.rotation != new_rotation
-        assert placement.operator_align_result is None, "operator align result should be cleared"
+        assert placement.aligned_part.pose != adjusted_pose, "should have a different pose after retrying align"
 
     def test_ok_then_adjust_options_then_retry_ok(self, h: Helper, service: Service):
         # Expectation: After takeover, the operator can adjust detection options, and retry automatic alignment, and
@@ -560,6 +568,8 @@ class TestAlignTakeover:
 
         assert placement.aligned_part is not None
         assert placement.aligned_part.by == AlignedBy.MACHINE, "should be marked as automatically aligned"
+        assert isinstance(placement.aligned_part, MachineAlignedPart)
+
         used_options = placement.aligned_part.detection_options
         assert used_options is not None
         assert used_options.size == 42, "should have used the updated detection options"
@@ -621,7 +631,7 @@ class TestAlignTakeover:
 
         assert placement.takeover_state == TakeoverState.ALIGN, "should now be back in align takeover"
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
-        assert placement.align_count == 2, "should have been aligned twice"
+        assert placement.machine_align_count == 2, "should have been aligned twice"
 
         placement = service.confirm_aligned()
 
@@ -645,7 +655,7 @@ class TestAlignTakeover:
 
         assert placement.takeover_state == TakeoverState.ALIGN, "should now be back in align takeover"
         assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
-        assert placement.align_count == 2, "should have been aligned twice"
+        assert placement.machine_align_count == 2, "should have been aligned twice"
 
         placement = service.confirm_aligned()
 

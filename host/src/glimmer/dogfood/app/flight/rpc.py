@@ -14,7 +14,7 @@ from glimmer.common.event_stream import stream_many
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app import feeders
+from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
@@ -233,9 +233,9 @@ class Controller:
         return Placement.from_model(placement)
 
     @rpc.method
-    def adjust_alignment(self, *, position: Vec2, rotation: Angle) -> Placement:
-        placement = self.flight.adjust_alignment(
-            position=position,
+    def adjust_part_pose(self, *, offset: Vec2, rotation: Angle) -> Placement:
+        placement = self.flight.adjust_part_pose(
+            offset=offset,
             rotation=rotation,
         )
         return Placement.from_model(placement)
@@ -368,12 +368,8 @@ class Board(Schema, frozen=True):
 class Placement(Schema, frozen=True):
     board_name: str
     name: str
-    part: str
-    nozzle: str
-    rotation_in_tape: Angle
 
-    world_position: Vec2
-    world_rotation: Angle
+    part: job.rpc.Part
 
     state: m.PlacementState
     outcome: m.PlacementOutcome | None
@@ -392,11 +388,13 @@ class Placement(Schema, frozen=True):
     pick_result: PickResult | None
     picked_part: PickedPart | None
 
-    align_count: int
-    detection_options: DetectionOptions
+    destination_pose: job.rpc.PlacementPose
+    target_part_pose: TargetPartPose
+    machine_align_count: int
+    machine_align_result: AlignResult | None
     align_result: AlignResult | None
-    aligned_part: AlignedPart | None
-    adjusted_aligned_part: AlignedPart | None
+    part_pose: PartPose | None
+    detection_options: DetectionOptions
 
     discard_count: int
     is_discardable: bool
@@ -405,63 +403,53 @@ class Placement(Schema, frozen=True):
 
     @classmethod
     def from_model(cls, placement: m.Placement):
-        if placement.feed_result is None:
-            feed_result = None
-        else:
-            feed_result = map_either(
-                placement.feed_result,
-                lambda fr: fr,
-                FeedError.from_model,
-            )
-
-        if placement.pick_result is None:
-            pick_result = None
-        else:
-            pick_result = map_either(
-                placement.pick_result,
-                PickedPart.from_model,
-                PickError.from_model,
-            )
-
-        if placement.align_result is None:
-            align_result = None
-        else:
-            align_result = map_either(
-                placement.align_result,
-                AlignedPart.from_model,
-                AlignError.from_model,
-            )
-
         return cls(
             board_name=placement.board_name,
             name=placement.name,
-            part=placement.part.name,
-            nozzle=placement.part.nozzle,
-            rotation_in_tape=placement.part.rotation_in_tape,
-            world_position=placement.pose.world_position,
-            world_rotation=placement.pose.world_rotation,
+            part=job.rpc.Part.from_model(placement.part),
             state=placement.state,
             outcome=placement.outcome,
             failed_reason=placement.failed_reason,
             takeover_state=placement.takeover_state,
             takeover_reason=placement.takeover_reason,
+            # Feeding
             feeder_name=placement.feeder_name,
-            feed_result=feed_result,
+            feed_result=map_either(
+                placement.feed_result,
+                lambda fr: fr,
+                FeedError.from_model,
+            ),
             fed_part=placement.fed_part,
             feed_count=placement.feed_count,
+            # Picking
             pick_position=placement.pick_position,
-            pick_result=pick_result,
+            pick_result=map_either(
+                placement.pick_result,
+                PickedPart.from_model,
+                PickError.from_model,
+            ),
             picked_part=PickedPart.from_model(placement.picked_part) if placement.picked_part is not None else None,
             pick_count=placement.pick_count,
+            # Aligning
+            destination_pose=job.rpc.PlacementPose.from_model(placement.destination_pose),
+            target_part_pose=TargetPartPose.from_model(placement.target_part_pose),
+            machine_align_count=placement.machine_align_count,
             detection_options=DetectionOptions.from_model(placement.detection_options),
-            aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
-            adjusted_aligned_part=AlignedPart.from_model(placement.adjusted_aligned_part)
-            if placement.adjusted_aligned_part is not None
-            else None,
-            align_result=align_result,
-            align_count=placement.align_count,
+            part_pose=PartPose.from_model(placement.part_pose) if placement.part_pose is not None else None,
+            machine_align_result=map_either(
+                placement.align_result,
+                AlignedPart.from_model,
+                AlignError.from_model,
+            ),
+            align_result=map_either(
+                placement.align_result,
+                AlignedPart.from_model,
+                AlignError.from_model,
+            ),
+            # Discarding
             discard_count=placement.discard_count,
             is_discardable=placement.is_discardable,
+            # Finalization
             is_skippable=placement.is_skippable,
             is_cancellable=placement.is_cancellable,
         )
@@ -553,25 +541,67 @@ class AlignError(Schema, frozen=True):
         )
 
 
+class TargetPartPose(Schema, frozen=True):
+    nozzle: str
+    thickness: float
+    destination_rotation: Angle
+    initial_rotation: Angle
+    estimated_nozzle_rotation: Angle
+
+    @classmethod
+    def from_model(cls, target: m.TargetPartPose):
+        return cls(
+            nozzle=target.nozzle,
+            thickness=target.part_thickness,
+            destination_rotation=target.destination_rotation,
+            initial_rotation=target.initial_rotation,
+            estimated_nozzle_rotation=target.estimated_nozzle_rotation,
+        )
+
+
+class PartPose(Schema, frozen=True):
+    target: TargetPartPose
+    reference_position: Vec3
+    head_position: Vec2
+    nozzle_position: Vec3
+    nozzle_rotation: Angle
+    offset_from_reference: Vec3
+    offset_from_head: Vec2
+
+    @classmethod
+    def from_model(cls, part_pose: m.PartPose):
+        return cls(
+            target=TargetPartPose.from_model(part_pose.target),
+            reference_position=part_pose.reference_position,
+            head_position=part_pose.head_position,
+            nozzle_position=part_pose.nozzle_position,
+            nozzle_rotation=part_pose.nozzle_rotation,
+            offset_from_reference=part_pose.offset_from_reference,
+            offset_from_head=part_pose.offset_from_head,
+        )
+
+
 class AlignedPart(Schema, frozen=True):
     by: m.AlignedBy
-    reference: Vec3
-    position: Vec3
-    offset: Vec3
-    rotation: Angle
+    pose: PartPose
     detection_options: m.DetectionOptions | None
     image_url: str | None = None
 
     @classmethod
     def from_model(cls, aligned_part: m.AlignedPart):
+        match aligned_part:
+            case m.MachineAlignedPart():
+                detection_options = aligned_part.detection_options
+                image_url = _image_url(aligned_part.image)
+            case m.OperatorAlignedPart():
+                detection_options = None
+                image_url = None
+
         return cls(
             by=aligned_part.by,
-            reference=aligned_part.reference,
-            position=aligned_part.position,
-            offset=aligned_part.offset,
-            rotation=aligned_part.rotation,
-            detection_options=aligned_part.detection_options,
-            image_url=_image_url(aligned_part.image),
+            pose=PartPose.from_model(aligned_part.pose),
+            detection_options=detection_options,
+            image_url=image_url,
         )
 
 

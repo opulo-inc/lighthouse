@@ -10,7 +10,7 @@ from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.app import feeders, job
 from glimmer.pnp.placement_pose import PlacementPose
 
-from .models import AlignedPart, AlignResult, DetectionOptions, PickResult
+from .models import DetectionOptions, MachineAlignResult, PartPose, PickResult, TargetPartPose
 
 
 class IMachine(Protocol):
@@ -45,31 +45,28 @@ class IMachine(Protocol):
         enabled: bool,
     ) -> None: ...
 
-    def visual_align(
+    def align(
         self,
-        part: job.Part,
-        pose: PlacementPose,
+        target: TargetPartPose,
         detection_options: DetectionOptions,
-    ) -> AlignResult: ...
+    ) -> MachineAlignResult: ...
 
-    # TODO: This needs to be named better. It's capturing the current part alignment as-is.
-    def start_operator_align(
+    def get_part_pose(
         self,
-        part: job.Part,
-    ) -> AlignedPart: ...
+        target: TargetPartPose,
+    ) -> PartPose: ...
 
-    def move_part(
+    def adjust_part_pose(
         self,
-        part: job.Part,
-        position: Vec2,
+        target: TargetPartPose,
+        offset: Vec2,
         rotation: Angle,
-    ) -> AlignedPart: ...
+    ) -> PartPose: ...
 
     def place(
         self,
-        part: job.Part,
-        aligned: AlignedPart,
-        pose: PlacementPose,
+        source: PartPose,
+        destination: PlacementPose,
     ) -> None: ...
 
     def discard(

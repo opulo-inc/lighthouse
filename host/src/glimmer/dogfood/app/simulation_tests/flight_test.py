@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import pytest
 import pytest_asyncio
 
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import is_ok
 from glimmer.common.testing import OnFailFixture
@@ -47,12 +47,28 @@ class Helper:
         return self.context.simulator
 
     @property
+    def sim_bottom_camera_position(self) -> Vec2:
+        return self.simulator.lumen.bottom_camera.xy()
+
+    @property
     def r1_sim_feeder(self):
         return self.simulator.lumen.photon.feeders[1]
 
     @property
     def r1_sim_nozzle(self):
         return self.simulator.lumen.left_nozzle
+
+    @property
+    def d1_flight(self):
+        return self.datastore.flight().boards["ring-light"].placements["D1"]
+
+    @property
+    def d1_job(self):
+        return self.job.boards["ring-light"].placements["D1"]
+
+    @property
+    def d1_sim_nozzle(self):
+        return self.simulator.lumen.right_nozzle
 
     @property
     def datastore(self):
@@ -476,7 +492,7 @@ async def test_operator_adjusts_alignment(h: Helper, client: rpc.TestClient):
     await client.call("app.start_flight")
     await client.call(
         "flight.add_pause_point",
-        dict(pause_point=dict(board="ring-light", placement="R1", type="aligned")),
+        dict(pause_point=dict(board="ring-light", placement="D1", type="aligned")),
     )
     await client.call("flight.resume")
 
@@ -485,38 +501,52 @@ async def test_operator_adjusts_alignment(h: Helper, client: rpc.TestClient):
     resp = await h.get()
     assert resp.runner_state == "paused"
     assert resp.current_placement is not None
-    assert resp.current_placement.name == "R1"
-    placement = resp.boards[0].placements[1]
-    aligned = placement.aligned_part
+    assert resp.current_placement.name == "D1"
 
-    assert aligned is not None, "there should be an aligned part to adjust"
+    placement = resp.boards[0].placements[0]
+    pose = placement.part_pose
+    assert pose is not None
 
     # Takeover and adjust alignment.
     resp = await client.call("flight.takeover_align", result_type=flight.rpc.Placement)
     assert resp.state == "aligned"
     assert resp.takeover_state == "align"
 
-    new_position = aligned.position.xy + Vec2(0.25, 0.25)
+    new_offset = Vec2(0.5, 1)
+    new_rotation = resp.target_part_pose.estimated_nozzle_rotation + Angle(degrees=45)
 
     resp = await client.call(
-        "flight.adjust_alignment",
+        "flight.adjust_part_pose",
         dict(
-            position=new_position,
-            rotation=0,
+            offset=new_offset,
+            rotation=new_rotation,
         ),
         result_type=flight.rpc.Placement,
     )
+
+    assert h.d1_sim_nozzle.xy() == h.sim_bottom_camera_position + new_offset, (
+        "nozzle should have moved from the bottom camera position by the offset"
+    )
+    assert h.d1_sim_nozzle.r() == new_rotation, "nozzle should have rotated to exactly the new rotation"
+
+    # Confirm the alignment, check the confirmed pose.
     resp = await client.call("flight.confirm_aligned", result_type=flight.rpc.Placement)
 
-    await client.call("flight.resume")
-    await h.wait_for_state("done")
+    assert is_ok(resp.align_result)
+    assert resp.align_result.value.by == "operator", "alignment should be marked as done by the operator"
+    assert resp.part_pose is not None
+    assert resp.part_pose.offset_from_reference.xy == new_offset, "part pose offset should be updated to the new offset"
+    assert resp.part_pose.nozzle_rotation == new_rotation, "part pose rotation should be updated to the new rotation"
 
-    placement = h.job.boards["ring-light"].placements["R1"]
+    # Advance so the placement gets placed.
+    await client.call("flight.advance")
+
+    # Check the placement's final pose.
+    # The placement should be off from its real destination by exactly the adjustments we made.
+    placement = h.d1_job
     checked = h.checker.check_placement(
         placement=flight_checker.Placement(pose=placement.pose, part=placement.part or ""),
     )
 
-    assert checked.positional_difference is not None
-    # NOTE: This won't be exact because the vision alignment will have some amount of error and we add on top of that,
-    # so we're checking that it's in the correct direction and approximately the right distance.
-    assert checked.positional_difference.is_close(-Vec2(0.25, 0.25), 1e-1)
+    assert checked.positional_difference.is_close(Vec2(0.5, 1))
+    assert checked.rotational_difference.is_close(Angle(degrees=45))

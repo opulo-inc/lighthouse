@@ -303,7 +303,7 @@ async def test_takeover_align_ok(
 
     generated_output.save("aligned", flight)
 
-    await client.call("flight.adjust_alignment", params=dict(position=[5, 6], rotation=7), result_type=Placement)
+    await client.call("flight.adjust_part_pose", params=dict(offset=[1, -1], rotation=7), result_type=Placement)
 
     flight = await client.call("flight.get", result_type=Flight)
     generated_output.save("adjusted", flight)
