@@ -26,14 +26,18 @@
         {
           "board_name": "ring-light",
           "name": "D1",
-          "part": "WS2812B",
-          "nozzle": "right",
-          "rotation_in_tape": 180.0,
-          "world_position": [
-            320.0,
-            235.0
-          ],
-          "world_rotation": 0.0,
+          "part": {
+            "name": "WS2812B",
+            "thickness": 1.6,
+            "size": [
+              5.4,
+              5.0
+            ],
+            "nozzle": "right",
+            "light_sensitivity": 0.1,
+            "rotation_in_tape": 180.0,
+            "use_visual_align": true
+          },
           "state": "feeding",
           "outcome": null,
           "failed_reason": null,
@@ -47,14 +51,33 @@
           "pick_position": null,
           "pick_result": null,
           "picked_part": null,
-          "align_count": 0,
+          "destination_pose": {
+            "local_position": [
+              20.0,
+              35.0
+            ],
+            "local_rotation": 0.0,
+            "world_position": [
+              320.0,
+              235.0
+            ],
+            "world_rotation": 0.0
+          },
+          "target_part_pose": {
+            "nozzle": "right",
+            "thickness": 1.6,
+            "destination_rotation": 0.0,
+            "initial_rotation": 180.0,
+            "estimated_nozzle_rotation": -180.0
+          },
+          "machine_align_count": 0,
+          "machine_align_result": null,
+          "align_result": null,
+          "part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.1,
             "diameter": 5.4
           },
-          "align_result": null,
-          "aligned_part": null,
-          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -63,14 +86,18 @@
         {
           "board_name": "ring-light",
           "name": "R1",
-          "part": "R-0805-330R",
-          "nozzle": "left",
-          "rotation_in_tape": 0.0,
-          "world_position": [
-            325.3,
-            236.3
-          ],
-          "world_rotation": 180.0,
+          "part": {
+            "name": "R-0805-330R",
+            "thickness": 0.45,
+            "size": [
+              2.0,
+              1.2
+            ],
+            "nozzle": "left",
+            "light_sensitivity": 0.25,
+            "rotation_in_tape": 0.0,
+            "use_visual_align": true
+          },
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
@@ -84,14 +111,33 @@
           "pick_position": null,
           "pick_result": null,
           "picked_part": null,
-          "align_count": 0,
+          "destination_pose": {
+            "local_position": [
+              25.3,
+              36.3
+            ],
+            "local_rotation": 180.0,
+            "world_position": [
+              325.3,
+              236.3
+            ],
+            "world_rotation": 180.0
+          },
+          "target_part_pose": {
+            "nozzle": "left",
+            "thickness": 0.45,
+            "destination_rotation": 180.0,
+            "initial_rotation": 0.0,
+            "estimated_nozzle_rotation": 180.0
+          },
+          "machine_align_count": 0,
+          "machine_align_result": null,
+          "align_result": null,
+          "part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.25,
             "diameter": 2.0
           },
-          "align_result": null,
-          "aligned_part": null,
-          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
@@ -100,14 +146,18 @@
         {
           "board_name": "ring-light",
           "name": "U1",
-          "part": "74AHCT1G32",
-          "nozzle": "left",
-          "rotation_in_tape": 180.0,
-          "world_position": [
-            325.1,
-            233.7
-          ],
-          "world_rotation": 180.0,
+          "part": {
+            "name": "74AHCT1G32",
+            "thickness": 1.05,
+            "size": [
+              2.0,
+              2.0
+            ],
+            "nozzle": "left",
+            "light_sensitivity": 0.5,
+            "rotation_in_tape": 180.0,
+            "use_visual_align": true
+          },
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
@@ -121,14 +171,33 @@
           "pick_position": null,
           "pick_result": null,
           "picked_part": null,
-          "align_count": 0,
+          "destination_pose": {
+            "local_position": [
+              25.1,
+              33.7
+            ],
+            "local_rotation": 180.0,
+            "world_position": [
+              325.1,
+              233.7
+            ],
+            "world_rotation": 180.0
+          },
+          "target_part_pose": {
+            "nozzle": "left",
+            "thickness": 1.05,
+            "destination_rotation": 180.0,
+            "initial_rotation": 180.0,
+            "estimated_nozzle_rotation": 0.0
+          },
+          "machine_align_count": 0,
+          "machine_align_result": null,
+          "align_result": null,
+          "part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.5,
             "diameter": 2.0
           },
-          "align_result": null,
-          "aligned_part": null,
-          "adjusted_aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
@@ -150,14 +219,18 @@
   "current_placement": {
     "board_name": "ring-light",
     "name": "D1",
-    "part": "WS2812B",
-    "nozzle": "right",
-    "rotation_in_tape": 180.0,
-    "world_position": [
-      320.0,
-      235.0
-    ],
-    "world_rotation": 0.0,
+    "part": {
+      "name": "WS2812B",
+      "thickness": 1.6,
+      "size": [
+        5.4,
+        5.0
+      ],
+      "nozzle": "right",
+      "light_sensitivity": 0.1,
+      "rotation_in_tape": 180.0,
+      "use_visual_align": true
+    },
     "state": "feeding",
     "outcome": null,
     "failed_reason": null,
@@ -171,14 +244,33 @@
     "pick_position": null,
     "pick_result": null,
     "picked_part": null,
-    "align_count": 0,
+    "destination_pose": {
+      "local_position": [
+        20.0,
+        35.0
+      ],
+      "local_rotation": 0.0,
+      "world_position": [
+        320.0,
+        235.0
+      ],
+      "world_rotation": 0.0
+    },
+    "target_part_pose": {
+      "nozzle": "right",
+      "thickness": 1.6,
+      "destination_rotation": 0.0,
+      "initial_rotation": 180.0,
+      "estimated_nozzle_rotation": -180.0
+    },
+    "machine_align_count": 0,
+    "machine_align_result": null,
+    "align_result": null,
+    "part_pose": null,
     "detection_options": {
       "light_sensitivity": 0.1,
       "diameter": 5.4
     },
-    "align_result": null,
-    "aligned_part": null,
-    "adjusted_aligned_part": null,
     "discard_count": 0,
     "is_discardable": false,
     "is_skippable": false,
