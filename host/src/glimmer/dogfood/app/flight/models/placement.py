@@ -613,9 +613,14 @@ class Placement:
 
         self._advance_takeover()
 
+        if confirmed.by == AlignedBy.MACHINE:
+            modified_options = self.adjusted_detection_options
+        else:
+            modified_options = None
+
         result = ConfirmAlignedResult(
             part=self.part,
-            modified_detection_options=self.adjusted_detection_options,
+            modified_detection_options=modified_options,
         )
 
         return result
@@ -891,14 +896,6 @@ class PartPose:
             head_position=head_position,
             nozzle_position=nozzle_position,
             nozzle_rotation=nozzle_rotation,
-        )
-
-    def equivalent_to(self, other: PartPose) -> bool:
-        return (
-            self.nozzle == other.nozzle
-            and self.reference_position == other.reference_position
-            and self.head_position == other.head_position
-            and self.nozzle_rotation == other.nozzle_rotation
         )
 
 
