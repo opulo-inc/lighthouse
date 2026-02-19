@@ -258,9 +258,11 @@ export type AlignedPart = {
 };
 
 export type AlignError = {
+    by: "machine" | "operator";
     message: string;
-    error: ExceptionInfo | null;
-    image_url: string | null;
+    pose?: PartPose | null;
+    error?: ExceptionInfo | null;
+    image_url?: string | null;
 };
 
 export type AlignResult = Result<AlignedPart, AlignError>;

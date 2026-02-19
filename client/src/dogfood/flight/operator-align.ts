@@ -50,6 +50,7 @@ export class DfOperatorAlign extends GlimmerElement {
         } = this;
 
         const wasAdjusted = !!adjusted_part_pose || !!adjusted_detection_options;
+        const wasPoseAdjusted = !!adjusted_part_pose;
         const wasAlignedByOperator = aligned_part?.by === "operator";
         const error = machine_align_result?.error ?? null;
 
@@ -61,7 +62,7 @@ export class DfOperatorAlign extends GlimmerElement {
         const isFailed = state === "align_failed";
         const isDone = isSuccess || isFailed;
 
-        const showVision = !wasAdjusted && !wasAlignedByOperator;
+        const showVision = !wasPoseAdjusted && !wasAlignedByOperator;
 
         return html`<df-step-layout title="Operator align">
             <df-cameras
