@@ -48,8 +48,26 @@ class Flight:
         if self.state != State.IN_PROGRESS:
             return None
 
+        # NOTE: Like board.current_placement, we must be careful here because a previously completed board may be
+        # reset while a later board is in progress.
+        #
+        # Consider the following boards:
+        # - B0: is "done"
+        # - B1: is "not started" (was reset after being completed)
+        # - B2: is "in progress"
+        # - B3: is "not started"
+        #
+        # In this case, we should return B2 as the current board, since it's the one that's actively being worked on,
+        # even though B1 is the first non-done board.
+
+        # Find the first *in progress* board first, since that's the one we want to return if it exists.
         for board in self.boards.values():
-            if not board.is_done:
+            if board.state == BoardState.IN_PROGRESS:
+                return board
+
+        # Otherwise, try to return the first not done board
+        for board in self.boards.values():
+            if board.state != BoardState.DONE:
                 return board
 
         return None
@@ -192,3 +210,15 @@ class Flight:
             else Outcome.PARTIALLY_COMPLETED
         )
         self.last_action = LastAction(type=LastActionType.FINISHED_FLIGHT)
+
+    # TODO: This could be eliminated with a "domain service"
+    def handle_board_or_placement_reset(self):
+        # If any previously completed board or placement was reset, move back to the in-progress state.
+        if self.state != State.DONE:
+            return
+
+        if all(board.is_done for board in self.boards.values()):
+            return
+
+        self.state = State.IN_PROGRESS
+        self.outcome = None

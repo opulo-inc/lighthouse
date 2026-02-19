@@ -483,6 +483,36 @@ class Service:
 
             return placement
 
+    def reset_board(self, board_name: str) -> Board:
+        """Resets a board and its placements, allowing them to be redone."""
+        with self.store.session() as session:
+            flight = session.flight
+            board = flight.boards[board_name]
+
+            board.reset()
+            flight.handle_board_or_placement_reset()
+            session.save_flight()
+
+            return board
+
+    def reset_placement(
+        self,
+        board_name: str,
+        placement_name: str,
+    ) -> Placement:
+        """Resets a placement that has already been completed, allowing it to be redone."""
+        with self.store.session() as session:
+            flight = session.flight
+            board = flight.boards[board_name]
+            placement = board.placements[placement_name]
+
+            placement.reset()
+            board.handle_placement_reset()
+            flight.handle_board_or_placement_reset()
+            session.save_flight()
+
+            return placement
+
     def _fail_placement(
         self,
         placement: Placement,
@@ -494,5 +524,3 @@ class Service:
 
             placement.fail(reason=reason or FailedReason.OPERATOR)
             session.save_flight()
-
-    # TODO: Uncancel/reset?

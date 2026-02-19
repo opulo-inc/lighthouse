@@ -811,6 +811,8 @@ class TestSkipPlacement:
         assert placement.state == PlacementState.DONE
         assert placement.outcome == PlacementOutcome.SKIPPED
 
+        assert h.flight.last_action == (LastActionType.SKIPPED_PLACEMENT, "ring-light", "U1")
+
         h.advance_until_finished()
         h.assert_partially_completed()
 
@@ -854,3 +856,109 @@ class TestSkipBoard:
         assert h.d1.outcome == PlacementOutcome.SKIPPED
         assert h.r1.outcome == PlacementOutcome.SKIPPED
         assert h.u1.outcome == PlacementOutcome.SKIPPED
+
+        # The last action should have been updated.
+        assert h.flight.last_action == (LastActionType.SKIPPED_BOARD, "ring-light")
+
+
+class TestResetPlacement:
+    def test_before_board_and_flight_is_done(self, h: Helper, service: Service):
+        # Expectation: The operator should be able to reset a completed placement before the board and flight is done,
+        # and it should then be the next placement to be worked on.
+        h.advance_until_r1_placed()
+
+        # D1 is the first placement, so it should be done by the time R1 is started.
+        placement = service.reset_placement("ring-light", "D1")
+        assert placement.state == PlacementState.NOT_STARTED
+
+        # Advancing should wrap up R1, and move back to D1
+        assert h.advance() == (LastActionType.FINISHED_PLACEMENT, "ring-light", "R1")
+        assert h.advance() == (LastActionType.STARTED_PLACEMENT, "ring-light", "D1")
+
+        h.advance_until_finished()
+        h.assert_completed()
+
+    def test_after_board_is_done(self, h: Helper, service: Service):
+        # Expectation: The operator can reset a completed placement even after the board is done, and it should mark
+        # the board as not done again, and make the reset placement the next one to work on.
+        h.advance_until((LastActionType.FINISHED_BOARD, "ring-light"))
+        assert h.flight.state == State.IN_PROGRESS
+        assert h.flight.current_board is None
+        board = h.ring_light
+        assert board.state == BoardState.DONE
+
+        placement = service.reset_placement("ring-light", "D1")
+        assert placement.state == PlacementState.NOT_STARTED
+
+        assert board.state == BoardState.NOT_STARTED, (
+            "resetting the placement on a completed board should mark the board as not completed"
+        )
+
+        assert h.advance() == (LastActionType.STARTED_BOARD, "ring-light"), "should restart the board"
+        assert h.advance() == (LastActionType.STARTED_PLACEMENT, "ring-light", "D1"), "should start the reset placement"
+
+        h.advance_until_finished()
+        h.assert_completed()
+
+    def test_after_flight_is_done(self, h: Helper, service: Service):
+        # Expectation: The operator can reset a completed placement even after the flight is done, which should
+        # move flight back into the in-progress state, and make the reset placement the next one to work on.
+
+        h.advance_until_finished()
+
+        placement = service.reset_placement("ring-light", "D1")
+        assert placement.state == PlacementState.NOT_STARTED
+
+        assert h.flight.state == State.IN_PROGRESS
+
+        assert h.flight.current_board is h.ring_light, "current board should be the one with the reset placement"
+
+        assert h.advance() == (LastActionType.STARTED_BOARD, "ring-light"), "should restart the board"
+        assert h.advance() == (LastActionType.STARTED_PLACEMENT, "ring-light", "D1"), "should start the reset placement"
+
+        h.advance_until_finished()
+        h.assert_completed()
+
+
+class TestResetBoard:
+    # TODO: Test against a job with multiple boards to check ordering after reset.
+
+    def test_after_board_is_done(self, h: Helper, service: Service):
+        # Expectation: The operator should be able to reset a completed board, which should mark all placements on the
+        # board as not started, and make it the current board again.
+        h.advance_until((LastActionType.FINISHED_BOARD, "ring-light"))
+
+        board = service.reset_board("ring-light")
+        assert board.state == BoardState.NOT_STARTED
+
+        assert all(not p.is_done for p in board.placements.values()), (
+            "all placements on the board should be reset to not done"
+        )
+
+        assert h.advance() == (LastActionType.STARTED_BOARD, "ring-light"), "should restart the board"
+        assert h.advance() == (LastActionType.STARTED_PLACEMENT, "ring-light", "D1"), (
+            "should start the first placement on the reset board"
+        )
+
+        h.advance_until_finished()
+        h.assert_completed()
+
+    def test_after_flight_is_done(self, h: Helper, service: Service):
+        # Expectation: The operator should be able to reset a completed board even after the flight is done, which should
+        # move flight back into the in-progress state, and make the reset board the current one again.
+
+        h.advance_until_finished()
+        h.assert_completed()
+
+        board = service.reset_board("ring-light")
+        assert board.state == BoardState.NOT_STARTED
+
+        assert h.flight.state == State.IN_PROGRESS
+
+        assert h.advance() == (LastActionType.STARTED_BOARD, "ring-light"), "should restart the board"
+        assert h.advance() == (LastActionType.STARTED_PLACEMENT, "ring-light", "D1"), (
+            "should start the first placement on the reset board"
+        )
+
+        h.advance_until_finished()
+        h.assert_completed()

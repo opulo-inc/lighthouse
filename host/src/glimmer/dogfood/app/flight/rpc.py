@@ -127,6 +127,19 @@ class Controller:
         )
         return Placement.from_model(placement)
 
+    @rpc.method
+    def reset_board(self, *, board_name: str) -> Board:
+        board = self.flight.reset_board(board_name=board_name)
+        return Board.from_model(board)
+
+    @rpc.method
+    def reset_placement(self, *, board_name: str, placement_name: str) -> Placement:
+        placement = self.flight.reset_placement(
+            board_name=board_name,
+            placement_name=placement_name,
+        )
+        return Placement.from_model(placement)
+
     #
     # Operator-in-the-loop methods
     #

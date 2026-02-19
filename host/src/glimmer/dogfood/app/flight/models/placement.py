@@ -94,7 +94,9 @@ class Placement:
     failed_reason: FailedReason | None = field(init=False, default=None)
 
     # NOTE: This object keeps a lot of state related to specific phases, so most non-init properties are organized
-    # alongside the relevant phase methods for clarity.
+    # alongside the relevant phase methods for clarity. This class can be conceptualized as somewhat hierarchical state
+    # machine, with five major phases (feeding, picking, aligning, placing, and discarding), each with their own
+    # sub-state and relevant data, as well as a takeover metastate, and finalizers.
 
     def __post_init__(self):
         self.board.placements[self.name] = self
@@ -142,6 +144,14 @@ class Placement:
         self._set_last_action(LastActionType.STARTED_PLACEMENT)
 
     def _set_last_action(self, action_type: LastActionType):
+        # TODO: I don't like that Placement (and Board) directly modifies Flight's state. Some alternatives to consider:
+        # - Use an event and have flight listen, but that adds complexity and indirection. My least favorite.
+        # - Return the last action from mutating methods, or set a 'last_action' property on this class and then have
+        #   the service handle updating it on flight, but that does push some domain logic up to the service layer.
+        #   This has some precedence in the `Confirm*Result` types and their instructions for updating the Job, so
+        #   it wouldn't be out of place but it would be much more pervasive.
+        # - Lift all mutations up into a "domain service"/operations module, but that is a much larger refactor.
+        #   However, this feels like the most "clean" option.
         self.flight.last_action = LastAction(
             type=action_type,
             board=self.board_name,
@@ -157,6 +167,10 @@ class Placement:
     # NOTE: We keep takeover_reason and takeover_state separate to allow us to move through multiple takeover states
     # during a single takeover (e.g. feed -> pick -> align) while still being able to know the original reason for
     # the takeover.
+
+    def _clear_takeover(self):
+        self.takeover_reason = None
+        self.takeover_state = None
 
     def _expect_takeover(self, state: TakeoverState):
         if self.takeover_state != state:
@@ -183,10 +197,6 @@ class Placement:
             case _, _:
                 self._clear_takeover()
         return self.takeover_state
-
-    def _clear_takeover(self):
-        self.takeover_reason = None
-        self.takeover_state = None
 
     #
     # Feeding
@@ -217,6 +227,7 @@ class Placement:
     def _clear_feed(self):
         self.machine_feed_result = None
         self.operator_feed_result = None
+        self.feeder_name = None
 
     def start_feeding(self, feeder_name: str):
         self.state = self.state.transition(
@@ -474,6 +485,13 @@ class Placement:
 
     operator_align_result: AlignResult | None = field(init=False, default=None)
 
+    def _clear_align(self):
+        self.machine_align_result = None
+        self.operator_align_result = None
+        self.adjusted_part_pose = None
+        self.last_part_pose = None
+        # NOTE: Keep adjusted detection options and count
+
     @property
     def part_pose(self) -> PartPose | None:
         """The _effective_ part pose, which is, in order of priority:
@@ -519,13 +537,6 @@ class Placement:
             size=self.part.size,
             light_sensitivity=self.part.light_sensitivity,
         )
-
-    def _clear_align(self):
-        self.machine_align_result = None
-        self.operator_align_result = None
-        self.adjusted_part_pose = None
-        self.last_part_pose = None
-        # NOTE: Keep adjusted detection options and count
 
     def start_machine_aligning(self) -> tuple[TargetPartPose, DetectionOptions]:
         self.state = self.state.transition(
@@ -709,6 +720,7 @@ class Placement:
 
         self.state = PlacementState.DONE
         self.outcome = PlacementOutcome.SKIPPED
+        self._set_last_action(LastActionType.SKIPPED_PLACEMENT)
 
     def fail(self, reason: FailedReason):
         """Fail is a called by `advance()` to mark the placement as failed during automatic operation."""
@@ -728,6 +740,20 @@ class Placement:
         )
         self.outcome = PlacementOutcome.PLACED
         self._set_last_action(LastActionType.FINISHED_PLACEMENT)
+
+    reset_count: int = field(init=False, default=0)
+
+    def reset(self):
+        """Reset the placement to its initial state, allowing it to be started again."""
+        self.state = self.state.transition(PlacementState.DONE, PlacementState.NOT_STARTED)
+        self.reset_count += 1
+        self.outcome = None
+        self.failed_reason = None
+        self._clear_takeover()
+        self._clear_feed()
+        self._clear_pick(clear_pick_position=True)
+        self._clear_align()
+        self._set_last_action(LastActionType.RESET_PLACEMENT)
 
 
 class FeedFailedReason(StateEnum):
