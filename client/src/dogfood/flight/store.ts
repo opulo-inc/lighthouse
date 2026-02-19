@@ -182,7 +182,7 @@ export const actions = {
     async adjustDetectionOptions(options: DetectionOptions) {
         return await mutate("adjust_detection_options", { options });
     },
-    async adjustPartPose(position: Vec2, rotation: number) {
-        return await mutate("adjust_part_pose", { position, rotation });
+    async adjustPartPose(offset: Vec2, rotation: number) {
+        return await mutate("adjust_part_pose", { offset, rotation });
     },
 };
