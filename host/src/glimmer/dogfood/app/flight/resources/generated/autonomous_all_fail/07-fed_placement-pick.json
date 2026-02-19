@@ -98,10 +98,13 @@
           "machine_align_result": null,
           "align_result": null,
           "part_pose": null,
+          "adjusted_part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.1,
             "diameter": 5.4
           },
+          "adjusted_detection_options": null,
+          "aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -158,10 +161,13 @@
           "machine_align_result": null,
           "align_result": null,
           "part_pose": null,
+          "adjusted_part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.25,
             "diameter": 2.0
           },
+          "adjusted_detection_options": null,
+          "aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
@@ -218,10 +224,13 @@
           "machine_align_result": null,
           "align_result": null,
           "part_pose": null,
+          "adjusted_part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.5,
             "diameter": 2.0
           },
+          "adjusted_detection_options": null,
+          "aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
@@ -315,10 +324,13 @@
     "machine_align_result": null,
     "align_result": null,
     "part_pose": null,
+    "adjusted_part_pose": null,
     "detection_options": {
       "light_sensitivity": 0.1,
       "diameter": 5.4
     },
+    "adjusted_detection_options": null,
+    "aligned_part": null,
     "discard_count": 0,
     "is_discardable": false,
     "is_skippable": false,

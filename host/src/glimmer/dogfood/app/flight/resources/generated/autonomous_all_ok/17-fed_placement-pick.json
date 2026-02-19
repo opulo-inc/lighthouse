@@ -236,9 +236,55 @@
               5.0
             ]
           },
+          "adjusted_part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.1,
             "diameter": 5.4
+          },
+          "adjusted_detection_options": null,
+          "aligned_part": {
+            "by": "machine",
+            "pose": {
+              "target": {
+                "nozzle": "right",
+                "thickness": 1.6,
+                "destination_rotation": 0.0,
+                "initial_rotation": 180.0,
+                "estimated_nozzle_rotation": -180.0
+              },
+              "reference_position": [
+                10.0,
+                20.0,
+                0.0
+              ],
+              "head_position": [
+                5.0,
+                15.0
+              ],
+              "nozzle_position": [
+                10.0,
+                20.0,
+                0.0
+              ],
+              "nozzle_rotation": -180.0,
+              "offset_from_reference": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "offset_from_head": [
+                5.0,
+                5.0
+              ]
+            },
+            "detection_options": {
+              "size": [
+                5.4,
+                5.0
+              ],
+              "light_sensitivity": 0.1
+            },
+            "image_url": "/managed-images/00000000000000000000000001"
           },
           "discard_count": 0,
           "is_discardable": false,
@@ -320,10 +366,13 @@
           "machine_align_result": null,
           "align_result": null,
           "part_pose": null,
+          "adjusted_part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.25,
             "diameter": 2.0
           },
+          "adjusted_detection_options": null,
+          "aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -380,10 +429,13 @@
           "machine_align_result": null,
           "align_result": null,
           "part_pose": null,
+          "adjusted_part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.5,
             "diameter": 2.0
           },
+          "adjusted_detection_options": null,
+          "aligned_part": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
@@ -477,10 +529,13 @@
     "machine_align_result": null,
     "align_result": null,
     "part_pose": null,
+    "adjusted_part_pose": null,
     "detection_options": {
       "light_sensitivity": 0.25,
       "diameter": 2.0
     },
+    "adjusted_detection_options": null,
+    "aligned_part": null,
     "discard_count": 0,
     "is_discardable": false,
     "is_skippable": false,
