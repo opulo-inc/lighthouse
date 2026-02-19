@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import is_err, is_err_type, is_ok
 from glimmer.common.statemachine import InvalidStateError
@@ -14,7 +15,6 @@ from .conftest import Helper
 from .machine import IMachine
 from .models import (
     AlignedBy,
-    AlignError,
     BoardOutcome,
     BoardState,
     DetectionOptions,
@@ -22,6 +22,7 @@ from .models import (
     FeedError,
     LastActionType,
     MachineAlignedPart,
+    OperatorAlignError,
     Outcome,
     PickedBy,
     PickError,
@@ -441,7 +442,7 @@ class TestAlignTakeover:
         assert placement.takeover_state is None, "should be cleared after abandoning"
         assert placement.takeover_reason is None, "reason should be cleared after abandoning"
         assert placement.state == PlacementState.ALIGN_FAILED, "should be marked as align failed"
-        assert is_err_type(placement.align_result, AlignError), "should have an align error"
+        assert is_err_type(placement.align_result, OperatorAlignError), "should have an align error"
         assert "operator" in placement.align_result.error.message
 
     def test_ok_then_confirm(self, h: Helper, service: Service):
@@ -483,7 +484,33 @@ class TestAlignTakeover:
 
         assert placement.machine_align_result is original_result, "should still be the original vision align result"
 
-    def test_ok_then_adjust_align_then_confirm(self, h: Helper, service: Service):
+    def test_fail_then_retry_fail_then_confirm(self, h: Helper, service: Service):
+        # Like the previous test, but also retries alignment and fails before manually confirming.
+        self.setup(h, ok=False)
+
+        original_result = h.r1.align_result
+        assert is_err(original_result)
+
+        placement = service.retry_align()
+        assert placement.last_part_pose is not None
+        assert is_err(placement.align_result)
+        second_result = placement.align_result
+        assert second_result is not original_result, (
+            "should be a new align result after retrying align, even though they're both errors."
+        )
+
+        placement = service.confirm_aligned()
+
+        assert placement.takeover_state is None, "should be cleared after confirming"
+        assert placement.takeover_reason is None, "reason should be cleared after confirming"
+        assert placement.state == PlacementState.ALIGNED, "should be back in aligned state"
+        assert is_ok(placement.align_result), "should have a successful align result after confirming"
+        assert placement.align_result.value.pose == placement.last_part_pose, (
+            "align result pose should match the last part pose"
+        )
+        assert placement.align_result.value.by == AlignedBy.OPERATOR, "should be marked as aligned by operator"
+
+    def test_ok_then_adjust_pose_then_confirm(self, h: Helper, service: Service):
         # Expectation: After takeover, the operator can adjust the alignment position/rotation, and confirming should
         # update the align result to reflect that the operator's changes, while preserving the vision result for
         # reference/reporting.
@@ -498,7 +525,7 @@ class TestAlignTakeover:
         )
 
         assert placement.part_pose is not None
-        assert placement.part_pose != h.r1.part_pose_at_takeover, (
+        assert placement.part_pose != h.r1.last_part_pose, (
             "should be different from the initial takeover value after adjust"
         )
         assert placement.part_pose.offset_from_reference.xy == new_offset
@@ -516,7 +543,7 @@ class TestAlignTakeover:
         assert placement.machine_align_result is not None, "should still have the vision align result"
         assert placement.machine_align_result is not placement.align_result
 
-    def test_ok_then_adjust_align_then_retry(self, h: Helper, service: Service):
+    def test_ok_then_adjust_pose_then_retry(self, h: Helper, service: Service):
         # Expectation: After takeover, the operator can adjust the alignment position/rotation, and then retry automatic alignment.
         # In this case, automatic alignment "forgets" the operator adjustments before retrying.
         # NOTE: It might be useful in the future to allow retrying alignment while keeping the operator adjustments
@@ -541,6 +568,47 @@ class TestAlignTakeover:
         assert placement.aligned_part is not None
         assert placement.aligned_part.by == AlignedBy.MACHINE, "should now be marked as aligned automatically"
         assert placement.aligned_part.pose != adjusted_pose, "should have a different pose after retrying align"
+
+    def test_ok_then_adjust_pose_then_confirm_then_takeover_again(self, h: Helper, service: Service):
+        # This one is a bit more convoluted:
+        # 1. Operator takes over align
+        # 2. Operator adjusts the pose
+        # 3. Operator confirms the pose
+        # 4. Operator then takes over align *again*
+        # The expectation is that the operator's adjustments from the first takeover should be retained.
+
+        self.setup(h)
+
+        new_offset = Vec2(3, 4)
+        new_rotation = Angle(degrees=15)
+
+        service.adjust_part_pose(
+            offset=new_offset,
+            rotation=new_rotation,
+        )
+
+        placement = service.confirm_aligned()
+
+        # Check state after first confirm, making sure everything is consistent with the operator adjustments
+        assert is_ok(placement.operator_align_result)
+        assert placement.align_result is placement.operator_align_result
+        assert placement.aligned_part is not None
+        assert placement.aligned_part is placement.operator_align_result.value
+        assert placement.part_pose is placement.operator_align_result.value.pose
+
+        post_confirm_aligned_part = placement.aligned_part
+
+        # Update the machine stub to return the correct pose, since the service will use `machine.get_part_pose()`,
+        # and the real machine would have moved the nozzle to the adjusted position.
+        pstub.method(h.machine.get_part_pose).return_value = post_confirm_aligned_part.pose
+
+        # Now take over align again
+        placement = service.takeover_align()
+
+        assert placement.part_pose is not None
+        assert placement.part_pose == post_confirm_aligned_part.pose, (
+            "should retain the operator-adjusted pose after taking over align again"
+        )
 
     def test_ok_then_adjust_options_then_retry_ok(self, h: Helper, service: Service):
         # Expectation: After takeover, the operator can adjust detection options, and retry automatic alignment, and

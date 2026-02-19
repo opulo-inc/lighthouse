@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.geometry.vec3 import Vec3
@@ -466,7 +466,9 @@ class Placement:
     machine_align_count: int = field(init=False, default=0)
     machine_align_result: MachineAlignResult | None = field(init=False, default=None)
 
-    part_pose_at_takeover: PartPose | None = field(init=False, default=None)
+    last_part_pose: PartPose | None = field(init=False, default=None)
+    """The part pose from the last align attempt, used to determine if the operator has made adjustments during takeover."""
+
     adjusted_part_pose: PartPose | None = field(init=False, default=None)
     adjusted_detection_options: DetectionOptions | None = field(init=False, default=None)
 
@@ -476,13 +478,13 @@ class Placement:
     def part_pose(self) -> PartPose | None:
         """The _effective_ part pose, which is, in order of priority:
         - The operator-adjusted pose, if in takeover and the operator has adjusted the pose.
-        - The pose at the time of takeover, if in takeover and operator has not adjusted the pose.
+        - The pose after the last align attempt, if in takeover and operator has not adjusted the pose.
         - The pose from the effective aligned part, if any.
         """
         if self.takeover_state == TakeoverState.ALIGN:
             if (pose := self.adjusted_part_pose) is not None:
                 return pose
-            if (pose := self.part_pose_at_takeover) is not None:
+            if (pose := self.last_part_pose) is not None:
                 return pose
         if (aligned := self.aligned_part) is not None:
             return aligned.pose
@@ -522,7 +524,7 @@ class Placement:
         self.machine_align_result = None
         self.operator_align_result = None
         self.adjusted_part_pose = None
-        self.part_pose_at_takeover = None
+        self.last_part_pose = None
         # NOTE: Keep adjusted detection options and count
 
     def start_machine_aligning(self) -> tuple[TargetPartPose, DetectionOptions]:
@@ -544,32 +546,34 @@ class Placement:
         self.machine_align_result = result
         self.machine_align_count += 1
         self.adjusted_part_pose = None
-        self.part_pose_at_takeover = None
 
         self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
         match result:
-            case Ok():
+            case Ok(value):
+                self.last_part_pose = value.pose
                 self.state = PlacementState.ALIGNED
                 return True
 
-            case Err():
+            case Err(err):
+                self.last_part_pose = err.pose
                 self.state = PlacementState.ALIGN_FAILED
                 return False
 
     def expect_takeover_align(self):
         self._expect_takeover(TakeoverState.ALIGN)
 
-    def takeover_align(self, intial_pose: PartPose):
+    def takeover_align(self, initial_pose: PartPose):
         self.state.assert_in(
             PlacementState.ALIGNING,
             PlacementState.ALIGNED,
             PlacementState.ALIGN_FAILED,
         )
 
-        self.operator_align_result = None
-        self.part_pose_at_takeover = intial_pose
-        self.adjusted_part_pose = None
+        self.last_part_pose = initial_pose
+
+        if self.machine_aligned_part is None or initial_pose != self.machine_aligned_part.pose:
+            self.adjusted_part_pose = initial_pose
 
         self._enter_takeover(TakeoverState.ALIGN)
 
@@ -622,11 +626,7 @@ class Placement:
             PlacementState.ALIGN_FAILED,
         )
 
-        self.operator_align_result = Err(
-            AlignError(
-                message="abandoned by operator",
-            )
-        )
+        self.operator_align_result = Err(OperatorAlignError())
 
         self._clear_takeover()
 
@@ -909,7 +909,7 @@ class AlignedBy(StateEnum):
 
 @dataclass(kw_only=True, frozen=True, slots=True)
 class MachineAlignedPart:
-    by: Final[AlignedBy] = AlignedBy.MACHINE
+    by: Final[AlignedBy] = field(init=False, default=AlignedBy.MACHINE)
     pose: PartPose
     detection_options: DetectionOptions
     image: ImageOrRef | None = None
@@ -923,29 +923,39 @@ class MachineAlignedPart:
 
 @dataclass(kw_only=True, frozen=True, slots=True)
 class OperatorAlignedPart:
-    by: Final[AlignedBy] = AlignedBy.OPERATOR
+    by: Final[AlignedBy] = field(init=False, default=AlignedBy.OPERATOR)
     pose: PartPose
 
 
-type AlignedPart = MachineAlignedPart | OperatorAlignedPart
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AlignError:
+class MachineAlignError:
+    by: Final[AlignedBy] = field(init=False, default=AlignedBy.MACHINE)
+    pose: PartPose
+    """The pose that the machine ended up with after the attempt"""
+
     message: str
     image: ImageOrRef | None = None
     error: Exception | None = None
 
-    def with_image_ref(self, image_ref: ImageRef) -> AlignError:
+    def with_image_ref(self, image_ref: ImageRef) -> Self:
         return replace(
             self,
             image=image_ref,
         )
 
 
-type AlignResult = Result[AlignedPart, AlignError]
-type MachineAlignResult = Result[MachineAlignedPart, AlignError]
-type OperatorAlignResult = Result[OperatorAlignedPart, AlignError]
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OperatorAlignError:
+    by: Final[AlignedBy] = field(init=False, default=AlignedBy.OPERATOR)
+    message: Final[str] = field(init=False, default="abandoned by operator")
+
+
+type AlignedPart = MachineAlignedPart | OperatorAlignedPart
+type AlignError = MachineAlignError | OperatorAlignError
+type MachineAlignResult = Result[MachineAlignedPart, MachineAlignError]
+# NOTE: This union is intentional: the operator can confirm a machine-aligned part without modifications.
+type OperatorAlignResult = Result[OperatorAlignedPart | MachineAlignedPart, OperatorAlignError]
+type AlignResult = MachineAlignResult | OperatorAlignResult
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -542,17 +542,28 @@ def _image_url(image: ImageOrRef | None) -> str | None:
 
 
 class AlignError(Schema, frozen=True):
+    by: m.AlignedBy
     message: str
+    pose: PartPose | None = None
     error: CapturedException | None = None
     image_url: str | None = None
 
     @classmethod
     def from_model(cls, align_error: m.AlignError):
-        return cls(
-            message=align_error.message,
-            error=CapturedException.create(align_error.error, stack_limit=5),
-            image_url=_image_url(align_error.image),
-        )
+        match align_error:
+            case m.MachineAlignError():
+                return cls(
+                    by=align_error.by,
+                    pose=PartPose.from_model(align_error.pose),
+                    message=align_error.message,
+                    error=CapturedException.create(align_error.error, stack_limit=5),
+                    image_url=_image_url(align_error.image),
+                )
+            case m.OperatorAlignError():
+                return cls(
+                    by=align_error.by,
+                    message=align_error.message,
+                )
 
 
 class PlacementPose(Schema, frozen=True):

@@ -15,9 +15,9 @@ from glimmer.vision.image import VisionImage
 
 from .machine import IMachine
 from .models import (
-    AlignError,
     DetectionOptions,
     MachineAlignedPart,
+    MachineAlignError,
     MachineAlignResult,
     PartPose,
     PickedBy,
@@ -101,7 +101,8 @@ class MachineStubber:
     def align_stub(self, target: TargetPartPose, detection_options: DetectionOptions) -> MachineAlignResult:
         if self.match_part(target.part_name, self.err_on_align):
             return Err(
-                AlignError(
+                MachineAlignError(
+                    pose=self.get_part_pose_stub(target),
                     message=f"simulated align error for part {target.part_name}",
                     image=EMPTY_IMAGE,
                 )

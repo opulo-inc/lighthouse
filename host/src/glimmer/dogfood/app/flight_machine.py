@@ -106,28 +106,30 @@ class Machine(flight.IMachine):
                 initial_rotation=target.initial_rotation,
                 target_rotation=target.destination_rotation,
             )
-
-        except DetectionError as err:
-            return Err(
-                flight.AlignError(
-                    message=str(err),
-                    error=err,
-                    image=err.annotated_image or err.image,
-                )
-            )
-        except PickAndPlaceError as err:
-            return Err(
-                flight.AlignError(
-                    message=str(err),
-                    error=err,
-                )
-            )
-        else:
             return Ok(
                 flight.MachineAlignedPart(
                     pose=self._create_part_pose(target),
                     detection_options=detection_options,
                     image=result.annotated_image,
+                )
+            )
+
+        except DetectionError as err:
+            return Err(
+                flight.MachineAlignError(
+                    pose=self._create_part_pose(target),
+                    message=str(err),
+                    error=err,
+                    image=err.annotated_image or err.image,
+                )
+            )
+
+        except PickAndPlaceError as err:
+            return Err(
+                flight.MachineAlignError(
+                    pose=self._create_part_pose(target),
+                    message=str(err),
+                    error=err,
                 )
             )
 
