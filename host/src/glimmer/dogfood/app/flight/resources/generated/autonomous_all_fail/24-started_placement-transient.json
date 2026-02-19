@@ -113,14 +113,82 @@
           "machine_align_count": 1,
           "machine_align_result": {
             "error": {
+              "by": "machine",
               "message": "simulated align error for part WS2812B",
+              "pose": {
+                "target": {
+                  "nozzle": "right",
+                  "thickness": 1.6,
+                  "destination_rotation": 0.0,
+                  "initial_rotation": 180.0,
+                  "estimated_nozzle_rotation": -180.0
+                },
+                "reference_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "head_position": [
+                  5.0,
+                  15.0
+                ],
+                "nozzle_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "nozzle_rotation": -180.0,
+                "offset_from_reference": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "offset_from_head": [
+                  5.0,
+                  5.0
+                ]
+              },
               "error": null,
               "image_url": "/managed-images/00000000000000000000000001"
             }
           },
           "align_result": {
             "error": {
+              "by": "machine",
               "message": "simulated align error for part WS2812B",
+              "pose": {
+                "target": {
+                  "nozzle": "right",
+                  "thickness": 1.6,
+                  "destination_rotation": 0.0,
+                  "initial_rotation": 180.0,
+                  "estimated_nozzle_rotation": -180.0
+                },
+                "reference_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "head_position": [
+                  5.0,
+                  15.0
+                ],
+                "nozzle_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "nozzle_rotation": -180.0,
+                "offset_from_reference": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "offset_from_head": [
+                  5.0,
+                  5.0
+                ]
+              },
               "error": null,
               "image_url": "/managed-images/00000000000000000000000001"
             }
@@ -228,14 +296,82 @@
           "machine_align_count": 1,
           "machine_align_result": {
             "error": {
+              "by": "machine",
               "message": "simulated align error for part R-0805-330R",
+              "pose": {
+                "target": {
+                  "nozzle": "left",
+                  "thickness": 0.45,
+                  "destination_rotation": 180.0,
+                  "initial_rotation": 0.0,
+                  "estimated_nozzle_rotation": 180.0
+                },
+                "reference_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "head_position": [
+                  5.0,
+                  15.0
+                ],
+                "nozzle_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "nozzle_rotation": 180.0,
+                "offset_from_reference": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "offset_from_head": [
+                  5.0,
+                  5.0
+                ]
+              },
               "error": null,
               "image_url": "/managed-images/00000000000000000000000002"
             }
           },
           "align_result": {
             "error": {
+              "by": "machine",
               "message": "simulated align error for part R-0805-330R",
+              "pose": {
+                "target": {
+                  "nozzle": "left",
+                  "thickness": 0.45,
+                  "destination_rotation": 180.0,
+                  "initial_rotation": 0.0,
+                  "estimated_nozzle_rotation": 180.0
+                },
+                "reference_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "head_position": [
+                  5.0,
+                  15.0
+                ],
+                "nozzle_position": [
+                  10.0,
+                  20.0,
+                  0.0
+                ],
+                "nozzle_rotation": 180.0,
+                "offset_from_reference": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "offset_from_head": [
+                  5.0,
+                  5.0
+                ]
+              },
               "error": null,
               "image_url": "/managed-images/00000000000000000000000002"
             }
