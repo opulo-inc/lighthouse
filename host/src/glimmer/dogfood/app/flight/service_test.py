@@ -575,7 +575,9 @@ class TestAlignTakeover:
         assert used_options.size == 42, "should have used the updated detection options"
         assert used_options.light_sensitivity == 3.14
 
-        assert placement.detection_options.size == (42, 42), "should have retained updated detection options"
+        placement = service.confirm_aligned()
+
+        assert placement.detection_options.size == 42, "should have retained updated detection options"
         assert placement.detection_options.light_sensitivity == 3.14
 
         assert part.light_sensitivity == 3.14, "should have saved the updated detection options to the job part"

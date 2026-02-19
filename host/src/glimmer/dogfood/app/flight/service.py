@@ -196,12 +196,12 @@ class Service:
 
     def pick(self) -> Placement:
         with self._placement() as (placement, save):
-            part, _, pick_position = placement.start_picking()
+            info = placement.start_picking()
             save()
 
             result = self.machine.pick(
-                part=part,
-                pick_position=pick_position,
+                part=info.part,
+                pick_position=info.pick_position,
             )
 
             result = placement.finish_picking(result=result)
@@ -227,27 +227,18 @@ class Service:
 
     def confirm_picked(self) -> Placement:
         with self._placement() as (placement, save):
-            retry_align = placement.confirm_picked()
+            result = placement.confirm_picked()
             save()
 
-            self._maybe_save_pick_position(placement)
+            if result.has_job_modifications:
+                with self.store.session() as session:
+                    result.apply_job_modifications(session.job)
+                    session.save_job()
 
-            if retry_align:
+            if result.continue_to_align:
                 self.retry_align()
 
             return placement
-
-    def _maybe_save_pick_position(self, placement: Placement):
-        adjusted_position = placement.adjusted_pick_position
-        feeder_name = placement.feeder_name
-
-        if feeder_name is None or adjusted_position is None:
-            return
-
-        with self.store.session() as session:
-            feeder = session.job.feeders[feeder_name]
-            feeder.pick_position = adjusted_position
-            session.save_job()
 
     def abandon_pick(self) -> Placement:
         with self._placement() as (placement, save):
@@ -306,12 +297,9 @@ class Service:
 
             result = self._save_align_result_image(result)
 
-            _, modified_job = placement.finish_machine_aligning(result=result)
+            placement.finish_machine_aligning(result=result)
 
             session.save_flight()
-
-            if modified_job:
-                session.save_job()
 
             return placement
 
@@ -343,8 +331,14 @@ class Service:
 
     def confirm_aligned(self):
         with self._placement() as (placement, save):
-            placement.confirm_aligned()
+            result = placement.confirm_aligned()
             save()
+
+            if result.has_job_modifications:
+                with self.store.session() as session:
+                    result.apply_job_modifications(session.job)
+                    session.save_job()
+
             return placement
 
     def abandon_align(self):

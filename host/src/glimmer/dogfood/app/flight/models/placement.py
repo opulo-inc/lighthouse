@@ -354,7 +354,7 @@ class Placement:
         if clear_pick_position:
             self.adjusted_pick_position = None
 
-    def start_picking(self) -> tuple[job.Part, feeders.FedPart, Vec3]:
+    def start_picking(self) -> StartPickingResult:
         self.state = self.state.transition(
             (
                 PlacementState.FED,
@@ -373,7 +373,11 @@ class Placement:
         assert self.fed_part is not None
         assert self.pick_position is not None
 
-        return self.part, self.fed_part, self.pick_position
+        return StartPickingResult(
+            part=self.part,
+            fed_part=self.fed_part,
+            pick_position=self.pick_position,
+        )
 
     def finish_picking(self, result: PickResult) -> bool:
         self.state.assert_in(PlacementState.PICKING)
@@ -415,8 +419,9 @@ class Placement:
         self.state.assert_in(PlacementState.PICKED, PlacementState.PICK_FAILED)
         self.adjusted_pick_position = position
 
-    def confirm_picked(self) -> bool:
+    def confirm_picked(self) -> ConfirmPickedResult:
         self.expect_takeover_pick()
+        assert self.feeder_name is not None
 
         self.state = self.state.transition(
             ...,
@@ -430,7 +435,11 @@ class Placement:
             )
         )
 
-        return self._advance_takeover() == TakeoverState.ALIGN
+        return ConfirmPickedResult(
+            continue_to_align=self._advance_takeover() == TakeoverState.ALIGN,
+            feeder_name=self.feeder_name,
+            modified_pick_position=self.adjusted_pick_position,
+        )
 
     def abandon_pick(self):
         self.state = self.state.transition(
@@ -530,7 +539,7 @@ class Placement:
 
         return self.target_part_pose, self.detection_options
 
-    def finish_machine_aligning(self, result: MachineAlignResult) -> tuple[bool, bool]:
+    def finish_machine_aligning(self, result: MachineAlignResult) -> bool:
         self.state.assert_in(PlacementState.ALIGNING)
         self.machine_align_result = result
         self.machine_align_count += 1
@@ -542,27 +551,11 @@ class Placement:
         match result:
             case Ok():
                 self.state = PlacementState.ALIGNED
-
-                modified_job = self._writeback_adjusted_detection_options_to_job()
-
-                return True, modified_job
+                return True
 
             case Err():
                 self.state = PlacementState.ALIGN_FAILED
-                return False, False
-
-    def _writeback_adjusted_detection_options_to_job(self):
-        if (options := self.adjusted_detection_options) is None:
-            return False
-
-        self.part.size = Vec2(options.diameter, options.diameter)
-        self.part.light_sensitivity = options.light_sensitivity
-
-        # Clear this, since self.detected_options should now read from the job part again, which should be
-        # (effectively) the same.
-        self.adjusted_detection_options = None
-
-        return True
+                return False
 
     def expect_takeover_align(self):
         self._expect_takeover(TakeoverState.ALIGN)
@@ -588,7 +581,7 @@ class Placement:
         self.expect_takeover_align()
         self.adjusted_part_pose = pose
 
-    def confirm_aligned(self):
+    def confirm_aligned(self) -> ConfirmAlignedResult:
         self.expect_takeover_align()
 
         # If the operator hasn't modified the pose and there is a valid machine align result, use that.
@@ -615,6 +608,13 @@ class Placement:
         self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
 
         self._advance_takeover()
+
+        result = ConfirmAlignedResult(
+            part=self.part,
+            modified_detection_options=self.adjusted_detection_options,
+        )
+
+        return result
 
     def abandon_align(self):
         self.state = self.state.transition(
@@ -741,6 +741,13 @@ class FeedError:
 type FeedResult = Result[feeders.FedPart, FeedError]
 
 
+@dataclass(kw_only=True, frozen=True, slots=True)
+class StartPickingResult:
+    part: job.Part
+    fed_part: feeders.FedPart
+    pick_position: Vec3
+
+
 class PickedBy(StateEnum):
     MACHINE = enum.auto()
     OPERATOR = enum.auto()
@@ -768,6 +775,24 @@ class PickError:
 
 
 type PickResult = Result[PickedPart, PickError]
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class ConfirmPickedResult:
+    continue_to_align: bool
+    feeder_name: str
+    modified_pick_position: Vec3 | None
+
+    @property
+    def has_job_modifications(self) -> bool:
+        return self.modified_pick_position is not None
+
+    def apply_job_modifications(self, job: job.Job):
+        if (position := self.modified_pick_position) is None:
+            return
+
+        feeder = job.feeders[self.feeder_name]
+        feeder.pick_position = position
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -921,3 +946,21 @@ class AlignError:
 type AlignResult = Result[AlignedPart, AlignError]
 type MachineAlignResult = Result[MachineAlignedPart, AlignError]
 type OperatorAlignResult = Result[OperatorAlignedPart, AlignError]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfirmAlignedResult:
+    part: job.Part
+    modified_detection_options: DetectionOptions | None
+
+    @property
+    def has_job_modifications(self) -> bool:
+        return self.modified_detection_options is not None
+
+    def apply_job_modifications(self, job: job.Job):
+        if (options := self.modified_detection_options) is None:
+            return
+
+        part = job.parts[self.part.name]
+        part.size = Vec2(options.diameter, options.diameter)
+        part.light_sensitivity = options.light_sensitivity
