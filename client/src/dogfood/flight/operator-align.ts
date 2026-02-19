@@ -78,7 +78,7 @@ export class DfOperatorAlign extends GlimmerElement {
                         </gl-field>
                     </gl-stack>
                 </gl-panel>
-                <df-jogger-xyr .position=${[[x, y], r] as XYR} .adjustPosition=${this._adjustAlignment} title="Adjust">
+                <df-jogger-xyr .position=${[[x, y], r] as XYR} .adjustPosition=${this._adjustPartPose} title="Adjust">
                     <gl-stack slot="extras" spacing="3" class="long-buttons"></gl-stack>
                 </df-jogger-xyr>
                 <gl-panel title="Detection options" icon="search">
@@ -208,7 +208,7 @@ export class DfOperatorAlign extends GlimmerElement {
         await actions.adjustDetectionOptions(options);
     }
 
-    private async _adjustAlignment([position, rotation]: [[number, number], number]) {
-        return await actions.adjustAlignment(position, rotation);
+    private async _adjustPartPose([position, rotation]: [[number, number], number]) {
+        return await actions.adjustPartPose(position, rotation);
     }
 }
