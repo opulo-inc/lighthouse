@@ -53,9 +53,9 @@ export default css`
             --header-fg: var(--color-primary-700);
             --border-width: 1px;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
             gap: var(--size-2);
+            align-items: center;
+            justify-content: space-between;
 
             width: 100%;
             border-bottom: var(--border-width) solid var(--header-fg);

@@ -22,8 +22,10 @@ export default css`
     [part="base"] {
         display: grid;
         grid-template: 1fr / 1fr;
+
         width: 100%;
         height: 100%;
+
         background: var(--color-zinc-100);
 
         > * {
@@ -48,8 +50,6 @@ export default css`
         }
 
         [part="message-overlay"] {
-            /* background: var(--color-green-500);
-            opacity: 0.75; */
             pointer-events: none;
             z-index: 4;
             width: 100%;

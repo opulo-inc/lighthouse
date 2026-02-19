@@ -55,7 +55,6 @@ export default css`
 
     [part="content"] {
         overflow: clip auto;
-
         width: 100%;
         height: 100%;
         padding: var(--spacing-5);
@@ -67,16 +66,18 @@ export default css`
         ::slotted(p) {
             width: 100%;
             height: auto;
-            margin-block-start: 0;
-            margin-block-end: var(--spacing-5);
+            margin-block: 0 var(--spacing-5);
         }
+
         ::slotted(img) {
+            display: block;
+
             max-width: 100%;
             max-height: 80vh;
-            display: block;
-            margin-inline: auto;
             margin-block: var(--spacing-8);
+            margin-inline: auto;
         }
+
         ::slotted(gl-panel) {
             min-width: var(--size-container-3);
         }
