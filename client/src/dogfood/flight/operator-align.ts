@@ -45,10 +45,12 @@ export class DfOperatorAlign extends GlimmerElement {
                 adjusted_part_pose,
                 detection_options,
                 adjusted_detection_options,
+                aligned_part,
             },
         } = this;
 
         const wasAdjusted = !!adjusted_part_pose || !!adjusted_detection_options;
+        const wasAlignedByOperator = aligned_part?.by === "operator";
         const error = machine_align_result?.error ?? null;
 
         const [x, y, _] = part_pose?.offset_from_reference ?? [0, 0, 0];
@@ -59,13 +61,15 @@ export class DfOperatorAlign extends GlimmerElement {
         const isFailed = state === "align_failed";
         const isDone = isSuccess || isFailed;
 
+        const showVision = !wasAdjusted && !wasAlignedByOperator;
+
         return html`<df-step-layout title="Operator align">
             <df-cameras
                 slot="camera"
                 show-bottom
                 show-vision
                 .visionResult=${machine_align_result}
-                selected="${wasAdjusted ? "bottom" : "vision"}"></df-cameras>
+                selected="${showVision ? "vision" : "bottom"}"></df-cameras>
 
             <gl-stack slot="bottom" part="controls" horizontal justify-content="center">
                 <gl-panel title="Placement details" icon="memory">
@@ -78,9 +82,9 @@ export class DfOperatorAlign extends GlimmerElement {
                         </gl-field>
                     </gl-stack>
                 </gl-panel>
-                <df-jogger-xyr .position=${[[x, y], r] as XYR} .adjustPosition=${this._adjustPartPose} title="Adjust">
+                <df-jogger-dxyr .position=${[[x, y], r] as XYR} .adjustPosition=${this._adjustPartPose} title="Adjust">
                     <gl-stack slot="extras" spacing="3" class="long-buttons"></gl-stack>
-                </df-jogger-xyr>
+                </df-jogger-dxyr>
                 <gl-panel title="Detection options" icon="search">
                     <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                         <gl-stack>
@@ -159,6 +163,9 @@ export class DfOperatorAlign extends GlimmerElement {
                         <gl-icon spin></gl-icon> Pending
                     </gl-badge>
                     <gl-badge slot="actions" variant="primary" ?hidden=${!wasAdjusted || !isDone}> Adjusted </gl-badge>
+                    <gl-badge slot="actions" variant="primary" ?hidden=${!wasAlignedByOperator || !isDone}>
+                        Aligned by operator
+                    </gl-badge>
                     <gl-stack>
                         ${!error
                             ? nothing
@@ -208,7 +215,7 @@ export class DfOperatorAlign extends GlimmerElement {
         await actions.adjustDetectionOptions(options);
     }
 
-    private async _adjustPartPose([position, rotation]: [[number, number], number]) {
+    private async _adjustPartPose([position, rotation]: XYR) {
         return await actions.adjustPartPose(position, rotation);
     }
 }
