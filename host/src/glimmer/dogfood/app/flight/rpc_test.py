@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common.itertools_ext import unique_justseen
+from glimmer.common.result import is_err
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import lifespan, rpc
@@ -333,6 +334,17 @@ async def test_takeover_align_err(
     assert flight.current_placement.state == "align_failed"
     assert flight.current_placement.takeover_state == "align"
     assert flight.current_placement.takeover_reason == "align"
+
+    generated_output.save(flight)
+
+    await client.call("flight.confirm_aligned")
+    flight = await client.call("flight.get", result_type=Flight)
+
+    assert flight.current_placement is not None
+    assert flight.current_placement.state == "aligned"
+    assert flight.current_placement.aligned_part is not None
+    assert flight.current_placement.aligned_part.by == "operator"
+    assert is_err(flight.current_placement.machine_align_result)
 
     generated_output.save(flight)
 
