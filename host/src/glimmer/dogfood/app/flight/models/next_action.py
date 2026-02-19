@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, override
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.common.string_case import to_sentence_case
@@ -87,6 +87,29 @@ class NextAction:
                 parts = (action, item)
 
         return " ".join(filter(None, parts))
+
+    @override
+    def __eq__(self, value: object | NextActionComparable) -> bool:
+        match value:
+            case NextAction():
+                return self.type == value.type and self.board == value.board and self.placement == value.placement
+            case NextActionType():
+                return self.type == value
+            case (NextActionType() as action, str() as board_name):
+                return self.type == action and self.board == board_name
+            case (NextActionType() as action, str() as board_name, str() as placement_name):
+                return self.type == action and self.board == board_name and self.placement == placement_name
+            case _:
+                raise NotImplementedError()
+
+    @override
+    def __hash__(self) -> int:
+        return hash(
+            (self.type, self.board, self.placement, self.failed_reason, self.invalid_reason, self.transient_state)
+        )
+
+
+type NextActionComparable = NextAction | NextActionType | tuple[NextActionType, str] | tuple[NextActionType, str, str]
 
 
 @dataclass(slots=True)
