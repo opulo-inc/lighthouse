@@ -211,8 +211,6 @@ export class DfOperatorAlign extends GlimmerElement {
         const formData = getFormData(form, { convertNumbers: true });
         const options: DetectionOptions = { ...this._placement.detection_options, ...formData };
 
-        console.log({ options });
-
         await actions.adjustDetectionOptions(options);
     }
 
