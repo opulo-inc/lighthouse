@@ -121,6 +121,10 @@ export class Path {
         return this.withName(stem + suffix);
     }
 
+    localeCompare(other: string | Path): number {
+        return this.path.localeCompare(other.toString());
+    }
+
     /** Static methods */
 
     static commonAncestor(...paths: (string | Path)[]): Path {
