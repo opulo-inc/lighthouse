@@ -7,7 +7,6 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html, nothing } from "@glimmer/lit";
 
-import { emptyJoggerXY } from "../common/jogger";
 import "./step-layout";
 
 const placeholderText = `A fictional poet once said "Beyond the shadow you settle for, there is a miracle, illuminated." I will not settle for a shadow. I will find the miracle, through the night. It's not just victims and monsters; I see now, there are heroes as well. We can find our way through the darkness. We will break through the surface and crash into the light. - Alan Wake`;
@@ -57,7 +56,7 @@ export default {
         render() {
             return html`<df-step-layout title="Example" icon="developer_board">
                 <p>${placeholderText}</p>
-                <df-jogger-xy .jogger=${emptyJoggerXY()}></df-jogger-xy>
+                <df-jogger-xy></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
             </df-step-layout>`;
@@ -79,7 +78,7 @@ export default {
                 <p>${placeholderText}</p>
                 <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
                 <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
-                <df-jogger-xy slot="sidebar" .jogger=${emptyJoggerXY()}></df-jogger-xy>
+                <df-jogger-xy slot="sidebar"></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
             </df-step-layout>`;
@@ -92,7 +91,7 @@ export default {
                 <df-cameras slot="camera"></df-cameras>
                 <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
                 <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
-                <df-jogger-xy slot="sidebar" .jogger=${emptyJoggerXY()}></df-jogger-xy>
+                <df-jogger-xy slot="sidebar"></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
             </df-step-layout>`;
@@ -115,7 +114,7 @@ export default {
                 <df-cameras slot="camera"></df-cameras>
                 <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
                 <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
-                <df-jogger-xy slot="sidebar" .jogger=${emptyJoggerXY()}></df-jogger-xy>
+                <df-jogger-xy slot="sidebar"></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
             </df-step-layout>`;
