@@ -18,6 +18,7 @@ from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
+from glimmer.pnp.placement_pose import PlacementPose as PNPPlacementPose
 
 from . import models as m
 from . import runner as r
@@ -369,6 +370,9 @@ class Placement(Schema, frozen=True):
     board_name: str
     name: str
 
+    # TODO: It's pretty inefficient to encode the entire part here instead of just the part name, but with deflate
+    # encoding it shouldn't matter much for over-the-wire performance. If it becomes an issue, we can either move them
+    # to Flight.parts or make the flight UI use the Job store to look up part details.
     part: job.rpc.Part
 
     state: m.PlacementState
@@ -388,13 +392,16 @@ class Placement(Schema, frozen=True):
     pick_result: PickResult | None
     picked_part: PickedPart | None
 
-    destination_pose: job.rpc.PlacementPose
+    destination_pose: PlacementPose
     target_part_pose: TargetPartPose
     machine_align_count: int
     machine_align_result: AlignResult | None
     align_result: AlignResult | None
     part_pose: PartPose | None
+    adjusted_part_pose: PartPose | None
     detection_options: DetectionOptions
+    adjusted_detection_options: DetectionOptions | None
+    aligned_part: AlignedPart | None
 
     discard_count: int
     is_discardable: bool
@@ -431,13 +438,19 @@ class Placement(Schema, frozen=True):
             picked_part=PickedPart.from_model(placement.picked_part) if placement.picked_part is not None else None,
             pick_count=placement.pick_count,
             # Aligning
-            destination_pose=job.rpc.PlacementPose.from_model(placement.destination_pose),
+            destination_pose=PlacementPose.from_model(placement.destination_pose),
             target_part_pose=TargetPartPose.from_model(placement.target_part_pose),
             machine_align_count=placement.machine_align_count,
             detection_options=DetectionOptions.from_model(placement.detection_options),
             part_pose=PartPose.from_model(placement.part_pose) if placement.part_pose is not None else None,
+            adjusted_part_pose=PartPose.from_model(placement.adjusted_part_pose)
+            if placement.adjusted_part_pose is not None
+            else None,
+            adjusted_detection_options=DetectionOptions.from_model(placement.adjusted_detection_options)
+            if placement.adjusted_detection_options
+            else None,
             machine_align_result=map_either(
-                placement.align_result,
+                placement.machine_align_result,
                 AlignedPart.from_model,
                 AlignError.from_model,
             ),
@@ -446,6 +459,7 @@ class Placement(Schema, frozen=True):
                 AlignedPart.from_model,
                 AlignError.from_model,
             ),
+            aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
             # Discarding
             discard_count=placement.discard_count,
             is_discardable=placement.is_discardable,
@@ -538,6 +552,22 @@ class AlignError(Schema, frozen=True):
             message=align_error.message,
             error=CapturedException.create(align_error.error, stack_limit=5),
             image_url=_image_url(align_error.image),
+        )
+
+
+class PlacementPose(Schema, frozen=True):
+    local_position: Vec2
+    local_rotation: Angle
+    world_position: Vec2
+    world_rotation: Angle
+
+    @classmethod
+    def from_model(cls, pose: PNPPlacementPose):
+        return cls(
+            local_position=pose.local_position,
+            local_rotation=pose.local_rotation,
+            world_position=pose.world_position,
+            world_rotation=pose.world_rotation,
         )
 
 
