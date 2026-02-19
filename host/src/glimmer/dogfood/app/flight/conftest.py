@@ -9,13 +9,13 @@ from dataclasses import dataclass
 import pytest
 
 from glimmer.dogfood.app import job
-from glimmer.dogfood.app.flight.models.placement import Placement
-from glimmer.dogfood.app.managed_images.saver import ImageSaverStub
+from glimmer.dogfood.app.job.models import Job
+from glimmer.dogfood.app.managed_images import ImageSaverStub
 
 from .machine import IMachine
 from .machine_stub import MachineStubber
-from .models import Flight, LastActionType, Outcome
-from .models.last_action import LastActionComparable
+from .models import Board, Flight, LastActionType, Outcome, Placement
+from .models.last_action import LastAction, LastActionComparable
 from .service import Service
 from .store import StoreStub
 
@@ -59,12 +59,20 @@ class Helper:
         return self.machine_stubber.machine
 
     @property
+    def job(self) -> Job:
+        return self.store.job()
+
+    @property
     def flight(self) -> Flight:
         return self.service.get()
 
     @property
     def placement_names(self) -> list[str]:
-        return list(self.flight.boards["ring-light"].placements.keys())
+        return list(self.ring_light.placements.keys())
+
+    @property
+    def ring_light(self) -> Board:
+        return self.flight.boards["ring-light"]
 
     @property
     def r1(self) -> Placement:
@@ -106,8 +114,11 @@ class Helper:
     def err_on_r1_align(self, value: bool):
         self.machine_stubber.err_on_align = self.r1.part if value else False
 
+    def advance(self) -> LastAction | None:
+        return self.service.advance().last_action
+
     def advance_until(self, action: LastActionComparable) -> None:
-        while new := self.service.advance().last_action:
+        while new := self.advance():
             if new == action:
                 return
             if new == LastActionType.FLIGHT_DONE:
