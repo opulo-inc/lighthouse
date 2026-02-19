@@ -21,8 +21,11 @@ export type ErrorLike = {
 };
 
 export class DetailsListBuilder {
-    public section(title: string, contents?: unknown) {
-        return html`<h2>${title} ${ifDefined(contents)}</h2>`;
+    public section(title: string, ...contents: unknown[]) {
+        return html`<h2>
+            <span>${title}</span>
+            ${contents}
+        </h2>`;
     }
 
     public list(...contents: unknown[]) {
@@ -90,6 +93,14 @@ export class DetailsListBuilder {
     public mm(value: number | null | undefined) {
         return this.text(value != null ? Formatters.mm(value) : "-", { suffix: "mm" });
     }
+
+    public xy = (xy: Vec2 | null) => {
+        const [x, y] = xy ?? [null, null];
+        return html`<label class="x">X</label>
+            ${this.mm(x)}
+            <label class="y">Y</label>
+            ${this.mm(y)}`;
+    };
 
     public xyz = (xyz: Vec3 | null) => {
         const [x, y, z] = xyz ?? [null, null, null];

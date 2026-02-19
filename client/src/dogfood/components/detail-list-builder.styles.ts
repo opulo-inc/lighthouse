@@ -12,11 +12,12 @@ export default css`
         --color-y-fg: var(--color-green-700);
         --color-z-fg: var(--color-blue-700);
         --color-r-fg: var(--color-cyan-700);
+        --label-width: 15ch;
 
         gl-field {
             &[horizontal] {
                 &::part(label) {
-                    min-width: 15ch;
+                    width: var(--label-width);
                     text-align: right;
                 }
             }
@@ -53,6 +54,8 @@ export default css`
             --border-width: 1px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: var(--size-2);
 
             width: 100%;
             border-bottom: var(--border-width) solid var(--header-fg);
@@ -64,6 +67,10 @@ export default css`
 
             &:first-child {
                 margin-top: 0;
+            }
+
+            span:first-child {
+                flex: 1;
             }
 
             gl-badge {
