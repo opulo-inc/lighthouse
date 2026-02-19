@@ -33,8 +33,9 @@ abstract class DfJoggerBase<PositionT extends Vec2 | Vec3 | XYR> extends Glimmer
     @property({ type: String })
     public jogDegreeStep: string = "1";
 
-    public jogSteps: readonly string[] = JogSteps;
-    public jogDegreeSteps: readonly string[] = JogDegreeSteps;
+    public readonly jogSteps: readonly string[] = JogSteps;
+    public readonly jogDegreeSteps: readonly string[] = JogDegreeSteps;
+    public readonly axisInputOptions: AxisInputOptionsMap = DefaultAxisInputOptions;
 
     protected joggerController: JoggerController<PositionT> = new JoggerController(this);
 
@@ -79,15 +80,28 @@ export class DfJoggerXYZ extends DfJoggerBase<Vec3> {
     }
 }
 
-@customElement("df-jogger-xyr")
-export class DfJoggerXYR extends DfJoggerBase<XYR> {
+@customElement("df-jogger-dxyr")
+export class DfJoggerDXYR extends DfJoggerBase<XYR> {
     @dotProperty()
     position?: XYR;
 
     @dotProperty()
     adjustPosition!: (position: XYR) => Promise<unknown>;
 
-    public override jogSteps: readonly string[] = ["0.01", "0.1", "1", "5", "10"];
+    public override readonly jogSteps: readonly string[] = ["0.01", "0.1", "1", "5", "10"];
+    public override readonly axisInputOptions: AxisInputOptionsMap = {
+        ...DefaultAxisInputOptions,
+        x: {
+            ...DefaultAxisInputOptions.x,
+            min: -50,
+            max: 50,
+        },
+        y: {
+            ...DefaultAxisInputOptions.y,
+            min: -50,
+            max: 50,
+        },
+    };
 
     protected override render() {
         const [[x, y], r] = this.position ?? [[0, 0], 0];
@@ -104,6 +118,7 @@ type Direction = -1 | 0 | 1;
 
 class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     pendingValues: AxisValues | null = null;
+
     private _form: HTMLFormElement | null = null;
     private _mutations: PromiseTracker.Tracker = PromiseTracker.create();
 
@@ -154,7 +169,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     }
 
     renderAxisInput(axis: Axis, actual: number) {
-        const { label, min, max, step, unit, formatter } = AxisInputOptions[axis];
+        const { label, min, max, step, unit, formatter } = this.axisInputOptions[axis];
         const { isMoving, pendingValues } = this;
         const pendingValue = pendingValues?.[axis];
 
@@ -290,6 +305,10 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
         return this.host.jogDegreeSteps;
     }
 
+    get axisInputOptions(): AxisInputOptionsMap {
+        return this.host.axisInputOptions;
+    }
+
     getField(name: keyof AxisValues): GlTextInput {
         const field = this.form[name] as GlTextInput;
         if (!field) {
@@ -371,7 +390,19 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     }
 }
 
-const AxisInputOptions = {
+type AxisInputOptions = {
+    min: number;
+    max: number;
+    step: number;
+    unit: string;
+    label: string;
+    name: string;
+    formatter: (value: number) => string;
+};
+
+type AxisInputOptionsMap = Record<Axis, AxisInputOptions>;
+
+const DefaultAxisInputOptions: AxisInputOptionsMap = {
     x: {
         min: 0,
         max: 500,
@@ -387,7 +418,7 @@ const AxisInputOptions = {
         step: 0.01,
         unit: "mm",
         label: "Y",
-        name: "x",
+        name: "y",
         formatter: Formatters.mm,
     },
     z: {

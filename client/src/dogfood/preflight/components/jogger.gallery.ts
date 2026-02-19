@@ -54,7 +54,7 @@ class _JoggerDemo extends GlimmerElement {
         return html`<gl-stack>
             <df-jogger-xy name="XY" .position=${position_xy} .adjustPosition=${adjustPositionXY}></df-jogger-xy>
             <df-jogger-xyz name="XYZ" .position=${position_xyz} .adjustPosition=${adjustPositionXYZ}></df-jogger-xyz>
-            <df-jogger-xyr name="XYR" .position=${position_xyr} .adjustPosition=${adjustPositionXYR}></df-jogger-xyr>
+            <df-jogger-dxyr name="DXYR" .position=${position_xyr} .adjustPosition=${adjustPositionXYR}></df-jogger-dxyr>
         </gl-stack>`;
     }
 }
