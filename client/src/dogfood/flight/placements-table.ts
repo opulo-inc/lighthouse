@@ -81,6 +81,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
 
         const { _currentBoard, _currentPlacement } = this;
         const isCurrent = _currentBoard === name && !_currentPlacement;
+        const isResettable = state == "done";
 
         return html`<tbody>
                 <tr>
@@ -121,12 +122,13 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                             action
                             ?hidden=${!is_cancellable}></gl-button>
                         <gl-button
-                            name="placeholder"
-                            icon="cancel"
+                            title="Reset"
+                            data-action="resetBoard"
+                            data-board-name="${name}"
+                            variant="danger"
+                            icon="undo"
                             action
-                            disabled
-                            variant="ghost"
-                            ?hidden=${is_cancellable || is_skippable}></gl-button>
+                            ?hidden=${!isResettable}></gl-button>
                     </td>
                 </tr>
             </tbody>
@@ -166,6 +168,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 is_skippable,
             } = placement;
 
+            const isResettable = state == "done";
             const isCurrent = _currentBoard === board_name && _currentPlacement?.name === name;
             const humanState = outcome ? humanize(outcome) : humanize(state);
 
@@ -254,13 +257,14 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                             action
                             ?hidden=${!is_cancellable}></gl-button>
                         <gl-button
-                            title="Cancel or skip placement"
-                            name="placeholder"
-                            icon="cancel"
+                            title="Reset placement"
+                            data-action="resetPlacement"
+                            data-board-name="${board_name}"
+                            data-placement-name="${name}"
+                            variant="danger"
+                            icon="undo"
                             action
-                            disabled
-                            variant="ghost"
-                            ?hidden=${is_cancellable || is_skippable}></gl-button>
+                            ?hidden=${!isResettable}></gl-button>
                     </gl-stack>
                 </td>
             </tr> `;
@@ -319,6 +323,12 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 return await actions.skipPlacement(boardName, placementName);
             case "cancelPlacement":
                 return await actions.cancelPlacement();
+            case "resetBoard":
+                if (!boardName) return;
+                return await actions.resetBoard(boardName);
+            case "resetPlacement":
+                if (!boardName || !placementName) return;
+                return await actions.resetPlacement(boardName, placementName);
             default:
                 console.error("unexpected board table action", action);
                 return;

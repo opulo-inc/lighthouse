@@ -127,6 +127,12 @@ export const actions = {
     async skipPlacement(board_name: string, placement_name: string) {
         return await mutate("skip_placement", { board_name, placement_name });
     },
+    async resetBoard(board_name: string) {
+        return await mutate("reset_board", { board_name });
+    },
+    async resetPlacement(board_name: string, placement_name: string) {
+        return await mutate("reset_placement", { board_name, placement_name });
+    },
     /* Operator-in-the-loop */
     async retryFeed() {
         return await mutate("retry_feed");
