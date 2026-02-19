@@ -35,9 +35,7 @@ export class DfOperatorPick extends GlimmerElement {
                 board_name,
                 name,
                 state,
-                part,
-                nozzle,
-                rotation_in_tape,
+                part: { name: partName, nozzle, rotation_in_tape },
                 feeder_name,
                 pick_position,
                 pick_count,
@@ -103,7 +101,7 @@ export class DfOperatorPick extends GlimmerElement {
                                 <gl-text-input readonly value="${name}"></gl-text-input>
                             </gl-field>
                             <gl-field label="Part">
-                                <gl-text-input readonly value="${part}"></gl-text-input>
+                                <gl-text-input readonly value="${partName}"></gl-text-input>
                             </gl-field>
                             <gl-field label="Nozzle">
                                 <gl-text-input readonly value="${nozzle}"></gl-text-input>

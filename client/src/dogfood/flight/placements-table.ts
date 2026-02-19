@@ -155,7 +155,6 @@ export class DfFlightPlacementsTable extends GlimmerElement {
             const {
                 board_name,
                 name,
-                nozzle,
                 part,
                 feeder_name,
                 state,
@@ -192,7 +191,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 <td class="grow">${name}</td>
                 <td></td>
                 <td>${part}</td>
-                <td align="right">${nozzle}</td>
+                <td align="right">${part.nozzle}</td>
                 <td align="right">${feeder_name ?? "-"}</td>
                 <td align="right" class="status"><gl-badge>${humanState}</gl-badge></td>
                 <td align="right">

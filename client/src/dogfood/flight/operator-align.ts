@@ -36,24 +36,23 @@ export class DfOperatorAlign extends GlimmerElement {
                 board_name,
                 name,
                 state,
-                part,
-                nozzle,
-                rotation_in_tape,
+                part: { name: partName, nozzle, rotation_in_tape },
                 feeder_name,
-                align_result,
-                aligned_part,
-                align_count,
+                machine_align_result,
+                machine_align_count,
+                destination_pose: { world_rotation },
+                part_pose,
+                adjusted_part_pose,
                 detection_options,
-                world_rotation,
-                adjusted_aligned_part,
+                adjusted_detection_options,
             },
         } = this;
 
-        const wasAdjusted = !!adjusted_aligned_part;
-        const error = align_result?.error ?? null;
+        const wasAdjusted = !!adjusted_part_pose || !!adjusted_detection_options;
+        const error = machine_align_result?.error ?? null;
 
-        const [x, y, _] = aligned_part?.position ?? [0, 0, 0];
-        const r = aligned_part?.rotation ?? 0;
+        const [x, y, _] = part_pose?.offset_from_reference ?? [0, 0, 0];
+        const r = part_pose?.nozzle_rotation ?? 0;
 
         const isAligning = state === "aligning";
         const isSuccess = state === "aligned";
@@ -65,7 +64,7 @@ export class DfOperatorAlign extends GlimmerElement {
                 slot="camera"
                 show-bottom
                 show-vision
-                .visionResult=${align_result}
+                .visionResult=${machine_align_result}
                 selected="${wasAdjusted ? "bottom" : "vision"}"></df-cameras>
 
             <gl-stack slot="bottom" part="controls" horizontal justify-content="center">
@@ -173,7 +172,7 @@ export class DfOperatorAlign extends GlimmerElement {
                                 suffix="°"></gl-text-input>
                         </gl-field>
                         <gl-field label="Part">
-                            <gl-text-input readonly value="${part}"></gl-text-input>
+                            <gl-text-input readonly value="${partName}"></gl-text-input>
                         </gl-field>
                         <gl-field label="Nozzle">
                             <gl-text-input readonly value="${nozzle}"></gl-text-input>
@@ -188,7 +187,7 @@ export class DfOperatorAlign extends GlimmerElement {
                             <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
                         </gl-field>
                         <gl-field label="Align attempts">
-                            <gl-text-input readonly value="${align_count}"></gl-text-input>
+                            <gl-text-input readonly value="${machine_align_count}"></gl-text-input>
                         </gl-field>
                     </gl-stack>
                 </gl-panel>

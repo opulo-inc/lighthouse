@@ -28,32 +28,43 @@ export class DfPlacementDetails extends GlimmerElement {
         }
 
         const {
-            align_result: alignResult,
-            pick_result: pickResult,
-            feed_result: feedResult,
-            aligned_part: alignedPart,
-            fed_part: fedPart,
-            picked_part: pickedPart,
+            destination_pose,
+            target_part_pose,
+            aligned_part,
+            align_result,
+            machine_align_result,
+            pick_result,
+            feed_result,
+            fed_part,
+            picked_part,
         } = p;
-        const alignValue = alignResult?.value;
-        const alignError = alignResult?.error;
-        const pickValue = pickResult?.value;
-        const pickError = pickResult?.error;
-        const feedValue = feedResult?.value;
-        const feedError = feedResult?.error;
+        const machineAlignValue = machine_align_result?.value;
+        const machineAlignError = machine_align_result?.error;
+        const pickValue = pick_result?.value;
+        const pickError = pick_result?.error;
+        const feedValue = feed_result?.value;
+        const feedError = feed_result?.error;
+
+        const wasAlignedByOperator = aligned_part?.by === "operator";
 
         const succeededBadge = html`<gl-badge variant="success">Succeeded</gl-badge>`;
         const failedBadge = html`<gl-badge variant="danger">Failed</gl-badge>`;
         const notStartedBadge = html`<gl-badge variant="secondary">Not started</gl-badge>`;
+        const operatorOverrideBadge = html`<gl-badge variant="primary">Overriden by operator</gl-badge>`;
 
         const feedBadge = feedValue ? succeededBadge : feedError ? failedBadge : notStartedBadge;
         const pickBadge = pickValue ? succeededBadge : pickError ? failedBadge : notStartedBadge;
-        const alignBadge = alignValue ? succeededBadge : alignError ? failedBadge : notStartedBadge;
+        const alignBadge = aligned_part ? succeededBadge : align_result?.error ? failedBadge : notStartedBadge;
+        const machineAlignBadge = machineAlignValue
+            ? succeededBadge
+            : machineAlignError
+              ? failedBadge
+              : notStartedBadge;
 
         // TODO: This should eventually be available without fed part
-        const fullFeederName = fedPart ? `${fedPart.feeder_type} / ${fedPart.feeder_name}` : p.feeder_name;
+        const fullFeederName = fed_part ? `${fed_part.feeder_type} / ${fed_part.feeder_name}` : p.feeder_name;
 
-        const alignImageUrl = resolveImageUrl(alignValue?.image_url ?? alignError?.image_url);
+        const machineAlignImageUrl = resolveImageUrl(machineAlignValue?.image_url ?? machineAlignError?.image_url);
 
         const dl = new DetailsListBuilder();
 
@@ -67,30 +78,38 @@ export class DfPlacementDetails extends GlimmerElement {
             p.takeover_state && dl.field("Takeover state", dl.text(humanize(p.takeover_state))),
             p.takeover_reason && dl.field("Takeover reason", dl.text(humanize(p.takeover_reason))),
             dl.field("Discarded", dl.text(p.discard_count, { suffix: "times" })),
+            dl.section("Part"),
+            dl.field("Name", dl.text(p.part.name)),
+            dl.field("Nozzle", dl.text(humanize(p.part.nozzle))),
+            dl.field("Thickness", dl.mm(p.part.thickness)),
+            dl.field("Rotation in tape", dl.degrees(p.part.rotation_in_tape)),
             dl.section("Feed", feedBadge),
             dl.field("Feed attempts", dl.text(p.feed_count)),
-            dl.field("Part", dl.text(p.part)),
-            dl.field("Nozzle", dl.text(humanize(p.nozzle))),
-            dl.field("Rotation in tape", dl.degrees(p.rotation_in_tape)),
             fullFeederName && dl.field("Feeder", dl.text(fullFeederName)),
             feedError && dl.field("Error", dl.error(feedError)),
             dl.section("Pick", pickBadge),
             dl.field("Pick attempts", dl.text(p.pick_count)),
             p.pick_position && dl.field("Pick position", dl.xyz(p.pick_position)),
             pickError && dl.field("Error", dl.error(pickError)),
-            pickedPart && dl.field("Picked by", dl.text(humanize(pickedPart.by))),
+            picked_part && dl.field("Picked by", dl.text(humanize(picked_part.by))),
             dl.section("Align", alignBadge),
-            alignImageUrl && html`<img src=${alignImageUrl.href} alt="Align image" />`,
-            alignError && dl.field("Error", dl.error(alignError)),
-            dl.field("Align attempts", dl.text(p.align_count)),
-            alignedPart && dl.field("Aligned by", dl.text(humanize(alignedPart.by))),
-            alignedPart && dl.field("Offset", dl.xyz(alignedPart.offset)),
-            alignedPart && dl.field("Rotation", dl.degrees(alignedPart.rotation)),
-            alignedPart && dl.field("Target rotation", dl.degrees(p.world_rotation)),
+            aligned_part && dl.field("Aligned by", dl.text(humanize(aligned_part.by))),
+            aligned_part && dl.field("Nozzle rotation", dl.degrees(aligned_part.pose.nozzle_rotation)),
+            aligned_part && dl.field("Nozzle position", dl.xyz(aligned_part.pose.nozzle_position)),
+            aligned_part && dl.field("Offset from camera", dl.xyz(aligned_part.pose.offset_from_reference)),
+            aligned_part && dl.field("Offset from head", dl.xy(aligned_part.pose.offset_from_head)),
+            dl.field("Initial rotation", dl.degrees(target_part_pose.initial_rotation)),
+            dl.field("Destination rotation", dl.degrees(target_part_pose.destination_rotation)),
+            dl.field("Estimated nozzle rotation", dl.degrees(target_part_pose.estimated_nozzle_rotation)),
+            dl.section("Machine align", wasAlignedByOperator ? operatorOverrideBadge : null, machineAlignBadge),
+            machineAlignImageUrl && html`<img src=${machineAlignImageUrl.href} alt="Align image" />`,
+            machineAlignError && dl.field("Error", dl.error(machineAlignError)),
+            dl.field("Machine align attempts", dl.text(p.machine_align_count)),
             dl.field("Light sensitivity", dl.text(p.detection_options.light_sensitivity * 100, { suffix: "%" })),
             dl.field("Diameter", dl.mm(p.detection_options.diameter)),
             dl.section("Place"),
-            dl.field("World position", dl.xyr(p.world_position, p.world_rotation)),
+            dl.field("Destination", dl.xyr(destination_pose.world_position, destination_pose.world_rotation)),
+            dl.field("Local", dl.xyr(destination_pose.local_position, destination_pose.local_rotation)),
         );
     }
 }

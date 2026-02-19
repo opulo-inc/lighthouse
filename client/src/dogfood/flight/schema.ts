@@ -7,6 +7,7 @@
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { Result } from "@glimmer/dogfood/common/result";
 import type { ExceptionInfo } from "../common/exception-info";
+import type { Part } from "../job/schema";
 
 /* See host/src/glimmer/dogfood/app/flight/rpc.py */
 
@@ -127,12 +128,8 @@ export type BoardOutcome = "cancelled" | "partially_completed" | "completed";
 export type Placement = {
     board_name: string;
     name: string;
-    part: string;
-    nozzle: string;
-    rotation_in_tape: number;
 
-    world_position: Vec2;
-    world_rotation: number;
+    part: Part;
 
     state: PlacementState;
     outcome: PlacementOutcome | null;
@@ -151,11 +148,16 @@ export type Placement = {
     pick_result: PickResult | null;
     picked_part: PickedPart | null;
 
-    align_count: number;
-    detection_options: DetectionOptions;
+    destination_pose: PlacementPose;
+    target_part_pose: TargetPartPose;
+    machine_align_count: number;
+    machine_align_result: AlignResult | null;
     align_result: AlignResult | null;
+    part_pose: PartPose | null;
+    adjusted_part_pose: PartPose | null;
+    detection_options: DetectionOptions;
+    adjusted_detection_options: DetectionOptions | null;
     aligned_part: AlignedPart | null;
-    adjusted_aligned_part: AlignedPart | null;
 
     discard_count: number;
     is_discardable: boolean;
@@ -223,12 +225,34 @@ export type DetectionOptions = {
     diameter: number;
 };
 
+export type PlacementPose = {
+    local_position: Vec2;
+    local_rotation: number;
+    world_position: Vec2;
+    world_rotation: number;
+};
+
+export type TargetPartPose = {
+    nozzle: string;
+    thickness: number;
+    destination_rotation: number;
+    initial_rotation: number;
+    estimated_nozzle_rotation: number;
+};
+
+export type PartPose = {
+    target: TargetPartPose;
+    reference_position: Vec3;
+    head_position: Vec2;
+    nozzle_position: Vec3;
+    nozzle_rotation: number;
+    offset_from_reference: Vec3;
+    offset_from_head: Vec2;
+};
+
 export type AlignedPart = {
     by: "machine" | "operator";
-    reference: Vec3;
-    position: Vec3;
-    offset: Vec3;
-    rotation: number;
+    pose: PartPose;
     detection_options: DetectionOptions | null;
     image_url: string | null;
 };
