@@ -190,7 +190,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 <td class="status-marker">${this._renderStateIcon(state, outcome)}</td>
                 <td class="grow">${name}</td>
                 <td></td>
-                <td>${part}</td>
+                <td align="right">${part.name}</td>
                 <td align="right">${part.nozzle}</td>
                 <td align="right">${feeder_name ?? "-"}</td>
                 <td align="right" class="status"><gl-badge>${humanState}</gl-badge></td>
@@ -272,7 +272,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     <th scope="rowgroup" class="status-marker"></th>
                     <th scope="rowgroup" class="grow name">Placement</th>
                     <th scope="rowgroup"></th>
-                    <th scope="rowgroup" class="part">Part</th>
+                    <th scope="rowgroup" class="part" align="right">Part</th>
                     <th scope="rowgroup" class="nozzle" align="right">Nozzle</th>
                     <th scope="rowgroup" class="feeder" align="right">Feeder</th>
                     <th scope="rowgroup" class="status" align="right">Status</th>
