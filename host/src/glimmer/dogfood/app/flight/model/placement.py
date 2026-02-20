@@ -379,19 +379,11 @@ type PickResult = Result[PickedPart, PickError]
 class ConfirmPickedResult:
     continue_to_align: bool
     feeder_name: str
-    modified_pick_position: Vec3 | None
+    updated_pick_position: Vec3 | None
 
     @property
-    def has_job_modifications(self) -> bool:
-        return self.modified_pick_position is not None
-
-    # TODO: Move these into operations.
-    def apply_job_modifications(self, job: job.Job):
-        if (position := self.modified_pick_position) is None:
-            return
-
-        feeder = job.feeders[self.feeder_name]
-        feeder.pick_position = position
+    def has_job_updates(self) -> bool:
+        return self.updated_pick_position is not None
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -552,17 +544,8 @@ type AlignResult = MachineAlignResult | OperatorAlignResult
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConfirmAlignedResult:
     part: job.Part
-    modified_detection_options: DetectionOptions | None
+    updated_detection_options: DetectionOptions | None
 
     @property
-    def has_job_modifications(self) -> bool:
-        return self.modified_detection_options is not None
-
-    # TODO: Move these into operations.
-    def apply_job_modifications(self, job: job.Job):
-        if (options := self.modified_detection_options) is None:
-            return
-
-        part = job.parts[self.part.name]
-        part.size = Vec2(options.diameter, options.diameter)
-        part.light_sensitivity = options.light_sensitivity
+    def has_job_updates(self) -> bool:
+        return self.updated_detection_options is not None

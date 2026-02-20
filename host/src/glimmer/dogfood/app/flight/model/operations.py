@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import feeders
+from glimmer.dogfood.app.job.models import Job
 from glimmer.pnp.placement_pose import PlacementPose
 
 from .board import Board, BoardOutcome, BoardState
@@ -617,8 +619,21 @@ def confirm_picked(flight: Flight) -> ConfirmPickedResult:
     return ConfirmPickedResult(
         continue_to_align=continue_to_align,
         feeder_name=placement.feeder_name,
-        modified_pick_position=placement.adjusted_pick_position,
+        updated_pick_position=placement.adjusted_pick_position,
     )
+
+
+def apply_confirm_picked_job_updates(result: ConfirmPickedResult, job: Job) -> bool:
+    if not result.has_job_updates:
+        return False
+
+    if (position := result.updated_pick_position) is None:
+        return False
+
+    feeder = job.feeders[result.feeder_name]
+    feeder.pick_position = position
+
+    return True
 
 
 def abandon_pick(flight: Flight):
@@ -754,10 +769,24 @@ def confirm_aligned(flight: Flight) -> ConfirmAlignedResult:
 
     result = ConfirmAlignedResult(
         part=placement.part,
-        modified_detection_options=modified_options,
+        updated_detection_options=modified_options,
     )
 
     return result
+
+
+def apply_confirm_aligned_job_updates(result: ConfirmAlignedResult, job: Job) -> bool:
+    if not result.has_job_updates:
+        return False
+
+    if (options := result.updated_detection_options) is None:
+        return False
+
+    part = job.parts[result.part.name]
+    part.size = Vec2(options.diameter, options.diameter)
+    part.light_sensitivity = options.light_sensitivity
+
+    return True
 
 
 def abandon_align(flight: Flight):

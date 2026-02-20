@@ -225,9 +225,8 @@ class Service:
             result = operations.confirm_picked(flight)
             save()
 
-            if result.has_job_modifications:
-                with self.store.session() as session:
-                    result.apply_job_modifications(session.job)
+            with self.store.session() as session:
+                if operations.apply_confirm_picked_job_updates(result, session.job):
                     session.save_job()
 
             if result.continue_to_align:
@@ -328,9 +327,8 @@ class Service:
             result = operations.confirm_aligned(flight)
             save()
 
-            if result.has_job_modifications:
-                with self.store.session() as session:
-                    result.apply_job_modifications(session.job)
+            with self.store.session() as session:
+                if operations.apply_confirm_aligned_job_updates(result, session.job):
                     session.save_job()
 
             return placement
