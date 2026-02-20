@@ -11,8 +11,8 @@ from typing import Final
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app import job
 
-from .board import Board, BoardOutcome, BoardState
-from .last_action import LastAction, LastActionType
+from .board import Board, BoardState
+from .last_action import LastAction
 from .next_action import NextAction, NextActionBuilder, NextActionType
 from .placement import FailedReason, Placement, PlacementState
 
@@ -173,52 +173,9 @@ class Flight:
             case PlacementState.DISCARDING as state:
                 return builder.transient(state)
             case PlacementState.DISCARDED:
-                return builder.fail(FailedReason.OPERATOR)
+                return builder.fail(placement.failed_reason or FailedReason.OPERATOR)
             case PlacementState.DONE:
                 # NOTE: This state isn't typically encountered, but handled gracefully here.
                 return builder(NextActionType.NEXT_PLACEMENT)
 
         return builder.invalid("unexpected flight/board/placement state combination")
-
-    def start(self):
-        self.state = self.state.transition(State.NOT_STARTED, State.IN_PROGRESS)
-        self.last_action = LastAction(type=LastActionType.STARTED_FLIGHT)
-
-    def cancel(self) -> bool:
-        if self.is_done:
-            return False
-
-        self.state = State.DONE
-        self.outcome = Outcome.CANCELLED
-        self.last_action = LastAction(type=LastActionType.CANCELLED_FLIGHT)
-
-        for board in self.boards.values():
-            board.try_cancel_or_skip()
-
-        return True
-
-    def finish(self):
-        self.state = self.state.transition(
-            State.IN_PROGRESS,
-            State.DONE,
-            (self.is_all_boards_done, "all boards must be done to finish flight"),
-        )
-
-        self.outcome = (
-            Outcome.COMPLETED
-            if all(board.outcome == BoardOutcome.COMPLETED for board in self.boards.values())
-            else Outcome.PARTIALLY_COMPLETED
-        )
-        self.last_action = LastAction(type=LastActionType.FINISHED_FLIGHT)
-
-    # TODO: This could be eliminated with a "domain service"
-    def handle_board_or_placement_reset(self):
-        # If any previously completed board or placement was reset, move back to the in-progress state.
-        if self.state != State.DONE:
-            return
-
-        if all(board.is_done for board in self.boards.values()):
-            return
-
-        self.state = State.IN_PROGRESS
-        self.outcome = None

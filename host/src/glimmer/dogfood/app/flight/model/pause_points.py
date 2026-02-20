@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.statemachine import StateEnum
 
-from .flight import LastAction, LastActionType
+from .last_action import LastAction, LastActionType
 from .placement import Placement, PlacementState
 
 # Types of pause points:

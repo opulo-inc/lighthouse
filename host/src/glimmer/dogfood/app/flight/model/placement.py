@@ -8,15 +8,12 @@ import enum
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final, Self
 
-from glimmer.common.geometry import Angle, Vec2
-from glimmer.common.geometry.vec3 import Vec3
-from glimmer.common.result import Err, Ok, Result, is_ok
+from glimmer.common.geometry import Angle, Vec2, Vec3
+from glimmer.common.result import Result, is_ok
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.pnp.placement_pose import PlacementPose
-
-from .last_action import LastAction, LastActionType
 
 if TYPE_CHECKING:
     from .board import Board
@@ -135,29 +132,6 @@ class Placement:
     def was_placed(self) -> bool:
         return self.outcome == PlacementOutcome.PLACED
 
-    def start(self):
-        self.state = self.state.transition(
-            PlacementState.NOT_STARTED,
-            PlacementState.STARTED,
-        )
-        self.outcome = None
-        self._set_last_action(LastActionType.STARTED_PLACEMENT)
-
-    def _set_last_action(self, action_type: LastActionType):
-        # TODO: I don't like that Placement (and Board) directly modifies Flight's state. Some alternatives to consider:
-        # - Use an event and have flight listen, but that adds complexity and indirection. My least favorite.
-        # - Return the last action from mutating methods, or set a 'last_action' property on this class and then have
-        #   the service handle updating it on flight, but that does push some domain logic up to the service layer.
-        #   This has some precedence in the `Confirm*Result` types and their instructions for updating the Job, so
-        #   it wouldn't be out of place but it would be much more pervasive.
-        # - Lift all mutations up into a "domain service"/operations module, but that is a much larger refactor.
-        #   However, this feels like the most "clean" option.
-        self.flight.last_action = LastAction(
-            type=action_type,
-            board=self.board_name,
-            placement=self.name,
-        )
-
     #
     # Takeover
     #
@@ -168,35 +142,14 @@ class Placement:
     # during a single takeover (e.g. feed -> pick -> align) while still being able to know the original reason for
     # the takeover.
 
-    def _clear_takeover(self):
+    def clear_takeover(self):
         self.takeover_reason = None
         self.takeover_state = None
 
-    def _expect_takeover(self, state: TakeoverState):
+    def expect_takeover(self, state: TakeoverState):
         if self.takeover_state != state:
             msg = f"not in {state.value} takeover"
             raise InvalidStateError(msg)
-
-    def _enter_takeover(self, state: TakeoverState):
-        self.takeover_state = state
-        if self.takeover_reason is None:
-            self.takeover_reason = state
-
-    def _advance_takeover(self) -> TakeoverState | None:
-        match self.takeover_state, self.takeover_reason:
-            case TakeoverState.FEED, TakeoverState.FEED:
-                self._clear_takeover()
-            case TakeoverState.FEED, _:
-                self.takeover_state = TakeoverState.PICK
-            case TakeoverState.PICK, TakeoverState.PICK:
-                self._clear_takeover()
-            case TakeoverState.PICK, _:
-                self.takeover_state = TakeoverState.ALIGN
-            case TakeoverState.ALIGN, TakeoverState.ALIGN:
-                self._clear_takeover()
-            case _, _:
-                self._clear_takeover()
-        return self.takeover_state
 
     #
     # Feeding
@@ -224,110 +177,13 @@ class Placement:
             return self.feed_result.value
         return None
 
-    def _clear_feed(self):
+    def clear_feed(self):
         self.machine_feed_result = None
         self.operator_feed_result = None
         self.feeder_name = None
 
-    def start_feeding(self, feeder_name: str):
-        self.state = self.state.transition(
-            (
-                PlacementState.STARTED,
-                PlacementState.FEED_FAILED,
-                PlacementState.FED,
-                PlacementState.PICK_FAILED,
-                PlacementState.DISCARDED,
-            ),
-            PlacementState.FEEDING,
-        )
-
-        self._clear_align()
-        # NOTE: Clear the adjusted pick position as well, since a new feeder with a different position may be used.
-        self._clear_pick(clear_pick_position=True)
-        self._clear_feed()
-
-        self.feeder_name = feeder_name
-
-    # TODO: Should this take our own FeedResult instead of feeders.FeedResult?
-    def finish_feeding(self, result: feeders.FeedResult) -> bool:
-        self.state.assert_in(PlacementState.FEEDING)
-        self.feed_count += 1
-
-        self._set_last_action(LastActionType.FED_PLACEMENT)
-
-        match result:
-            case Ok(fed_part):
-                self.machine_feed_result = Ok(fed_part)
-                self.state = PlacementState.FED
-                return True
-
-            case Err(error):
-                self.machine_feed_result = Err(
-                    FeedError(
-                        message="feeder error",
-                        reason=FeedFailedReason.FEEDER,
-                        error=error,
-                    )
-                )
-                self.state = PlacementState.FEED_FAILED
-                return False
-
-    def start_retry_feed(self) -> bool:
-        if self.takeover_state:
-            self._enter_takeover(TakeoverState.FEED)
-
-        return self.is_discardable
-
-    def takeover_feed(self):
-        self.state.assert_in(
-            PlacementState.FEEDING,
-            PlacementState.FED,
-            PlacementState.FEED_FAILED,
-            PlacementState.DISCARDING,
-            PlacementState.DISCARDED,
-        )
-
-        self.operator_feed_result = None
-
-        self._enter_takeover(TakeoverState.FEED)
-
     def expect_takeover_feed(self):
-        self._expect_takeover(TakeoverState.FEED)
-
-    def confirm_fed(self) -> bool:
-        # TODO: Unlike other confirm methods, feed requires a successful fed part to be set to confirm, since there
-        # is otherwise no way for us to know the pick position. If we have the service resolve both feeder name *and*
-        # expected pick position before calling start_feeding, we can allow confirm without a successful fed part here.
-        self.expect_takeover_feed()
-        self.state = self.state.transition(
-            ...,
-            PlacementState.FED,
-            (
-                (self.fed_part is not None, "fed part must set to confirm feed"),
-                (is_ok(self.feed_result), "must have successful feed to confirm"),
-            ),
-        )
-
-        self.operator_feed_result = self.feed_result
-
-        return self._advance_takeover() == TakeoverState.PICK
-
-    def abandon_feed(self):
-        self.expect_takeover_feed()
-
-        self.state = self.state.transition(
-            ...,
-            PlacementState.FEED_FAILED,
-        )
-
-        self.operator_feed_result = Err(
-            FeedError(
-                message="abandoned by operator",
-                reason=FeedFailedReason.OPERATOR,
-            )
-        )
-
-        self._clear_takeover()
+        self.expect_takeover(TakeoverState.FEED)
 
     #
     # Picking
@@ -358,114 +214,15 @@ class Placement:
             return self.pick_result.value
         return None
 
-    def _clear_pick(self, *, clear_pick_position: bool):
+    def clear_pick(self, *, clear_pick_position: bool):
         self.machine_pick_result = None
         self.operator_pick_result = None
 
         if clear_pick_position:
             self.adjusted_pick_position = None
 
-    def start_picking(self) -> StartPickingResult:
-        self.state = self.state.transition(
-            (
-                PlacementState.FED,
-                PlacementState.PICKED,
-                PlacementState.PICK_FAILED,
-                PlacementState.DISCARDED,
-            ),
-            PlacementState.PICKING,
-        )
-
-        self._clear_align()
-        # NOTE: Keep adjusted pick position here, so the operator can adjust the position before retrying automatic
-        # pick.
-        self._clear_pick(clear_pick_position=False)
-
-        assert self.fed_part is not None
-        assert self.pick_position is not None
-
-        return StartPickingResult(
-            part=self.part,
-            fed_part=self.fed_part,
-            pick_position=self.pick_position,
-        )
-
-    def finish_picking(self, result: PickResult) -> bool:
-        self.state.assert_in(PlacementState.PICKING)
-        self.machine_pick_result = result
-        self.pick_count += 1
-
-        self._set_last_action(LastActionType.PICKED_PLACEMENT)
-
-        match result:
-            case Ok():
-                self.state = PlacementState.PICKED
-                return True
-
-            case Err():
-                self.state = PlacementState.PICK_FAILED
-                return False
-
-    def start_retry_pick(self) -> bool:
-        if self.takeover_state:
-            self._enter_takeover(TakeoverState.PICK)
-        return self.is_discardable
-
     def expect_takeover_pick(self):
-        self._expect_takeover(TakeoverState.PICK)
-
-    def takeover_pick(self):
-        self.state.assert_in(
-            PlacementState.PICKING,
-            PlacementState.PICKED,
-            PlacementState.PICK_FAILED,
-        )
-
-        self.operator_pick_result = None
-
-        self._enter_takeover(TakeoverState.PICK)
-
-    def adjust_pick_position(self, position: Vec3):
-        self.expect_takeover_pick()
-        self.state.assert_in(PlacementState.PICKED, PlacementState.PICK_FAILED)
-        self.adjusted_pick_position = position
-
-    def confirm_picked(self) -> ConfirmPickedResult:
-        self.expect_takeover_pick()
-        assert self.feeder_name is not None
-
-        self.state = self.state.transition(
-            ...,
-            PlacementState.PICKED,
-        )
-
-        self.operator_pick_result = Ok(
-            PickedPart(
-                by=PickedBy.OPERATOR,
-                position=self.pick_position,
-            )
-        )
-
-        return ConfirmPickedResult(
-            continue_to_align=self._advance_takeover() == TakeoverState.ALIGN,
-            feeder_name=self.feeder_name,
-            modified_pick_position=self.adjusted_pick_position,
-        )
-
-    def abandon_pick(self):
-        self.state = self.state.transition(
-            ...,
-            PlacementState.PICK_FAILED,
-        )
-
-        self.operator_pick_result = Err(
-            PickError(
-                message="abandoned by operator",
-                reason=PickFailedReason.OPERATOR,
-            )
-        )
-
-        self._clear_takeover()
+        self.expect_takeover(TakeoverState.PICK)
 
     #
     # Aligning
@@ -485,7 +242,7 @@ class Placement:
 
     operator_align_result: AlignResult | None = field(init=False, default=None)
 
-    def _clear_align(self):
+    def clear_align(self):
         self.machine_align_result = None
         self.operator_align_result = None
         self.adjusted_part_pose = None
@@ -538,130 +295,8 @@ class Placement:
             light_sensitivity=self.part.light_sensitivity,
         )
 
-    def start_machine_aligning(self) -> tuple[TargetPartPose, DetectionOptions]:
-        self.state = self.state.transition(
-            (
-                PlacementState.PICKED,
-                PlacementState.ALIGN_FAILED,
-                PlacementState.ALIGNED,
-            ),
-            PlacementState.ALIGNING,
-        )
-
-        self._clear_align()
-
-        return self.target_part_pose, self.detection_options
-
-    def finish_machine_aligning(self, result: MachineAlignResult) -> bool:
-        self.state.assert_in(PlacementState.ALIGNING)
-        self.machine_align_result = result
-        self.machine_align_count += 1
-        self.adjusted_part_pose = None
-
-        self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
-
-        match result:
-            case Ok(value):
-                self.last_part_pose = value.pose
-                self.state = PlacementState.ALIGNED
-                return True
-
-            case Err(err):
-                self.last_part_pose = err.pose
-                self.state = PlacementState.ALIGN_FAILED
-                return False
-
     def expect_takeover_align(self):
-        self._expect_takeover(TakeoverState.ALIGN)
-
-    def takeover_align(self, initial_pose: PartPose):
-        self.state.assert_in(
-            PlacementState.ALIGNING,
-            PlacementState.ALIGNED,
-            PlacementState.ALIGN_FAILED,
-        )
-
-        self.last_part_pose = initial_pose
-
-        if self.machine_aligned_part is None or initial_pose != self.machine_aligned_part.pose:
-            self.adjusted_part_pose = initial_pose
-
-        self._enter_takeover(TakeoverState.ALIGN)
-
-    def adjust_detection_options(self, options: DetectionOptions):
-        self.expect_takeover_align()
-        self.adjusted_detection_options = options
-
-    def adjust_part_pose(self, pose: PartPose):
-        self.expect_takeover_align()
-        self.adjusted_part_pose = pose
-
-    def confirm_aligned(self) -> ConfirmAlignedResult:
-        self.expect_takeover_align()
-
-        # If the operator hasn't modified the pose and there is a valid machine align result, use that.
-        if self.adjusted_part_pose is None and (aligned_part := self.machine_aligned_part) is not None:
-            confirmed = aligned_part
-        # Otherwise, derive an operator-aligned part using either the operator-adjusted pose or the pose at takeover.
-        elif (pose := self.part_pose) is not None:
-            confirmed = OperatorAlignedPart(pose=pose)
-        else:
-            confirmed = None
-
-        self.state = self.state.transition(
-            ...,
-            PlacementState.ALIGNED,
-            (confirmed is not None, "unexpectedly have no pose to confirm aligned"),
-        )
-        assert confirmed is not None
-
-        self.operator_align_result = Ok(confirmed)
-
-        # Clear this, since the adjusted aligned part is now reflected in the operator align result.
-        self.adjusted_part_pose = None
-
-        self._set_last_action(LastActionType.ALIGNED_PLACEMENT)
-
-        self._advance_takeover()
-
-        if confirmed.by == AlignedBy.MACHINE:
-            modified_options = self.adjusted_detection_options
-        else:
-            modified_options = None
-
-        result = ConfirmAlignedResult(
-            part=self.part,
-            modified_detection_options=modified_options,
-        )
-
-        return result
-
-    def abandon_align(self):
-        self.state = self.state.transition(
-            ...,
-            PlacementState.ALIGN_FAILED,
-        )
-
-        self.operator_align_result = Err(OperatorAlignError())
-
-        self._clear_takeover()
-
-    #
-    # Placing
-    #
-
-    def start_placing(self) -> tuple[PartPose, PlacementPose]:
-        self.state = self.state.transition(
-            (PlacementState.ALIGNED,),
-            PlacementState.PLACING,
-        )
-        assert self.part_pose is not None
-        return self.part_pose, self.job.pose
-
-    def finish_placing(self):
-        self.state.assert_in(PlacementState.PLACING)
-        self.state = PlacementState.PLACED
-        self._set_last_action(LastActionType.PLACED_PLACEMENT)
+        self.expect_takeover(TakeoverState.ALIGN)
 
     #
     # Discarding
@@ -673,21 +308,6 @@ class Placement:
     def is_discardable(self) -> bool:
         return self.state in DISCARDABLE_STATES
 
-    def start_discarding(self):
-        self.state = self.state.transition(
-            DISCARDABLE_STATES,
-            PlacementState.DISCARDING,
-        )
-        return self.part
-
-    def finish_discarding(self):
-        self.state = self.state.transition(
-            PlacementState.DISCARDING,
-            PlacementState.DISCARDED,
-        )
-        self.discard_count += 1
-        self._set_last_action(LastActionType.DISCARDED_PLACEMENT)
-
     #
     # Finalizers: cancel, skip, fail, and finish
     #
@@ -696,64 +316,11 @@ class Placement:
     def is_cancellable(self) -> bool:
         return self.state not in (PlacementState.NOT_STARTED, PlacementState.DONE)
 
-    def cancel(self):
-        """An operator-initiated action for cancelling a placement that is *in-progress*.
-
-        Use `skip()` for cancelling placements that have not yet started."""
-        if not self.is_cancellable:
-            msg = f"can not cancel a placement {self.name}, it is not in progress, but is in state {self.state.value}"
-            raise InvalidStateError(msg)
-
-        self.state = PlacementState.DONE
-        self.outcome = PlacementOutcome.CANCELLED
-        self._set_last_action(LastActionType.CANCELLED_PLACEMENT)
-
     @property
     def is_skippable(self) -> bool:
         return self.state == PlacementState.NOT_STARTED
 
-    def skip(self):
-        """Skip is an operator-initiated action for cancelling a placement that has *not yet started*."""
-        if not self.is_skippable:
-            msg = "can not skip a placement that has already started"
-            raise InvalidStateError(msg)
-
-        self.state = PlacementState.DONE
-        self.outcome = PlacementOutcome.SKIPPED
-        self._set_last_action(LastActionType.SKIPPED_PLACEMENT)
-
-    def fail(self, reason: FailedReason):
-        """Fail is a called by `advance()` to mark the placement as failed during automatic operation."""
-        self.state = self.state.transition(
-            ...,
-            PlacementState.DONE,
-            (not self.is_done, "can not mark already done placement as failed"),
-        )
-        self.outcome = PlacementOutcome.FAILED
-        self.failed_reason = reason
-        self._set_last_action(LastActionType.FAILED_PLACEMENT)
-
-    def finish(self):
-        self.state = self.state.transition(
-            PlacementState.PLACED,
-            PlacementState.DONE,
-        )
-        self.outcome = PlacementOutcome.PLACED
-        self._set_last_action(LastActionType.FINISHED_PLACEMENT)
-
     reset_count: int = field(init=False, default=0)
-
-    def reset(self):
-        """Reset the placement to its initial state, allowing it to be started again."""
-        self.state = self.state.transition(PlacementState.DONE, PlacementState.NOT_STARTED)
-        self.reset_count += 1
-        self.outcome = None
-        self.failed_reason = None
-        self._clear_takeover()
-        self._clear_feed()
-        self._clear_pick(clear_pick_position=True)
-        self._clear_align()
-        self._set_last_action(LastActionType.RESET_PLACEMENT)
 
 
 class FeedFailedReason(StateEnum):
@@ -818,6 +385,7 @@ class ConfirmPickedResult:
     def has_job_modifications(self) -> bool:
         return self.modified_pick_position is not None
 
+    # TODO: Move these into operations.
     def apply_job_modifications(self, job: job.Job):
         if (position := self.modified_pick_position) is None:
             return
@@ -990,6 +558,7 @@ class ConfirmAlignedResult:
     def has_job_modifications(self) -> bool:
         return self.modified_detection_options is not None
 
+    # TODO: Move these into operations.
     def apply_job_modifications(self, job: job.Job):
         if (options := self.modified_detection_options) is None:
             return

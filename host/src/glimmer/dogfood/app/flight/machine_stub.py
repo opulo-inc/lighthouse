@@ -14,7 +14,7 @@ from glimmer.dogfood.app import feeders, job
 from glimmer.vision.image import VisionImage
 
 from .machine import IMachine
-from .models import (
+from .model import (
     DetectionOptions,
     MachineAlignedPart,
     MachineAlignError,

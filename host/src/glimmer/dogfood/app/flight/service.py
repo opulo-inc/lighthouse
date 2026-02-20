@@ -18,7 +18,7 @@ from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.common.store import NotFoundError
 
 from .machine import IMachine
-from .models import (
+from .model import (
     Board,
     DetectionOptions,
     FailedReason,
@@ -29,6 +29,7 @@ from .models import (
     NextAction,
     NextActionType,
     Placement,
+    operations,
 )
 from .store import ISession, IStore
 
@@ -65,12 +66,10 @@ class Service:
                 msg = f"Can not advance from transient state, is it being concurrently modified? Got: {action.description}"
                 raise InvalidStateError(msg)
             case NextActionType.START_FLIGHT:
-                # NOTE: Simple housekeeping methods like start/complete are called directly, since they aren't
-                # expected to be available directly to users of the service.
-                flight.start()
+                operations.start_flight(flight)
                 return
             case NextActionType.FINISH_FLIGHT:
-                flight.finish()
+                operations.finish_flight(flight)
                 return
             case NextActionType.NONE:
                 flight.last_action = LastAction(type=LastActionType.FLIGHT_DONE)
@@ -78,14 +77,12 @@ class Service:
             case _:
                 pass
 
-        board = flight.expect_current_board
-
         match action.type:
             case NextActionType.START_BOARD:
-                board.start()
+                operations.start_board(flight)
                 return
             case NextActionType.FINISH_BOARD:
-                board.finish()
+                operations.finish_board(flight)
                 return
             case NextActionType.NEXT_BOARD:
                 # TODO: Should this be handled any differently?
@@ -93,11 +90,9 @@ class Service:
             case _:
                 pass
 
-        placement = flight.expect_current_placement
-
         match action.type:
             case NextActionType.START_PLACEMENT:
-                placement.start()
+                operations.start_placement(flight)
                 return
             case NextActionType.FEED:
                 self.feed()
@@ -113,12 +108,11 @@ class Service:
                 return
             case NextActionType.FAIL:
                 self._fail_placement(
-                    placement,
                     reason=action.failed_reason,
                 )
                 return
             case NextActionType.FINISH_PLACEMENT:
-                placement.finish()
+                operations.finish_placement(flight)
                 return
             case NextActionType.NEXT_PLACEMENT:
                 # TODO: Should this be handled any differently?
@@ -131,52 +125,53 @@ class Service:
         raise InvalidStateError(msg)
 
     @contextmanager
-    def _placement(self) -> Generator[tuple[Placement, Callable[[], None]]]:
+    def _placement(self) -> Generator[tuple[Flight, Placement, Callable[[], None]]]:
         with self.store.session() as session:
             flight = session.flight
             placement = flight.expect_current_placement
 
-            yield placement, session.save_flight
+            yield flight, placement, session.save_flight
 
     #
     # Feeding
     #
 
     def feed(self) -> Placement:
-        with self._placement() as (placement, save):
+        with self._placement() as (flight, placement, save):
             part = placement.part
 
             feeder_name = self.machine.feeder_name_for_part(part)
 
-            placement.start_feeding(feeder_name=feeder_name)
+            operations.start_feeding(flight, feeder_name=feeder_name)
             save()
 
             result = self.machine.feed(part=part)
 
-            placement.finish_feeding(result=result)
+            operations.finish_feeding(flight, result=result)
             save()
 
             return placement
 
     def retry_feed(self) -> Placement:
-        with self._placement() as (placement, save):
-            discard = placement.start_retry_feed()
+        with self._placement() as (flight, _, save):
+            must_discard = operations.start_retry_feed(flight)
+
             save()
 
-            if discard:
+            if must_discard:
                 self.discard()
 
             return self.feed()
 
     def takeover_feed(self) -> Placement:
-        with self._placement() as (placement, save):
-            placement.takeover_feed()
+        with self._placement() as (flight, placement, save):
+            operations.takeover_feed(flight)
             save()
             return placement
 
     def confirm_fed(self) -> Placement:
-        with self._placement() as (placement, save):
-            retry_pick = placement.confirm_fed()
+        with self._placement() as (flight, placement, save):
+            retry_pick = operations.confirm_fed(flight)
             save()
 
             if retry_pick:
@@ -185,8 +180,8 @@ class Service:
             return placement
 
     def abandon_feed(self) -> Placement:
-        with self._placement() as (placement, save):
-            placement.abandon_feed()
+        with self._placement() as (flight, placement, save):
+            operations.abandon_feed(flight)
             save()
             return placement
 
@@ -195,8 +190,8 @@ class Service:
     #
 
     def pick(self) -> Placement:
-        with self._placement() as (placement, save):
-            info = placement.start_picking()
+        with self._placement() as (flight, placement, save):
+            info = operations.start_picking(flight)
             save()
 
             result = self.machine.pick(
@@ -204,30 +199,30 @@ class Service:
                 pick_position=info.pick_position,
             )
 
-            result = placement.finish_picking(result=result)
+            operations.finish_picking(flight, result)
             save()
 
             return placement
 
     def retry_pick(self) -> Placement:
-        with self._placement() as (placement, save):
-            discard = placement.start_retry_pick()
+        with self._placement() as (flight, _, save):
+            must_discard = operations.start_retry_pick(flight)
             save()
 
-            if discard:
+            if must_discard:
                 self.discard()
 
             return self.pick()
 
     def takeover_pick(self) -> Placement:
-        with self._placement() as (placement, save):
-            placement.takeover_pick()
+        with self._placement() as (flight, placement, save):
+            operations.takeover_pick(flight)
             save()
             return placement
 
     def confirm_picked(self) -> Placement:
-        with self._placement() as (placement, save):
-            result = placement.confirm_picked()
+        with self._placement() as (flight, placement, save):
+            result = operations.confirm_picked(flight)
             save()
 
             if result.has_job_modifications:
@@ -241,10 +236,12 @@ class Service:
             return placement
 
     def abandon_pick(self) -> Placement:
-        with self._placement() as (placement, save):
-            placement.abandon_pick()
+        with self._placement() as (flight, placement, save):
+            operations.abandon_pick(flight)
             save()
+
             self.machine.clear_pick(placement.part)
+
             return placement
 
     def disable_vacuum(self) -> Placement:
@@ -254,7 +251,7 @@ class Service:
         return self._set_vacuum(enabled=True)
 
     def _set_vacuum(self, *, enabled: bool):
-        with self._placement() as (placement, _):
+        with self._placement() as (_, placement, _):
             placement.expect_takeover_pick()
 
             self.machine.set_vacuum_enabled(placement.part.nozzle, enabled=enabled)
@@ -262,8 +259,8 @@ class Service:
             return placement
 
     def adjust_pick_position(self, position: Vec3) -> Placement:
-        with self._placement() as (placement, save):
-            placement.adjust_pick_position(position=position)
+        with self._placement() as (flight, placement, save):
+            operations.adjust_pick_position(flight, position=position)
             save()
 
             self.machine.move_nozzle(placement.part.nozzle, position)
@@ -271,7 +268,7 @@ class Service:
             return placement
 
     def move_to_initial_pick_position(self) -> Placement:
-        with self._placement() as (placement, _):
+        with self._placement() as (_, placement, _):
             placement.expect_takeover_pick()
 
             fed_part = placement.fed_part
@@ -284,11 +281,9 @@ class Service:
     #
 
     def machine_align(self) -> Placement:
-        with self.store.session() as session:
-            placement = session.flight.expect_current_placement
-
-            target, options = placement.start_machine_aligning()
-            session.save_flight()
+        with self._placement() as (flight, placement, save):
+            target, options = operations.start_machine_aligning(flight)
+            save()
 
             result = self.machine.align(
                 target=target,
@@ -297,9 +292,8 @@ class Service:
 
             result = self._save_align_result_image(result)
 
-            placement.finish_machine_aligning(result=result)
-
-            session.save_flight()
+            operations.finish_machine_aligning(flight, result=result)
+            save()
 
             return placement
 
@@ -321,17 +315,17 @@ class Service:
         return self.machine_align()
 
     def takeover_align(self) -> Placement:
-        with self._placement() as (placement, save):
+        with self._placement() as (flight, placement, save):
             initial_pose = self.machine.get_part_pose(placement.target_part_pose)
 
-            placement.takeover_align(initial_pose)
-
+            operations.takeover_align(flight, initial_pose)
             save()
+
             return placement
 
     def confirm_aligned(self):
-        with self._placement() as (placement, save):
-            result = placement.confirm_aligned()
+        with self._placement() as (flight, placement, save):
+            result = operations.confirm_aligned(flight)
             save()
 
             if result.has_job_modifications:
@@ -342,21 +336,21 @@ class Service:
             return placement
 
     def abandon_align(self):
-        with self._placement() as (placement, save):
-            placement.abandon_align()
+        with self._placement() as (flight, placement, save):
+            operations.abandon_align(flight)
             save()
 
             return placement
 
     def adjust_detection_options(self, options: DetectionOptions) -> Placement:
-        with self._placement() as (placement, save):
-            placement.adjust_detection_options(options=options)
+        with self._placement() as (flight, placement, save):
+            operations.adjust_detection_options(flight, options=options)
             save()
 
             return placement
 
     def adjust_part_pose(self, offset: Vec2, rotation: Angle) -> Placement:
-        with self._placement() as (placement, save):
+        with self._placement() as (flight, placement, save):
             placement.expect_takeover_align()
 
             aligned = self.machine.adjust_part_pose(
@@ -365,7 +359,7 @@ class Service:
                 rotation=rotation,
             )
 
-            placement.adjust_part_pose(aligned)
+            operations.adjust_part_pose(flight, aligned)
             save()
 
             return placement
@@ -375,8 +369,8 @@ class Service:
     #
 
     def place(self) -> Placement:
-        with self._placement() as (placement, save):
-            source, destination = placement.start_placing()
+        with self._placement() as (flight, placement, save):
+            source, destination = operations.start_placing(flight)
 
             save()
 
@@ -384,7 +378,8 @@ class Service:
                 source,
                 destination,
             )
-            placement.finish_placing()
+
+            operations.finish_placing(flight)
             save()
 
             return placement
@@ -393,15 +388,17 @@ class Service:
     # Discarding
     #
 
-    def discard(self) -> Placement:
-        with self._placement() as (placement, save):
-            part = placement.start_discarding()
+    def discard(self, reason: FailedReason | None = None) -> Placement:
+        with self._placement() as (flight, placement, save):
+            part = operations.start_discarding(flight, reason=reason)
             save()
 
             self.machine.discard(
                 part=part,
             )
-            placement.finish_discarding()
+
+            operations.finish_discarding(flight)
+            save()
 
             return placement
 
@@ -416,13 +413,13 @@ class Service:
 
             self.cancel_board()
 
-            flight.cancel()
+            operations.cancel_flight(flight)
             session.save_flight()
 
             return flight
 
     def cancel_board(self) -> Board | None:
-        """Cancels the current board, including any in-progress placement."""
+        """Cancels the current board, including any in-progress operations."""
         with self.store.session() as session:
             flight = session.flight
             board = flight.current_board
@@ -432,7 +429,7 @@ class Service:
 
             self.cancel_placement()
 
-            board.cancel()
+            operations.cancel_board(flight)
             session.save_flight()
 
             return board
@@ -448,12 +445,7 @@ class Service:
             if placement.is_discardable:
                 placement = self.discard()
 
-            if placement.is_skippable:
-                placement.skip()
-
-            elif placement.is_cancellable:
-                placement.cancel()
-
+            operations.cancel_or_skip_placement(flight, placement)
             session.save_flight()
 
             return placement
@@ -463,8 +455,10 @@ class Service:
         with self.store.session() as session:
             flight = session.flight
             board = flight.boards[board_name]
-            board.skip()
+
+            operations.skip_board(flight, board)
             session.save_flight()
+
             return board
 
     def skip_placement(
@@ -478,7 +472,7 @@ class Service:
             board = flight.boards[board_name]
             placement = board.placements[placement_name]
 
-            placement.skip()
+            operations.skip_placement(flight, placement)
             session.save_flight()
 
             return placement
@@ -489,8 +483,7 @@ class Service:
             flight = session.flight
             board = flight.boards[board_name]
 
-            board.reset()
-            flight.handle_board_or_placement_reset()
+            operations.reset_board(flight, board)
             session.save_flight()
 
             return board
@@ -506,21 +499,18 @@ class Service:
             board = flight.boards[board_name]
             placement = board.placements[placement_name]
 
-            placement.reset()
-            board.handle_placement_reset()
-            flight.handle_board_or_placement_reset()
+            operations.reset_placement(flight, placement)
             session.save_flight()
 
             return placement
 
     def _fail_placement(
         self,
-        placement: Placement,
         reason: FailedReason | None = None,
     ):
-        with self.store.session() as session:
+        with self._placement() as (flight, placement, save):
             if placement.is_discardable:
-                self.discard()
+                self.discard(reason=reason)
 
-            placement.fail(reason=reason or FailedReason.OPERATOR)
-            session.save_flight()
+            operations.fail_placement(flight, reason=reason or FailedReason.OPERATOR)
+            save()

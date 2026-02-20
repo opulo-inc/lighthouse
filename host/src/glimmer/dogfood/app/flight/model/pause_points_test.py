@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from .flight import LastActionType
+from .last_action import LastActionType
 from .pause_points import PausePoint, PausePointType
 
 

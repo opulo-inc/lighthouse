@@ -12,7 +12,7 @@ from glimmer.common import logging
 from glimmer.common.events import Event
 from glimmer.dogfood.common import lifespan
 
-from .models import LastAction, LastActionType, PauseContext, PausedOn, PausePoints
+from .model import LastAction, LastActionType, PauseContext, PausedOn, PausePoints
 from .service import Service
 from .worker import State, Worker
 

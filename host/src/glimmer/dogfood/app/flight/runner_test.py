@@ -10,12 +10,12 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app.flight.models.pause_points import PausePointType
+from glimmer.dogfood.app.flight.model.pause_points import PausePointType
 from glimmer.dogfood.common import lifespan
 
 from .conftest import Helper
 from .machine import IMachine
-from .models import LastActionType, PausePoint, PlacementOutcome, PlacementState
+from .model import LastActionType, PausePoint, PlacementOutcome, PlacementState
 from .runner import Runner, State
 from .service import Service
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from . import rpc
 from .machine import IMachine
-from .models import (
+from .model import (
     AlignedBy,
     AlignedPart,
     AlignError,

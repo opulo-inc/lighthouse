@@ -20,7 +20,7 @@ from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
 from glimmer.pnp.placement_pose import PlacementPose as PNPPlacementPose
 
-from . import models as m
+from . import model as m
 from . import runner as r
 from .service import Service
 

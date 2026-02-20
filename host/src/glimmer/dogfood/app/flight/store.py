@@ -12,13 +12,13 @@ from typing import Protocol, override
 from glimmer.common.events import Event
 from glimmer.dogfood.app import job
 
-from . import models
+from . import model
 
 
 class IStore(Protocol):
-    on_flight_saved: Event[models.Flight]
+    on_flight_saved: Event[model.Flight]
 
-    def flight(self) -> models.Flight: ...
+    def flight(self) -> model.Flight: ...
     def job(self) -> job.Job: ...
 
     @contextmanager
@@ -27,7 +27,7 @@ class IStore(Protocol):
 
 class ISession(Protocol):
     @property
-    def flight(self) -> models.Flight: ...
+    def flight(self) -> model.Flight: ...
     @property
     def job(self) -> job.Job: ...
 
@@ -38,11 +38,11 @@ class ISession(Protocol):
 @dataclass
 class StoreStub(IStore):
     job_: job.Job
-    flight_: models.Flight
+    flight_: model.Flight
     save_job_count: int = field(init=False, default=0)
     save_flight_count: int = field(init=False, default=0)
 
-    on_flight_saved: Event[models.Flight] = field(init=False, default_factory=Event)
+    on_flight_saved: Event[model.Flight] = field(init=False, default_factory=Event)
 
     @override
     def job(self):

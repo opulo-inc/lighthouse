@@ -14,8 +14,8 @@ from glimmer.dogfood.app.managed_images import ImageSaverStub
 
 from .machine import IMachine
 from .machine_stub import MachineStubber
-from .models import Board, Flight, LastActionType, Outcome, Placement
-from .models.last_action import LastAction, LastActionComparable
+from .model import Board, Flight, LastActionType, Outcome, Placement
+from .model.last_action import LastAction, LastActionComparable
 from .service import Service
 from .store import StoreStub
 

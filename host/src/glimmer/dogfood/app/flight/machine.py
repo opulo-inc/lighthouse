@@ -10,7 +10,7 @@ from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.app import feeders, job
 from glimmer.pnp.placement_pose import PlacementPose
 
-from .models import DetectionOptions, MachineAlignResult, PartPose, PickResult, TargetPartPose
+from .model import DetectionOptions, MachineAlignResult, PartPose, PickResult, TargetPartPose
 
 
 class IMachine(Protocol):

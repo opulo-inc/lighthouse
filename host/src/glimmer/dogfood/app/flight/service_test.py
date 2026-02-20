@@ -13,7 +13,7 @@ from glimmer.common.statemachine import InvalidStateError
 
 from .conftest import Helper
 from .machine import IMachine
-from .models import (
+from .model import (
     AlignedBy,
     BoardOutcome,
     BoardState,

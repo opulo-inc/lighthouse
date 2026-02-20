@@ -8,11 +8,10 @@ import enum
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app import job
 from glimmer.pnp.board_pose import BoardPose
 
-from .last_action import LastAction, LastActionType
 from .placement import Placement, PlacementState
 
 if TYPE_CHECKING:
@@ -110,86 +109,3 @@ class Board:
     @property
     def pose(self) -> BoardPose:
         return self.job.pose
-
-    def _set_last_action(self, action_type: LastActionType):
-        # NOTE: See note in `Placement._set_last_action` about mutating Flight from a child model.
-        self.flight.last_action = LastAction(type=action_type, board=self.name)
-
-    def start(self):
-        self.state = self.state.transition(BoardState.NOT_STARTED, BoardState.IN_PROGRESS)
-        self._set_last_action(LastActionType.STARTED_BOARD)
-
-    def finish(self):
-        self.state = self.state.transition(
-            BoardState.IN_PROGRESS,
-            BoardState.DONE,
-            (self.is_all_placements_done, "all placements must be done to complete board"),
-        )
-
-        self.outcome = (
-            BoardOutcome.COMPLETED
-            if all(placement.was_placed for placement in self.placements.values())
-            else BoardOutcome.PARTIALLY_COMPLETED
-        )
-        self._set_last_action(LastActionType.FINISHED_BOARD)
-
-    def try_cancel_or_skip(self):
-        if self.is_skippable:
-            self.skip()
-        elif self.is_cancellable:
-            self.cancel()
-
-    def skip(self):
-        if not self.is_skippable:
-            msg = "can not skip a board that is already in progress or done"
-            raise InvalidStateError(msg)
-
-        for placement in self.placements.values():
-            placement.skip()
-
-        self.state = BoardState.DONE
-        self.outcome = BoardOutcome.SKIPPED
-
-        self._set_last_action(LastActionType.SKIPPED_BOARD)
-
-    def cancel(self):
-        if not self.is_cancellable:
-            msg = "can not cancel a board that is not in progress"
-            raise InvalidStateError(msg)
-
-        if any(placement.is_cancellable for placement in self.placements.values()):
-            msg = "can not cancel board with in-progress placements"
-            raise InvalidStateError(msg)
-
-        for placement in self.placements.values():
-            if placement.is_skippable:
-                placement.skip()
-                continue
-
-        self.state = BoardState.DONE
-        self.outcome = BoardOutcome.CANCELLED
-
-        self._set_last_action(LastActionType.CANCELLED_BOARD)
-
-    def reset(self):
-        self.state = self.state.transition(BoardState.DONE, BoardState.NOT_STARTED)
-        self.outcome = None
-
-        for placement in self.placements.values():
-            placement.reset()
-
-        self._set_last_action(LastActionType.RESET_BOARD)
-
-    # TODO: This could be eliminated with a "domain service"
-    def handle_placement_reset(self):
-        # If this is marked as done and one of our placements was reset, we need to soft-reset the board as well -
-        # move it back to not_started and clear the outcome, but leave other placement states as-is.
-        if not self.is_done:
-            return
-
-        if all(p.is_done for p in self.placements.values()):
-            # If all placements are still done, we can stay done.
-            return
-
-        self.state = BoardState.NOT_STARTED
-        self.outcome = None
