@@ -157,7 +157,7 @@ class Worker(SupportsLifespan):
             case "wait":
                 self.log.debug("waiting to be resumed...")
                 self._did_pause_event.set()
-                if not self._resume_event.wait(timeout=5):
+                if not self._resume_event.wait(timeout=30):
                     return True
 
                 self.log.debug("resumed!", state=self.state.value)
