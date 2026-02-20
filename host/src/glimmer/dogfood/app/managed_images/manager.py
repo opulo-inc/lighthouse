@@ -13,8 +13,8 @@ indefinitely. Manager proactively saves images to disk, and only keeps them in R
 from __future__ import annotations
 
 import gc
+import shutil
 import threading
-import warnings
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -23,7 +23,7 @@ from weakref import WeakSet
 
 from ulid import ULID
 
-from glimmer.common import canvas2d
+from glimmer.common import canvas2d, logging
 from glimmer.common.canvas2d.helpers import to_image
 from glimmer.common.itertools_ext import first
 from glimmer.dogfood.common.lifespan import SupportsLifespan
@@ -44,6 +44,7 @@ class Manager(SupportsLifespan, ImageSaver):
     _referenced_images: WeakSet[canvas2d.ImageLike] = field(init=False, repr=False, default_factory=WeakSet)
 
     _lock: threading.Lock = field(init=False, repr=False, default_factory=threading.Lock)
+    _log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("images"))
 
     @property
     def is_over_capacity(self) -> bool:
@@ -62,9 +63,17 @@ class Manager(SupportsLifespan, ImageSaver):
         keys = list(self._in_memory.keys())
         return [self._saved[ulid] for ulid in keys]
 
+    def clean_all(self):
+        """Deletes all images in the disk storage location, even those from previous runs. Use with caution."""
+        self._log.warn("removing all images from disk", root=self.root)
+        if not self.root.exists():
+            return
+        shutil.rmtree(self.root)
+        self._ensure_root()
+
     @override
     def lifespan(self):
-        self.ensure_root()
+        self._ensure_root()
         try:
             yield self
         finally:
@@ -75,6 +84,13 @@ class Manager(SupportsLifespan, ImageSaver):
         with self._lock:
             self.is_closed = True
             self._in_memory.clear()
+
+    def _ensure_root(self):
+        if not self.root.exists():
+            self.root.mkdir(parents=True, exist_ok=True)
+        if not self.root.is_dir():
+            msg = f"Root path '{self.root}' is not a directory"
+            raise RuntimeError(msg)
 
     def _report_leaks(self):
         # TODO: I'm not sure how effective this actual is in practice, as I'm not sure how many false positives
@@ -88,22 +104,9 @@ class Manager(SupportsLifespan, ImageSaver):
         if not leaked:
             return
 
-        referrers = ", ".join([f"{type(ref)!r} @ {id(ref):#02x}" for ref in gc.get_referrers(self._referenced_images)])
+        referrers = [f"{type(ref)!r} @ {id(ref):#02x}" for ref in gc.get_referrers(self._referenced_images)]
 
-        msg = f"At least {leaked} images are still referenced in memory by: {referrers}"
-
-        warnings.warn(
-            msg,
-            UserWarning,
-            stacklevel=2,
-        )
-
-    def ensure_root(self):
-        if not self.root.exists():
-            self.root.mkdir(parents=True, exist_ok=True)
-        if not self.root.is_dir():
-            msg = f"Root path '{self.root}' is not a directory"
-            raise ValueError(msg)
+        self._log.warn(f"At least {leaked} images are still referenced in memory", referrers=referrers)
 
     @override
     def save(self, image: ImageOrRef) -> ImageRef:
@@ -181,6 +184,8 @@ class Manager(SupportsLifespan, ImageSaver):
         on_disk_path = self.root / f"{ulid!s}.png"
 
         image.save(on_disk_path)
+
+        self._log.debug("saved image to disk", path=on_disk_path)
 
         ref = ImageRef(
             ulid=ulid,

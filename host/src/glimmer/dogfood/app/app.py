@@ -220,6 +220,11 @@ class App:
 
     def start_preflight(self) -> preflight.Service:
         with self.datastore.session() as s:
+            # TODO: This is a temporary solution to ensure we don't constantly fill the disk with images from previous
+            # runs, but one reporting in in place we should put together a more robust and comprehensive solution for
+            # cleaning up images.
+            self.images.clean_all()
+
             s.create_preflight()
             self._change_mode(Mode.PREFLIGHT)
             s.save_app()
