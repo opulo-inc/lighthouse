@@ -9,47 +9,32 @@ from pathlib import Path
 from typing import Any
 
 import tomlkit
-import tomlkit.container
 
-from glimmer.dogfood.app.job import models as m
-
-from . import converters, schema
+from . import schema as s
 
 type Destructured = Mapping[str, Any]
 
 
-def load(source: Path) -> m.Job:
+def load(source: Path) -> s.Job:
     with source.open("r") as fh:
         data = tomlkit.load(fh)
 
-    return restructure(data)
+    data = data.unwrap()
+    return s.Job.model_validate(data)
 
 
-def load_from_string(data: str):
-    return restructure(tomlkit.loads(data))
+def load_from_string(source: str) -> s.Job:
+    data = tomlkit.loads(source).unwrap()
+    return s.Job.model_validate(data)
 
 
-def save(job: m.Job, dest: Path):
-    data = destructure(job)
+def save(job: s.Job, dest: Path):
+    data = job.model_dump()
 
     with dest.open("w") as fh:
         tomlkit.dump(data, fh)
 
 
-def save_to_string(job: m.Job) -> str:
-    return tomlkit.dumps(destructure(job))
-
-
-def destructure(job: m.Job) -> Destructured:
-    converted = converters.job_to_schema(job)
-    destructured = converted.model_dump()
-    return destructured
-
-
-def restructure(destructured: Destructured) -> m.Job:
-    if isinstance(destructured, tomlkit.container.Container):
-        destructured = destructured.unwrap()
-
-    converted = schema.Job.model_validate(destructured)
-    job = converters.job_from_schema(converted)
-    return job
+def save_to_string(job: s.Job) -> str:
+    data = job.model_dump()
+    return tomlkit.dumps(data)

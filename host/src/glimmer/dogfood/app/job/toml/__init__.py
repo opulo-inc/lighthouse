@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from .storage import Storage
+from .persistence import Storage
 
 __all__ = [
     "Storage",

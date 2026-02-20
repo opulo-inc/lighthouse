@@ -13,7 +13,31 @@ from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.common.background import Scheduler
 from glimmer.dogfood.common.store import StoreError
 
-from . import serialization
+from . import converters, serialization
+
+_log = logging.prefix("job.toml")
+
+
+def load(path: Path) -> Job:
+    job_s = serialization.load(path)
+    _log.success(f"loaded job from '{path}'")
+    return converters.from_schema(job_s)
+
+
+def save(job: Job, path: Path):
+    job_s = converters.to_schema(job)
+    serialization.save(job_s, path)
+    _log.success(f"saved job to '{path}'")
+
+
+def load_from_string(s: str) -> Job:
+    job_s = serialization.load_from_string(s)
+    return converters.from_schema(job_s)
+
+
+def save_to_string(job: Job) -> str:
+    job_s = converters.to_schema(job)
+    return serialization.save_to_string(job_s)
 
 
 @dataclass(repr=False)
@@ -22,18 +46,10 @@ class Storage:
     scheduler: Final[Scheduler | None] = field(default=None, kw_only=True)
 
     _path: Path | None = None
-    _log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("job.toml_repository"))
-
-    @classmethod
-    def create_and_load(cls, root_path: Path, job_file: Path | str):
-        repository = cls(root_path)
-        repository.load(filename=job_file)
-        return repository
 
     def load(self, *, filename: Path | str = "job.toml") -> Job:
         self._path = self.root_path / filename
-        job = serialization.load(self._path)
-        self._log.success(f"loaded job from '{self._path}'")
+        job = load(self._path)
         return job
 
     def save(self, job: Job):
@@ -42,10 +58,6 @@ class Storage:
             raise StoreError(msg)
 
         if self.scheduler is not None:
-            self.scheduler.spawn(self._do_save, path=self._path, job=job)
+            self.scheduler.spawn(save, path=self._path, job=job)
         else:
-            self._do_save(path=self._path, job=job)
-
-    def _do_save(self, *, path: Path, job: Job):
-        serialization.save(job, path)
-        self._log.success(f"saved job to '{path}'")
+            save(job=job, path=self._path)

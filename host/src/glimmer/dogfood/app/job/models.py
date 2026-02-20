@@ -151,6 +151,17 @@ class Board:
     job: Final[Job]
     name: Final[str]
 
+    instance_of: Final[str | None] = None
+    """If this board is an instance of another board, the name of that board.
+
+    This supports multiple instances of the same board with different poses.
+
+    NOTE: TODO: This is currently just a field used by storage to keep track of which boards are instances when
+    serializing, there is no domain-level logic that enforces that instance_of actually points to a valid board or that
+    boards with the same instance_of have the same placements/fiducials, and there's no effort to de-duplicate
+    placements or fiducials between instances.
+    """
+
     is_enabled: bool = True
 
     pose: BoardPose = field(default_factory=BoardPose.create_empty)

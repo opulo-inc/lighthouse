@@ -10,11 +10,8 @@ from glimmer.pnp.board_pose import BoardPose
 
 from . import schema as s
 
-# NOTE: Most of these conversion functions are obviously not typesafe, but we do have round-trip tests to verify
-# that things don't break when we change fields.
 
-
-def job_from_schema(schema: s.Job) -> m.Job:
+def from_schema(schema: s.Job) -> m.Job:
     job = m.Job()
 
     for p in schema.parts:
@@ -25,15 +22,33 @@ def job_from_schema(schema: s.Job) -> m.Job:
 
     for b in schema.boards:
         board_from_schema(job, b)
+        board_instances_from_schema(job, b)
 
     return job
 
 
-def job_to_schema(job: m.Job) -> s.Job:
+def to_schema(job: m.Job) -> s.Job:
+    boards = {}
+    board_instances = []
+
+    # NOTE: This is done in two passes just in case a board instance appears before the board it references.
+    for board in job.boards.values():
+        match board_to_schema(board):
+            case s.Board() as b:
+                boards[b.name] = b
+            case (instance_of, s.BoardInstance() as b):
+                board_instances.append((instance_of, b))
+
+    for instance_of, instance in board_instances:
+        if instance_of not in boards:
+            msg = f"board instance '{instance.name}' references unknown board '{instance_of}'"
+            raise ValueError(msg)
+        boards[instance_of].instances.append(instance)
+
     return s.Job(
         parts=[part_to_schema(p) for p in job.parts.values()],
         feeders=[feeder_to_schema(f) for f in job.feeders.values()],
-        boards=[board_to_schema(b) for b in job.boards.values()],
+        boards=list(boards.values()),
     )
 
 
@@ -85,14 +100,46 @@ def board_from_schema(job: m.Job, schema: s.Board) -> m.Board:
     return board
 
 
-def board_to_schema(board: m.Board) -> s.Board:
-    return s.Board(
+def board_instances_from_schema(job: m.Job, schema: s.Board):
+    board = job.boards[schema.name]
+
+    for instance_schema in schema.instances:
+        pose = BoardPose.create_from_position_and_rotation(
+            position=instance_schema.position or Vec2(),
+            rotation=instance_schema.rotation or Angle(),
+        )
+
+        board = m.Board(
+            job=job,
+            name=instance_schema.name,
+            instance_of=schema.name,
+            is_enabled=instance_schema.is_enabled,
+            pose=pose,
+        )
+
+        for f in schema.fiducials:
+            fiducial_from_schema(board, f)
+
+        for p in schema.placements:
+            placement_from_schema(board, p)
+
+
+def board_to_schema(board: m.Board) -> s.Board | tuple[str, s.BoardInstance]:
+    if board.instance_of is None:
+        return s.Board(
+            name=board.name,
+            is_enabled=board.is_enabled,
+            position=board.pose.world_position,
+            rotation=board.pose.world_rotation,
+            fiducials=[fiducial_to_schema(f) for f in board.fiducials.values()],
+            placements=[placement_to_schema(p) for p in board.placements.values()],
+        )
+
+    return board.instance_of, s.BoardInstance(
         name=board.name,
         is_enabled=board.is_enabled,
         position=board.pose.world_position,
         rotation=board.pose.world_rotation,
-        fiducials=[fiducial_to_schema(f) for f in board.fiducials.values()],
-        placements=[placement_to_schema(p) for p in board.placements.values()],
     )
 
 

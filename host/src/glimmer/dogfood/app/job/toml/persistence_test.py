@@ -4,20 +4,17 @@
 
 from __future__ import annotations
 
-import json
-
-import tomlkit
-
 from glimmer.common import resources
 from glimmer.common.geometry import Angle
 from glimmer.common.itertools_ext import first
 
-from . import serialization
+from . import converters
+from .persistence import Storage, load, load_from_string, save_to_string
 
 
-def test_basic():
+def test_load():
     source = resources.path("basic-job.toml")
-    job = serialization.load(source)
+    job = load(source)
 
     assert len(job.parts) == 1
     part = first(job.parts.values())
@@ -73,23 +70,36 @@ def test_basic():
 
 def test_roundtrip():
     source = resources.path("roundtrip-job.toml")
-    original_tomldata = tomlkit.loads(source.read_text()).unwrap()
+    original = source.read_text()
 
-    loaded = serialization.load(source)
+    loaded = load_from_string(original)
+    saved = save_to_string(loaded)
 
-    assert loaded.parts
-    assert loaded.boards
-    assert loaded.feeders
-
-    destructured = serialization.destructure(loaded)
-
-    # Using sanitize and round to avoid issues with comparing slightly different representations of numbers
-    # (1.0 vs 1, for example)
-    actual = _sanitize_and_round(destructured)
-    expected = _sanitize_and_round(original_tomldata)
-
-    assert actual == expected
+    # NOTE: This can be flaky due to BoardPose recalculating board position & rotation from the matrix representation.
+    assert saved == original
 
 
-def _sanitize_and_round(data):
-    return json.loads(json.dumps(data), parse_float=lambda v: int(float(v)))
+def test_board_instances():
+    source = resources.path("board-instances-job.toml")
+    storage = Storage(source.parent)
+    job = storage.load(filename=source.name)
+
+    assert len(job.boards) == 3
+    assert list(job.boards.keys()) == ["ring-light", "instance-1", "instance-2"]
+
+    # Check that the instances have different poses but same placements and fiducials
+    ring_light = job.boards["ring-light"]
+
+    for instance_name in ["instance-1", "instance-2"]:
+        instance = job.boards[instance_name]
+
+        assert instance.position != ring_light.position
+        assert instance.rotation != ring_light.rotation
+
+        assert len(instance.fiducials) == len(ring_light.fiducials)
+        assert len(instance.placements) == len(ring_light.placements)
+
+    # Check that saving the job preserves instances
+    schema = converters.to_schema(job)
+    assert len(schema.boards) == 1
+    assert len(schema.boards[0].instances) == 2
