@@ -316,7 +316,7 @@
             "rotation_in_tape": 0.0,
             "use_visual_align": true
           },
-          "state": "aligning",
+          "state": "picked",
           "outcome": null,
           "failed_reason": null,
           "takeover_state": "align",
@@ -400,7 +400,7 @@
           "adjusted_detection_options": null,
           "aligned_part": null,
           "discard_count": 1,
-          "is_discardable": false,
+          "is_discardable": true,
           "is_skippable": false,
           "is_cancellable": true
         },
@@ -495,7 +495,7 @@
       "rotation_in_tape": 0.0,
       "use_visual_align": true
     },
-    "state": "aligning",
+    "state": "picked",
     "outcome": null,
     "failed_reason": null,
     "takeover_state": "align",
@@ -579,7 +579,7 @@
     "adjusted_detection_options": null,
     "aligned_part": null,
     "discard_count": 1,
-    "is_discardable": false,
+    "is_discardable": true,
     "is_skippable": false,
     "is_cancellable": true
   }

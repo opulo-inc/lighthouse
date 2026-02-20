@@ -319,7 +319,7 @@
           "state": "picked",
           "outcome": null,
           "failed_reason": null,
-          "takeover_state": "align",
+          "takeover_state": "pick",
           "takeover_reason": "align",
           "feed_count": 2,
           "feeder_name": "photon:1",
@@ -353,7 +353,7 @@
           ],
           "pick_result": {
             "value": {
-              "by": "operator",
+              "by": "machine",
               "position": [
                 1.0,
                 2.0,
@@ -362,7 +362,7 @@
             }
           },
           "picked_part": {
-            "by": "operator",
+            "by": "machine",
             "position": [
               1.0,
               2.0,
@@ -498,7 +498,7 @@
     "state": "picked",
     "outcome": null,
     "failed_reason": null,
-    "takeover_state": "align",
+    "takeover_state": "pick",
     "takeover_reason": "align",
     "feed_count": 2,
     "feeder_name": "photon:1",
@@ -532,7 +532,7 @@
     ],
     "pick_result": {
       "value": {
-        "by": "operator",
+        "by": "machine",
         "position": [
           1.0,
           2.0,
@@ -541,7 +541,7 @@
       }
     },
     "picked_part": {
-      "by": "operator",
+      "by": "machine",
       "position": [
         1.0,
         2.0,

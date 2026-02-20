@@ -1,31 +1,21 @@
 {
-  "runner_state": "paused",
+  "runner_state": "running",
   "pause_points": [],
-  "pause_on_fail": true,
-  "paused_on": {
-    "last_action": "aligned_placement",
-    "board": "ring-light",
-    "placement": "R1",
-    "pause_point": {
-      "board": null,
-      "placement": null,
-      "part": null,
-      "type": "failed"
-    }
-  },
+  "pause_on_fail": false,
+  "paused_on": null,
   "state": "in_progress",
   "outcome": null,
   "last_action": {
-    "type": "fed_placement",
+    "type": "discarded_placement",
     "board": "ring-light",
-    "placement": "R1",
-    "description": "Fed placement ring-light : R1"
+    "placement": "D1",
+    "description": "Discarded placement ring-light : D1"
   },
   "next_action": {
-    "description": "awaiting operator action",
-    "action": "takeover",
+    "description": "Fail ring-light : D1 (Align)",
+    "action": "fail",
     "board": "ring-light",
-    "placement": "R1"
+    "placement": "D1"
   },
   "boards": [
     {
@@ -48,9 +38,9 @@
             "rotation_in_tape": 180.0,
             "use_visual_align": true
           },
-          "state": "done",
-          "outcome": "placed",
-          "failed_reason": null,
+          "state": "discarded",
+          "outcome": null,
+          "failed_reason": "align",
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -122,8 +112,9 @@
           },
           "machine_align_count": 1,
           "machine_align_result": {
-            "value": {
+            "error": {
               "by": "machine",
+              "message": "simulated align error for part WS2812B",
               "pose": {
                 "target": {
                   "nozzle": "right",
@@ -157,19 +148,14 @@
                   5.0
                 ]
               },
-              "detection_options": {
-                "size": [
-                  5.4,
-                  5.0
-                ],
-                "light_sensitivity": 0.1
-              },
+              "error": null,
               "image_url": "/managed-images/00000000000000000000000001"
             }
           },
           "align_result": {
-            "value": {
+            "error": {
               "by": "machine",
+              "message": "simulated align error for part WS2812B",
               "pose": {
                 "target": {
                   "nozzle": "right",
@@ -203,103 +189,22 @@
                   5.0
                 ]
               },
-              "detection_options": {
-                "size": [
-                  5.4,
-                  5.0
-                ],
-                "light_sensitivity": 0.1
-              },
+              "error": null,
               "image_url": "/managed-images/00000000000000000000000001"
             }
           },
-          "part_pose": {
-            "target": {
-              "nozzle": "right",
-              "thickness": 1.6,
-              "destination_rotation": 0.0,
-              "initial_rotation": 180.0,
-              "estimated_nozzle_rotation": -180.0
-            },
-            "reference_position": [
-              10.0,
-              20.0,
-              0.0
-            ],
-            "head_position": [
-              5.0,
-              15.0
-            ],
-            "nozzle_position": [
-              10.0,
-              20.0,
-              0.0
-            ],
-            "nozzle_rotation": -180.0,
-            "offset_from_reference": [
-              0.0,
-              0.0,
-              0.0
-            ],
-            "offset_from_head": [
-              5.0,
-              5.0
-            ]
-          },
+          "part_pose": null,
           "adjusted_part_pose": null,
           "detection_options": {
             "light_sensitivity": 0.1,
             "diameter": 5.4
           },
           "adjusted_detection_options": null,
-          "aligned_part": {
-            "by": "machine",
-            "pose": {
-              "target": {
-                "nozzle": "right",
-                "thickness": 1.6,
-                "destination_rotation": 0.0,
-                "initial_rotation": 180.0,
-                "estimated_nozzle_rotation": -180.0
-              },
-              "reference_position": [
-                10.0,
-                20.0,
-                0.0
-              ],
-              "head_position": [
-                5.0,
-                15.0
-              ],
-              "nozzle_position": [
-                10.0,
-                20.0,
-                0.0
-              ],
-              "nozzle_rotation": -180.0,
-              "offset_from_reference": [
-                0.0,
-                0.0,
-                0.0
-              ],
-              "offset_from_head": [
-                5.0,
-                5.0
-              ]
-            },
-            "detection_options": {
-              "size": [
-                5.4,
-                5.0
-              ],
-              "light_sensitivity": 0.1
-            },
-            "image_url": "/managed-images/00000000000000000000000001"
-          },
-          "discard_count": 0,
+          "aligned_part": null,
+          "discard_count": 1,
           "is_discardable": false,
           "is_skippable": false,
-          "is_cancellable": false
+          "is_cancellable": true
         },
         {
           "board_name": "ring-light",
@@ -316,41 +221,17 @@
             "rotation_in_tape": 0.0,
             "use_visual_align": true
           },
-          "state": "fed",
+          "state": "not_started",
           "outcome": null,
           "failed_reason": null,
-          "takeover_state": "feed",
-          "takeover_reason": "align",
-          "feed_count": 2,
-          "feeder_name": "photon:1",
-          "feed_result": {
-            "value": {
-              "feeder_type": "photon",
-              "feeder_name": "photon:1",
-              "part_name": "stub",
-              "pick_position": [
-                1.0,
-                2.0,
-                3.0
-              ]
-            }
-          },
-          "fed_part": {
-            "feeder_type": "photon",
-            "feeder_name": "photon:1",
-            "part_name": "stub",
-            "pick_position": [
-              1.0,
-              2.0,
-              3.0
-            ]
-          },
-          "pick_count": 1,
-          "pick_position": [
-            1.0,
-            2.0,
-            3.0
-          ],
+          "takeover_state": null,
+          "takeover_reason": null,
+          "feed_count": 0,
+          "feeder_name": null,
+          "feed_result": null,
+          "fed_part": null,
+          "pick_count": 0,
+          "pick_position": null,
           "pick_result": null,
           "picked_part": null,
           "destination_pose": {
@@ -372,7 +253,7 @@
             "initial_rotation": 0.0,
             "estimated_nozzle_rotation": 180.0
           },
-          "machine_align_count": 1,
+          "machine_align_count": 0,
           "machine_align_result": null,
           "align_result": null,
           "part_pose": null,
@@ -383,10 +264,10 @@
           },
           "adjusted_detection_options": null,
           "aligned_part": null,
-          "discard_count": 1,
+          "discard_count": 0,
           "is_discardable": false,
-          "is_skippable": false,
-          "is_cancellable": true
+          "is_skippable": true,
+          "is_cancellable": false
         },
         {
           "board_name": "ring-light",
@@ -466,25 +347,25 @@
   "current_board_state": "in_progress",
   "current_placement": {
     "board_name": "ring-light",
-    "name": "R1",
+    "name": "D1",
     "part": {
-      "name": "R-0805-330R",
-      "thickness": 0.45,
+      "name": "WS2812B",
+      "thickness": 1.6,
       "size": [
-        2.0,
-        1.2
+        5.4,
+        5.0
       ],
-      "nozzle": "left",
-      "light_sensitivity": 0.25,
-      "rotation_in_tape": 0.0,
+      "nozzle": "right",
+      "light_sensitivity": 0.1,
+      "rotation_in_tape": 180.0,
       "use_visual_align": true
     },
-    "state": "fed",
+    "state": "discarded",
     "outcome": null,
-    "failed_reason": null,
-    "takeover_state": "feed",
-    "takeover_reason": "align",
-    "feed_count": 2,
+    "failed_reason": "align",
+    "takeover_state": null,
+    "takeover_reason": null,
+    "feed_count": 1,
     "feeder_name": "photon:1",
     "feed_result": {
       "value": {
@@ -514,35 +395,131 @@
       2.0,
       3.0
     ],
-    "pick_result": null,
-    "picked_part": null,
+    "pick_result": {
+      "value": {
+        "by": "machine",
+        "position": [
+          1.0,
+          2.0,
+          3.0
+        ]
+      }
+    },
+    "picked_part": {
+      "by": "machine",
+      "position": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
     "destination_pose": {
       "local_position": [
-        25.3,
-        36.3
+        20.0,
+        35.0
       ],
-      "local_rotation": 180.0,
+      "local_rotation": 0.0,
       "world_position": [
-        325.3,
-        236.3
+        320.0,
+        235.0
       ],
-      "world_rotation": 180.0
+      "world_rotation": 0.0
     },
     "target_part_pose": {
-      "nozzle": "left",
-      "thickness": 0.45,
-      "destination_rotation": 180.0,
-      "initial_rotation": 0.0,
-      "estimated_nozzle_rotation": 180.0
+      "nozzle": "right",
+      "thickness": 1.6,
+      "destination_rotation": 0.0,
+      "initial_rotation": 180.0,
+      "estimated_nozzle_rotation": -180.0
     },
     "machine_align_count": 1,
-    "machine_align_result": null,
-    "align_result": null,
+    "machine_align_result": {
+      "error": {
+        "by": "machine",
+        "message": "simulated align error for part WS2812B",
+        "pose": {
+          "target": {
+            "nozzle": "right",
+            "thickness": 1.6,
+            "destination_rotation": 0.0,
+            "initial_rotation": 180.0,
+            "estimated_nozzle_rotation": -180.0
+          },
+          "reference_position": [
+            10.0,
+            20.0,
+            0.0
+          ],
+          "head_position": [
+            5.0,
+            15.0
+          ],
+          "nozzle_position": [
+            10.0,
+            20.0,
+            0.0
+          ],
+          "nozzle_rotation": -180.0,
+          "offset_from_reference": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "offset_from_head": [
+            5.0,
+            5.0
+          ]
+        },
+        "error": null,
+        "image_url": "/managed-images/00000000000000000000000001"
+      }
+    },
+    "align_result": {
+      "error": {
+        "by": "machine",
+        "message": "simulated align error for part WS2812B",
+        "pose": {
+          "target": {
+            "nozzle": "right",
+            "thickness": 1.6,
+            "destination_rotation": 0.0,
+            "initial_rotation": 180.0,
+            "estimated_nozzle_rotation": -180.0
+          },
+          "reference_position": [
+            10.0,
+            20.0,
+            0.0
+          ],
+          "head_position": [
+            5.0,
+            15.0
+          ],
+          "nozzle_position": [
+            10.0,
+            20.0,
+            0.0
+          ],
+          "nozzle_rotation": -180.0,
+          "offset_from_reference": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "offset_from_head": [
+            5.0,
+            5.0
+          ]
+        },
+        "error": null,
+        "image_url": "/managed-images/00000000000000000000000001"
+      }
+    },
     "part_pose": null,
     "adjusted_part_pose": null,
     "detection_options": {
-      "light_sensitivity": 0.25,
-      "diameter": 2.0
+      "light_sensitivity": 0.1,
+      "diameter": 5.4
     },
     "adjusted_detection_options": null,
     "aligned_part": null,

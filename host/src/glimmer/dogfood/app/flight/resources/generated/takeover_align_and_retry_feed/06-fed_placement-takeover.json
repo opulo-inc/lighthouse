@@ -316,7 +316,7 @@
             "rotation_in_tape": 0.0,
             "use_visual_align": true
           },
-          "state": "picking",
+          "state": "fed",
           "outcome": null,
           "failed_reason": null,
           "takeover_state": "pick",
@@ -479,7 +479,7 @@
       "rotation_in_tape": 0.0,
       "use_visual_align": true
     },
-    "state": "picking",
+    "state": "fed",
     "outcome": null,
     "failed_reason": null,
     "takeover_state": "pick",
