@@ -29,6 +29,10 @@ def context(context: Context) -> Context:
     return context
 
 
+DEFAULT_STUCK_TIMEOUT = 5.0
+DEFAULT_OVERALL_TIMEOUT = 120.0
+
+
 @dataclass(repr=False, slots=True, kw_only=True)
 class Helper:
     context: Context
@@ -81,18 +85,64 @@ class Helper:
     async def get(self) -> Flight:
         return await self.client.call("flight.get", result_type=flight.rpc.Flight)
 
-    async def wait_for(self, predicate: Callable[[flight.rpc.Flight], bool], timeout: float = 10.0):  # noqa: ASYNC109
-        # TODO: On slower machines, this may cause tests to fail if the timeout is too short. Consider checking if
-        # flight is making progress or is stuck?
-        async with asyncio.timeout(timeout):
-            while not predicate(await self.get()):  # noqa: ASYNC110
-                await asyncio.sleep(0)
+    async def wait_for(
+        self,
+        predicate: Callable[[flight.rpc.Flight], bool],
+        stuck_timeout: float = DEFAULT_STUCK_TIMEOUT,
+        overall_timeout: float = DEFAULT_OVERALL_TIMEOUT,
+    ):
+        # NOTE: This is a little complicated if we just used a simple timeout, tests would be flaky on slower machines,
+        # but we also don't want to wait indefinitely if the flight gets stuck. So we use two timeouts: an overall
+        # timeout that is fairly long, and a stuck timeout that is shorter. If the flight changes state within the
+        # stuck timeout, we reset the stuck timeout, otherwise, it fails early. If the overall timeout is reached, it
+        # also fails, mostly just to keep tests from hanging indefinitely if something really goes wrong.
+        last = None
 
-    async def wait_for_state(self, state: str, timeout: float = 10.0):  # noqa: ASYNC109
-        await self.wait_for(lambda flight: flight.state == state, timeout=timeout)
+        async with asyncio.timeout(overall_timeout):
+            try:
+                async with asyncio.timeout(stuck_timeout) as stuck_to:
+                    while True:
+                        current = await self.get()
 
-    async def wait_for_pause(self, timeout: float = 10):  # noqa: ASYNC109
-        await self.wait_for(lambda flight: flight.runner_state == "paused", timeout=timeout)
+                        if predicate(current):
+                            return
+
+                        # check if flight is making progress and give it more time.
+                        if last is None or (
+                            current.state != last.state
+                            or current.runner_state != last.runner_state
+                            or current.last_action != last.last_action
+                        ):
+                            stuck_to.reschedule(asyncio.get_running_loop().time() + stuck_timeout)
+
+                        last = current
+
+                        await asyncio.sleep(0.1)
+
+            except TimeoutError:
+                msg = f"flight did not change state within the stuck timeout of {stuck_timeout} seconds"
+                if last is not None:
+                    msg += f" {last.state=} {last.runner_state=} {last.last_action=}"
+                raise TimeoutError(msg) from None
+
+    async def wait_for_state(
+        self,
+        state: str,
+        stuck_timeout: float = DEFAULT_STUCK_TIMEOUT,
+        overall_timeout: float = DEFAULT_OVERALL_TIMEOUT,
+    ):
+        await self.wait_for(
+            lambda flight: flight.state == state, stuck_timeout=stuck_timeout, overall_timeout=overall_timeout
+        )
+
+    async def wait_for_pause(
+        self,
+        stuck_timeout: float = DEFAULT_STUCK_TIMEOUT,
+        overall_timeout: float = DEFAULT_OVERALL_TIMEOUT,
+    ):
+        await self.wait_for(
+            lambda flight: flight.runner_state == "paused", stuck_timeout=stuck_timeout, overall_timeout=overall_timeout
+        )
 
     async def advance(self) -> LastAction:
         return await self.client.call("flight.advance", result_type=flight.rpc.LastAction)
@@ -225,7 +275,7 @@ async def test_checked(
         await client.call("app.start_flight")
         await client.call("flight.resume")
 
-        await h.wait_for_state("done", timeout=30)
+        await h.wait_for_state("done")
 
     result = h.checker.check_board(
         placements=(
