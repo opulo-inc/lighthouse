@@ -8,7 +8,7 @@ import asyncio
 import contextlib
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, SupportsIndex, overload
 
 from glimmer.common import jsonrpc
 
@@ -52,7 +52,13 @@ class CapturedNotifications:
     def __iter__(self):
         return iter(self.all)
 
-    def __getitem__(self, index: int) -> jsonrpc.Notification:
+    @overload
+    def __getitem__(self, index: SupportsIndex) -> jsonrpc.Notification: ...
+
+    @overload
+    def __getitem__(self, index: slice) -> list[jsonrpc.Notification]: ...
+
+    def __getitem__(self, index: SupportsIndex | slice) -> jsonrpc.Notification | list[jsonrpc.Notification]:
         return self.all[index]
 
     def of_name(self, name: str) -> list[jsonrpc.Notification]:
