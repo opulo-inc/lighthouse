@@ -8,7 +8,10 @@ import enum
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Final, Literal, override
+
+import pyinstrument
 
 from glimmer.common import logging
 from glimmer.common.events import Event
@@ -34,6 +37,9 @@ class Worker(SupportsLifespan):
     loop: Callable[[], None]
     name: str = "flight.worker"
 
+    # NOTE: This should only be enabled when debugging!!!
+    enable_profiling: Final[bool] = False
+
     state: State = field(init=False, default=State.INITIAL)
     on_state_changed: Final[Event[State]] = field(default_factory=Event, init=False, repr=False)
     on_error: Final[Event[BaseException]] = field(default_factory=Event, init=False, repr=False)
@@ -48,10 +54,12 @@ class Worker(SupportsLifespan):
     log: logging.Logger = field(init=False)
 
     def __post_init__(self):
+
         self._thread = BaseThread(
-            fn=self._main,
+            fn=self._main if not self.enable_profiling else self._profile_main,
             name_=f"{self.name}:thread",
         )
+
         self.log = logging.named(self.name)
 
         # If the thread's promise gets settled, unpause the worker to let it exit.
@@ -134,6 +142,14 @@ class Worker(SupportsLifespan):
             if self._loop() is False:
                 self.log.debug("loop signaled terminal state, exiting main")
                 break
+
+    def _profile_main(self):
+        _profiler = pyinstrument.Profiler()
+        try:
+            with _profiler:
+                self._main()
+        finally:
+            Path(f"worker-{self.name}-profile.html").write_text(_profiler.output_html())
 
     def _loop(self):
         with self._lock:
