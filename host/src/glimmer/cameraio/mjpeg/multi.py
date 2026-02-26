@@ -41,7 +41,7 @@ class MJPEGMultiStream:
             port = self._next_port
             self._next_port += 1
 
-        log = LOG.bind(prefix=f"mjpeg:{name}")
+        log = LOG.named(f"mjpeg:{name}")
         app = web.Application()
         manager = MJPEGStream(log=log)
         _ = app.add_routes(manager.routes())

@@ -35,7 +35,7 @@ class SerialGCodeIO(IGCodeIO):
 
     def __init__(self):
         super().__init__()
-        self._log = logging.bind(prefix="gcodeio")
+        self._log = logging.named("gcodeio")
         self._connected = False
         self._serialio: ISerialTextIO | None = None
         self._connection: SerialGCodeIOConnection | None = None

@@ -45,7 +45,7 @@ class ManagedCamera(ICamera):
         super().__init__()
         self.name: str = name
         self._settings = CameraSettings()
-        self._log = logging.bind(prefix=f"cameraio:{name}:manager")
+        self._log = logging.named(f"cameraio:{name}:manager")
 
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(CameraState())
 

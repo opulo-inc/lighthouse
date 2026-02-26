@@ -16,7 +16,7 @@ from glimmer.common.web import WebAppRunner
 from . import _ustreamer_compat
 from .stream import MJPEGStream
 
-LOG = logging.bind(prefix="main")
+LOG = logging.named("main")
 
 
 def _main():
@@ -35,7 +35,7 @@ def _main():
 
     runner = WebAppRunner(
         app=app,
-        log=logging.bind(prefix="runner"),
+        log=logging.named("runner"),
         host=options.host or "127.0.0.1",
         port=options.port or 8080,
     )

@@ -22,7 +22,7 @@ class Process:
         self.args = args
         self._stdout = stdout
         self._stderr = stderr
-        self._log = logging.bind(prefix="aio.process")
+        self._log = logging.named("aio.process")
 
     async def start(self):
         assert self._process is None
@@ -42,7 +42,7 @@ class Process:
             stderr=self._stderr,
         )
 
-        self._log = self._log.bind(prefix=f"aio.process@{self.pid}")
+        self._log = self._log / "@{self.pid}"
 
         log_args = " ".join(self.args)[:1024]
         self._log.success(f"started {self.program} {log_args}", **extra_log)

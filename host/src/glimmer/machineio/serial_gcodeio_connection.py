@@ -58,7 +58,7 @@ class SerialGCodeIOConnection:
         self.name = self.io.name
         self.promise = Promise()
 
-        self._log = logging.bind(prefix=f"gcode:{self.name}")
+        self._log = logging.named(f"gcode:{self.name}")
 
         self._reply_timeout = Timeout.ensure_timeout(reply_timeout)
         self._request_count = 0

@@ -73,7 +73,7 @@ class Scheduler(lifespan.SupportsLifespan):
     _pending: set[Future] = field(init=False, repr=False, default_factory=set)
 
     def __post_init__(self):
-        self.log = logging.bind(prefix=f"background.scheduler:{self.name}")
+        self.log = logging.named(f"background.scheduler:{self.name}")
 
     @property
     def pending_count(self):

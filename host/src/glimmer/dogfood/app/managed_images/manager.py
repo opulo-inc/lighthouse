@@ -44,7 +44,7 @@ class Manager(SupportsLifespan, ImageSaver):
     _referenced_images: WeakSet[canvas2d.ImageLike] = field(init=False, repr=False, default_factory=WeakSet)
 
     _lock: threading.Lock = field(init=False, repr=False, default_factory=threading.Lock)
-    _log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("images"))
+    _log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("images"))
 
     @property
     def is_over_capacity(self) -> bool:

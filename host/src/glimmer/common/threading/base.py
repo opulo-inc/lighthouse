@@ -51,7 +51,7 @@ class BaseThread:
         if name_ is None:
             name_ = _get_callable_name(self._fn)
 
-        self.log = logging.prefix(f"thread:{name_}")
+        self.log = logging.named(f"thread:{name_}")
 
         self._thread = threading.Thread(
             target=self.__bootstrap,

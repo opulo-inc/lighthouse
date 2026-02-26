@@ -28,7 +28,7 @@ class UstreamerStreamer(ICameraStreamer):
         self.name = name
         self.config = config
         self.on_stream_stopped = Event[Exception | None]()
-        self._log = logging.bind(prefix=f"camera:{name}:ustreamer")
+        self._log = logging.named(f"camera:{name}:ustreamer")
 
         self._log_file = Path(f"./{self.name}-ustreamer.log")
 

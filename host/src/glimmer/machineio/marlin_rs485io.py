@@ -30,7 +30,7 @@ class MarlinRS485IO(IRS485IO):
     def __init__(self, io: IGCodeIO):
         super().__init__()
         self.io = io
-        self._log = logging.bind(prefix="rs485")
+        self._log = logging.named("rs485")
 
     @override
     def transaction(self, *, request: bytes) -> RS485TransactionResult:

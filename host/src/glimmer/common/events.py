@@ -13,7 +13,7 @@ from typing import Any, Protocol, override, runtime_checkable
 
 from . import logging
 
-_LOG = logging.bind(prefix="events")
+_LOG = logging.named("events")
 
 type Callback[**T] = Callable[T, Any]
 

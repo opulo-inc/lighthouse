@@ -37,7 +37,7 @@ class Photon:
 
     feeders: list[PhotonFeeder] = field(default_factory=list, init=False)
 
-    _log: Logger = field(default_factory=lambda: logging.bind(prefix="simulator:photon"), init=False, repr=False)
+    _log: Logger = field(default_factory=lambda: logging.named("simulator:photon"), init=False, repr=False)
     _floor_programming_feeder: PhotonFeeder | None = field(default=None, init=False)
 
     def __post_init__(self):
@@ -140,7 +140,7 @@ class PhotonFeeder:
     _log: Logger = field(init=False)
 
     def __post_init__(self):
-        self._log = logging.bind(prefix=f"simulator:photon:{self.addr}")
+        self._log = logging.named(f"simulator:photon:{self.addr}")
 
         if not self.uuid:
             self.uuid = bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])

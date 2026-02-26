@@ -22,7 +22,7 @@ from glimmer.common import logging
 from ._linuxpy import v4l2, v4l2_query_ext_ctrl
 from .types import ControlID, ControlInfo, Controls, ControlValues
 
-_log = logging.bind(prefix="v4l2")
+_log = logging.named("v4l2")
 
 
 class CommonControlIDs(IntEnum):

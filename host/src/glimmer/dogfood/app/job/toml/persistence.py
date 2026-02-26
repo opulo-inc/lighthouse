@@ -15,7 +15,7 @@ from glimmer.dogfood.common.store import StoreError
 
 from . import converters, serialization
 
-_log = logging.prefix("job.toml")
+_log = logging.named("job.toml")
 
 
 def load(path: Path) -> Job:

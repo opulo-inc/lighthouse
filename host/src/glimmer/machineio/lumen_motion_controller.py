@@ -44,7 +44,7 @@ class LumenMotionController(IMotionController):
 
         self.settings = settings if settings is not None else LumenMotionControllerSettings()
 
-        self._log = logging.bind(prefix="motion")
+        self._log = logging.named("motion")
 
         self._gcodeio = gcodeio
         self._i2cio = i2cio
@@ -144,7 +144,7 @@ class LumenMotionController(IMotionController):
             # Try to read the firmware info to validate the connection as sometimes the port will open and look valid
             # but actually trying to communicate will cause a timeout.
             firmware_info = self.read_firmware_info()
-            self._log.success("connected, configuring motion controller", firmware_info=logging.shorten(firmware_info))
+            self._log.success("connected, configuring motion controller", firmware_info=firmware_info)
         except TimeoutError as err:
             self._log.error("timeout while reading firmware info, connection invalid?", err=err)
             raise

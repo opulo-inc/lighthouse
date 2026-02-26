@@ -249,7 +249,7 @@ class BottomCameraCalibrator:
     _world_positions: list[Vec2] = field(default_factory=list, init=False, repr=False)
     _image_positions: list[Vec2] = field(default_factory=list, init=False, repr=False)
     _log: loglady.Logger = field(
-        default_factory=lambda: logging.bind(prefix="bottom-camera-calibration"), init=False, repr=False
+        default_factory=lambda: logging.named("bottom-camera-calibration"), init=False, repr=False
     )
 
     @property

@@ -35,7 +35,7 @@ class ConnectionManager:
     is_closed: bool = field(init=False, default=False)
 
     _connections: set[Connection] = field(init=False, default_factory=set)
-    _log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("ws"))
+    _log: logging.Logger = field(init=False, default_factory=lambda: logging.named("ws"))
 
     def setup_app(self, app: web.Application):
         async def shutdown_websockets(app):
@@ -116,7 +116,7 @@ class Connection:
 
     def __post_init__(self):
         color = colormaps.wheel(self.id, step=15)
-        self._log = logging.bind(prefix=f"ws [{color}]{self.id}[/]")
+        self._log = logging.named(f"ws [{color}]{self.id}[/]")
 
         if self.request.transport is not None:
             peername = self.request.transport.get_extra_info("peername")
@@ -141,7 +141,7 @@ class Connection:
             await self.socket.send_str(msg)
 
             if self.log_messages:
-                self._log.debug(logging.shorten(msg), icon="🡲")
+                self._log.debug(msg[:100], icon="🡲")
 
         except ConnectionResetError:
             self._log.debug("remote connection closed, send dropped")

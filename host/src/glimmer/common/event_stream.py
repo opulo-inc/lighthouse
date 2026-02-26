@@ -14,7 +14,7 @@ from typing import Any, Final, Self, override
 from . import logging
 from .events import IListenable
 
-_LOG = logging.bind(prefix="event_stream")
+_LOG = logging.named("event_stream")
 
 
 @contextlib.contextmanager

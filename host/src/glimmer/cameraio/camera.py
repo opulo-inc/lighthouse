@@ -42,7 +42,7 @@ class Camera(ICamera):
         self._streamer = streamer
         self._snapshotter = snapshotter
         self._controller = controller
-        self._log = logging.bind(prefix=f"camera:{self.name}")
+        self._log = logging.named(f"camera:{self.name}")
         self.state, self._set_state, self._update_state, self.on_state_changed = SimpleObservableState.create(
             CameraState(
                 config=config,

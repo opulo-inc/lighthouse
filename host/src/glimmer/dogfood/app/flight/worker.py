@@ -52,7 +52,7 @@ class Worker(SupportsLifespan):
             fn=self._main,
             name_=f"{self.name}:thread",
         )
-        self.log = logging.prefix(self.name)
+        self.log = logging.named(self.name)
 
         # If the thread's promise gets settled, unpause the worker to let it exit.
         self._thread.promise.add_settled_callback(lambda _: self._resume_event.set())

@@ -91,7 +91,7 @@ class CameraIOStub(ICameraIO):
 class CameraIO(ICameraIO):
     def __init__(self, settings: CameraIOSettings | None = None):
         super().__init__()
-        self._log = logging.bind(prefix="cameraio")
+        self._log = logging.named("cameraio")
 
         self.state, _, self._update_state, self.on_state_changed = SimpleObservableState.create(CameraIOState())
 

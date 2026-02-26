@@ -26,7 +26,7 @@ def load_config(simulator: Simulator, path: PathLikeOrStr = "simulator.toml", *,
     return config
 
 
-log = logging.prefix("simulator.config")
+log = logging.named("simulator.config")
 
 
 class Config(pydantic.BaseModel):

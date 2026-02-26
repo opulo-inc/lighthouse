@@ -29,7 +29,7 @@ class Server(SupportsLifespan):
 
     runner: WebAppRunner = field(init=False)
     thread: RunnerThread = field(init=False)
-    log: logging.Logger = field(init=False, default_factory=lambda: logging.bind(prefix="web"))
+    log: logging.Logger = field(init=False, default_factory=lambda: logging.named("web"))
 
     def __post_init__(self):
         self.runner = WebAppRunner(

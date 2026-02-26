@@ -12,7 +12,7 @@ from . import app
 from .app import rpc as app_rpc
 from .app import web as app_web
 
-log = logging.bind(prefix="main")
+log = logging.named("main")
 
 
 def main():

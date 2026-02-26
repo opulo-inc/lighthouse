@@ -53,7 +53,7 @@ class Nozzle:
     _log: Logger = field(init=False, repr=False)
 
     def __post_init__(self):
-        self._log = logging.bind(prefix=f"simulator:nozzle:{self.name}")
+        self._log = logging.named(f"simulator:nozzle:{self.name}")
 
     @classmethod
     def create_left(cls, parent: Lumen, **kwargs):

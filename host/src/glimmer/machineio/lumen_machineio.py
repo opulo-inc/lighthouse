@@ -37,7 +37,7 @@ class LumenMachineIO(IMachineIO):
         from glimmer.photonio.photonio import PhotonIO  # noqa: PLC0415 - required to avoid circular imports
 
         super().__init__()
-        self._log = logging.bind(prefix="machineio")
+        self._log = logging.named("machineio")
 
         self.settings: LumenMachineIOSettings = settings if settings is not None else LumenMachineIOSettings()
 

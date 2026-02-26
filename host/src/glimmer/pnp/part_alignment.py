@@ -105,7 +105,7 @@ class PartAligner:
     detector: PartDetectionFn
     """Should typically be an instance of `PartDetector`."""
 
-    _log: Logger = field(default_factory=lambda: logging.bind(prefix="part-aligner"), init=False, repr=False)
+    _log: Logger = field(default_factory=lambda: logging.named("part-aligner"), init=False, repr=False)
 
     def align(
         self,

@@ -55,7 +55,7 @@ class Core:
     routes: dict[str, jsonrpc.AsyncMethod] = field(default_factory=dict)
     notifiers: Notifiers = field(default_factory=Notifiers)
 
-    log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.bind(prefix="rpc"))
+    log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.named("rpc"))
 
     def register(self, controller: object):
         for name, fn in marks.methods(controller):

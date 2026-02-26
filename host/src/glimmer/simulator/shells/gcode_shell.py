@@ -60,7 +60,7 @@ class GCodeShell:
     _last_report_time = 0
     _replies: list[str] = field(repr=False, init=False, default_factory=list)
     _i2c: _MarlinI2C = field(repr=False, init=False, default_factory=lambda: _MarlinI2C())  # noqa: PLW0108 - lambda to avoid circular reference
-    _log: Logger = field(repr=False, init=False, default_factory=lambda: logging.bind(prefix="simulator.gcode"))
+    _log: Logger = field(repr=False, init=False, default_factory=lambda: logging.named("simulator.gcode"))
 
     @property
     def lumen(self) -> Lumen:
@@ -204,7 +204,7 @@ class GCodeShell:
             case "SIMULATE_ERROR":
                 message = cmd.string("message", "Simulated error")
                 self.next_error = message
-                self._log.success("The next command will fail", message=message)
+                self._log.success("The next command will fail", error=message)
                 self._reply(ok=True)
 
             case "SIMULATE_ERROR_MSG":

@@ -56,7 +56,7 @@ class PickAndPlace:
         self.motion: IMotionController = motion
         self.cameraio: ICameraIO = cameraio
 
-        self._log: Logger = logging.bind(prefix="pnp")
+        self._log: Logger = logging.named("pnp")
         self._last_move_time = time.monotonic()
 
         self.settings: PickAndPlaceSettings = settings if settings is not None else PickAndPlaceSettings()

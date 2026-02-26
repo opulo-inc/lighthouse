@@ -29,7 +29,7 @@ class Runner(lifespan.SupportsLifespan):
     on_advanced: Final[Event[LastAction]] = field(default_factory=Event, init=False, repr=False)
     on_hit_pause_point: Final[Event[PausedOn]] = field(default_factory=Event, init=False, repr=False)
 
-    log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.prefix("flight.runner"))
+    log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("flight.runner"))
     _worker: Worker = field(init=False, repr=False)
 
     def __post_init__(self) -> None:

@@ -10,4 +10,4 @@ from glimmer.common import logging
 
 NO_SIGNAL_JPEG: bytes = (Path(__file__).parent / "nosignal.jpg").read_bytes()
 
-LOG = logging.bind(prefix="mjpeg")
+LOG = logging.named("mjpeg")

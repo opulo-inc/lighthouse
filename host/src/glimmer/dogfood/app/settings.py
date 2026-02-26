@@ -32,7 +32,7 @@ def load_settings(config_path: Path | None = None) -> Settings:
     if config_path is None:
         config_path = _DEFAULT_CONFIG_PATH
 
-    log = logging.bind(prefix="settings")
+    log = logging.named("settings")
 
     settings_file = config_path / _DEFAULT_SETTINGS_FILE
 

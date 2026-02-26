@@ -36,7 +36,7 @@ class App:
     schedulers: Final[Schedulers]
     images: Final[managed_images.Manager]
 
-    log: logging.Logger = field(init=False, default_factory=lambda: logging.prefix("app"))
+    log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
     job: job.Service = field(init=False)
     preflight: preflight.Service = field(init=False)
@@ -73,7 +73,7 @@ class App:
         cls,
         config_path: Path | None = None,
     ):
-        log = logging.prefix("app.create")
+        log = logging.named("app.create")
 
         log.info("loading settings...")
         settings = load_settings(config_path)
@@ -85,7 +85,7 @@ class App:
         cls,
         settings: Settings,
     ):
-        log = logging.prefix("app.create")
+        log = logging.named("app.create")
         log.info("creating services...")
 
         machineio = LumenMachineIO(settings=settings.machineio)

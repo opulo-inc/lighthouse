@@ -33,7 +33,7 @@ class SettingsFile:
     def __init__(self, path: Path):
         super().__init__()
         self.path = path
-        self._log = logging.bind(prefix="settings")
+        self._log = logging.named("settings")
         self._data: SettingsData = tomlkit.document()
         self._loaded = False
 

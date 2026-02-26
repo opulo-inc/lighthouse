@@ -52,7 +52,7 @@ class PhotonIO:
         )
 
         self._packet_id = 0
-        self._log = logging.bind(prefix="photon")
+        self._log = logging.named("photon")
 
     def _get_feeder(self, addr: int | str):
         return self.state().feeders[str(addr)]
