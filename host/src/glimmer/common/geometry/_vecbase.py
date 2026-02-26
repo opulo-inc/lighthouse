@@ -5,14 +5,17 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sequence
-from itertools import zip_longest
 from math import isclose, sqrt
 from typing import Any, ClassVar, Self, SupportsFloat, override
 
 import pydantic
 import pydantic_core
 
-from ._internals import InstancePassthroughMeta, create_pydantic_serializer, create_pydantic_vec_schema
+from ._internals import (
+    InstancePassthroughMeta,
+    create_pydantic_serializer,
+    create_pydantic_vec_or_instance_schema,
+)
 from .scalar import format_scalars
 from .string_formatting import NO_CLASS_OPTION, SHORT_FORM, parse_composite_format_spec
 
@@ -112,11 +115,21 @@ class VecBase(metaclass=InstancePassthroughMeta):
         return self.__class__(*(-e for e in self._elements))
 
     def __add__(self, other: Iterable[float]) -> Self:
-        result = (an + bn for an, bn in zip_longest(self._elements, other, fillvalue=0))
+        # This is faster than the equivalent generator expression:
+        # result = (an + bn for an, bn in zip_longest(self._elements, other, fillvalue=0))
+        result = list(self._elements)
+
+        for i, bn in enumerate(other):
+            result[i] += bn
+
         return self.__class__(*result)
 
     def __sub__(self, other: Iterable[float]) -> Self:
-        result = (an - bn for an, bn in zip_longest(self._elements, other, fillvalue=0))
+        result = list(self._elements)
+
+        for i, bn in enumerate(other):
+            result[i] -= bn
+
         return self.__class__(*result)
 
     def __getitem__(self, index: int) -> float:
@@ -159,10 +172,10 @@ class VecBase(metaclass=InstancePassthroughMeta):
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
-        py_schema = create_pydantic_vec_schema(cls.dimensions)
+        py_schema = create_pydantic_vec_or_instance_schema(cls, cls.dimensions)
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
-            function=lambda v, _: cls(*v),
+            function=lambda v, _: cls(v),
             schema=py_schema,
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
                 function=cls._serialize_pydantic

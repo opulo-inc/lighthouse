@@ -160,6 +160,7 @@ def test_pydantic():
     adapter = TypeAdapter(Vec2)
 
     assert adapter.validate_python(v) == v
+    assert adapter.validate_python(v) is v, "should not create a new instance"
     assert adapter.validate_python((1, 2)) == v
     assert adapter.validate_python((1.0, 2.0)) == v
     assert adapter.validate_python(("1", "2")) == v

@@ -617,7 +617,7 @@ class Matrix3:
 
     @override
     def __hash__(self):
-        return hash(self._elements.data.tobytes())
+        return hash(self._elements.tobytes("A"))
 
     def __copy__(self) -> Matrix3:
         # Matrix is immutable, just return self.
@@ -699,11 +699,18 @@ class Matrix3:
     ) -> pydantic_core.core_schema.CoreSchema:
         _6_elements_schema = create_pydantic_vec_schema(6)
         _9_elements_schema = create_pydantic_vec_schema(9)
-        elements_schema = pydantic_core.core_schema.union_schema([_6_elements_schema, _9_elements_schema])
+
+        py_schema = pydantic_core.core_schema.union_schema(
+            [
+                pydantic_core.core_schema.is_instance_schema(cls),
+                _6_elements_schema,
+                _9_elements_schema,
+            ]
+        )
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(v),
-            schema=elements_schema,
+            schema=py_schema,
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
                 function=cls._serialize_pydantic
             ),

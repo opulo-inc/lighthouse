@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from typing import override
-from weakref import WeakKeyDictionary
 
 import pydantic_core
 
@@ -16,7 +15,11 @@ class InstancePassthroughMeta(type):
     constructed, *especially* vector classes.
     """
 
-    _arg_map = WeakKeyDictionary()
+    __instance_args: tuple[str, ...] | None
+
+    def __init__(cls, *args, instance_args: tuple[str, ...] | None = None, **kwargs):
+        cls.__instance_args = instance_args
+        super().__init__(*args, **kwargs)
 
     @override
     def __new__(
@@ -28,17 +31,17 @@ class InstancePassthroughMeta(type):
         **kwargs,
     ):
         new_class = super().__new__(cls, name, bases, namespace, **kwargs)
-        cls._arg_map[new_class] = instance_args
         return new_class
 
     @override
     def __call__(cls, *args, **kwargs):
-        instance_args = InstancePassthroughMeta._arg_map[cls]
+        instance_args = cls.__instance_args
 
         if instance_args is None and args:
             a0 = args[0]
             if isinstance(a0, cls):
                 return a0
+
         elif instance_args and kwargs:
             for argname in instance_args:
                 kw = kwargs.get(argname)
@@ -50,6 +53,15 @@ class InstancePassthroughMeta(type):
 
 def create_pydantic_vec_schema(dimensions: int):
     return pydantic_core.core_schema.tuple_schema(items_schema=[pydantic_core.core_schema.float_schema()] * dimensions)
+
+
+def create_pydantic_vec_or_instance_schema(cls: type, dimensions: int):
+    return pydantic_core.core_schema.union_schema(
+        [
+            pydantic_core.core_schema.is_instance_schema(cls),
+            create_pydantic_vec_schema(dimensions),
+        ]
+    )
 
 
 def create_pydantic_serializer(
