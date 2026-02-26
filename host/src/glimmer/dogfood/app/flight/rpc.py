@@ -13,7 +13,7 @@ from loglady import CapturedException
 from glimmer.common.event_stream import stream_many
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, map_either
-from glimmer.common.schema import Schema
+from glimmer.common.schema import Schema, cached_converter, exception_to_schema
 from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.dogfood.common import rpc
@@ -506,11 +506,12 @@ class FeedError(Schema, frozen=True):
     error: CapturedException | None = None
 
     @classmethod
+    @cached_converter
     def from_model(cls, feed_error: m.FeedError):
         return cls(
             reason=feed_error.reason,
             message=feed_error.message,
-            error=CapturedException.create(feed_error.error, stack_limit=5),
+            error=exception_to_schema(feed_error.error),
         )
 
 
@@ -522,6 +523,7 @@ class PickedPart(Schema, frozen=True):
     position: Vec3 | None
 
     @classmethod
+    @cached_converter
     def from_model(cls, picked_part: m.PickedPart):
         return cls(
             by=picked_part.by,
@@ -535,11 +537,12 @@ class PickError(Schema, frozen=True):
     error: CapturedException | None = None
 
     @classmethod
+    @cached_converter
     def from_model(cls, pick_error: m.PickError):
         return cls(
             reason=pick_error.reason,
             message=pick_error.message,
-            error=CapturedException.create(pick_error.error, stack_limit=5),
+            error=exception_to_schema(pick_error.error, stack_limit=5),
         )
 
 
@@ -562,6 +565,7 @@ class AlignError(Schema, frozen=True):
     image_url: str | None = None
 
     @classmethod
+    @cached_converter
     def from_model(cls, align_error: m.AlignError):
         match align_error:
             case m.MachineAlignError():
@@ -569,7 +573,7 @@ class AlignError(Schema, frozen=True):
                     by=align_error.by,
                     pose=PartPose.from_model(align_error.pose),
                     message=align_error.message,
-                    error=CapturedException.create(align_error.error, stack_limit=5),
+                    error=exception_to_schema(align_error.error, stack_limit=5),
                     image_url=_image_url(align_error.image),
                 )
             case m.OperatorAlignError():
@@ -586,6 +590,7 @@ class PlacementPose(Schema, frozen=True):
     world_rotation: Angle
 
     @classmethod
+    @cached_converter
     def from_model(cls, pose: PNPPlacementPose):
         return cls(
             local_position=pose.local_position,
@@ -603,6 +608,7 @@ class TargetPartPose(Schema, frozen=True):
     estimated_nozzle_rotation: Angle
 
     @classmethod
+    @cached_converter
     def from_model(cls, target: m.TargetPartPose):
         return cls(
             nozzle=target.nozzle,
@@ -623,6 +629,7 @@ class PartPose(Schema, frozen=True):
     offset_from_head: Vec2
 
     @classmethod
+    @cached_converter
     def from_model(cls, part_pose: m.PartPose):
         return cls(
             target=TargetPartPose.from_model(part_pose.target),
@@ -642,6 +649,7 @@ class AlignedPart(Schema, frozen=True):
     image_url: str | None = None
 
     @classmethod
+    @cached_converter
     def from_model(cls, aligned_part: m.AlignedPart):
         match aligned_part:
             case m.MachineAlignedPart():
