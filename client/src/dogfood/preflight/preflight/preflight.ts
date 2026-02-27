@@ -56,7 +56,7 @@ export class DfPreflight extends GlimmerElement {
             }[name] ?? name;
 
         const icon = {
-            not_started: "check_box_outline_blank",
+            not_done: "check_box_outline_blank",
             completed: "check_box",
             in_progress: "check_indeterminate_small",
             skipped: "fast_forward",

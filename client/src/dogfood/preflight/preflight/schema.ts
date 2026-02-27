@@ -17,5 +17,5 @@ export type Preflight = {
 
 export type Step = {
     name: string;
-    state: "not_started" | "in_progress" | "skipped" | "completed";
+    state: "not_done" | "in_progress" | "skipped" | "completed";
 };

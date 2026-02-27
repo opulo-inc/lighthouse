@@ -22,7 +22,7 @@ const exampleData: Preflight = {
         { name: "secondary_nozzle", state: "completed" },
         { name: "feeders", state: "skipped" },
         { name: "boards", state: "in_progress" },
-        { name: "review", state: "not_started" },
+        { name: "review", state: "not_done" },
     ],
     outcome: "not_done",
     is_cancelled: false,
