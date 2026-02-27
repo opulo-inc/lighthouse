@@ -68,27 +68,27 @@ export class PfReview extends GlimmerElement {
                 action: actions.moveToPark,
             },
             parkAndReturn: {
-                title: "Park & return",
+                label: "Park & return",
                 action: actions.moveToPark,
                 variant: "success",
             },
             showInCamera: {
-                title: "Camera",
+                label: "Camera",
                 action: this._showInCamera,
                 variant: "secondary",
             },
             showWithLeftNozzle: {
-                title: "Left nozzle",
+                label: "Left nozzle",
                 action: this._showWithLeftNozzle,
                 variant: "secondary",
             },
             showWithRightNozzle: {
-                title: "Right nozzle",
+                label: "Right nozzle",
                 action: this._showWithRightNozzle,
                 variant: "secondary",
             },
             confirm: {
-                title: "Start flight",
+                label: "Start flight",
                 action: actions.confirm,
                 variant: "success",
             },
@@ -108,7 +108,7 @@ export class PfReview extends GlimmerElement {
             done: () => html`<p>Done!</p>`,
         }[_state];
 
-        return html` <df-step-layout title="Review"> ${buttons.cancelAndBusy()} ${parts()} </df-step-layout> `;
+        return html` <df-step-layout label="Review"> ${buttons.cancelAndBusy()} ${parts()} </df-step-layout> `;
     }
 
     private _renderReady() {

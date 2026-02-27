@@ -27,21 +27,24 @@ export class GlHostError extends GlimmerElement {
     ];
 
     @dotProperty()
+    label: string | null | undefined;
+
+    @dotProperty()
     error: ExceptionInfo | null | undefined;
 
     protected override render() {
-        let { title, error } = this;
-        if (!error && !title) {
+        let { label, error } = this;
+        if (!error && !label) {
             return nothing;
         }
 
-        if (!title && error) {
-            title = error.string ? `${error.type}: ${error.string}` : `${error.type}`;
+        if (!label && error) {
+            label = error.string ? `${error.type}: ${error.string}` : `${error.type}`;
         }
 
         return html`<gl-message part="message" variant="danger">
                 <gl-stack horizontal align-items="center" spacing="5" justify-content="space-between">
-                    <span>${title}</span>
+                    <span>${label}</span>
                     <gl-button
                         action
                         icon="more_horiz"
@@ -50,7 +53,7 @@ export class GlHostError extends GlimmerElement {
                         ?hidden=${!error}></gl-button>
                 </gl-stack>
             </gl-message>
-            <gl-dialog part="dialog" id="dialog" title="Error details" size="large" dismissable>
+            <gl-dialog part="dialog" id="dialog" label="Error details" size="large" dismissable>
                 <gl-host-error-details .error=${error}></gl-host-error-details>
             </gl-dialog>`;
     }
@@ -68,6 +71,9 @@ export class GlHostErrorDetails extends GlimmerElement {
     ];
 
     @dotProperty()
+    label: string | null | undefined;
+
+    @dotProperty()
     error: ExceptionInfo | null | undefined;
 
     protected override render() {
@@ -78,7 +84,7 @@ export class GlHostErrorDetails extends GlimmerElement {
 
         const { string: str, type, notes, stack } = error;
 
-        const title = this.title || str ? `${type}: ${str}` : `${type}`;
+        const label = this.label || str ? `${type}: ${str}` : `${type}`;
 
         const notesPart = notes
             ? html`<ul part="notes">
@@ -104,7 +110,7 @@ export class GlHostErrorDetails extends GlimmerElement {
                   <gl-stack spacing="5" part="stack-frames">${stackFramesPart}</gl-stack> `
             : nothing;
 
-        return html`<h2>${title}</h2>
+        return html`<h2>${label}</h2>
             ${notesPart} ${stackPart} `;
     }
 }

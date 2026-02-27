@@ -6,9 +6,9 @@
 
 import { html, type TemplateResult } from "@glimmer/lit";
 
-export function renderGalleryTable(title: string, rows: TemplateResult[]) {
+export function renderGalleryTable(name: string, rows: TemplateResult[]) {
     return html`
-        <h3>${title}</h3>
+        <h3>${name}</h3>
         <table>
             <thead>
                 <tr>

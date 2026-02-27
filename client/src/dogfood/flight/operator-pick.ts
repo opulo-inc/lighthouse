@@ -57,17 +57,17 @@ export class DfOperatorPick extends GlimmerElement {
         const [x, y, z] = pickPosition;
         const error = pick_result?.error ?? null;
 
-        return html`<df-step-layout title="Operator pick">
+        return html`<df-step-layout label="Operator pick">
             <gl-stack horizontal justify-content="center">
                 <gl-stack part="details">
-                    <gl-panel title="Pick details" icon="colorize">
+                    <gl-panel label="Pick details" icon="colorize">
                         <gl-badge slot="actions" variant="success" ?hidden=${!isSuccess}>Success</gl-badge>
                         <gl-badge slot="actions" variant="danger" ?hidden=${!isFailed}>Failed</gl-badge>
                         <gl-badge slot="actions" variant="secondary" ?hidden=${isDone}>Pending</gl-badge>
                         <gl-stack>
                             ${isFailed
                                 ? html` <gl-host-error
-                                      title=${error?.message ?? "unknown error"}
+                                      .label=${error?.message ?? "unknown error"}
                                       .error=${error?.error}></gl-host-error>`
                                 : nothing}
                             <gl-field label="Pick position">
@@ -91,7 +91,7 @@ export class DfOperatorPick extends GlimmerElement {
                         </gl-stack>
                     </gl-panel>
 
-                    <gl-panel title="Placement details" icon="memory">
+                    <gl-panel label="Placement details" icon="memory">
                         <gl-stack>
                             <gl-field label="state">${state}</gl-field>
                             <gl-field label="Board">
@@ -117,7 +117,7 @@ export class DfOperatorPick extends GlimmerElement {
                     part="controls"
                     .position=${pickPosition}
                     .adjustPosition=${actions.adjustPickPosition}
-                    title="Controls">
+                    label="Controls">
                     <gl-stack slot="extras" spacing="3" class="long-buttons">
                         <gl-field label="Vacuum">
                             <gl-switch
@@ -140,7 +140,7 @@ export class DfOperatorPick extends GlimmerElement {
                     </gl-stack>
                 </df-jogger-xyz>
 
-                <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
+                <gl-panel part="actions" label="Actions" icon="prompt_suggestion">
                     <gl-badge slot="actions" variant="accent" ?hidden=${!isDiscarding}>Discarding...</gl-badge>
                     <gl-badge slot="actions" variant="accent" ?hidden=${!isPicking}>Picking...</gl-badge>
                     <gl-icon slot="actions" spin ?hidden=${!isBusy}></gl-icon>

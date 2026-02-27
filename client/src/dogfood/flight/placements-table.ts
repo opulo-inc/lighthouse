@@ -59,7 +59,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     ${_boards.map((board, index) => this._renderBoard(board, index))}
                 </table>
             </div>
-            <gl-dialog id="placement-details-dialog" title="Inspect placement" size="large" full-height dismissable>
+            <gl-dialog id="placement-details-dialog" label="Inspect placement" size="large" full-height dismissable>
                 <df-placement-details id="placement-details"></df-placement-details>
             </gl-dialog>`;
     }

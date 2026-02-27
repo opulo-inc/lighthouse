@@ -66,7 +66,7 @@ export class PfBottomCamera extends GlimmerElement {
                     await actions.confirmMeasuredPosition();
                     await actions.measurePixelsPerMM();
                 },
-                title: "Confirm",
+                label: "Confirm",
                 variant: "success",
             },
             confirmManualPosition: {
@@ -74,26 +74,26 @@ export class PfBottomCamera extends GlimmerElement {
                     await actions.confirmManualPosition();
                     await actions.measurePixelsPerMM();
                 },
-                title: "Manual",
+                label: "Manual",
                 variant: "danger",
             },
             retryMeasurePosition: {
                 action: actions.measurePosition,
-                title: "Retry",
+                label: "Retry",
             },
             confirmMeasuredPixelsPerMM: {
                 action: actions.confirmMeasuredPixelsPerMM,
-                title: "Confirm",
+                label: "Confirm",
                 variant: "success",
             },
             confirmManualPixelsPerMM: {
                 action: actions.confirmManualPixelsPerMM,
-                title: "Keep",
+                label: "Keep",
                 variant: "danger",
             },
             retryMeasurePixelsPerMM: {
                 action: actions.measurePixelsPerMM,
-                title: "Retry",
+                label: "Retry",
             },
         },
         {
@@ -122,7 +122,7 @@ export class PfBottomCamera extends GlimmerElement {
                     continue to start measuring, or skip to use the current position and pixels/mm.
                 </p>`,
                 html`<gl-center>
-                    <gl-panel title="Bottom camera">
+                    <gl-panel label="Bottom camera">
                         <gl-stack>
                             <gl-field label="Position">
                                 <label for="x">X</label>
@@ -220,7 +220,7 @@ export class PfBottomCamera extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html`<df-step-layout title="Bottom camera"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
+        return html`<df-step-layout label="Bottom camera"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
     }
 
     private get _currentResult() {
@@ -251,7 +251,7 @@ export class PfBottomCamera extends GlimmerElement {
     private _renderPositionInfo(isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
         const error = this._positionResult?.error;
 
-        return html`<gl-panel slot="sidebar" title="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
+        return html`<gl-panel slot="sidebar" label="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Initial position">
                     <label for="x">X</label>
@@ -269,7 +269,7 @@ export class PfBottomCamera extends GlimmerElement {
                     <label for="Z">Z</label>
                     <gl-text-input name="z" readonly value="${Formatters.mm(z)}" suffix="mm"></gl-text-input>
                 </gl-field>
-                ${error ? html`<gl-host-error title=${error.message} .error=${error.error}></gl-host-error>` : nothing}
+                ${error ? html`<gl-host-error .label=${error.message} .error=${error.error}></gl-host-error>` : nothing}
             </gl-stack>
         </gl-panel>`;
     }
@@ -277,7 +277,7 @@ export class PfBottomCamera extends GlimmerElement {
     private _renderPixelsPerMMInfo(isDetected: boolean, initial: number, current: number) {
         const error = this._pixelsPerMMResult?.error;
 
-        return html`<gl-panel slot="sidebar" title="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
+        return html`<gl-panel slot="sidebar" label="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Initial pixels/mm">
                     <gl-text-input name="initial" readonly value="${Formatters.mm(initial)}"></gl-text-input>
@@ -285,7 +285,7 @@ export class PfBottomCamera extends GlimmerElement {
                 <gl-field label="Measured pixels/mm">
                     <gl-text-input name="initial" readonly value="${Formatters.mm(current)}"></gl-text-input>
                 </gl-field>
-                ${error ? html`<gl-host-error title=${error.message} .error=${error.error}></gl-host-error>` : nothing}
+                ${error ? html`<gl-host-error .label=${error.message} .error=${error.error}></gl-host-error>` : nothing}
             </gl-stack>
         </gl-panel>`;
     }
@@ -293,7 +293,7 @@ export class PfBottomCamera extends GlimmerElement {
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
         const canUpdateValues = !this._isBusy;
 
-        return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
+        return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>
                     <gl-field label="Light sensitivity">

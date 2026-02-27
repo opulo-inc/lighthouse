@@ -73,12 +73,12 @@ export class PfSecondaryNozzle extends GlimmerElement {
             },
             confirmManual: {
                 action: actions.confirmManual,
-                title: "Manual",
+                label: "Manual",
                 variant: "danger",
             },
             confirmMeasured: {
                 action: actions.confirmMeasured,
-                title: "Confirm",
+                label: "Confirm",
                 variant: "success",
             },
         },
@@ -110,7 +110,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
                     move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
                 </p>`,
                 html` <gl-center>
-                    <gl-panel title="Secondary nozzle">
+                    <gl-panel label="Secondary nozzle">
                         <gl-stack>
                             <gl-field label="Name">
                                 <gl-text-input readonly value="${_name}"></gl-text-input>
@@ -175,7 +175,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html`<df-step-layout title="Secondary nozzle"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
+        return html`<df-step-layout label="Secondary nozzle"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderCamera() {
@@ -195,7 +195,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
     private _renderInfo(name: string, isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
         const error = this._result?.error;
 
-        return html`<gl-panel slot="sidebar" title="Secondary nozzle" icon="${isDetected ? "mystery" : "edit"}">
+        return html`<gl-panel slot="sidebar" label="Secondary nozzle" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Name">
                     <gl-text-input readonly value="${name}"></gl-text-input>
@@ -212,7 +212,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
                     <label for="y">Y</label>
                     <gl-text-input name="y" readonly value="${Formatters.mm(y)}" suffix="mm"></gl-text-input>
                 </gl-field>
-                ${error ? html`<gl-host-error title=${error.message} .error=${error.error}></gl-host-error>` : nothing}
+                ${error ? html`<gl-host-error .label=${error.message} .error=${error.error}></gl-host-error>` : nothing}
             </gl-stack>
         </gl-panel>`;
     }
@@ -220,7 +220,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
         const canUpdateValues = !this._isBusy;
 
-        return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
+        return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>
                     <gl-field label="Light sensitivity">

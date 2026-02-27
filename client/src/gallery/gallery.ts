@@ -23,7 +23,7 @@ import galleryStyles from "./gallery.styles";
 // discovered gallery entries and provides a hierarchal data structure.
 
 type galleryGroup = {
-    title: string;
+    name: string;
     entries: Record<string, GalleryEntries>;
 };
 const galleryDefs: Record<string, galleryGroup> = {};
@@ -37,7 +37,7 @@ const processedEntries = generatedEntries.map((entry) => {
 
 for (const entry of processedEntries) {
     const group = entry.group;
-    const dest = (galleryDefs[group] ??= { title: group, entries: {} });
+    const dest = (galleryDefs[group] ??= { name: group, entries: {} });
     dest.entries[entry.name] = entry.entries;
 }
 
@@ -112,7 +112,7 @@ export class GlGallery extends GlimmerElement {
         const elementItems = [];
 
         for (const [groupName, group] of Object.entries(galleryDefs)) {
-            elementItems.push(html`<gl-sidenav-header>${group.title}</gl-sidenav-header>`);
+            elementItems.push(html`<gl-sidenav-header>${group.name}</gl-sidenav-header>`);
             for (const [elementName, stateDefs] of Object.entries(group.entries)) {
                 const stateDefArray = Object.entries(stateDefs);
 

@@ -79,7 +79,7 @@ export class PfFeeders extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html` <df-step-layout title="Check feeders"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
+        return html` <df-step-layout label="Check feeders"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderFeedersTable(feeders: FeederCheck[]) {

@@ -56,25 +56,25 @@ export class PfFeeder extends GlimmerElement {
                 variant: "secondary",
             },
             continueToCheckPresence: {
-                title: "Continue",
+                label: "Continue",
                 action: feederActions.checkPresence,
             },
             retryCheckPresence: {
-                title: "Retry",
+                label: "Retry",
                 action: feederActions.checkPresence,
             },
             recheckPresence: {
-                title: "Recheck",
+                label: "Recheck",
                 action: feederActions.checkPresence,
             },
             continueToCheckPickPosition: {
-                title: "Continue",
+                label: "Continue",
                 variant: "success",
                 action: feederActions.checkPickPosition,
             },
             confirmPickPosition: {
                 action: feederActions.confirmPickPosition,
-                title: "Confirm",
+                label: "Confirm",
                 variant: "success",
             },
         },
@@ -138,7 +138,7 @@ export class PfFeeder extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html`<df-step-layout title="Check feeder"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
+        return html`<df-step-layout label="Check feeder"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderFeeder() {
@@ -146,7 +146,7 @@ export class PfFeeder extends GlimmerElement {
 
         const [x, y, z] = _pickPosition ?? [0, 0, 0];
 
-        return html` <gl-panel part="pending" title="Feeder" icon="mystery">
+        return html`<gl-panel part="pending" label="Feeder" icon="mystery">
             <gl-stack>
                 <gl-field label="Name">
                     <gl-text-input readonly value="${_name}"></gl-text-input>

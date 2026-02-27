@@ -88,7 +88,7 @@ export class PfBoard extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html` <df-step-layout title="Check board"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
+        return html` <df-step-layout label="Check board"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderInfo() {

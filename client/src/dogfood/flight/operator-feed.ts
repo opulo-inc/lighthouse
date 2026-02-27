@@ -52,17 +52,17 @@ export class DfOperatorFeed extends GlimmerElement {
         const isDone = isSuccess || isFailed;
         const isFeedTakeover = takeover_reason == "feed";
 
-        return html`<df-step-layout title="Operator feed">
+        return html`<df-step-layout label="Operator feed">
             <gl-stack horizontal justify-content="center">
                 <gl-stack part="details">
-                    <gl-panel title="Feed details" icon="cookie">
+                    <gl-panel label="Feed details" icon="cookie">
                         <gl-badge slot="actions" variant="success" ?hidden=${!isSuccess}>Success</gl-badge>
                         <gl-badge slot="actions" variant="danger" ?hidden=${!isFailed}>Failed</gl-badge>
                         <gl-badge slot="actions" variant="secondary" ?hidden=${isDone}>Pending</gl-badge>
                         <gl-stack>
                             ${isFailed
                                 ? html` <gl-host-error
-                                      title=${error?.message ?? "unknown error"}
+                                      .label=${error?.message ?? "unknown error"}
                                       .error=${error?.error}></gl-host-error>`
                                 : nothing}
                             <gl-field label="Feeder">
@@ -83,7 +83,7 @@ export class DfOperatorFeed extends GlimmerElement {
                         </gl-stack>
                     </gl-panel>
 
-                    <gl-panel title="Placement details" icon="memory">
+                    <gl-panel label="Placement details" icon="memory">
                         <gl-stack>
                             <gl-field label="Board">
                                 <gl-text-input readonly value="${board_name}"></gl-text-input>
@@ -104,7 +104,7 @@ export class DfOperatorFeed extends GlimmerElement {
                     </gl-panel>
                 </gl-stack>
 
-                <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
+                <gl-panel part="actions" label="Actions" icon="prompt_suggestion">
                     <gl-badge slot="actions" variant="accent" ?hidden=${!isDiscarding}>Discarding</gl-badge>
                     <gl-badge slot="actions" variant="accent" ?hidden=${!isFeeding}>Feeding</gl-badge>
                     <gl-icon slot="actions" spin ?hidden=${!isBusy}></gl-icon>

@@ -43,7 +43,7 @@ export default css`
         }
     }
 
-    [part="title"] {
+    [part="label"] {
         font-weight: var(--font-weight-bold);
     }
 

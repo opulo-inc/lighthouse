@@ -19,7 +19,7 @@ export default {
     },
     basic: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
@@ -28,7 +28,7 @@ export default {
     },
     multipleText: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 <p>${placeholderText}</p>
                 <p>${placeholderText}</p>
@@ -39,7 +39,7 @@ export default {
     },
     textAndImage: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 <p>${placeholderText}</p>
                 <img src="/static/images/v4-ortho-hero.webp" style="background-color: var(--color-purple-50);" />
@@ -54,7 +54,7 @@ export default {
     },
     textAndControls: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 <df-jogger-xy></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
@@ -64,7 +64,7 @@ export default {
     },
     textAndSidebar: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 <p slot="sidebar">${placeholderText}</p>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
@@ -74,10 +74,10 @@ export default {
     },
     textAndSidebarPanels: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
-                <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
-                <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
+                <gl-panel slot="sidebar" label="Panel 1"> ${placeholderText} </gl-panel>
+                <gl-panel slot="sidebar" label="Panel 2"> ${placeholderText} </gl-panel>
                 <df-jogger-xy slot="sidebar"></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
@@ -86,11 +86,11 @@ export default {
     },
     kitchenSink: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 <df-cameras slot="camera"></df-cameras>
-                <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
-                <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
+                <gl-panel slot="sidebar" label="Panel 1"> ${placeholderText} </gl-panel>
+                <gl-panel slot="sidebar" label="Panel 2"> ${placeholderText} </gl-panel>
                 <df-jogger-xy slot="sidebar"></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
@@ -99,7 +99,7 @@ export default {
     },
     scrolling: {
         render() {
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 <p>${placeholderText}</p>
                 <div style="overflow-x: scroll; width: 100%; border: 2px solid orange">
@@ -112,8 +112,8 @@ export default {
                 <p>${placeholderText}</p>
                 <p>${placeholderText}</p>
                 <df-cameras slot="camera"></df-cameras>
-                <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
-                <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>
+                <gl-panel slot="sidebar" label="Panel 1"> ${placeholderText} </gl-panel>
+                <gl-panel slot="sidebar" label="Panel 2"> ${placeholderText} </gl-panel>
                 <df-jogger-xy slot="sidebar"></df-jogger-xy>
                 <gl-button slot="left" variant="ghost">Left!</gl-button>
                 <gl-button slot="right">Right!</gl-button>
@@ -123,10 +123,10 @@ export default {
     dynamicSidebar: {
         render({ host }) {
             const sidebar = showSidebar
-                ? html` <gl-panel slot="sidebar" title="Panel 1"> ${placeholderText} </gl-panel>
-                      <gl-panel slot="sidebar" title="Panel 2"> ${placeholderText} </gl-panel>`
+                ? html` <gl-panel slot="sidebar" label="Panel 1"> ${placeholderText} </gl-panel>
+                      <gl-panel slot="sidebar" label="Panel 2"> ${placeholderText} </gl-panel>`
                 : nothing;
-            return html`<df-step-layout title="Example" icon="developer_board">
+            return html`<df-step-layout label="Example" icon="developer_board">
                 <p>${placeholderText}</p>
                 ${sidebar}
                 <df-cameras slot="camera"></df-cameras>

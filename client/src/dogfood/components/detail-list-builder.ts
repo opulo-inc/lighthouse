@@ -21,9 +21,9 @@ export type ErrorLike = {
 };
 
 export class DetailsListBuilder {
-    public section(title: string, ...contents: unknown[]) {
+    public section(label: string, ...contents: unknown[]) {
         return html`<h2>
-            <span>${title}</span>
+            <span>${label}</span>
             ${contents}
         </h2>`;
     }
@@ -85,7 +85,7 @@ export class DetailsListBuilder {
                     invoke-action="open"
                     invoke-target="${id}-dialog"></gl-button>
             </gl-text-input>
-            <gl-dialog part="dialog" id="${id}-dialog" title="Error details" size="large" dismissable>
+            <gl-dialog part="dialog" id="${id}-dialog" label="Error details" size="large" dismissable>
                 <gl-host-error-details .error=${value.error}></gl-host-error-details>
             </gl-dialog> `;
     };

@@ -17,21 +17,21 @@ export class GlPanel extends GlimmerElement {
     variant: SemanticColorName | "" | null = null;
 
     @attribute({ reflect: false })
-    override title: string = "";
+    label: string = "";
 
     @attribute({ reflect: false })
     icon: string | undefined;
 
-    private _slots = new SlotPresenceController(this, "title", "actions", "footer");
+    private _slots = new SlotPresenceController(this, "label", "actions", "footer");
 
     override render() {
         const variant = this.variant;
-        const hasTitle = this.title || this._slots.has("title");
+        const hasLabel = this.label || this._slots.has("label");
         const hasIconSlot = this._slots.has("icon");
         const hasIconAttribute = !!this.icon;
         const hasIcon = hasIconAttribute || hasIconSlot;
         const hasActions = this._slots.has("actions");
-        const hasHeader = hasTitle || hasIcon || hasActions;
+        const hasHeader = hasLabel || hasIcon || hasActions;
         const hasFooter = this._slots.has("footer");
 
         const variantIcon = this._iconForVariant(variant);
@@ -44,7 +44,7 @@ export class GlPanel extends GlimmerElement {
         const header = hasHeader
             ? html`<div part="header">
                   ${icon}
-                  <div part="title"><slot name="title">${this.title}</slot></div>
+                  <div part="label"><slot name="label">${this.label}</slot></div>
                   <div class="spacer"></div>
                   <div part="actions"><slot name="actions"></slot></div>
               </div>`

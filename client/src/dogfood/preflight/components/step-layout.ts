@@ -26,7 +26,7 @@ export class DfStepLayout extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
-    override title: string = "";
+    label: string = "";
 
     @attribute()
     icon: string = "checklist";
@@ -34,14 +34,14 @@ export class DfStepLayout extends GlimmerElement {
     private _slots = new SlotPresenceController(this, "sidebar", "camera", "left", "right");
 
     protected override render() {
-        const { title, icon } = this;
+        const { label, icon } = this;
         const hasCamera = this._slots.has("camera");
         const hasSidebar = this._slots.has("sidebar");
         const hasLeftOrRight = this._slots.has("left") || this._slots.has("right");
 
         return html`
             <gl-panel part="container" class=${classMap({ "has-footer": hasLeftOrRight })}>
-                ${title ? html`<slot name="title" slot="title">${title}</slot><gl-icon slot="icon">${icon}</gl-icon>` : nothing}
+                ${label ? html`<slot name="title" slot="title">${label}</slot><gl-icon slot="icon">${icon}</gl-icon>` : nothing}
                 <gl-stack part="body" horizontal spacing="0" class=${classMap({ "has-sidebar": hasSidebar })}>
                     <div part="main" class=${classMap({ "has-camera": hasCamera })}>
                         <div part="content">

@@ -25,7 +25,7 @@ export default {
                             console.log(
                                 "confirm result",
                                 await confirm("Are you really, really sure?", {
-                                    title: "Whoa, buddy",
+                                    label: "Whoa, buddy",
                                     confirmText: "Yeet!",
                                     confirmVariant: "danger",
                                     cancelText: "Nuh-uh",
@@ -47,7 +47,7 @@ export default {
 
                     <h3>Behavior</h3>
                     <gl-button invoke-action="open" invoke-target="non-dismissable">Non-dismissable</gl-button>
-                    <gl-dialog id="non-dismissable" title="Non-dismissable dialog" size="small">
+                    <gl-dialog id="non-dismissable" label="Non-dismissable dialog" size="small">
                         <div>This dialog can not be dismissed, it must be explicitly closed or submitted</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary" invoke-action="dismiss" invoke-target="non-dismissable">
@@ -65,7 +65,7 @@ export default {
                     <gl-button invoke-action="open" invoke-target="submitable">Submitable</gl-button>
                     <gl-dialog
                         id="submitable"
-                        title="Submitable dialog"
+                        label="Submitable dialog"
                         size="small"
                         @--dialog-submit=${(e: DialogSubmitEvent) => console.log(e.value)}>
                         <div>Click a button and check the console to see which was pressed</div>
@@ -96,7 +96,7 @@ export default {
 
                     <h3>Sizes</h3>
                     <gl-button invoke-action="open" invoke-target="small">Small</gl-button>
-                    <gl-dialog id="small" title="Small dialog" size="small" icon="warning" dismissable>
+                    <gl-dialog id="small" label="Small dialog" size="small" icon="warning" dismissable>
                         <div>Are you sure?</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary" invoke-action="dismiss" invoke-target="small">
@@ -107,7 +107,7 @@ export default {
                     </gl-dialog>
 
                     <gl-button invoke-action="open" invoke-target="medium">Medium</gl-button>
-                    <gl-dialog id="medium" title="Medium dialog" size="medium" dismissable>
+                    <gl-dialog id="medium" label="Medium dialog" size="medium" dismissable>
                         <div>${fillerTextLong}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>
@@ -116,7 +116,7 @@ export default {
                     </gl-dialog>
 
                     <gl-button invoke-action="open" invoke-target="large">Large</gl-button>
-                    <gl-dialog id="large" title="Large dialog" size="large" dismissable>
+                    <gl-dialog id="large" label="Large dialog" size="large" dismissable>
                         <div>${fillerTextLong.repeat(3)}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>
@@ -125,7 +125,7 @@ export default {
                     </gl-dialog>
 
                     <gl-button invoke-action="open" invoke-target="right">Right</gl-button>
-                    <gl-dialog id="right" title="Right dialog" placement="right" dismissable>
+                    <gl-dialog id="right" label="Right dialog" placement="right" dismissable>
                         <div>${fillerTextLong}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>
@@ -134,7 +134,7 @@ export default {
                     </gl-dialog>
 
                     <gl-button invoke-action="open" invoke-target="left">Left</gl-button>
-                    <gl-dialog id="left" title="Left dialog" placement="left" dismissable>
+                    <gl-dialog id="left" label="Left dialog" placement="left" dismissable>
                         <div>${fillerTextLong}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>

@@ -27,6 +27,9 @@ abstract class DfJoggerBase<PositionT extends Vec2 | Vec3 | XYR> extends Glimmer
     @attribute()
     public name: string | null = null;
 
+    @attribute()
+    public label: string | null = null;
+
     @property({ type: String })
     public jogStep: string = "1";
 
@@ -257,7 +260,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
     }
 
     get displayName(): string {
-        return this.host.title || `Jog ${this.host.name ?? ""}`;
+        return this.host.label || `Jog ${this.host.name ?? ""}`;
     }
 
     get isMoving(): boolean {

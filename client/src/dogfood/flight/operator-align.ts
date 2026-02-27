@@ -64,7 +64,7 @@ export class DfOperatorAlign extends GlimmerElement {
 
         const showVision = !wasPoseAdjusted && !wasAlignedByOperator;
 
-        return html`<df-step-layout title="Operator align">
+        return html`<df-step-layout label="Operator align">
             <df-cameras
                 slot="camera"
                 show-bottom
@@ -73,7 +73,7 @@ export class DfOperatorAlign extends GlimmerElement {
                 selected="${showVision ? "vision" : "bottom"}"></df-cameras>
 
             <gl-stack slot="bottom" part="controls" horizontal justify-content="center">
-                <gl-panel title="Placement details" icon="memory">
+                <gl-panel label="Placement details" icon="memory">
                     <gl-stack>
                         <gl-field label="Board">
                             <gl-text-input readonly value="${board_name}"></gl-text-input>
@@ -83,10 +83,10 @@ export class DfOperatorAlign extends GlimmerElement {
                         </gl-field>
                     </gl-stack>
                 </gl-panel>
-                <df-jogger-dxyr .position=${[[x, y], r] as XYR} .adjustPosition=${this._adjustPartPose} title="Adjust">
+                <df-jogger-dxyr .position=${[[x, y], r] as XYR} .adjustPosition=${this._adjustPartPose} label="Adjust">
                     <gl-stack slot="extras" spacing="3" class="long-buttons"></gl-stack>
                 </df-jogger-dxyr>
-                <gl-panel title="Detection options" icon="search">
+                <gl-panel label="Detection options" icon="search">
                     <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                         <gl-stack>
                             <gl-field label="Light sensitivity">
@@ -113,7 +113,7 @@ export class DfOperatorAlign extends GlimmerElement {
             </gl-stack>
 
             <gl-stack slot="sidebar">
-                <gl-panel part="actions" title="Actions" icon="prompt_suggestion">
+                <gl-panel part="actions" label="Actions" icon="prompt_suggestion">
                     <gl-badge slot="actions" variant="accent" ?hidden=${!isAligning}>Aligning</gl-badge>
                     <gl-icon slot="actions" spin ?hidden=${!isBusy}></gl-icon>
                     <gl-stack spacing="3" class="long-buttons">
@@ -157,7 +157,7 @@ export class DfOperatorAlign extends GlimmerElement {
                         </gl-button>
                     </gl-stack>
                 </gl-panel>
-                <gl-panel title="Alignment details" icon="square_dot">
+                <gl-panel label="Alignment details" icon="square_dot">
                     <gl-badge slot="actions" variant="success" ?hidden=${!isSuccess}>Success</gl-badge>
                     <gl-badge slot="actions" variant="danger" ?hidden=${!isFailed}>Failed</gl-badge>
                     <gl-badge slot="actions" variant="secondary" ?hidden=${isDone}>
@@ -171,7 +171,7 @@ export class DfOperatorAlign extends GlimmerElement {
                         ${!error
                             ? nothing
                             : html` <gl-host-error
-                                  title=${error?.message ?? "unknown error"}
+                                  .label=${error?.message ?? "unknown error"}
                                   .error=${error?.error}></gl-host-error>`}
                         <gl-field label="Target rotation">
                             <gl-text-input

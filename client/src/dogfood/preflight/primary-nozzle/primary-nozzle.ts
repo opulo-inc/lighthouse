@@ -56,7 +56,7 @@ export class PfPrimaryNozzle extends GlimmerElement {
             },
             confirm: {
                 action: actions.confirm,
-                title: "Confirm",
+                label: "Confirm",
                 variant: "success",
             },
         },
@@ -81,7 +81,7 @@ export class PfPrimaryNozzle extends GlimmerElement {
                     move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
                 </p>`,
                 html`<gl-center>
-                    <gl-panel title="Primary nozzle">
+                    <gl-panel label="Primary nozzle">
                         <gl-stack>
                             <gl-field label="Name">
                                 <gl-text-input readonly value="${_name}"></gl-text-input>
@@ -118,7 +118,7 @@ export class PfPrimaryNozzle extends GlimmerElement {
                 </p>`,
                 html` <gl-center>
                     ${joggerPart}
-                    <gl-panel title="Primary nozzle">
+                    <gl-panel label="Primary nozzle">
                         <gl-stack>
                             <gl-field label="Name">
                                 <gl-text-input readonly value="${_name}"></gl-text-input>
@@ -161,6 +161,6 @@ export class PfPrimaryNozzle extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html`<df-step-layout title="Primary nozzle"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
+        return html`<df-step-layout label="Primary nozzle"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
     }
 }

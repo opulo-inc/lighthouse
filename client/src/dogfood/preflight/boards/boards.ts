@@ -81,7 +81,7 @@ export class PfBoards extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html` <df-step-layout title="Check boards"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
+        return html` <df-step-layout label="Check boards"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderBoardsTable(boards: BoardCheckWithoutFiducials[]) {

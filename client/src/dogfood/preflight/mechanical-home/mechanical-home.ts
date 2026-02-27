@@ -39,11 +39,11 @@ export class PfMechanicalHome extends GlimmerElement {
                 variant: "success",
             },
             prepare: {
-                title: "continue",
+                label: "continue",
                 action: actions.prepare,
             },
             home: {
-                title: "continue",
+                label: "continue",
                 action: actions.home,
             },
             retry: {
@@ -101,6 +101,6 @@ export class PfMechanicalHome extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html`<df-step-layout title="Mechanical home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
+        return html`<df-step-layout label="Mechanical home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
     }
 }

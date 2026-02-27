@@ -11,7 +11,7 @@ import type { GlDialog } from "./dialog";
 import { DialogDismissEvent, DialogSubmitEvent } from "./dialog.events";
 
 export type ConfirmOptions = {
-    title?: string;
+    label?: string;
     icon?: string;
     confirmText?: string;
     confirmVariant?: string;
@@ -40,7 +40,7 @@ export async function confirm(text?: string, options: ConfirmOptions = {}): Prom
             <gl-dialog
                 id="--confirm-dialog"
                 size="small"
-                title=${options.title ?? "Confirm"}
+                label=${options.label ?? "Confirm"}
                 icon=${ifDefined(options.icon)}
                 ?dismissable=${options.dismissable}
                 @--dialog-submit=${handleSubmit}

@@ -68,12 +68,12 @@ export class PfVisualHome extends GlimmerElement {
             },
             confirmManual: {
                 action: actions.confirmManual,
-                title: "Manual",
+                label: "Manual",
                 variant: "danger",
             },
             confirmMeasured: {
                 action: actions.confirmMeasured,
-                title: "Confirm",
+                label: "Confirm",
                 variant: "success",
             },
         },
@@ -146,7 +146,7 @@ export class PfVisualHome extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html`<df-step-layout title="Visual home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
+        return html`<df-step-layout label="Visual home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderCamera() {
@@ -170,10 +170,10 @@ export class PfVisualHome extends GlimmerElement {
         const [x, y] = _position ?? [0, 0];
 
         const errorPart = _result?.error
-            ? html`<gl-host-error title=${_result.error.message} .error=${_result.error.error}></gl-host-error>`
+            ? html`<gl-host-error .label=${_result.error.message} .error=${_result.error.error}></gl-host-error>`
             : nothing;
 
-        return html`<gl-panel slot="sidebar" title="Visual home" icon="${isDetected ? "mystery" : "edit"}">
+        return html`<gl-panel slot="sidebar" label="Visual home" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Initial position">
                     <label for="x">X</label>
@@ -201,7 +201,7 @@ export class PfVisualHome extends GlimmerElement {
     private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
         const canUpdateValues = !this._isBusy;
 
-        return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
+        return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <gl-icon slot="actions" spin ?hidden=${canUpdateValues}></gl-icon>
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>

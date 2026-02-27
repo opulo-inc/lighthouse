@@ -73,12 +73,12 @@ export class PfFiducial extends GlimmerElement {
             },
             confirmManual: {
                 action: fiducialActions.confirmManual,
-                title: "Manual",
+                label: "Manual",
                 variant: "danger",
             },
             confirmMeasured: {
                 action: fiducialActions.confirmMeasured,
-                title: "Confirm",
+                label: "Confirm",
                 variant: "success",
             },
         },
@@ -157,7 +157,7 @@ export class PfFiducial extends GlimmerElement {
             done: html`<p>Done!</p>`,
         }[_state];
 
-        return html`<df-step-layout title="Check fiducial">
+        return html`<df-step-layout label="Check fiducial">
             ${_buttons.cancel()} ${_buttons.busyIndicator()} ${parts}
         </df-step-layout> `;
     }
@@ -188,13 +188,13 @@ export class PfFiducial extends GlimmerElement {
         } = this;
 
         const errorPart = _result?.error
-            ? html`<gl-host-error title=${_result.error.message} .error=${_result.error.error}></gl-host-error>`
+            ? html`<gl-host-error .label=${_result.error.message} .error=${_result.error.error}></gl-host-error>`
             : nothing;
 
         const [ix, iy] = _initialPosition ?? [0, 0];
         const [x, y] = _position ?? [0, 0];
 
-        return html`<gl-panel slot="sidebar" title="Fiducial" icon="${_state == "measured" ? "mystery" : "edit"}">
+        return html`<gl-panel slot="sidebar" label="Fiducial" icon="${_state == "measured" ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="Board">
                     <gl-text-input name="board_name" readonly value="${_boardName}"></gl-text-input>
@@ -228,7 +228,7 @@ export class PfFiducial extends GlimmerElement {
     private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
         const canUpdateValues = !this._isBusy;
 
-        return html` <gl-panel slot="sidebar" title="Detection options" icon="settings">
+        return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>
                     <gl-field label="Light sensitivity">

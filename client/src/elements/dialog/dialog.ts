@@ -34,7 +34,7 @@ export class GlDialog extends IsInvokable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute({ reflect: false })
-    override title: string = "";
+    label: string = "";
 
     @attribute({ reflect: false })
     icon: string | undefined;
@@ -120,7 +120,7 @@ export class GlDialog extends IsInvokable(GlimmerElement) {
             @cancel=${this._handleDialogCancel}>
             <div part="container">
                 <gl-panel icon=${ifDefined(this.icon)}>
-                    <div part="title" slot="title"><slot name="title">${this.title}</slot></div>
+                    <div part="label" slot="label"><slot name="label">${this.label}</slot></div>
                     ${dismissButton}
                     <slot part="body"></slot>
                     <slot part="footer" name="footer" slot="footer"></slot>
@@ -160,7 +160,7 @@ export class GlDialog extends IsInvokable(GlimmerElement) {
 }
 
 export type ConfirmOptions = {
-    title?: string;
+    label?: string;
     icon?: string;
     confirmText?: string;
     confirmVariant?: string;

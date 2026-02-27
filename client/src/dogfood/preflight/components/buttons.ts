@@ -17,7 +17,7 @@ export type Action = () => Promise<unknown>;
 export type Definition = {
     action: Action;
     name?: string;
-    title?: string;
+    label?: string;
     variant?: SemanticColorName;
     location?: "left" | "right";
 };
@@ -56,9 +56,9 @@ export function defineButtons<K extends string>(definitions: Definitions<K>, con
 
 function build(definition: Definition, context: Context): Render {
     const actionName = definition.action.name;
-    const { name, title, variant, location, action } = {
+    const { name, label, variant, location, action } = {
         name: actionName,
-        title: uppercaseFirstLetter(definition.name ?? actionName),
+        label: uppercaseFirstLetter(definition.name ?? actionName),
         variant: "primary",
         location: "right",
         ...definition,
@@ -74,7 +74,7 @@ function build(definition: Definition, context: Context): Render {
             name=${name}
             ?disabled=${disabled}
             @--button-click=${action}>
-            ${uppercaseFirstLetter(title)}
+            ${uppercaseFirstLetter(label)}
         </gl-button>`;
     };
 }
@@ -82,7 +82,7 @@ function build(definition: Definition, context: Context): Render {
 function cancelDef(): Definition {
     return {
         action: actions.cancel,
-        title: "cancel",
+        label: "cancel",
         variant: "ghost",
         location: "left",
     };
