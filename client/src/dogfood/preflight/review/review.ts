@@ -68,24 +68,28 @@ export class PfReview extends GlimmerElement {
                 action: actions.moveToPark,
             },
             parkAndReturn: {
-                label: "Park & return",
+                label: "Back to review",
                 action: actions.moveToPark,
                 variant: "success",
+                icon: "arrow_back",
             },
             showInCamera: {
                 label: "Camera",
                 action: this._showInCamera,
                 variant: "secondary",
+                icon: "filter_center_focus",
             },
             showWithLeftNozzle: {
                 label: "Left nozzle",
                 action: this._showWithLeftNozzle,
                 variant: "secondary",
+                icon: "distance",
             },
             showWithRightNozzle: {
                 label: "Right nozzle",
                 action: this._showWithRightNozzle,
                 variant: "secondary",
+                icon: "distance",
             },
             confirm: {
                 label: "Start flight",

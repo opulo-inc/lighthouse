@@ -8,7 +8,7 @@ import type { SemanticColorName } from "@glimmer/design-tokens";
 
 import { mapValues } from "@glimmer/common/object";
 import { uppercaseFirstLetter } from "@glimmer/common/string";
-import { html, nothing } from "@glimmer/lit";
+import { html, ifDefined, nothing } from "@glimmer/lit";
 
 import { actions } from "../preflight/store";
 
@@ -20,6 +20,7 @@ export type Definition = {
     label?: string;
     variant?: SemanticColorName;
     location?: "left" | "right";
+    icon?: string;
 };
 
 export type Definitions<K extends string> = Record<K, Definition>;
@@ -73,7 +74,8 @@ function build(definition: Definition, context: Context): Render {
             variant=${variant}
             name=${name}
             ?disabled=${disabled}
-            @--button-click=${action}>
+            @--button-click=${action}
+            icon=${ifDefined(definition.icon)}>
             ${uppercaseFirstLetter(label)}
         </gl-button>`;
     };
