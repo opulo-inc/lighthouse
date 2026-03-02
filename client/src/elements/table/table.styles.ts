@@ -173,8 +173,11 @@ export default css`
 
                 &.grow {
                     overflow: hidden;
+
                     width: auto;
+                    min-width: 15ch;
                     max-width: 0;
+
                     text-overflow: ellipsis;
                 }
             }
