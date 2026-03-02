@@ -115,6 +115,8 @@ export class DfFlight extends GlimmerElement {
 
         const isRunning = _runnerState == "running";
 
+        console.log({ _lastAction });
+
         return html`<gl-panel label="Monitor" icon="timelapse" slot="sidebar" part="monitor">
             <gl-badge slot="actions" variant=${isRunning ? "accent" : "primary"} ?hidden=${!!_outcome}>
                 ${humanize(_runnerState)}
@@ -130,17 +132,29 @@ export class DfFlight extends GlimmerElement {
                         max=${_totalPlacementsCount}
                         value=${_completedPlacementsCount}></gl-slider>
                 </gl-field>
-                <gl-field label="Current">
-                    <gl-text-input readonly type="output" value=${_currentBoard ?? "no board"}></gl-text-input>
-                    ${_currentPlacement &&
-                    html`<gl-text-input readonly type="output" value=${_currentPlacement.name ?? ""}></gl-text-input>`}
-                </gl-field>
-                <gl-field>
-                    <gl-stack horizontal part="status-badges" grow="1"> ${this._renderStatusBadges()} </gl-stack>
-                </gl-field>
-                <gl-field label="Last action">
-                    <gl-text-input readonly type="output" value=${_lastAction?.description ?? ""}></gl-text-input>
-                </gl-field>
+                ${_currentBoard || _currentPlacement
+                    ? html`<gl-field label="Current">
+                              <gl-text-input
+                                  readonly
+                                  type="output"
+                                  value=${_currentBoard ?? "no board"}></gl-text-input>
+                              ${_currentPlacement &&
+                              html`<gl-text-input
+                                  readonly
+                                  type="output"
+                                  value=${_currentPlacement.name ?? ""}></gl-text-input>`}
+                          </gl-field>
+                          <gl-field>
+                              <gl-stack horizontal part="status-badges" grow="1">
+                                  ${this._renderStatusBadges()}
+                              </gl-stack>
+                          </gl-field>`
+                    : nothing}
+                ${_lastAction && _lastAction.type != "flight_done"
+                    ? html`<gl-field label="Last action">
+                          <gl-text-input readonly type="output" value=${_lastAction?.description ?? ""}></gl-text-input>
+                      </gl-field>`
+                    : nothing}
                 ${!_outcome && _nextAction
                     ? html`<gl-field label="Next action">
                           <gl-text-input readonly type="output" value=${_nextAction?.description ?? ""}></gl-text-input>
@@ -164,94 +178,98 @@ export class DfFlight extends GlimmerElement {
             _currentPlacementActions: currentActions,
         } = this;
 
-        if (_state == "done") {
+        if (_state == "done" || _state == "not_started") {
             return nothing;
         }
 
         const isPaused = _runnerState === "paused";
 
+        const controls = [
+            isPaused && currentActions.takeoverFeed
+                ? html`<gl-button
+                      name="takeover_feed"
+                      variant="primary"
+                      icon="person"
+                      @--button-click=${actions.takeoverFeed}>
+                      Takeover feed
+                  </gl-button>`
+                : null,
+            isPaused && currentActions.takeoverPick
+                ? html`<gl-button
+                      name="takeover_pick"
+                      variant="primary"
+                      icon="person"
+                      @--button-click=${actions.takeoverPick}>
+                      Takeover pick
+                  </gl-button>`
+                : null,
+            isPaused && currentActions.takeoverAlign
+                ? html`<gl-button
+                      name="takeover_align"
+                      variant="primary"
+                      icon="person"
+                      @--button-click=${actions.takeoverAlign}>
+                      Takeover align
+                  </gl-button>`
+                : null,
+            isPaused && currentActions.retryAlign
+                ? html`<gl-button
+                      name="retry_align"
+                      variant="accent"
+                      quiet
+                      icon="square_dot"
+                      @--button-click=${actions.retryAlign}>
+                      Retry align
+                  </gl-button>`
+                : null,
+            isPaused && currentActions.retryPick
+                ? html`<gl-button
+                      name="retry_pick"
+                      variant="accent"
+                      quiet
+                      icon="colorize"
+                      @--button-click=${actions.retryPick}>
+                      Retry pick
+                  </gl-button>`
+                : null,
+            isPaused && currentActions.retryFeed
+                ? html`<gl-button
+                      name="retry_feed"
+                      variant="accent"
+                      quiet
+                      icon="cookie"
+                      @--button-click=${actions.retryFeed}>
+                      Retry feed
+                  </gl-button>`
+                : null,
+            _currentBoard
+                ? html`<gl-button
+                      name="cancel_board"
+                      variant="danger"
+                      icon="cancel"
+                      quiet
+                      @--button-click=${actions.cancelBoard}>
+                      Cancel board ${_currentBoard}
+                  </gl-button>`
+                : null,
+            currentActions.cancel
+                ? html`<gl-button
+                      name="cancel_placement"
+                      variant="danger"
+                      icon="cancel"
+                      quiet
+                      @--button-click=${actions.cancelPlacement}>
+                      Cancel placement ${_currentPlacement?.name}
+                  </gl-button>`
+                : null,
+        ].filter((c) => !!c);
+
+        if (controls.length === 0) {
+            return nothing;
+        }
+
         return html`<gl-field label="Controls" part="monitor-controls">
-            <gl-stack spacing="3">
-                ${[
-                    isPaused && currentActions.takeoverFeed
-                        ? html`<gl-button
-                              name="takeover_feed"
-                              variant="primary"
-                              icon="person"
-                              @--button-click=${actions.takeoverFeed}>
-                              Takeover feed
-                          </gl-button>`
-                        : nothing,
-                    isPaused && currentActions.takeoverPick
-                        ? html`<gl-button
-                              name="takeover_pick"
-                              variant="primary"
-                              icon="person"
-                              @--button-click=${actions.takeoverPick}>
-                              Takeover pick
-                          </gl-button>`
-                        : nothing,
-                    isPaused && currentActions.takeoverAlign
-                        ? html`<gl-button
-                              name="takeover_align"
-                              variant="primary"
-                              icon="person"
-                              @--button-click=${actions.takeoverAlign}>
-                              Takeover align
-                          </gl-button>`
-                        : nothing,
-                    isPaused && currentActions.retryAlign
-                        ? html`<gl-button
-                              name="retry_align"
-                              variant="accent"
-                              quiet
-                              icon="square_dot"
-                              @--button-click=${actions.retryAlign}>
-                              Retry align
-                          </gl-button>`
-                        : nothing,
-                    isPaused && currentActions.retryPick
-                        ? html`<gl-button
-                              name="retry_pick"
-                              variant="accent"
-                              quiet
-                              icon="colorize"
-                              @--button-click=${actions.retryPick}>
-                              Retry pick
-                          </gl-button>`
-                        : nothing,
-                    isPaused && currentActions.retryFeed
-                        ? html`<gl-button
-                              name="retry_feed"
-                              variant="accent"
-                              quiet
-                              icon="cookie"
-                              @--button-click=${actions.retryFeed}>
-                              Retry feed
-                          </gl-button>`
-                        : nothing,
-                    _currentBoard
-                        ? html`<gl-button
-                              name="cancel_board"
-                              variant="danger"
-                              icon="cancel"
-                              quiet
-                              @--button-click=${actions.cancelBoard}>
-                              Cancel board ${_currentBoard}
-                          </gl-button>`
-                        : nothing,
-                    currentActions.cancel
-                        ? html`<gl-button
-                              name="cancel_placement"
-                              variant="danger"
-                              icon="cancel"
-                              quiet
-                              @--button-click=${actions.cancelPlacement}>
-                              Cancel placement ${_currentPlacement?.name}
-                          </gl-button>`
-                        : nothing,
-                ]}
-            </gl-stack>
+            <gl-stack spacing="3"> ${controls} </gl-stack>
         </gl-field>`;
     }
 
