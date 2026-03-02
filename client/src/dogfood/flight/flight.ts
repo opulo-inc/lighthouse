@@ -115,9 +115,11 @@ export class DfFlight extends GlimmerElement {
 
         const isRunning = _runnerState == "running";
 
+        const humanRunnerState = _runnerState == "paused" ? "Step-by-step" : humanize(_runnerState);
+
         return html`<gl-panel label="Monitor" icon="timelapse" slot="sidebar" part="monitor">
             <gl-badge slot="actions" variant=${isRunning ? "accent" : "primary"} ?hidden=${!!_outcome}>
-                ${humanize(_runnerState)}
+                ${humanRunnerState}
             </gl-badge>
             <gl-badge slot="actions" variant="success" ?hidden=${!_outcome}>Finished</gl-badge>
             <gl-stack>
