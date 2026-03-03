@@ -77,7 +77,7 @@ class PlacementOutcome(StateEnum):
     """The operator chose to cancel this placement after it was started."""
 
     FAILED = enum.auto()
-    """The placement failed during automatic operation, see FailedReason for details."""
+    """The placement failed, see `failed_reason` for details."""
 
 
 @dataclass(kw_only=True, slots=True, repr=False)

@@ -117,13 +117,14 @@ class Helper:
     def advance(self) -> LastAction | None:
         return self.service.advance().last_action
 
-    def advance_until(self, action: LastActionComparable) -> None:
+    def advance_until(self, *actions: LastActionComparable) -> None:
         while new := self.advance():
-            if new == action:
-                return
-            if new == LastActionType.FLIGHT_DONE:
-                msg = f"flight completed before reaching {action!r}"
-                raise AssertionError(msg)
+            for action in actions:
+                if new == action:
+                    return
+                if new == LastActionType.FLIGHT_DONE:
+                    msg = f"flight completed before reaching {action!r}"
+                    raise AssertionError(msg)
 
     def advance_until_finished(self) -> Flight:
         self.advance_until(LastActionType.FINISHED_FLIGHT)
@@ -137,18 +138,18 @@ class Helper:
     def assert_completed(self):
         assert self.flight.outcome == Outcome.COMPLETED
 
-    def advance_until_r1(self, action: LastActionType) -> Placement:
-        self.advance_until((action, "ring-light", "R1"))
+    def advance_until_r1(self, *actions: LastActionType) -> Placement:
+        self.advance_until(*((action, "ring-light", "R1") for action in actions))
         return self.r1
 
     def advance_until_r1_fed(self):
-        return self.advance_until_r1(LastActionType.FED)
+        return self.advance_until_r1(LastActionType.FED, LastActionType.FEED_FAILED)
 
     def advance_until_r1_picked(self):
-        return self.advance_until_r1(LastActionType.PICKED)
+        return self.advance_until_r1(LastActionType.PICKED, LastActionType.PICK_FAILED)
 
     def advance_until_r1_aligned(self):
-        return self.advance_until_r1(LastActionType.ALIGNED)
+        return self.advance_until_r1(LastActionType.ALIGNED, LastActionType.ALIGN_FAILED)
 
     def advance_until_r1_placed(self):
         return self.advance_until_r1(LastActionType.PLACED)

@@ -14,33 +14,51 @@ from glimmer.common.string_case import to_sentence_case
 
 class LastActionType(StateEnum):
     STARTED_FLIGHT = enum.auto()
+    CANCELLED_FLIGHT = enum.auto()
+    FINISHED_FLIGHT = enum.auto()
 
     STARTED_BOARD = enum.auto()
-
-    STARTED_PLACEMENT = enum.auto()
-
-    TOOKOVER = enum.auto()
-    ABANDONED = enum.auto()
-
-    FED = enum.auto()
-    PICKED = enum.auto()
-    ALIGNED = enum.auto()
-    PLACED = enum.auto()
-    DISCARDED = enum.auto()
-
-    FAILED_PLACEMENT = enum.auto()
-    CANCELLED_PLACEMENT = enum.auto()
-    SKIPPED_PLACEMENT = enum.auto()
-    FINISHED_PLACEMENT = enum.auto()
-    RESET_PLACEMENT = enum.auto()
-
     FINISHED_BOARD = enum.auto()
     CANCELLED_BOARD = enum.auto()
     SKIPPED_BOARD = enum.auto()
     RESET_BOARD = enum.auto()
 
-    FINISHED_FLIGHT = enum.auto()
-    CANCELLED_FLIGHT = enum.auto()
+    STARTED_PLACEMENT = enum.auto()
+    CANCELLED_PLACEMENT = enum.auto()
+    SKIPPED_PLACEMENT = enum.auto()
+    FAILED_PLACEMENT = enum.auto()
+    FINISHED_PLACEMENT = enum.auto()
+    RESET_PLACEMENT = enum.auto()
+
+    STARTED_FEEDING = enum.auto()
+    FED = enum.auto()
+    FEED_FAILED = enum.auto()
+    TOOKOVER_FEED = enum.auto()
+    CONFIRMED_FED = enum.auto()
+    ABANDONED_FEED = enum.auto()
+
+    STARTED_PICKING = enum.auto()
+    PICKED = enum.auto()
+    PICK_FAILED = enum.auto()
+    TOOKOVER_PICK = enum.auto()
+    CONFIRMED_PICKED = enum.auto()
+    ADJUSTED_PICK_POSITION = enum.auto()
+    ABANDONED_PICK = enum.auto()
+
+    STARTED_ALIGNING = enum.auto()
+    ALIGNED = enum.auto()
+    ALIGN_FAILED = enum.auto()
+    TOOKOVER_ALIGN = enum.auto()
+    CONFIRMED_ALIGNED = enum.auto()
+    ADJUSTED_ALIGN_OPTIONS = enum.auto()
+    ADJUSTED_PART_POSE = enum.auto()
+    ABANDONED_ALIGN = enum.auto()
+
+    STARTED_PLACING = enum.auto()
+    PLACED = enum.auto()
+
+    STARTED_DISCARDING = enum.auto()
+    DISCARDED = enum.auto()
 
     FLIGHT_DONE = enum.auto()
 
@@ -51,7 +69,8 @@ class LastAction:
     intervention.
 
     In contrast to `NextAction`, this is log/record of what has actually happened and explicitly includes operator-
-    initiated actions like "cancelled placement" or "skipped board".
+    initiated actions like "cancelled placement" or "skipped board". This should mostly have a one-to-one correspondence
+    with functions in `operations.py`.
     """
 
     Type = LastActionType

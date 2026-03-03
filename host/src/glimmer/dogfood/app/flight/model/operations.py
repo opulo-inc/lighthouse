@@ -329,12 +329,25 @@ def reset_placement(flight: Flight, placement: Placement):
     )
 
 
-def _enter_takeover(placement: Placement, state: TakeoverState):
+def _enter_takeover(flight: Flight, placement: Placement, state: TakeoverState):
     placement.takeover_state = state
+
     if placement.takeover_reason is None:
         placement.takeover_reason = state
 
-    # TODO: LastAction for takeover?
+        match state:
+            case TakeoverState.FEED:
+                action = LastActionType.TOOKOVER_FEED
+            case TakeoverState.PICK:
+                action = LastActionType.TOOKOVER_PICK
+            case TakeoverState.ALIGN:
+                action = LastActionType.TOOKOVER_ALIGN
+
+        _set_last_action(
+            flight,
+            placement,
+            action,
+        )
 
 
 def _advance_takeover(placement: Placement) -> TakeoverState | None:
@@ -383,12 +396,11 @@ def start_feeding(flight: Flight, feeder_name: str):
 
     placement.feeder_name = feeder_name
 
-    # TODO: Possibly add last action types for started feeding/picking/aligning/placing.
-    # _set_last_action(
-    #     flight,
-    #     placement,
-    #     LastActionType.STARTED_FEEDING,
-    # )
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.STARTED_FEEDING,
+    )
 
 
 # TODO: Should this take our own FeedResult instead of feeders.FeedResult?
@@ -399,17 +411,12 @@ def finish_feeding(flight: Flight, result: feeders.FeedResult) -> bool:
 
     placement.feed_count += 1
 
-    _set_last_action(
-        flight,
-        placement,
-        LastActionType.FED,
-    )
-
     match result:
         case Ok(fed_part):
             placement.machine_feed_result = Ok(fed_part)
             placement.state = PlacementState.FED
-            return True
+
+            success = True
 
         case Err(error):
             placement.machine_feed_result = Err(
@@ -420,14 +427,27 @@ def finish_feeding(flight: Flight, result: feeders.FeedResult) -> bool:
                 )
             )
             placement.state = PlacementState.FEED_FAILED
-            return False
+
+            success = False
+
+        case _:
+            msg = f"unexpected feed result type, got {type(result)!r}: {result!r}"
+            raise TypeError(msg)
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.FED if success else LastActionType.FEED_FAILED,
+    )
+
+    return success
 
 
 def start_retry_feed(flight: Flight) -> bool:
     placement = flight.expect_current_placement
 
     if placement.takeover_state:
-        _enter_takeover(placement, TakeoverState.FEED)
+        _enter_takeover(flight, placement, TakeoverState.FEED)
 
     return placement.is_discardable
 
@@ -445,7 +465,7 @@ def takeover_feed(flight: Flight):
 
     placement.operator_feed_result = None
 
-    _enter_takeover(placement, TakeoverState.FEED)
+    _enter_takeover(flight, placement, TakeoverState.FEED)
 
 
 def confirm_fed(flight: Flight) -> bool:
@@ -466,7 +486,11 @@ def confirm_fed(flight: Flight) -> bool:
 
     placement.operator_feed_result = placement.feed_result
 
-    # TODO: Last action for confirming feed?
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.CONFIRMED_FED,
+    )
 
     return _advance_takeover(placement) == TakeoverState.PICK
 
@@ -490,7 +514,11 @@ def abandon_feed(flight: Flight):
 
     placement.clear_takeover()
 
-    # TODO: Last action for abandoning feed?
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.ABANDONED_FEED,
+    )
 
 
 #
@@ -518,6 +546,12 @@ def start_picking(flight: Flight) -> StartPickingResult:
     assert placement.fed_part is not None
     assert placement.pick_position is not None
 
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.STARTED_PICKING,
+    )
+
     return StartPickingResult(
         part=placement.part,
         fed_part=placement.fed_part,
@@ -533,27 +567,29 @@ def finish_picking(flight: Flight, result: PickResult) -> bool:
     placement.machine_pick_result = result
     placement.pick_count += 1
 
-    _set_last_action(
-        flight,
-        placement,
-        LastActionType.PICKED,
-    )
-
     match result:
         case Ok():
             placement.state = PlacementState.PICKED
-            return True
+            success = True
 
         case Err():
             placement.state = PlacementState.PICK_FAILED
-            return False
+            success = False
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.PICKED if success else LastActionType.PICK_FAILED,
+    )
+
+    return success
 
 
 def start_retry_pick(flight: Flight) -> bool:
     placement = flight.expect_current_placement
 
     if placement.takeover_state:
-        _enter_takeover(placement, TakeoverState.PICK)
+        _enter_takeover(flight, placement, TakeoverState.PICK)
 
     return placement.is_discardable
 
@@ -569,7 +605,7 @@ def takeover_pick(flight: Flight):
 
     placement.operator_pick_result = None
 
-    _enter_takeover(placement, TakeoverState.PICK)
+    _enter_takeover(flight, placement, TakeoverState.PICK)
 
 
 def adjust_pick_position(flight: Flight, position: Vec3):
@@ -579,6 +615,12 @@ def adjust_pick_position(flight: Flight, position: Vec3):
     placement.state.assert_in(PlacementState.PICKED, PlacementState.PICK_FAILED)
 
     placement.adjusted_pick_position = position
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.ADJUSTED_PICK_POSITION,
+    )
 
 
 def confirm_picked(flight: Flight) -> ConfirmPickedResult:
@@ -600,6 +642,12 @@ def confirm_picked(flight: Flight) -> ConfirmPickedResult:
     )
 
     continue_to_align = _advance_takeover(placement) == TakeoverState.ALIGN
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.CONFIRMED_PICKED,
+    )
 
     return ConfirmPickedResult(
         continue_to_align=continue_to_align,
@@ -636,6 +684,12 @@ def abandon_pick(flight: Flight):
         )
     )
 
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.ABANDONED_PICK,
+    )
+
     placement.clear_takeover()
 
 
@@ -658,6 +712,12 @@ def start_machine_aligning(flight: Flight) -> tuple[TargetPartPose, DetectionOpt
 
     placement.clear_align()
 
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.STARTED_ALIGNING,
+    )
+
     return placement.target_part_pose, placement.detection_options
 
 
@@ -670,18 +730,24 @@ def finish_machine_aligning(flight: Flight, result: MachineAlignResult) -> bool:
     placement.machine_align_count += 1
     placement.adjusted_part_pose = None
 
-    _set_last_action(flight, placement, LastActionType.ALIGNED)
-
     match result:
         case Ok(value):
             placement.last_part_pose = value.pose
             placement.state = PlacementState.ALIGNED
-            return True
+            success = True
 
         case Err(err):
             placement.last_part_pose = err.pose
             placement.state = PlacementState.ALIGN_FAILED
-            return False
+            success = True
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.ALIGNED if success else LastActionType.ALIGN_FAILED,
+    )
+
+    return success
 
 
 def takeover_align(flight: Flight, initial_pose: PartPose):
@@ -698,7 +764,7 @@ def takeover_align(flight: Flight, initial_pose: PartPose):
     if placement.machine_aligned_part is None or initial_pose != placement.machine_aligned_part.pose:
         placement.adjusted_part_pose = initial_pose
 
-    _enter_takeover(placement, TakeoverState.ALIGN)
+    _enter_takeover(flight, placement, TakeoverState.ALIGN)
 
 
 def adjust_detection_options(flight: Flight, options: DetectionOptions):
@@ -706,11 +772,23 @@ def adjust_detection_options(flight: Flight, options: DetectionOptions):
     placement.expect_takeover_align()
     placement.adjusted_detection_options = options
 
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.ADJUSTED_ALIGN_OPTIONS,
+    )
+
 
 def adjust_part_pose(flight: Flight, pose: PartPose):
     placement = flight.expect_current_placement
     placement.expect_takeover_align()
     placement.adjusted_part_pose = pose
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.ADJUSTED_PART_POSE,
+    )
 
 
 def confirm_aligned(flight: Flight) -> ConfirmAlignedResult:
@@ -742,7 +820,7 @@ def confirm_aligned(flight: Flight) -> ConfirmAlignedResult:
     _set_last_action(
         flight,
         placement,
-        LastActionType.ALIGNED,
+        LastActionType.CONFIRMED_ALIGNED,
     )
 
     _advance_takeover(placement)
@@ -786,6 +864,12 @@ def abandon_align(flight: Flight):
 
     placement.clear_takeover()
 
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.ABANDONED_ALIGN,
+    )
+
 
 #
 # Placing
@@ -801,6 +885,12 @@ def start_placing(flight: Flight) -> tuple[PartPose, PlacementPose]:
     )
 
     assert placement.part_pose is not None
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.STARTED_PLACING,
+    )
 
     return placement.part_pose, placement.job.pose
 
@@ -831,6 +921,12 @@ def start_discarding(flight: Flight):
     placement.state = placement.state.transition(
         DISCARDABLE_STATES,
         PlacementState.DISCARDING,
+    )
+
+    _set_last_action(
+        flight,
+        placement,
+        LastActionType.STARTED_DISCARDING,
     )
 
     return placement.part

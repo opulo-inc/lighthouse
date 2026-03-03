@@ -10,12 +10,12 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app.flight.model.pause_points import PausePointType
 from glimmer.dogfood.common import lifespan
 
 from .conftest import Helper
 from .machine import IMachine
-from .model import LastActionType, PausePoint, PlacementOutcome, PlacementState
+from .machine_stub import FEED_OK
+from .model import LastActionType, PausePoint, PausePointType, PlacementOutcome, PlacementState
 from .runner import Runner, State
 from .service import Service
 
@@ -86,7 +86,7 @@ def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
 
     runner.on_advanced.add_listener(emitted_results.append)
 
-    feed_result = pstub.method(machine.feed).return_value
+    feed_result = FEED_OK
     feed_entered = threading.Event()
     feed_continue = threading.Event()
 
