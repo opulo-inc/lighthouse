@@ -57,6 +57,8 @@ def test_ops_with_vec2():
 
     assert v + Vec2(1, 2) == Vec3(2, 4, 3)
     assert v - Vec2(1, 2) == Vec3(0, 0, 3)
+    assert Vec2(1, 2) + v == Vec2(2, 4)
+    assert Vec2(1, 2) - v == Vec2(0, 0)
 
 
 def test_pydantic():

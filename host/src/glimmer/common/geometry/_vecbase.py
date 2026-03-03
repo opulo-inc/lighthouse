@@ -118,17 +118,23 @@ class VecBase(metaclass=InstancePassthroughMeta):
         # This is faster than the equivalent generator expression:
         # result = (an + bn for an, bn in zip_longest(self._elements, other, fillvalue=0))
         result = list(self._elements)
+        maxi = self.dimensions - 1
 
         for i, bn in enumerate(other):
             result[i] += bn
+            if i == maxi:
+                break
 
         return self.__class__(*result)
 
     def __sub__(self, other: Iterable[float]) -> Self:
         result = list(self._elements)
+        maxi = self.dimensions - 1
 
         for i, bn in enumerate(other):
             result[i] -= bn
+            if i == maxi:
+                break
 
         return self.__class__(*result)
 
