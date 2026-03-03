@@ -35,9 +35,6 @@ class NextActionType(StateEnum):
     ALIGN = enum.auto()
     PLACE = enum.auto()
 
-    # NOTE: Autonomous never directly performs discard, only indirectly through abandon or fail states
-    # DISCARD = enum.auto()
-    # TODO: Replace with generic abandon? should fail be distinct?
     FAIL = enum.auto()
 
     FINISH_PLACEMENT = enum.auto()
@@ -49,14 +46,22 @@ class NextActionType(StateEnum):
 
 @dataclass(slots=True, frozen=True)
 class NextAction:
-    Type = NextActionType
+    """Next action describes the next expected action that flight will take *autonomously* based on its current state.
+
+    This action is taken either when the operator clicks "advance" or when the flight's autonomous worker is running.
+
+    This is used in a few places:
+    - By the UI to inform the operator of what to expect next.
+    - By tests to assert on expected state transitions.
+    - By the flight service to actually carry out the action during `advance()`.
+    """
 
     type: Final[NextActionType]
     board: Final[str | None] = None
     placement: Final[str | None] = None
     failed_reason: FailedReason | None = None
-    invalid_reason: str | None = None
     transient_state: PlacementState | None = None
+    invalid_reason: str | None = None
 
     @property
     def description(self) -> str:
@@ -68,19 +73,19 @@ class NextAction:
             item = None
 
         action = to_sentence_case(self.type.name)
-        transient_state = to_sentence_case(self.transient_state or "unknown transient state")
-        invalid_reason = f"({to_sentence_case(self.invalid_reason or 'unknown')})"
-        failed_reason = f"({to_sentence_case(self.failed_reason or 'unknown')})"
 
         match self.type:
             case NextActionType.TAKEOVER:
-                parts = ("awaiting operator action",)
+                return "Awaiting operator action"
             case NextActionType.TRANSIENT:
-                parts = (transient_state, item, "...")
+                transient_state = to_sentence_case(self.transient_state or "unknown transient state")
+                return f"{transient_state} {item} ..."
             case NextActionType.INVALID:
-                parts = (action, item, invalid_reason, "!")
+                invalid_reason = f"({to_sentence_case(self.invalid_reason or 'unknown')})"
+                return f"{action} {item} {invalid_reason}!"
             case NextActionType.FAIL:
-                parts = (action, item, failed_reason)
+                failed_reason = f"({to_sentence_case(self.failed_reason or 'unknown')})"
+                return f"Mark {item} as failed {failed_reason}"
             case NextActionType.NEXT_PLACEMENT | NextActionType.NEXT_BOARD:
                 parts = (action, "after", item)
             case _:
@@ -105,7 +110,14 @@ class NextAction:
     @override
     def __hash__(self) -> int:
         return hash(
-            (self.type, self.board, self.placement, self.failed_reason, self.invalid_reason, self.transient_state)
+            (
+                self.type,
+                self.board,
+                self.placement,
+                self.failed_reason,
+                self.invalid_reason,
+                self.transient_state,
+            )
         )
 
 
@@ -139,8 +151,8 @@ class NextActionBuilder:
         self,
         action: NextActionType,
         failed_reason: FailedReason | None = None,
-        invalid_reason: str | None = None,
         transient_state: PlacementState | None = None,
+        invalid_reason: str | None = None,
     ) -> NextAction:
         return NextAction(
             type=action,

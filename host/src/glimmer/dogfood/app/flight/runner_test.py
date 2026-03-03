@@ -53,10 +53,10 @@ def test_basics(runner: Runner, h: Helper):
 
     for placement_name in h.placement_names:
         assert next(emitted_iter) == (LastActionType.STARTED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (LastActionType.FED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (LastActionType.PICKED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (LastActionType.ALIGNED_PLACEMENT, "ring-light", placement_name)
-        assert next(emitted_iter) == (LastActionType.PLACED_PLACEMENT, "ring-light", placement_name)
+        assert next(emitted_iter) == (LastActionType.FED, "ring-light", placement_name)
+        assert next(emitted_iter) == (LastActionType.PICKED, "ring-light", placement_name)
+        assert next(emitted_iter) == (LastActionType.ALIGNED, "ring-light", placement_name)
+        assert next(emitted_iter) == (LastActionType.PLACED, "ring-light", placement_name)
         assert next(emitted_iter) == (LastActionType.FINISHED_PLACEMENT, "ring-light", placement_name)
 
     assert next(emitted_iter) == (LastActionType.FINISHED_BOARD, "ring-light")
@@ -113,7 +113,7 @@ def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
 
     assert runner.state == State.STOPPED
 
-    assert emitted_results[-1] == (LastActionType.FED_PLACEMENT, "ring-light", "D1"), (
+    assert emitted_results[-1] == (LastActionType.FED, "ring-light", "D1"), (
         "the last completed action should be feeding D1"
     )
     assert pstub.method(machine.pick).call_count == 0, (

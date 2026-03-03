@@ -14,7 +14,7 @@ from glimmer.dogfood.app import job
 from .board import Board, BoardState
 from .last_action import LastAction
 from .next_action import NextAction, NextActionBuilder, NextActionType
-from .placement import FailedReason, Placement, PlacementState
+from .placement import Placement, PlacementState
 
 
 class State(StateEnum):
@@ -153,27 +153,27 @@ class Flight:
             case PlacementState.FED:
                 return builder(NextActionType.PICK)
             case PlacementState.FEED_FAILED:
-                return builder.fail(FailedReason.FEED)
+                return builder.fail(PlacementState.FEED_FAILED)
             case PlacementState.PICKING as state:
                 return builder.transient(state)
             case PlacementState.PICKED:
                 return builder(NextActionType.ALIGN)
             case PlacementState.PICK_FAILED:
-                return builder.fail(FailedReason.PICK)
+                return builder.fail(PlacementState.PICK_FAILED)
             case PlacementState.ALIGNING as state:
                 return builder.transient(state)
             case PlacementState.ALIGNED:
                 return builder(NextActionType.PLACE)
             case PlacementState.ALIGN_FAILED:
-                return builder.fail(FailedReason.ALIGN)
+                return builder.fail(PlacementState.ALIGN_FAILED)
             case PlacementState.PLACING as state:
                 return builder.transient(state)
             case PlacementState.PLACED:
                 return builder(NextActionType.FINISH_PLACEMENT)
             case PlacementState.DISCARDING as state:
                 return builder.transient(state)
-            case PlacementState.DISCARDED:
-                return builder.fail(placement.failed_reason or FailedReason.OPERATOR)
+            case PlacementState.DISCARDED as state:
+                return builder.transient(state)
             case PlacementState.DONE:
                 # NOTE: This state isn't typically encountered, but handled gracefully here.
                 return builder(NextActionType.NEXT_PLACEMENT)

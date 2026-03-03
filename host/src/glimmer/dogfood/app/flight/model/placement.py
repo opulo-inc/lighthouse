@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Final, Literal, Self
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, is_ok
@@ -60,11 +60,11 @@ class TakeoverState(StateEnum):
     ALIGN = enum.auto()
 
 
-class FailedReason(StateEnum):
-    FEED = enum.auto()
-    PICK = enum.auto()
-    ALIGN = enum.auto()
-    OPERATOR = enum.auto()
+type FailedReason = Literal[
+    PlacementState.FEED_FAILED,
+    PlacementState.PICK_FAILED,
+    PlacementState.ALIGN_FAILED,
+]
 
 
 class PlacementOutcome(StateEnum):
@@ -77,7 +77,7 @@ class PlacementOutcome(StateEnum):
     """The operator chose to cancel this placement after it was started."""
 
     FAILED = enum.auto()
-    """The placement failed during automatic operation."""
+    """The placement failed during automatic operation, see FailedReason for details."""
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
@@ -88,7 +88,6 @@ class Placement:
 
     state: PlacementState = field(init=False, default=PlacementState.NOT_STARTED)
     outcome: PlacementOutcome | None = field(init=False, default=None)
-    failed_reason: FailedReason | None = field(init=False, default=None)
 
     # NOTE: This object keeps a lot of state related to specific phases, so most non-init properties are organized
     # alongside the relevant phase methods for clarity. This class can be conceptualized as somewhat hierarchical state
@@ -321,6 +320,8 @@ class Placement:
         return self.state == PlacementState.NOT_STARTED
 
     reset_count: int = field(init=False, default=0)
+
+    failed_reason: FailedReason | None = field(init=False, default=None)
 
 
 class FeedFailedReason(StateEnum):

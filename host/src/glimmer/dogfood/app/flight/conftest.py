@@ -142,16 +142,16 @@ class Helper:
         return self.r1
 
     def advance_until_r1_fed(self):
-        return self.advance_until_r1(LastActionType.FED_PLACEMENT)
+        return self.advance_until_r1(LastActionType.FED)
 
     def advance_until_r1_picked(self):
-        return self.advance_until_r1(LastActionType.PICKED_PLACEMENT)
+        return self.advance_until_r1(LastActionType.PICKED)
 
     def advance_until_r1_aligned(self):
-        return self.advance_until_r1(LastActionType.ALIGNED_PLACEMENT)
+        return self.advance_until_r1(LastActionType.ALIGNED)
 
     def advance_until_r1_placed(self):
-        return self.advance_until_r1(LastActionType.PLACED_PLACEMENT)
+        return self.advance_until_r1(LastActionType.PLACED)
 
 
 @pytest.fixture

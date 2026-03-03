@@ -31,4 +31,4 @@ def test_pause_point_matches() -> None:
     assert pp.matches_values("board", "placement", "part1", LastActionType.STARTED_PLACEMENT)
     assert pp.matches_values("board2", "placement2", "part1", LastActionType.STARTED_PLACEMENT)
     assert not pp.matches_values("board", "placement", "part2", LastActionType.STARTED_BOARD)
-    assert not pp.matches_values("board", "placement", "part1", LastActionType.FED_PLACEMENT)
+    assert not pp.matches_values("board", "placement", "part1", LastActionType.FED)

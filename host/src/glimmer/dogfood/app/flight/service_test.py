@@ -18,7 +18,6 @@ from .model import (
     BoardOutcome,
     BoardState,
     DetectionOptions,
-    FailedReason,
     FeedError,
     LastActionType,
     MachineAlignedPart,
@@ -40,10 +39,10 @@ def test_basics(service: Service):
 
     for placement_name in ("D1", "R1", "U1"):
         assert service.advance().last_action == (LastActionType.STARTED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance().last_action == (LastActionType.FED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance().last_action == (LastActionType.PICKED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance().last_action == (LastActionType.ALIGNED_PLACEMENT, "ring-light", placement_name)
-        assert service.advance().last_action == (LastActionType.PLACED_PLACEMENT, "ring-light", placement_name)
+        assert service.advance().last_action == (LastActionType.FED, "ring-light", placement_name)
+        assert service.advance().last_action == (LastActionType.PICKED, "ring-light", placement_name)
+        assert service.advance().last_action == (LastActionType.ALIGNED, "ring-light", placement_name)
+        assert service.advance().last_action == (LastActionType.PLACED, "ring-light", placement_name)
         assert service.advance().last_action == (LastActionType.FINISHED_PLACEMENT, "ring-light", placement_name)
 
     assert service.advance().last_action == (LastActionType.FINISHED_BOARD, "ring-light")
@@ -62,7 +61,7 @@ class TestFeed:
         placement = h.r1
         assert placement.state == PlacementState.DONE, "should be done"
         assert placement.outcome == PlacementOutcome.FAILED, "should have marked R1 as failed"
-        assert placement.failed_reason == FailedReason.FEED, "should have failed due to feed failure"
+        assert placement.failed_reason == PlacementState.FEED_FAILED, "should have failed due to feed failure"
         assert placement.discard_count == 0, "should not have been discarded, since it was never picked"
 
         assert h.u1.outcome == PlacementOutcome.PLACED, "should have still completed U1"
@@ -192,7 +191,7 @@ class TestPick:
         placement = h.r1
 
         assert placement.outcome == PlacementOutcome.FAILED, "should have marked R1 as failed"
-        assert placement.failed_reason == FailedReason.PICK, "should have failed due to pick failure"
+        assert placement.failed_reason == PlacementState.PICK_FAILED, "should have failed due to pick failure"
         assert placement.discard_count == 1, (
             "should have been discarded, since an attempted pick could still have something on the nozzle"
         )
@@ -408,7 +407,7 @@ class TestAlign:
 
         placement = h.r1
         assert placement.outcome == PlacementOutcome.FAILED, "should have marked R1 as failed"
-        assert placement.failed_reason == FailedReason.ALIGN, "should have failed due to align failure"
+        assert placement.failed_reason == PlacementState.ALIGN_FAILED, "should have failed due to align failure"
         assert placement.discard_count == 1, "should have been discarded, since it was picked"
 
         placement = h.u1

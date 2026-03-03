@@ -14,37 +14,51 @@ from glimmer.common.string_case import to_sentence_case
 
 class LastActionType(StateEnum):
     STARTED_FLIGHT = enum.auto()
+
     STARTED_BOARD = enum.auto()
+
     STARTED_PLACEMENT = enum.auto()
-    FED_PLACEMENT = enum.auto()
-    PICKED_PLACEMENT = enum.auto()
-    ALIGNED_PLACEMENT = enum.auto()
-    PLACED_PLACEMENT = enum.auto()
-    DISCARDED_PLACEMENT = enum.auto()
+
+    TOOKOVER = enum.auto()
+    ABANDONED = enum.auto()
+
+    FED = enum.auto()
+    PICKED = enum.auto()
+    ALIGNED = enum.auto()
+    PLACED = enum.auto()
+    DISCARDED = enum.auto()
+
     FAILED_PLACEMENT = enum.auto()
     CANCELLED_PLACEMENT = enum.auto()
     SKIPPED_PLACEMENT = enum.auto()
     FINISHED_PLACEMENT = enum.auto()
     RESET_PLACEMENT = enum.auto()
+
     FINISHED_BOARD = enum.auto()
     CANCELLED_BOARD = enum.auto()
     SKIPPED_BOARD = enum.auto()
     RESET_BOARD = enum.auto()
+
     FINISHED_FLIGHT = enum.auto()
     CANCELLED_FLIGHT = enum.auto()
-    PLACEMENT_DONE = enum.auto()
-    BOARD_DONE = enum.auto()
+
     FLIGHT_DONE = enum.auto()
 
 
 @dataclass(slots=True, frozen=True)
 class LastAction:
+    """Last action describes the most recent action that flight took, either autonomously or through operator
+    intervention.
+
+    In contrast to `NextAction`, this is log/record of what has actually happened and explicitly includes operator-
+    initiated actions like "cancelled placement" or "skipped board".
+    """
+
     Type = LastActionType
 
     type: Final[LastActionType]
     board: Final[str | None] = None
     placement: Final[str | None] = None
-    part: Final[str | None] = None
 
     @property
     def description(self):

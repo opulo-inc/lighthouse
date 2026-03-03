@@ -65,7 +65,6 @@ def cancel_flight(flight: Flight) -> bool:
     return True
 
 
-# TODO: Is this needed now?
 def finish_flight(flight: Flight):
     flight.state = flight.state.transition(
         State.IN_PROGRESS,
@@ -189,21 +188,6 @@ def reset_board(flight: Flight, board: Board):
     )
 
 
-# TODO: This could be eliminated with a "domain service"
-def handle_placement_reset(flight: Flight, board: Board):
-    # If this is marked as done and one of our placements was reset, we need to soft-reset the board as well -
-    # move it back to not_started and clear the outcome, but leave other placement states as-is.
-    if not board.is_done:
-        return
-
-    if all(p.is_done for p in board.placements.values()):
-        # If all placements are still done, we can stay done.
-        return
-
-    board.state = BoardState.NOT_STARTED
-    board.outcome = None
-
-
 #
 # Placement
 #
@@ -237,7 +221,9 @@ def start_placement(flight: Flight):
 def cancel_placement(flight: Flight):
     """An operator-initiated action for cancelling a placement that is *in-progress*.
 
-    Use `skip()` for cancelling placements that have not yet started."""
+    Use `skip()` for cancelling placements that have not yet started.
+    """
+
     placement = flight.expect_current_placement
 
     if not placement.is_cancellable:
@@ -279,8 +265,8 @@ def cancel_or_skip_placement(flight: Flight, placement: Placement) -> bool:
     return False
 
 
-def fail_placement(flight: Flight, reason: FailedReason):
-    """Fail is a called by `advance()` to mark the placement as failed during automatic operation."""
+def fail_placement(flight: Flight, reason: FailedReason | None):
+    """Fail is typically called by `advance()` to mark the placement as failed during automatic operation."""
     placement = flight.expect_current_placement
 
     placement.state = placement.state.transition(
@@ -321,7 +307,6 @@ def reset_placement(flight: Flight, placement: Placement):
     placement.state = placement.state.transition(PlacementState.DONE, PlacementState.NOT_STARTED)
     placement.reset_count += 1
     placement.outcome = None
-    placement.failed_reason = None
     placement.clear_takeover()
     placement.clear_feed()
     placement.clear_pick(clear_pick_position=True)
@@ -417,7 +402,7 @@ def finish_feeding(flight: Flight, result: feeders.FeedResult) -> bool:
     _set_last_action(
         flight,
         placement,
-        LastActionType.FED_PLACEMENT,
+        LastActionType.FED,
     )
 
     match result:
@@ -551,7 +536,7 @@ def finish_picking(flight: Flight, result: PickResult) -> bool:
     _set_last_action(
         flight,
         placement,
-        LastActionType.PICKED_PLACEMENT,
+        LastActionType.PICKED,
     )
 
     match result:
@@ -685,7 +670,7 @@ def finish_machine_aligning(flight: Flight, result: MachineAlignResult) -> bool:
     placement.machine_align_count += 1
     placement.adjusted_part_pose = None
 
-    _set_last_action(flight, placement, LastActionType.ALIGNED_PLACEMENT)
+    _set_last_action(flight, placement, LastActionType.ALIGNED)
 
     match result:
         case Ok(value):
@@ -757,7 +742,7 @@ def confirm_aligned(flight: Flight) -> ConfirmAlignedResult:
     _set_last_action(
         flight,
         placement,
-        LastActionType.ALIGNED_PLACEMENT,
+        LastActionType.ALIGNED,
     )
 
     _advance_takeover(placement)
@@ -831,7 +816,7 @@ def finish_placing(flight: Flight):
     _set_last_action(
         flight,
         placement,
-        LastActionType.PLACED_PLACEMENT,
+        LastActionType.PLACED,
     )
 
 
@@ -840,16 +825,13 @@ def finish_placing(flight: Flight):
 #
 
 
-def start_discarding(flight: Flight, reason: FailedReason | None = None):
+def start_discarding(flight: Flight):
     placement = flight.expect_current_placement
 
     placement.state = placement.state.transition(
         DISCARDABLE_STATES,
         PlacementState.DISCARDING,
     )
-
-    if reason is not None:
-        placement.failed_reason = reason
 
     return placement.part
 
@@ -867,5 +849,5 @@ def finish_discarding(flight: Flight):
     _set_last_action(
         flight,
         placement,
-        LastActionType.DISCARDED_PLACEMENT,
+        LastActionType.DISCARDED,
     )

@@ -14,6 +14,7 @@ from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError
+from glimmer.dogfood.app.flight.model.placement import FailedReason
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.common.store import NotFoundError
@@ -22,7 +23,6 @@ from .machine import IMachine
 from .model import (
     Board,
     DetectionOptions,
-    FailedReason,
     Flight,
     LastAction,
     LastActionType,
@@ -123,9 +123,7 @@ class Service:
                 self.place()
                 return
             case NextActionType.FAIL:
-                self._fail_placement(
-                    reason=action.failed_reason,
-                )
+                self._fail_placement(reason=action.failed_reason)
                 return
             case NextActionType.FINISH_PLACEMENT:
                 operations.finish_placement(flight)
@@ -247,6 +245,18 @@ class Service:
             s.save()
 
             self.machine.clear_pick(s.placement.part)
+
+            return s.placement
+
+    def discard(self) -> Placement:
+        with self._placement_session() as s:
+            part = operations.start_discarding(s.flight)
+            s.save()
+
+            self.machine.discard(part=part)
+
+            operations.finish_discarding(s.flight)
+            s.save()
 
             return s.placement
 
@@ -390,24 +400,6 @@ class Service:
             return s.placement
 
     #
-    # Discarding
-    #
-
-    def discard(self, reason: FailedReason | None = None) -> Placement:
-        with self._placement_session() as s:
-            part = operations.start_discarding(s.flight, reason=reason)
-            s.save()
-
-            self.machine.discard(
-                part=part,
-            )
-
-            operations.finish_discarding(s.flight)
-            s.save()
-
-            return s.placement
-
-    #
     # Cancellation
     #
 
@@ -509,15 +501,12 @@ class Service:
 
             return placement
 
-    def _fail_placement(
-        self,
-        reason: FailedReason | None = None,
-    ):
+    def _fail_placement(self, reason: FailedReason | None):
         with self._placement_session() as s:
             if s.placement.is_discardable:
-                self.discard(reason=reason)
+                self.discard()
 
-            operations.fail_placement(s.flight, reason=reason or FailedReason.OPERATOR)
+            operations.fail_placement(s.flight, reason=reason)
             s.save()
 
 

@@ -35,11 +35,11 @@ class PausePointType(StateEnum):
 
 _ACTION_MAP = {
     LastActionType.STARTED_PLACEMENT: PausePointType.STARTED,
-    LastActionType.FED_PLACEMENT: PausePointType.FED,
-    LastActionType.PICKED_PLACEMENT: PausePointType.PICKED,
-    LastActionType.ALIGNED_PLACEMENT: PausePointType.ALIGNED,
-    LastActionType.PLACED_PLACEMENT: PausePointType.PLACED,
-    LastActionType.DISCARDED_PLACEMENT: PausePointType.DISCARDED,
+    LastActionType.FED: PausePointType.FED,
+    LastActionType.PICKED: PausePointType.PICKED,
+    LastActionType.ALIGNED: PausePointType.ALIGNED,
+    LastActionType.PLACED: PausePointType.PLACED,
+    LastActionType.DISCARDED: PausePointType.DISCARDED,
 }
 _FAILED_STATES = {
     PlacementState.FEED_FAILED,
