@@ -6,16 +6,19 @@
   "state": "done",
   "outcome": "partially_completed",
   "last_action": {
-    "type": "flight_done",
+    "type": "done",
     "board": null,
     "placement": null,
-    "description": "Flight done"
+    "description": "Done",
+    "finished_ms": 0
   },
   "next_action": {
-    "description": "None",
-    "action": "none",
+    "type": "none",
     "board": null,
-    "placement": null
+    "placement": null,
+    "description": "None",
+    "failed_reason": null,
+    "invalid_reason": null
   },
   "boards": [
     {
@@ -41,6 +44,11 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -67,6 +75,11 @@
               3.0
             ]
           },
+          "feed_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "pick_count": 1,
           "pick_position": [
             1.0,
@@ -90,6 +103,11 @@
               2.0,
               3.0
             ]
+          },
+          "pick_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
           },
           "destination_pose": {
             "local_position": [
@@ -286,6 +304,11 @@
             },
             "image_url": "/managed-images/00000000000000000000000001"
           },
+          "align_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -309,16 +332,19 @@
           "state": "done",
           "outcome": "skipped",
           "failed_reason": null,
+          "timespan": null,
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
           "fed_part": null,
+          "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
           "pick_result": null,
           "picked_part": null,
+          "pick_timespan": null,
           "destination_pose": {
             "local_position": [
               25.3,
@@ -349,6 +375,7 @@
           },
           "adjusted_detection_options": null,
           "aligned_part": null,
+          "align_timespan": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -372,6 +399,11 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -398,6 +430,11 @@
               3.0
             ]
           },
+          "feed_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "pick_count": 1,
           "pick_position": [
             1.0,
@@ -421,6 +458,11 @@
               2.0,
               3.0
             ]
+          },
+          "pick_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
           },
           "destination_pose": {
             "local_position": [
@@ -617,12 +659,22 @@
             },
             "image_url": "/managed-images/00000000000000000000000002"
           },
+          "align_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
           "is_cancellable": false
         }
       ],
+      "timespan": {
+        "start_ms": 0,
+        "end_ms": 0,
+        "duration_ms": 0
+      },
       "is_done": true,
       "is_skippable": false,
       "is_cancellable": false,

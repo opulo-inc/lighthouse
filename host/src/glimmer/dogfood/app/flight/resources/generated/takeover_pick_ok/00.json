@@ -10,7 +10,7 @@
   ],
   "pause_on_fail": true,
   "paused_on": {
-    "last_action": "picked_placement",
+    "last_action": "picked",
     "board": "ring-light",
     "placement": "R1",
     "pause_point": {
@@ -23,16 +23,19 @@
   "state": "in_progress",
   "outcome": null,
   "last_action": {
-    "type": "picked_placement",
+    "type": "tookover_pick",
     "board": "ring-light",
     "placement": "R1",
-    "description": "Picked placement ring-light : R1"
+    "description": "Tookover pick ring-light : R1",
+    "finished_ms": 0
   },
   "next_action": {
-    "description": "awaiting operator action",
-    "action": "takeover",
+    "type": "takeover",
     "board": "ring-light",
-    "placement": "R1"
+    "placement": "R1",
+    "description": "Awaiting operator action",
+    "failed_reason": null,
+    "invalid_reason": null
   },
   "boards": [
     {
@@ -58,6 +61,11 @@
           "state": "done",
           "outcome": "placed",
           "failed_reason": null,
+          "timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -84,6 +92,11 @@
               3.0
             ]
           },
+          "feed_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "pick_count": 1,
           "pick_position": [
             1.0,
@@ -108,17 +121,22 @@
               3.0
             ]
           },
+          "pick_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "destination_pose": {
             "local_position": [
-              20.0,
-              35.0
+              25.3,
+              36.3
             ],
-            "local_rotation": 0.0,
+            "local_rotation": 180.0,
             "world_position": [
-              320.0,
-              235.0
+              325.3,
+              236.3
             ],
-            "world_rotation": 0.0
+            "world_rotation": 180.0
           },
           "target_part_pose": {
             "nozzle": "right",
@@ -303,6 +321,11 @@
             },
             "image_url": "/managed-images/00000000000000000000000001"
           },
+          "align_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -326,6 +349,11 @@
           "state": "picked",
           "outcome": null,
           "failed_reason": null,
+          "timespan": {
+            "start_ms": 0,
+            "end_ms": null,
+            "duration_ms": null
+          },
           "takeover_state": "pick",
           "takeover_reason": "pick",
           "feed_count": 1,
@@ -352,6 +380,11 @@
               3.0
             ]
           },
+          "feed_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "pick_count": 1,
           "pick_position": [
             1.0,
@@ -375,6 +408,11 @@
               2.0,
               3.0
             ]
+          },
+          "pick_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
           },
           "destination_pose": {
             "local_position": [
@@ -406,6 +444,7 @@
           },
           "adjusted_detection_options": null,
           "aligned_part": null,
+          "align_timespan": null,
           "discard_count": 0,
           "is_discardable": true,
           "is_skippable": false,
@@ -429,16 +468,19 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "timespan": null,
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
           "fed_part": null,
+          "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
           "pick_result": null,
           "picked_part": null,
+          "pick_timespan": null,
           "destination_pose": {
             "local_position": [
               25.1,
@@ -469,12 +511,18 @@
           },
           "adjusted_detection_options": null,
           "aligned_part": null,
+          "align_timespan": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
           "is_cancellable": false
         }
       ],
+      "timespan": {
+        "start_ms": 0,
+        "end_ms": null,
+        "duration_ms": null
+      },
       "is_done": false,
       "is_skippable": false,
       "is_cancellable": true,
@@ -505,6 +553,11 @@
     "state": "picked",
     "outcome": null,
     "failed_reason": null,
+    "timespan": {
+      "start_ms": 0,
+      "end_ms": null,
+      "duration_ms": null
+    },
     "takeover_state": "pick",
     "takeover_reason": "pick",
     "feed_count": 1,
@@ -531,6 +584,11 @@
         3.0
       ]
     },
+    "feed_timespan": {
+      "start_ms": 0,
+      "end_ms": 0,
+      "duration_ms": 0
+    },
     "pick_count": 1,
     "pick_position": [
       1.0,
@@ -554,6 +612,11 @@
         2.0,
         3.0
       ]
+    },
+    "pick_timespan": {
+      "start_ms": 0,
+      "end_ms": 0,
+      "duration_ms": 0
     },
     "destination_pose": {
       "local_position": [
@@ -585,6 +648,7 @@
     },
     "adjusted_detection_options": null,
     "aligned_part": null,
+    "align_timespan": null,
     "discard_count": 0,
     "is_discardable": true,
     "is_skippable": false,

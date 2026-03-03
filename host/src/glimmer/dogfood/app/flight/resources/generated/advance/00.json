@@ -6,16 +6,19 @@
   "state": "in_progress",
   "outcome": null,
   "last_action": {
-    "type": "fed_placement",
+    "type": "fed",
     "board": "ring-light",
     "placement": "D1",
-    "description": "Fed placement ring-light : D1"
+    "description": "Fed ring-light : D1",
+    "finished_ms": 0
   },
   "next_action": {
-    "description": "Pick ring-light : D1",
-    "action": "pick",
+    "type": "pick",
     "board": "ring-light",
-    "placement": "D1"
+    "placement": "D1",
+    "description": "Pick ring-light : D1",
+    "failed_reason": null,
+    "invalid_reason": null
   },
   "boards": [
     {
@@ -41,6 +44,11 @@
           "state": "fed",
           "outcome": null,
           "failed_reason": null,
+          "timespan": {
+            "start_ms": 0,
+            "end_ms": null,
+            "duration_ms": null
+          },
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
@@ -67,6 +75,11 @@
               3.0
             ]
           },
+          "feed_timespan": {
+            "start_ms": 0,
+            "end_ms": 0,
+            "duration_ms": 0
+          },
           "pick_count": 0,
           "pick_position": [
             1.0,
@@ -75,6 +88,7 @@
           ],
           "pick_result": null,
           "picked_part": null,
+          "pick_timespan": null,
           "destination_pose": {
             "local_position": [
               20.0,
@@ -105,6 +119,7 @@
           },
           "adjusted_detection_options": null,
           "aligned_part": null,
+          "align_timespan": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": false,
@@ -128,16 +143,19 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "timespan": null,
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
           "fed_part": null,
+          "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
           "pick_result": null,
           "picked_part": null,
+          "pick_timespan": null,
           "destination_pose": {
             "local_position": [
               25.3,
@@ -168,6 +186,7 @@
           },
           "adjusted_detection_options": null,
           "aligned_part": null,
+          "align_timespan": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
@@ -191,16 +210,19 @@
           "state": "not_started",
           "outcome": null,
           "failed_reason": null,
+          "timespan": null,
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
           "fed_part": null,
+          "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
           "pick_result": null,
           "picked_part": null,
+          "pick_timespan": null,
           "destination_pose": {
             "local_position": [
               25.1,
@@ -231,12 +253,18 @@
           },
           "adjusted_detection_options": null,
           "aligned_part": null,
+          "align_timespan": null,
           "discard_count": 0,
           "is_discardable": false,
           "is_skippable": true,
           "is_cancellable": false
         }
       ],
+      "timespan": {
+        "start_ms": 0,
+        "end_ms": null,
+        "duration_ms": null
+      },
       "is_done": false,
       "is_skippable": false,
       "is_cancellable": true,
@@ -267,6 +295,11 @@
     "state": "fed",
     "outcome": null,
     "failed_reason": null,
+    "timespan": {
+      "start_ms": 0,
+      "end_ms": null,
+      "duration_ms": null
+    },
     "takeover_state": null,
     "takeover_reason": null,
     "feed_count": 1,
@@ -293,6 +326,11 @@
         3.0
       ]
     },
+    "feed_timespan": {
+      "start_ms": 0,
+      "end_ms": 0,
+      "duration_ms": 0
+    },
     "pick_count": 0,
     "pick_position": [
       1.0,
@@ -301,6 +339,7 @@
     ],
     "pick_result": null,
     "picked_part": null,
+    "pick_timespan": null,
     "destination_pose": {
       "local_position": [
         20.0,
@@ -331,6 +370,7 @@
     },
     "adjusted_detection_options": null,
     "aligned_part": null,
+    "align_timespan": null,
     "discard_count": 0,
     "is_discardable": false,
     "is_skippable": false,
