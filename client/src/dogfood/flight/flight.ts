@@ -150,7 +150,7 @@ export class DfFlight extends GlimmerElement {
                               </gl-stack>
                           </gl-field>`
                     : nothing}
-                ${_lastAction && _lastAction.type != "flight_done"
+                ${_lastAction && _lastAction.type != "done"
                     ? html`<gl-field label="Last action">
                           <gl-text-input readonly type="output" value=${_lastAction?.description ?? ""}></gl-text-input>
                       </gl-field>`

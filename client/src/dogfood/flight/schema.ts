@@ -11,6 +11,12 @@ import type { Part } from "../job/schema";
 
 /* See host/src/glimmer/dogfood/app/flight/rpc.py */
 
+export type Timespan = {
+    start_ms: number;
+    end_ms: number | null;
+    duration_ms: number | null;
+};
+
 export type Flight = {
     runner_state: RunnerState;
     pause_points: PausePoint[];
@@ -18,6 +24,7 @@ export type Flight = {
     paused_on: PausedOn | null;
     state: State;
     outcome: Outcome | null;
+    timespan: Timespan | null;
     boards: Board[];
     current_board: string | null;
     current_board_state: BoardState | null;
@@ -62,27 +69,50 @@ export type LastAction = {
     board: string | null;
     placement: string | null;
     description: string;
+    finished_ms: number | null;
 };
 
 export type LastActionType =
+    | "done"
     | "started_flight"
+    | "cancelled_flight"
+    | "finished_flight"
     | "started_board"
-    | "started_placement"
-    | "fed_placement"
-    | "picked_placement"
-    | "aligned_placement"
-    | "placed_placement"
-    | "discarded_placement"
-    | "failed_placement"
-    | "cancelled_placement"
-    | "finished_placement"
     | "finished_board"
     | "cancelled_board"
-    | "finished_flight"
-    | "cancelled_flight"
-    | "placement_done"
-    | "board_done"
-    | "flight_done";
+    | "skipped_board"
+    | "reset_board"
+    | "started_placement"
+    | "cancelled_placement"
+    | "skipped_placement"
+    | "failed_placement"
+    | "finished_placement"
+    | "reset_placement"
+    | "started_feeding"
+    | "fed"
+    | "feed_failed"
+    | "tookover_feed"
+    | "confirmed_fed"
+    | "abandoned_feed"
+    | "started_picking"
+    | "picked"
+    | "pick_failed"
+    | "tookover_pick"
+    | "confirmed_picked"
+    | "adjusted_pick_position"
+    | "abandoned_pick"
+    | "started_aligning"
+    | "aligned"
+    | "align_failed"
+    | "tookover_align"
+    | "confirmed_aligned"
+    | "adjusted_align_options"
+    | "adjusted_part_pose"
+    | "abandoned_align"
+    | "started_placing"
+    | "placed"
+    | "started_discarding"
+    | "discarded";
 
 export type NextAction = {
     type: NextActionType;
@@ -93,9 +123,9 @@ export type NextAction = {
 
 export type NextActionType =
     | "none"
-    | "transient"
-    | "operator"
     | "invalid"
+    | "transient"
+    | "takeover"
     | "start_flight"
     | "start_board"
     | "start_placement"
@@ -114,6 +144,7 @@ export type Board = {
     name: string;
     state: BoardState;
     outcome: BoardOutcome;
+    timespan: Timespan | null;
     placements: Placement[];
     is_done: boolean;
     is_skippable: boolean;
@@ -134,6 +165,7 @@ export type Placement = {
     state: PlacementState;
     outcome: PlacementOutcome | null;
     failed_reason: FailedReason;
+    timespan: Timespan | null;
 
     takeover_state: TakeoverState | null;
     takeover_reason: TakeoverState | null;
@@ -142,11 +174,13 @@ export type Placement = {
     feeder_name: string | null;
     feed_result: FeedResult | null;
     fed_part: FedPart | null;
+    feed_timespan: Timespan | null;
 
     pick_count: number;
     pick_position: Vec3 | null;
     pick_result: PickResult | null;
     picked_part: PickedPart | null;
+    pick_timespan: Timespan | null;
 
     destination_pose: PlacementPose;
     target_part_pose: TargetPartPose;
@@ -158,6 +192,7 @@ export type Placement = {
     detection_options: DetectionOptions;
     adjusted_detection_options: DetectionOptions | null;
     aligned_part: AlignedPart | null;
+    align_timespan: Timespan | null;
 
     discard_count: number;
     is_discardable: boolean;
@@ -188,7 +223,7 @@ export type PlacementState =
 
 export type PlacementOutcome = "cancelled" | "skipped" | "failed" | "placed";
 
-export type FailedReason = "feed" | "pick" | "align" | "operator";
+export type FailedReason = "feed" | "pick" | "align";
 
 export type TakeoverState = "feed" | "pick" | "align";
 

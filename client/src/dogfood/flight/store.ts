@@ -16,6 +16,7 @@ const { store, mutate, query, isBusy } = create<Flight>("flight", {
     paused_on: null,
     state: "not_started",
     outcome: null,
+    timespan: null,
     boards: [],
     current_board: null,
     current_board_state: null,
