@@ -54,12 +54,29 @@ def test_basics(service: Service):
 
 
 class TestFeed:
+    def test_ok(self, h: Helper):
+        h.advance_until_finished()
+
+        placement = h.r1
+        assert placement.state == PlacementState.DONE
+        assert placement.outcome == PlacementOutcome.PLACED
+        assert placement.feed_count == 1
+        assert placement.feed_timespan is not None
+        assert placement.feeder_name is not None
+        assert is_ok(placement.feed_result)
+        assert is_ok(placement.machine_feed_result)
+        assert placement.operator_feed_result is None, (
+            "should not have an operator feed result for a successful machine feed"
+        )
+
+        h.assert_completed()
+
     def test_fail_then_advance(self, h: Helper):
         h.err_on_r1_feed = True
         h.advance_until_finished()
 
         placement = h.r1
-        assert placement.state == PlacementState.DONE, "should be done"
+        assert placement.state == PlacementState.DONE
         assert placement.outcome == PlacementOutcome.FAILED, "should have marked R1 as failed"
         assert placement.failed_reason == PlacementState.FEED_FAILED, "should have failed due to feed failure"
         assert placement.discard_count == 0, "should not have been discarded, since it was never picked"
@@ -160,6 +177,22 @@ class TestFeedTakeover:
 
 
 class TestPick:
+    def test_ok(self, h: Helper):
+        h.advance_until_finished()
+
+        placement = h.r1
+        assert placement.state == PlacementState.DONE
+        assert placement.outcome == PlacementOutcome.PLACED
+        assert placement.pick_count == 1
+        assert placement.pick_timespan is not None
+        assert is_ok(placement.pick_result)
+        assert is_ok(placement.machine_pick_result)
+        assert placement.operator_pick_result is None, (
+            "should not have an operator pick result for a successful machine pick"
+        )
+
+        h.assert_completed()
+
     def test_ok_then_retry(self, h: Helper, service: Service):
         # Expectation: Operator should be able to retry a successful pick, because the operator knows best. :)
         # This should cause a discard, since there might be a part on the nozzle.
@@ -400,6 +433,22 @@ class TestPickTakeover:
 
 
 class TestAlign:
+    def test_ok(self, h: Helper):
+        h.advance_until_finished()
+
+        placement = h.r1
+        assert placement.state == PlacementState.DONE
+        assert placement.outcome == PlacementOutcome.PLACED
+        assert placement.machine_align_count == 1
+        assert placement.align_timespan is not None
+        assert is_ok(placement.align_result)
+        assert is_ok(placement.machine_align_result)
+        assert placement.operator_align_result is None, (
+            "should not have an operator align result for a successful machine align"
+        )
+
+        h.assert_completed()
+
     def test_fail_then_advance(self, h: Helper):
         # Expectation: After an align failure, advancing should discard and fail the placement.
         h.err_on_r1_align = True
@@ -734,10 +783,14 @@ class TestAlignTakeover:
 
 
 class TestCancelPlacement:
-    def check_rest(self, h: Helper):
+    def check(self, h: Helper):
         h.advance_until_finished()
-        # R1 should still be cancelled
+
+        # R1 should be cancelled
         assert h.r1.outcome == PlacementOutcome.CANCELLED
+        assert h.r1.state == PlacementState.DONE
+        assert h.r1.timespan is not None
+        assert h.r1.timespan.finished_ms is not None
 
         # All other placements should be placed
         assert h.d1.outcome == PlacementOutcome.PLACED
@@ -758,7 +811,7 @@ class TestCancelPlacement:
         assert placement.outcome == PlacementOutcome.CANCELLED, "should have been cancelled"
         assert placement.discard_count == 0, "should not have been discarded, since it was never picked"
 
-        self.check_rest(h)
+        self.check(h)
 
     def test_after_picked(self, h: Helper, service: Service):
         # Expectation: The operator should be able to cancel the current placement, and doing so after picking should
@@ -773,7 +826,7 @@ class TestCancelPlacement:
         assert placement.outcome == PlacementOutcome.CANCELLED, "should have been cancelled"
         assert placement.discard_count == 1, "should have been discarded, since it had been picked"
 
-        self.check_rest(h)
+        self.check(h)
 
 
 class TestCancelBoard:
@@ -788,6 +841,8 @@ class TestCancelBoard:
         assert board is not None
         assert board.state == BoardState.DONE
         assert board.outcome == BoardOutcome.CANCELLED, "board should be cancelled"
+        assert board.timespan is not None
+        assert board.timespan.finished_ms is not None
 
         assert h.d1.outcome == PlacementOutcome.PLACED, (
             "D1 should be placed, as it was done before cancelling the board"
@@ -809,6 +864,7 @@ class TestSkipPlacement:
         assert placement.job.name == "U1"
         assert placement.state == PlacementState.DONE
         assert placement.outcome == PlacementOutcome.SKIPPED
+        assert placement.timespan is None
 
         assert h.flight.last_action == (LastActionType.SKIPPED_PLACEMENT, "ring-light", "U1")
 
@@ -850,6 +906,7 @@ class TestSkipBoard:
         board = service.skip_board("ring-light")
         assert board.state == BoardState.DONE
         assert board.outcome == BoardOutcome.SKIPPED
+        assert board.timespan is None
 
         # all placements should be skipped
         assert h.d1.outcome == PlacementOutcome.SKIPPED
@@ -869,6 +926,8 @@ class TestResetPlacement:
         # D1 is the first placement, so it should be done by the time R1 is started.
         placement = service.reset_placement("ring-light", "D1")
         assert placement.state == PlacementState.NOT_STARTED
+        assert placement.outcome is None
+        assert placement.timespan is None
 
         # Advancing should wrap up R1, and move back to D1
         assert h.advance() == (LastActionType.FINISHED_PLACEMENT, "ring-light", "R1")
@@ -892,6 +951,8 @@ class TestResetPlacement:
         assert board.state == BoardState.NOT_STARTED, (
             "resetting the placement on a completed board should mark the board as not completed"
         )
+        assert board.timespan is not None, "resetting the placement should not reset the board's start time"
+        assert board.timespan.finished_ms is None, "resetting the placement should have cleared the board's finish time"
 
         assert h.advance() == (LastActionType.STARTED_BOARD, "ring-light"), "should restart the board"
         assert h.advance() == (LastActionType.STARTED_PLACEMENT, "ring-light", "D1"), "should start the reset placement"

@@ -31,3 +31,9 @@ class Timespan:
             started_ms=self.started_ms,
             finished_ms=finished_ms,
         )
+
+    def as_unfinished(self) -> Timespan:
+        return Timespan(
+            started_ms=self.started_ms,
+            finished_ms=None,
+        )

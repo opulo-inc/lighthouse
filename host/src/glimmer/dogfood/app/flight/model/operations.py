@@ -42,6 +42,23 @@ from .placement import (
 )
 from .timespan import Timespan
 
+#
+# NOTE: Quirks, weirdness, and cursed knowledge:
+#
+# - Reset as well as the retry and takeover flows explicitly lose historical information. Specifically, if you do
+#   something like retry align, the previous align result and all associated state is lost. This is mostly true of any
+#   path through the state machine that doesn't follow the happy path. This is a conscious choice to avoid adding
+#   complexity to the model here, and overall the reporting infrastructure should be relied on to provide those
+#   bits of information when needed.
+# - TODO: Timespans run into edge cases with reset operations. When resetting a placement, the entire span is reset and
+#   we forget about the original span. The historical span information should be accessible via the report, but won't be
+#   easily visible to the operator. Boards and flight are different, they preserve the start time because we don't
+#   want to lose that information if a single placement is reset long after the board/flight was started, but this means
+#   that the timespan can look like it has been running for much longer than it actually has. We could have a timespan
+#   container that can hold multiple timespans and can provide an overall duration, but that does add complexity
+#   that may not be worth it.
+#
+
 
 def _finish_timespan(timespan: Timespan | None) -> Timespan | None:
     return timespan.as_finished() if timespan is not None else None
@@ -186,21 +203,33 @@ def cancel_board(flight: Flight):
 
 
 def reset_board(flight: Flight, board: Board):
+    """Resets the board and its placements, and returns flight to in_progress if it was done."""
     board.state = board.state.transition(BoardState.DONE, BoardState.NOT_STARTED)
-    board.outcome = None
-    board.timespan = None
 
     for placement in board.placements.values():
         reset_placement(flight, placement)
 
-    if flight.state == State.DONE:
-        flight.state = State.IN_PROGRESS
-        flight.outcome = None
+    _restart_board_and_flight(flight, board)
 
     flight.last_action = LastAction(
         type=LastActionType.RESET_BOARD,
         board=board.name,
     )
+
+
+def _restart_board_and_flight(flight: Flight, board: Board):
+    if board.is_done:
+        board.state = BoardState.NOT_STARTED
+
+    board.outcome = None
+    # NOTE: We preserve the start time on the board timespan instead of resetting it.
+    board.timespan = board.timespan.as_unfinished() if board.timespan is not None else None
+
+    if flight.is_done:
+        flight.state = State.IN_PROGRESS
+        flight.outcome = None
+        # NOTE: We preserve the start time on the flight timespan instead of resetting it.
+        flight.timespan = flight.timespan.as_unfinished() if flight.timespan is not None else None
 
 
 #
@@ -334,16 +363,7 @@ def reset_placement(flight: Flight, placement: Placement):
     placement.clear_align()
     placement.timespan = None
 
-    board = placement.board
-
-    if board.is_done:
-        board.state = BoardState.NOT_STARTED
-        board.outcome = None
-        board.timespan = None
-
-    if flight.is_done:
-        flight.state = State.IN_PROGRESS
-        flight.outcome = None
+    _restart_board_and_flight(flight, placement.board)
 
     _set_last_action(
         flight,
