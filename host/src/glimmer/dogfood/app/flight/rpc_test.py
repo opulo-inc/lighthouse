@@ -24,6 +24,11 @@ from .service import Service
 # to exercise the RPC layer and generate usable example data for the client.
 
 
+@pytest.fixture(autouse=True)
+def setup_time_stub(time_stub):
+    time_stub.reset_to_zero()
+
+
 @pytest.fixture
 def runner(service: Service) -> Generator[Runner]:
     runner = Runner(
