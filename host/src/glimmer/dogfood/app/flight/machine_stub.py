@@ -126,8 +126,7 @@ class MachineStubber:
         )
 
     def pose_part_stub(self, target: TargetPartPose, offset: Vec2, rotation: Angle):
-        return self.get_part_pose_stub(target).with_position_and_rotation(
-            head_position=HEAD_POSITION + offset,
-            nozzle_position=REFERENCE_POSITION + offset,
-            nozzle_rotation=rotation,
+        return self.get_part_pose_stub(target).with_offset_and_rotation(
+            offset,
+            rotation,
         )

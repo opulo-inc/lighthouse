@@ -288,7 +288,13 @@ async def test_takeover_align_ok(
 ):
     await client.call(
         "flight.add_pause_point",
-        params=dict(pause_point=dict(board="ring-light", placement="R1", type="aligned")),
+        params=dict(
+            pause_point=dict(
+                board="ring-light",
+                placement="R1",
+                type="aligned",
+            )
+        ),
     )
     await client.call("flight.resume")
 
@@ -309,7 +315,12 @@ async def test_takeover_align_ok(
 
     generated_output.save("aligned", flight)
 
-    await client.call("flight.adjust_part_pose", params=dict(offset=[1, -1], rotation=7), result_type=Placement)
+    placement = await client.call(
+        "flight.adjust_part_pose", params=dict(offset=[1, -1], rotation=7), result_type=Placement
+    )
+    assert placement.part_pose is not None
+    assert placement.part_pose.offset_from_reference == (1, -1, 0)
+    assert placement.part_pose.nozzle_rotation.degrees == 7
 
     flight = await client.call("flight.get", result_type=Flight)
     generated_output.save("adjusted", flight)

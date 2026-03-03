@@ -492,15 +492,22 @@ class PartPose:
         """
         return self.reference_position.xy - self.head_position
 
-    def with_position_and_rotation(
-        self, *, head_position: Vec2, nozzle_position: Vec3, nozzle_rotation: Angle
-    ) -> PartPose:
-        return replace(
-            self,
-            head_position=head_position,
-            nozzle_position=nozzle_position,
-            nozzle_rotation=nozzle_rotation,
+    def with_offset_and_rotation(self, offset: Vec2, rotation: Angle) -> PartPose:
+        """Returns a new PartPose with the given offset from head and nozzle rotation. Mainly used for tests."""
+
+        delta = offset - self.offset_from_reference.xy
+
+        pose = PartPose(
+            target=self.target,
+            reference_position=self.reference_position,
+            head_position=self.head_position + delta,
+            nozzle_position=self.nozzle_position + delta,
+            nozzle_rotation=rotation,
         )
+
+        assert pose.offset_from_reference.xy == offset
+
+        return pose
 
 
 class AlignedBy(StateEnum):
