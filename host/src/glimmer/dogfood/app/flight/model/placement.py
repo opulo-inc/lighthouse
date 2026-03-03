@@ -351,7 +351,7 @@ class FeedFailedReason(StateEnum):
 class FeedError:
     message: str
     reason: FeedFailedReason = FeedFailedReason.UNKNOWN
-    error: Exception | None = None
+    error: Exception | None = field(default=None, hash=False)
 
 
 type FeedResult = Result[feeders.FedPart, FeedError]
@@ -387,7 +387,7 @@ class PickFailedReason(StateEnum):
 class PickError:
     message: str
     reason: PickFailedReason = PickFailedReason.UNKNOWN
-    error: Exception | None = None
+    error: Exception | None = field(default=None, hash=False)
 
 
 type PickResult = Result[PickedPart, PickError]
@@ -543,7 +543,7 @@ class MachineAlignError:
 
     message: str
     image: ImageOrRef | None = None
-    error: Exception | None = None
+    error: Exception | None = field(default=None, hash=False)
 
     def with_image_ref(self, image_ref: ImageRef) -> Self:
         return replace(
