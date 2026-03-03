@@ -35,8 +35,8 @@ class AppController:
         self.app.start_preflight()
 
     @rpc.method
-    def start_flight(self) -> None:
-        self.app.start_flight()
+    def restart_flight(self) -> None:
+        self.app.restart_flight()
 
     @rpc.method
     def internal_direct_start_flight(self) -> None:

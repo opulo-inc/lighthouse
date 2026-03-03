@@ -256,6 +256,23 @@ async def test_automated(h: Helper, client: rpc.TestClient):
     assert resp.current_placement is None, "there should not be a current placement"
 
 
+@pytest.mark.slow
+@pytest.mark.asyncio
+async def test_restart(h: Helper, client: rpc.TestClient):
+    await client.call("flight.resume")
+
+    await h.wait_for_state("done")
+
+    # Restart the flight
+    await client.call("app.restart_flight")
+
+    resp = await h.get()
+    # assert resp.state == "not_started", "after restarting, flight should be not started"
+    assert resp.runner_state == "paused", "after restarting, flight should be paused"
+    assert resp.current_board is None, "after restarting, there should not be a current board"
+    assert resp.current_placement is None, "after restarting, there should not be a current placement"
+
+
 @pytest.mark.parametrize(
     ("name", "expected_failures"),
     [

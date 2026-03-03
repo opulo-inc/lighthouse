@@ -209,7 +209,7 @@ class App:
             match event.preflight.outcome:
                 case preflight.Outcome.COMPLETED:
                     self.log.info("preflight completed, starting flight...")
-                    self.start_flight()
+                    self._start_flight()
                 case preflight.model.Outcome.CANCELLED:
                     self.log.info("preflight cancelled, returning to idle...")
                     self._change_mode(Mode.IDLE)
@@ -233,13 +233,25 @@ class App:
 
         return self.preflight
 
-    def start_flight(self) -> flight.Runner:
+    def _start_flight(self) -> flight.Runner:
         with self.datastore.session() as s:
             s.create_flight()
             self._change_mode(Mode.FLIGHT)
             s.save_app()
 
         return self.flight_runner
+
+    def restart_flight(self):
+        with self.datastore.session() as s:
+            if s.app.mode != Mode.FLIGHT:
+                msg = f"cannot restart flight if not in flight (current mode: {s.app.mode})"
+                raise InvalidStateError(msg)
+
+            if not s.flight.is_done:
+                msg = "cannot restart flight if flight is not done"
+                raise InvalidStateError(msg)
+
+            return self._start_flight()
 
     # NOTE: This is only for testing purposes against the simulator.
     def internal_direct_start_flight(self) -> flight.Runner:
@@ -255,7 +267,7 @@ class App:
         self.pnp.set_homed()
         self.pnp.set_xy_calibrated()
 
-        return self.start_flight()
+        return self._start_flight()
 
     def exit_flight(self):
         with self.datastore.session() as s:

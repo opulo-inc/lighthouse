@@ -355,9 +355,20 @@ export class DfFlight extends GlimmerElement {
         }
 
         if (_state === "done") {
-            yield html`<gl-button slot="right" variant="primary" @--button-click=${appActions.exitFlight}>
-                Exit
-            </gl-button>`;
+            yield html` <gl-button
+                    slot="right"
+                    variant="secondary"
+                    icon="exit_to_app"
+                    @--button-click=${appActions.exitFlight}>
+                    Exit
+                </gl-button>
+                <gl-button
+                    slot="right"
+                    variant="primary"
+                    trailing-icon="replay"
+                    @--button-click=${appActions.restartFlight}>
+                    Restart
+                </gl-button>`;
             return;
         }
 

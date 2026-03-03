@@ -23,8 +23,8 @@ export const actions = {
     async startPreflight() {
         return await mutate("start_preflight");
     },
-    async startFlight() {
-        return await mutate("start_flight");
+    async restartFlight() {
+        return await mutate("restart_flight");
     },
     async exitFlight() {
         return await mutate("exit_flight");

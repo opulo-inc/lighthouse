@@ -118,7 +118,6 @@ class Session:
         return self.datastore.flight()
 
     def create_flight(self):
-        # TODO: Check if one exists already.
         self.datastore._flight = flight.Flight(job=self.job)  # pyright: ignore[reportPrivateUsage]
         self.save_flight()
 
