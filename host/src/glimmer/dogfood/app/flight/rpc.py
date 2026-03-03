@@ -97,7 +97,7 @@ class Controller:
     @rpc.method
     def advance(self) -> LastAction | None:
         flight = self.flight.advance()
-        return LastAction.from_result(flight.last_action)
+        return LastAction.from_model(flight.last_action)
 
     @rpc.method
     def cancel(self) -> Flight:
@@ -302,7 +302,7 @@ class Flight(Schema, frozen=True):
 
         return cls(
             runner_state=runner.state,
-            last_action=LastAction.from_result(flight.last_action) if flight.last_action is not None else None,
+            last_action=LastAction.from_model(flight.last_action) if flight.last_action is not None else None,
             pause_points=list(runner.pause_points.pause_points),
             pause_on_fail=runner.pause_points.pause_on_fail,
             paused_on=PausedOn.from_model(runner.paused_on),
@@ -344,7 +344,7 @@ class LastAction(Schema, frozen=True):
     finished_ms: int
 
     @classmethod
-    def from_result(cls, action: m.LastAction | None):
+    def from_model(cls, action: m.LastAction | None):
         if action is None:
             return None
 
