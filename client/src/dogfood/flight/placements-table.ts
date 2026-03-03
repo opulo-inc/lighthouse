@@ -53,9 +53,6 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         const { _boards } = this;
         return html`<div class="table-scroll-x">
                 <table class="is-full-width has-fitted-columns" @--button-click=${this._handleBoardTableAction}>
-                    <caption>
-                        Boards
-                    </caption>
                     ${_boards.map((board, index) => this._renderBoard(board, index))}
                 </table>
             </div>
