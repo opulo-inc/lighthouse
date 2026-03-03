@@ -5,11 +5,12 @@
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, override
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.common.string_case import to_sentence_case
+from glimmer.common.time_ext import time_ms
 
 
 class LastActionType(StateEnum):
@@ -78,6 +79,8 @@ class LastAction:
     type: Final[LastActionType]
     board: Final[str | None] = None
     placement: Final[str | None] = None
+
+    finished_ms: Final[int] = field(default_factory=time_ms)
 
     @property
     def description(self):
