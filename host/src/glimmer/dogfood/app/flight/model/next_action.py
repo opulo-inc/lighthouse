@@ -21,10 +21,11 @@ class NextActionType(StateEnum):
     INVALID = enum.auto()
     """The system is in an invalid state and cannot continue."""
 
+    TRANSIENT = enum.auto()
+    """In the middle of an operation (picking, feeding, etc.), wait for completion."""
+
     TAKEOVER = enum.auto()
     """The operator has taken over; operator must explicitly confirm or abandon to continue."""
-    TRANSIENT = enum.auto()
-    """In the middle of an operator (picking, feeding, etc.), wait for completion."""
 
     START_FLIGHT = enum.auto()
     START_BOARD = enum.auto()
