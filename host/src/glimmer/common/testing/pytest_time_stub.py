@@ -11,7 +11,7 @@ import pytest
 
 
 @pytest.fixture(scope="function")
-def time_stub(monkeypatch: pytest.MonkeyPatch):
+def time_stub(monkeypatch: pytest.MonkeyPatch) -> TimeModuleStub:
     stub = TimeModuleStub()
     monkeypatch.setattr(real_time, "sleep", stub.sleep)
     monkeypatch.setattr(real_time, "time", stub.time)
@@ -33,23 +33,36 @@ class TimeModuleStub:
     This allows us to control the passage of time in tests without actually waiting.
     """
 
-    start_time_ns_: int = field(default_factory=real_time.time_ns)
-    accumulated_time_ns_: int = 0
+    start_ns: int = field(default_factory=real_time.time_ns)
+    accumulated_ns: int = 0
+
+    def reset_to_zero(self) -> None:
+        """Resets time to zero"""
+        self.start_ns = 0
+        self.accumulated_ns = 0
+
+    def reset_to_real(self):
+        """Resets time to the real current time"""
+        self.start_ns = real_time.time_ns()
+        self.accumulated_ns = 0
+
+    def advance(self, secs: float) -> None:
+        self.accumulated_ns += _s_to_ns(secs)
 
     def sleep(self, secs: float) -> None:
-        self.accumulated_time_ns_ += int(secs * 1_000_000_000)
+        self.advance(secs)
 
     def time(self) -> float:
         return _ns_to_s(self.time_ns())
 
     def time_ns(self) -> int:
-        return self.start_time_ns_ + self.accumulated_time_ns_
+        return self.start_ns + self.accumulated_ns
 
     def thread_time(self) -> float:
         return _ns_to_s(self.thread_time_ns())
 
     def thread_time_ns(self) -> int:
-        return self.accumulated_time_ns_
+        return self.accumulated_ns
 
     def monotonic(self) -> float:
         return self.time()
@@ -72,3 +85,7 @@ class TimeModuleStub:
 
 def _ns_to_s(ns: int) -> float:
     return float(ns) * 0.000_000_001
+
+
+def _s_to_ns(s: float) -> int:
+    return int(s * 1_000_000_000)
