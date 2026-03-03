@@ -88,7 +88,7 @@ class Service:
                 operations.finish_flight(flight)
                 return
             case NextActionType.NONE:
-                flight.last_action = LastAction(type=LastActionType.FLIGHT_DONE)
+                flight.last_action = LastAction(type=LastActionType.DONE)
                 return
             case _:
                 pass

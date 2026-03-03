@@ -13,6 +13,8 @@ from glimmer.common.string_case import to_sentence_case
 
 
 class LastActionType(StateEnum):
+    DONE = enum.auto()
+
     STARTED_FLIGHT = enum.auto()
     CANCELLED_FLIGHT = enum.auto()
     FINISHED_FLIGHT = enum.auto()
@@ -60,8 +62,6 @@ class LastActionType(StateEnum):
     STARTED_DISCARDING = enum.auto()
     DISCARDED = enum.auto()
 
-    FLIGHT_DONE = enum.auto()
-
 
 @dataclass(slots=True, frozen=True)
 class LastAction:
@@ -88,7 +88,17 @@ class LastAction:
         else:
             item = None
 
-        action = to_sentence_case(self.type.name)
+        match self.type:
+            case LastActionType.FEED_FAILED:
+                action = "Failed to feed"
+            case LastActionType.PICK_FAILED:
+                action = "Failed to pick"
+            case LastActionType.ALIGN_FAILED:
+                action = "Failed to align"
+            case _:
+                action = to_sentence_case(self.type.name)
+
+        action = action.removesuffix(" placement").removesuffix(" board")
 
         return " ".join(filter(None, (action, item)))
 

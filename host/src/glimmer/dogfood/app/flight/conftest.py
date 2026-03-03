@@ -122,7 +122,7 @@ class Helper:
             for action in actions:
                 if new == action:
                     return
-                if new == LastActionType.FLIGHT_DONE:
+                if new == LastActionType.DONE:
                     msg = f"flight completed before reaching {action!r}"
                     raise AssertionError(msg)
 

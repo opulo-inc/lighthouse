@@ -77,7 +77,7 @@ class Runner(lifespan.SupportsLifespan):
         self.advance_result = result
         self.on_advanced.emit(result)
 
-        if result.type == LastActionType.FLIGHT_DONE:
+        if result.type == LastActionType.DONE:
             self.log.success("flight is done, pausing worker...")
             self._worker.pause()
             return
