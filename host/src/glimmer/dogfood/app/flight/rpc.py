@@ -255,26 +255,43 @@ class Controller:
         return Placement.from_model(placement)
 
 
+class Timespan(Schema, frozen=True):
+    start_ms: int
+    end_ms: int | None = None
+    duration_ms: int | None = None
+
+    @classmethod
+    def from_model(cls, timespan: m.Timespan | None):
+        if timespan is None:
+            return None
+        return cls(
+            start_ms=timespan.start_ms,
+            end_ms=timespan.end_ms,
+            duration_ms=timespan.duration_ms,
+        )
+
+
 class Flight(Schema, frozen=True):
     # Runner state
     runner_state: r.State
     pause_points: Sequence[m.PausePoint]
     pause_on_fail: bool
-    paused_on: PausedOn | None = None
+    paused_on: PausedOn | None
 
     # Flight model state
     state: m.State
-    outcome: m.Outcome | None = None
-    last_action: LastAction | None = None
-    next_action: NextAction | None = None
+    outcome: m.Outcome | None
+    timespan: Timespan | None
+    last_action: LastAction | None
+    next_action: NextAction | None
 
-    boards: Sequence[Board] = ()
-    current_board: str | None = None
-    current_board_state: m.BoardState | None = None
+    boards: Sequence[Board]
+    current_board: str | None
+    current_board_state: m.BoardState | None
 
     # This duplicates state from boards[].placements[] but makes life easier for the client, and a single placement
     # isn't too heavy.
-    current_placement: Placement | None = None
+    current_placement: Placement | None
 
     @classmethod
     def from_runner(cls, runner: r.Runner):
@@ -291,6 +308,7 @@ class Flight(Schema, frozen=True):
             paused_on=PausedOn.from_model(runner.paused_on),
             state=flight.state,
             outcome=flight.outcome,
+            timespan=Timespan.from_model(flight.timespan),
             boards=[Board.from_model(board) for board in flight.boards.values()],
             current_board=current_board.job.name if current_board is not None else None,
             current_board_state=current_board.state if current_board is not None else None,
@@ -356,22 +374,6 @@ class NextAction(Schema, frozen=True):
             description=action.description,
             failed_reason=action.failed_reason,
             invalid_reason=action.invalid_reason,
-        )
-
-
-class Timespan(Schema, frozen=True):
-    start_ms: int
-    end_ms: int | None = None
-    duration_ms: int | None = None
-
-    @classmethod
-    def from_model(cls, timespan: m.Timespan | None):
-        if timespan is None:
-            return None
-        return cls(
-            start_ms=timespan.start_ms,
-            end_ms=timespan.end_ms,
-            duration_ms=timespan.duration_ms,
         )
 
 
