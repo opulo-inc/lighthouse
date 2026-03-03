@@ -790,7 +790,7 @@ class TestCancelPlacement:
         assert h.r1.outcome == PlacementOutcome.CANCELLED
         assert h.r1.state == PlacementState.DONE
         assert h.r1.timespan is not None
-        assert h.r1.timespan.finished_ms is not None
+        assert h.r1.timespan.end_ms is not None
 
         # All other placements should be placed
         assert h.d1.outcome == PlacementOutcome.PLACED
@@ -842,7 +842,7 @@ class TestCancelBoard:
         assert board.state == BoardState.DONE
         assert board.outcome == BoardOutcome.CANCELLED, "board should be cancelled"
         assert board.timespan is not None
-        assert board.timespan.finished_ms is not None
+        assert board.timespan.end_ms is not None
 
         assert h.d1.outcome == PlacementOutcome.PLACED, (
             "D1 should be placed, as it was done before cancelling the board"
@@ -952,7 +952,7 @@ class TestResetPlacement:
             "resetting the placement on a completed board should mark the board as not completed"
         )
         assert board.timespan is not None, "resetting the placement should not reset the board's start time"
-        assert board.timespan.finished_ms is None, "resetting the placement should have cleared the board's finish time"
+        assert board.timespan.end_ms is None, "resetting the placement should have cleared the board's finish time"
 
         assert h.advance() == (LastActionType.STARTED_BOARD, "ring-light"), "should restart the board"
         assert h.advance() == (LastActionType.STARTED_PLACEMENT, "ring-light", "D1"), "should start the reset placement"

@@ -36,6 +36,7 @@ from .placement import (
     TakeoverState,
     TargetPartPose,
 )
+from .timespan import Timespan
 
 __all__ = [
     "AlignError",
@@ -78,4 +79,5 @@ __all__ = [
     "State",
     "TakeoverState",
     "TargetPartPose",
+    "Timespan",
 ]

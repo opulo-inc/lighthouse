@@ -323,6 +323,7 @@ class LastAction(Schema, frozen=True):
     board: str | None
     placement: str | None
     description: str
+    finished_ms: int
 
     @classmethod
     def from_result(cls, action: m.LastAction | None):
@@ -334,30 +335,52 @@ class LastAction(Schema, frozen=True):
             board=action.board,
             placement=action.placement,
             description=action.description,
+            finished_ms=action.finished_ms,
         )
 
 
 class NextAction(Schema, frozen=True):
-    description: str
-    action: m.NextActionType
+    type: m.NextActionType
     board: str | None
     placement: str | None
+    description: str
+    failed_reason: m.FailedReason | None
+    invalid_reason: str | None
 
     @classmethod
     def from_result(cls, action: m.NextAction):
         return cls(
-            description=action.description,
-            action=action.type,
+            type=action.type,
             board=action.board,
             placement=action.placement,
+            description=action.description,
+            failed_reason=action.failed_reason,
+            invalid_reason=action.invalid_reason,
+        )
+
+
+class Timespan(Schema, frozen=True):
+    start_ms: int
+    end_ms: int | None = None
+    duration_ms: int | None = None
+
+    @classmethod
+    def from_model(cls, timespan: m.Timespan | None):
+        if timespan is None:
+            return None
+        return cls(
+            start_ms=timespan.start_ms,
+            end_ms=timespan.end_ms,
+            duration_ms=timespan.duration_ms,
         )
 
 
 class Board(Schema, frozen=True):
     name: str
     state: m.BoardState
-    outcome: m.BoardOutcome | None = None
+    outcome: m.BoardOutcome | None
     placements: Sequence[Placement]
+    timespan: Timespan | None
     is_done: bool
     is_skippable: bool
     is_cancellable: bool
@@ -371,6 +394,7 @@ class Board(Schema, frozen=True):
             state=board.state,
             outcome=board.outcome,
             placements=[Placement.from_model(p) for p in board.placements.values()],
+            timespan=Timespan.from_model(board.timespan),
             is_done=board.is_done,
             is_skippable=board.is_skippable,
             is_cancellable=board.is_cancellable,
@@ -383,14 +407,16 @@ class Placement(Schema, frozen=True):
     board_name: str
     name: str
 
-    # TODO: It's pretty inefficient to encode the entire part here instead of just the part name, but with deflate
-    # encoding it shouldn't matter much for over-the-wire performance. If it becomes an issue, we can either move them
-    # to Flight.parts or make the flight UI use the Job store to look up part details.
+    # TODO: It's pretty inefficient to encode the entire part here instead of just the part name. For over-the-wire,
+    # deflate encoding should help a lot, but, the overhead of serializing it every time is probably not great. If it
+    # becomes an issue, we can either move them to Flight.parts or make the flight UI use the Job store to look up part
+    # details.
     part: job.rpc.Part
 
     state: m.PlacementState
     outcome: m.PlacementOutcome | None
     failed_reason: m.FailedReason | None
+    timespan: Timespan | None
 
     takeover_state: m.TakeoverState | None
     takeover_reason: m.TakeoverState | None
@@ -399,11 +425,13 @@ class Placement(Schema, frozen=True):
     feeder_name: str | None
     feed_result: FeedResult | None
     fed_part: feeders.FedPart | None
+    feed_timespan: Timespan | None
 
     pick_count: int
     pick_position: Vec3 | None = None
     pick_result: PickResult | None
     picked_part: PickedPart | None
+    pick_timespan: Timespan | None
 
     destination_pose: PlacementPose
     target_part_pose: TargetPartPose
@@ -415,6 +443,7 @@ class Placement(Schema, frozen=True):
     detection_options: DetectionOptions
     adjusted_detection_options: DetectionOptions | None
     aligned_part: AlignedPart | None
+    align_timespan: Timespan | None
 
     discard_count: int
     is_discardable: bool
@@ -430,6 +459,7 @@ class Placement(Schema, frozen=True):
             state=placement.state,
             outcome=placement.outcome,
             failed_reason=placement.failed_reason,
+            timespan=Timespan.from_model(placement.timespan),
             takeover_state=placement.takeover_state,
             takeover_reason=placement.takeover_reason,
             # Feeding
@@ -441,6 +471,7 @@ class Placement(Schema, frozen=True):
             ),
             fed_part=placement.fed_part,
             feed_count=placement.feed_count,
+            feed_timespan=Timespan.from_model(placement.feed_timespan),
             # Picking
             pick_position=placement.pick_position,
             pick_result=map_either(
@@ -450,6 +481,7 @@ class Placement(Schema, frozen=True):
             ),
             picked_part=PickedPart.from_model(placement.picked_part) if placement.picked_part is not None else None,
             pick_count=placement.pick_count,
+            pick_timespan=Timespan.from_model(placement.pick_timespan),
             # Aligning
             destination_pose=PlacementPose.from_model(placement.destination_pose),
             target_part_pose=TargetPartPose.from_model(placement.target_part_pose),
@@ -473,6 +505,7 @@ class Placement(Schema, frozen=True):
                 AlignError.from_model,
             ),
             aligned_part=AlignedPart.from_model(placement.aligned_part) if placement.aligned_part is not None else None,
+            align_timespan=Timespan.from_model(placement.align_timespan),
             # Discarding
             discard_count=placement.discard_count,
             is_discardable=placement.is_discardable,

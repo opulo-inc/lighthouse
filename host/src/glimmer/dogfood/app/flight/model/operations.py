@@ -61,7 +61,7 @@ from .timespan import Timespan
 
 
 def _finish_timespan(timespan: Timespan | None) -> Timespan | None:
-    return timespan.as_finished() if timespan is not None else None
+    return timespan.with_end() if timespan is not None else None
 
 
 #
@@ -223,13 +223,13 @@ def _restart_board_and_flight(flight: Flight, board: Board):
 
     board.outcome = None
     # NOTE: We preserve the start time on the board timespan instead of resetting it.
-    board.timespan = board.timespan.as_unfinished() if board.timespan is not None else None
+    board.timespan = board.timespan.without_end() if board.timespan is not None else None
 
     if flight.is_done:
         flight.state = State.IN_PROGRESS
         flight.outcome = None
         # NOTE: We preserve the start time on the flight timespan instead of resetting it.
-        flight.timespan = flight.timespan.as_unfinished() if flight.timespan is not None else None
+        flight.timespan = flight.timespan.without_end() if flight.timespan is not None else None
 
 
 #

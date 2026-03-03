@@ -15,25 +15,25 @@ from glimmer.common.time_ext import time_ms
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class Timespan:
-    started_ms: int = field(default_factory=time_ms)
-    finished_ms: int | None = None
+    start_ms: int = field(default_factory=time_ms)
+    end_ms: int | None = None
     duration_ms: int | None = None
 
     def __post_init__(self):
-        if self.duration_ms is None and self.finished_ms is not None:
-            object.__setattr__(self, "duration_ms", self.finished_ms - self.started_ms)
+        if self.duration_ms is None and self.end_ms is not None:
+            object.__setattr__(self, "duration_ms", self.end_ms - self.start_ms)
 
-    def as_finished(self, finished_ms: int | EllipsisType = ...) -> Timespan:
-        if finished_ms is ...:
-            finished_ms = time_ms()
+    def with_end(self, end_ms: int | EllipsisType = ...) -> Timespan:
+        if end_ms is ...:
+            end_ms = time_ms()
 
         return Timespan(
-            started_ms=self.started_ms,
-            finished_ms=finished_ms,
+            start_ms=self.start_ms,
+            end_ms=end_ms,
         )
 
-    def as_unfinished(self) -> Timespan:
+    def without_end(self) -> Timespan:
         return Timespan(
-            started_ms=self.started_ms,
-            finished_ms=None,
+            start_ms=self.start_ms,
+            end_ms=None,
         )

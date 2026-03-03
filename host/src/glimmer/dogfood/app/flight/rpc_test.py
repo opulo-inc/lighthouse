@@ -47,7 +47,7 @@ async def test_get(client: rpc.TestClient, generated_output: GeneratedOutputFixt
     assert flight.state == "not_started"
     assert flight.last_action is None
     assert flight.next_action is not None
-    assert flight.next_action.action == "start_flight"
+    assert flight.next_action.type == "start_flight"
 
     generated_output.save(flight)
 
@@ -87,7 +87,7 @@ def save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixture
         suffix = "-".join(
             (
                 event.last_action.type if event.last_action else "none",
-                event.next_action.action if event.next_action else "none",
+                event.next_action.type if event.next_action else "none",
             ),
         )
         generated_output.save_numbered(suffix, event)
