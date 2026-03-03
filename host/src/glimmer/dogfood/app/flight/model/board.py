@@ -13,6 +13,7 @@ from glimmer.dogfood.app import job
 from glimmer.pnp.board_pose import BoardPose
 
 from .placement import Placement, PlacementState
+from .timespan import Timespan
 
 if TYPE_CHECKING:
     from .flight import Flight
@@ -40,6 +41,8 @@ class Board:
 
     state: BoardState = field(init=False, default=BoardState.NOT_STARTED)
     outcome: BoardOutcome | None = field(init=False, default=None)
+
+    timespan: Timespan | None = field(init=False, default=None)
 
     def __post_init__(self):
         self.flight.boards[self.name] = self

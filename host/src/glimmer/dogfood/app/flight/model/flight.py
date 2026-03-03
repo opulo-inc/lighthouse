@@ -15,6 +15,7 @@ from .board import Board, BoardState
 from .last_action import LastAction
 from .next_action import NextAction, NextActionBuilder, NextActionType
 from .placement import Placement, PlacementState
+from .timespan import Timespan
 
 
 class State(StateEnum):
@@ -38,6 +39,8 @@ class Flight:
     last_action: LastAction | None = field(init=False, default=None)
 
     outcome: Outcome | None = field(init=False, default=None)
+
+    timespan: Timespan | None = field(init=False, default=None)
 
     def __post_init__(self):
         for job_board in self.job.enabled_boards:

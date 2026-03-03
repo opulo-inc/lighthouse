@@ -40,6 +40,12 @@ from .placement import (
     TakeoverState,
     TargetPartPose,
 )
+from .timespan import Timespan
+
+
+def _finish_timespan(timespan: Timespan | None) -> Timespan | None:
+    return timespan.as_finished() if timespan is not None else None
+
 
 #
 # Flight
@@ -49,18 +55,20 @@ from .placement import (
 def start_flight(flight: Flight):
     flight.state = flight.state.transition(State.NOT_STARTED, State.IN_PROGRESS)
     flight.last_action = LastAction(type=LastActionType.STARTED_FLIGHT)
+    flight.timespan = Timespan()
 
 
 def cancel_flight(flight: Flight) -> bool:
     if flight.is_done:
         return False
 
-    flight.state = State.DONE
-    flight.outcome = Outcome.CANCELLED
-    flight.last_action = LastAction(type=LastActionType.CANCELLED_FLIGHT)
-
     for board in flight.boards.values():
         cancel_or_skip_board(flight, board)
+
+    flight.state = State.DONE
+    flight.outcome = Outcome.CANCELLED
+    flight.timespan = _finish_timespan(flight.timespan)
+    flight.last_action = LastAction(type=LastActionType.CANCELLED_FLIGHT)
 
     return True
 
@@ -71,12 +79,12 @@ def finish_flight(flight: Flight):
         State.DONE,
         (flight.is_all_boards_done, "all boards must be done to finish flight"),
     )
-
     flight.outcome = (
         Outcome.COMPLETED
         if all(board.outcome == BoardOutcome.COMPLETED for board in flight.boards.values())
         else Outcome.PARTIALLY_COMPLETED
     )
+    flight.timespan = _finish_timespan(flight.timespan)
     flight.last_action = LastAction(type=LastActionType.FINISHED_FLIGHT)
 
 
@@ -93,6 +101,8 @@ def start_board(flight: Flight):
         BoardState.IN_PROGRESS,
     )
 
+    board.timespan = Timespan()
+
     flight.last_action = LastAction(
         type=LastActionType.STARTED_BOARD,
         board=board.name,
@@ -106,6 +116,8 @@ def finish_board(flight: Flight):
         BoardState.DONE,
         (board.is_all_placements_done, "all placements must be done to complete board"),
     )
+
+    board.timespan = _finish_timespan(board.timespan)
 
     board.outcome = (
         BoardOutcome.COMPLETED
@@ -139,6 +151,7 @@ def skip_board(flight: Flight, board: Board):
 
     board.state = BoardState.DONE
     board.outcome = BoardOutcome.SKIPPED
+    board.timespan = _finish_timespan(board.timespan)
 
     flight.last_action = LastAction(
         type=LastActionType.SKIPPED_BOARD,
@@ -164,6 +177,7 @@ def cancel_board(flight: Flight):
 
     board.state = BoardState.DONE
     board.outcome = BoardOutcome.CANCELLED
+    board.timespan = _finish_timespan(board.timespan)
 
     flight.last_action = LastAction(
         type=LastActionType.CANCELLED_BOARD,
@@ -174,6 +188,7 @@ def cancel_board(flight: Flight):
 def reset_board(flight: Flight, board: Board):
     board.state = board.state.transition(BoardState.DONE, BoardState.NOT_STARTED)
     board.outcome = None
+    board.timespan = None
 
     for placement in board.placements.values():
         reset_placement(flight, placement)
@@ -210,6 +225,7 @@ def start_placement(flight: Flight):
     )
 
     placement.outcome = None
+    placement.timespan = Timespan()
 
     _set_last_action(
         flight,
@@ -232,6 +248,7 @@ def cancel_placement(flight: Flight):
 
     placement.state = PlacementState.DONE
     placement.outcome = PlacementOutcome.CANCELLED
+    placement.timespan = _finish_timespan(placement.timespan)
 
     _set_last_action(
         flight,
@@ -247,6 +264,7 @@ def skip_placement(flight: Flight, placement: Placement):
 
     placement.state = PlacementState.DONE
     placement.outcome = PlacementOutcome.SKIPPED
+    placement.timespan = _finish_timespan(placement.timespan)
 
     _set_last_action(
         flight,
@@ -277,6 +295,7 @@ def fail_placement(flight: Flight, reason: FailedReason | None):
 
     placement.outcome = PlacementOutcome.FAILED
     placement.failed_reason = reason
+    placement.timespan = _finish_timespan(placement.timespan)
 
     _set_last_action(
         flight,
@@ -295,6 +314,8 @@ def finish_placement(flight: Flight):
 
     placement.outcome = PlacementOutcome.PLACED
 
+    placement.timespan = _finish_timespan(placement.timespan)
+
     _set_last_action(
         flight,
         placement,
@@ -311,12 +332,14 @@ def reset_placement(flight: Flight, placement: Placement):
     placement.clear_feed()
     placement.clear_pick(clear_pick_position=True)
     placement.clear_align()
+    placement.timespan = None
 
     board = placement.board
 
     if board.is_done:
         board.state = BoardState.NOT_STARTED
         board.outcome = None
+        board.timespan = None
 
     if flight.is_done:
         flight.state = State.IN_PROGRESS
@@ -365,7 +388,26 @@ def _advance_takeover(placement: Placement) -> TakeoverState | None:
             placement.clear_takeover()
         case _, _:
             placement.clear_takeover()
+
     return placement.takeover_state
+
+
+def _abandon_takeover(flight, placement: Placement, state: TakeoverState):
+    placement.clear_takeover()
+
+    match state:
+        case TakeoverState.FEED:
+            action = LastActionType.ABANDONED_FEED
+        case TakeoverState.PICK:
+            action = LastActionType.ABANDONED_PICK
+        case TakeoverState.ALIGN:
+            action = LastActionType.ABANDONED_ALIGN
+
+    _set_last_action(
+        flight,
+        placement,
+        action,
+    )
 
 
 #
@@ -394,6 +436,8 @@ def start_feeding(flight: Flight, feeder_name: str):
     placement.clear_pick(clear_pick_position=True)
     placement.clear_feed()
 
+    placement.feed_timespan = Timespan()
+
     placement.feeder_name = feeder_name
 
     _set_last_action(
@@ -408,8 +452,8 @@ def finish_feeding(flight: Flight, result: feeders.FeedResult) -> bool:
     placement = flight.expect_current_placement
 
     placement.state.assert_in(PlacementState.FEEDING)
-
     placement.feed_count += 1
+    placement.feed_timespan = _finish_timespan(placement.feed_timespan)
 
     match result:
         case Ok(fed_part):
@@ -512,12 +556,10 @@ def abandon_feed(flight: Flight):
         )
     )
 
-    placement.clear_takeover()
-
-    _set_last_action(
+    _abandon_takeover(
         flight,
         placement,
-        LastActionType.ABANDONED_FEED,
+        TakeoverState.FEED,
     )
 
 
@@ -543,6 +585,8 @@ def start_picking(flight: Flight) -> StartPickingResult:
     # NOTE: Keep adjusted pick position here, so the operator can adjust the position before retrying automatic pick.
     placement.clear_pick(clear_pick_position=False)
 
+    placement.pick_timespan = Timespan()
+
     assert placement.fed_part is not None
     assert placement.pick_position is not None
 
@@ -566,6 +610,7 @@ def finish_picking(flight: Flight, result: PickResult) -> bool:
 
     placement.machine_pick_result = result
     placement.pick_count += 1
+    placement.pick_timespan = _finish_timespan(placement.pick_timespan)
 
     match result:
         case Ok():
@@ -684,13 +729,11 @@ def abandon_pick(flight: Flight):
         )
     )
 
-    _set_last_action(
+    _abandon_takeover(
         flight,
         placement,
-        LastActionType.ABANDONED_PICK,
+        TakeoverState.PICK,
     )
-
-    placement.clear_takeover()
 
 
 #
@@ -711,6 +754,7 @@ def start_machine_aligning(flight: Flight) -> tuple[TargetPartPose, DetectionOpt
     )
 
     placement.clear_align()
+    placement.align_timespan = Timespan()
 
     _set_last_action(
         flight,
@@ -729,6 +773,7 @@ def finish_machine_aligning(flight: Flight, result: MachineAlignResult) -> bool:
     placement.machine_align_result = result
     placement.machine_align_count += 1
     placement.adjusted_part_pose = None
+    placement.align_timespan = _finish_timespan(placement.align_timespan)
 
     match result:
         case Ok(value):
@@ -862,12 +907,10 @@ def abandon_align(flight: Flight):
 
     placement.operator_align_result = Err(OperatorAlignError())
 
-    placement.clear_takeover()
-
-    _set_last_action(
+    _abandon_takeover(
         flight,
         placement,
-        LastActionType.ABANDONED_ALIGN,
+        TakeoverState.ALIGN,
     )
 
 
@@ -883,6 +926,7 @@ def start_placing(flight: Flight) -> tuple[PartPose, PlacementPose]:
         (PlacementState.ALIGNED,),
         PlacementState.PLACING,
     )
+    placement.align_timespan = Timespan()
 
     assert placement.part_pose is not None
 
@@ -902,6 +946,7 @@ def finish_placing(flight: Flight):
         PlacementState.PLACING,
         PlacementState.PLACED,
     )
+    placement.align_timespan = _finish_timespan(placement.align_timespan)
 
     _set_last_action(
         flight,
@@ -939,7 +984,6 @@ def finish_discarding(flight: Flight):
         PlacementState.DISCARDING,
         PlacementState.DISCARDED,
     )
-
     placement.discard_count += 1
 
     _set_last_action(

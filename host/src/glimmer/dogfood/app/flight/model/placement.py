@@ -15,6 +15,8 @@ from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.pnp.placement_pose import PlacementPose
 
+from .timespan import Timespan
+
 if TYPE_CHECKING:
     from .board import Board
     from .flight import Flight
@@ -94,6 +96,13 @@ class Placement:
     # machine, with five major phases (feeding, picking, aligning, placing, and discarding), each with their own
     # sub-state and relevant data, as well as a takeover metastate, and finalizers.
 
+    timespan: Timespan | None = field(init=False, default=None)
+    """Overall timespan of the placement, from its start to its completion, failure, or cancellation.
+
+    If the placement is reset, this timespan will be cleared and a new one will be created when the placement is started
+    again.
+    """
+
     def __post_init__(self):
         self.board.placements[self.name] = self
         # NOTE: Cache placement pose here to avoid the overhead in recalculating it every time it's accessed, it should
@@ -156,12 +165,14 @@ class Placement:
 
     feed_count: int = field(init=False, default=0)
     feeder_name: str | None = field(init=False, default=None)
-    """The name of the feeder that will be used to feed the part."""
-    # NOTE: This is set when `start_feeding` is called. This is separate from `feed_result`, which is only set after
-    # `finish_feeding` is called.
+    """The name of the feeder that will be used to feed the part.
 
+    NOTE: This is set when `start_feeding` is called. This is separate from `feed_result`, which is only set after
+    `finish_feeding` is called.
+    """
     machine_feed_result: FeedResult | None = field(init=False, default=None)
     operator_feed_result: FeedResult | None = field(init=False, default=None)
+    feed_timespan: Timespan | None = field(init=False, default=None)
 
     @property
     def feed_result(self) -> FeedResult | None:
@@ -180,6 +191,7 @@ class Placement:
         self.machine_feed_result = None
         self.operator_feed_result = None
         self.feeder_name = None
+        self.feed_timespan = None
 
     def expect_takeover_feed(self):
         self.expect_takeover(TakeoverState.FEED)
@@ -192,6 +204,7 @@ class Placement:
     machine_pick_result: PickResult | None = field(init=False, default=None)
     operator_pick_result: PickResult | None = field(init=False, default=None)
     adjusted_pick_position: Vec3 | None = field(init=False, default=None)
+    pick_timespan: Timespan | None = field(init=False, default=None)
 
     @property
     def pick_position(self) -> Vec3 | None:
@@ -216,6 +229,7 @@ class Placement:
     def clear_pick(self, *, clear_pick_position: bool):
         self.machine_pick_result = None
         self.operator_pick_result = None
+        self.pick_timespan = None
 
         if clear_pick_position:
             self.adjusted_pick_position = None
@@ -241,11 +255,14 @@ class Placement:
 
     operator_align_result: AlignResult | None = field(init=False, default=None)
 
+    align_timespan: Timespan | None = field(init=False, default=None)
+
     def clear_align(self):
         self.machine_align_result = None
         self.operator_align_result = None
         self.adjusted_part_pose = None
         self.last_part_pose = None
+        self.align_timespan = None
         # NOTE: Keep adjusted detection options and count
 
     @property
