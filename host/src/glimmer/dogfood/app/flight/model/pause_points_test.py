@@ -32,3 +32,14 @@ def test_pause_point_matches() -> None:
     assert pp.matches_values("board2", "placement2", "part1", LastActionType.STARTED_PLACEMENT)
     assert not pp.matches_values("board", "placement", "part2", LastActionType.STARTED_BOARD)
     assert not pp.matches_values("board", "placement", "part1", LastActionType.FED)
+
+    # Match failed and succeeded variants of the same state
+    pp = PausePoint(type=PausePointType.FED)
+    assert pp.matches_values("board", "placement", "part", LastActionType.FED)
+    assert pp.matches_values("board", "placement", "part", LastActionType.FEED_FAILED)
+    pp = PausePoint(type=PausePointType.PICKED)
+    assert pp.matches_values("board", "placement", "part", LastActionType.PICKED)
+    assert pp.matches_values("board", "placement", "part", LastActionType.PICK_FAILED)
+    pp = PausePoint(type=PausePointType.ALIGNED)
+    assert pp.matches_values("board", "placement", "part", LastActionType.ALIGNED)
+    assert pp.matches_values("board", "placement", "part", LastActionType.ALIGN_FAILED)
