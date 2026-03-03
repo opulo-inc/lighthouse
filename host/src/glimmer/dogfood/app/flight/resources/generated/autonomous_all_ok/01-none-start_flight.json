@@ -5,6 +5,7 @@
   "paused_on": null,
   "state": "not_started",
   "outcome": null,
+  "timespan": null,
   "last_action": null,
   "next_action": {
     "type": "start_flight",

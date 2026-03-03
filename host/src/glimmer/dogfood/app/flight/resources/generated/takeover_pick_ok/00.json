@@ -22,6 +22,11 @@
   },
   "state": "in_progress",
   "outcome": null,
+  "timespan": {
+    "start_ms": 0,
+    "end_ms": null,
+    "duration_ms": null
+  },
   "last_action": {
     "type": "tookover_pick",
     "board": "ring-light",
@@ -128,15 +133,15 @@
           },
           "destination_pose": {
             "local_position": [
-              25.3,
-              36.3
+              20.0,
+              35.0
             ],
-            "local_rotation": 180.0,
+            "local_rotation": 0.0,
             "world_position": [
-              325.3,
-              236.3
+              320.0,
+              235.0
             ],
-            "world_rotation": 180.0
+            "world_rotation": 0.0
           },
           "target_part_pose": {
             "nozzle": "right",
