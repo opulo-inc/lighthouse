@@ -26,19 +26,44 @@ class Schema(
     pass
 
 
-_SCHEMA_CACHE_SIZE = 512
-_SCHEMA_CACHE: LRUCache = LRUCache(maxsize=_SCHEMA_CACHE_SIZE)
+type _ExceptionCache = WeakKeyDictionary[BaseException, CapturedException]
+_exception_cache: _ExceptionCache | None = None
+_schema_cache: LRUCache | None = None
+
+
+def enable_cache(size: int = 512):
+    global _schema_cache, _exception_cache  # noqa: PLW0603
+    _schema_cache = LRUCache(maxsize=size)
+    _exception_cache = WeakKeyDictionary()
+
+
+enable_cache()
+
+
+def disable_cache():
+    global _schema_cache, _exception_cache  # noqa: PLW0603
+
+    if _schema_cache is not None:
+        _schema_cache.clear()
+    _schema_cache = None
+
+    if _exception_cache is not None:
+        _exception_cache.clear()
+    _exception_cache = None
 
 
 def _convert_cached(schema: type, value: Any, converter: Callable[[Any], Any]) -> Any:
+    if _schema_cache is None:
+        return converter(value)
+
     key = (schema, hash(value))
 
     with suppress(KeyError):
-        return _SCHEMA_CACHE.get(key)
+        return _schema_cache.get(key)
 
     value = converter(value)
 
-    _SCHEMA_CACHE.set(key, value)
+    _schema_cache.set(key, value)
 
     return value
 
@@ -67,9 +92,6 @@ def cached_converter[F: Callable[[type, Any], Schema]](to_schema: F) -> F:
     return cast(F, wrapper)
 
 
-_EXCEPTION_CACHE: WeakKeyDictionary[BaseException, CapturedException] = WeakKeyDictionary()
-
-
 def exception_to_schema(exc: BaseException | None, stack_limit: int = 5) -> CapturedException | None:
     """Convert an exception to a schema for serialization, caching as needed."""
     # NOTE: If different stack_limit values are passed for the same exception, an existing cached value will be
@@ -77,24 +99,26 @@ def exception_to_schema(exc: BaseException | None, stack_limit: int = 5) -> Capt
     if exc is None:
         return None
 
+    if _exception_cache is None:
+        return CapturedException.create(exc, stack_limit=stack_limit)
+
     # NOTE: Not all exceptions are hashable, so we use a weak key dictionary to cache them, which allows us to use the
     # exception objects themselves as keys without preventing their garbage collection.
 
-    if exc in _EXCEPTION_CACHE:
-        return _EXCEPTION_CACHE[exc]
+    if exc in _exception_cache:
+        return _exception_cache[exc]
 
     converted = CapturedException.create(exc, stack_limit=stack_limit)
 
-    if len(_EXCEPTION_CACHE) < _SCHEMA_CACHE_SIZE:
-        # Don't cache to prevent unbounded growth of the cache in case of many unique exceptions.
-        # TODO: We should probably warn if this happens, since it should be rare, although I suppose if there's
-        # a job with a say, 175 placements that have an exception for every phase, it would exhaust the cache.
-        # It might be worthwhile to consider extending LRUCache to support weakref keys of non-hashable types.
-        try:
-            _EXCEPTION_CACHE[exc] = converted
-        except TypeError:
-            # The exception cannot be cached safely, so we just return the converted value without caching.
-            print(f"could not cache {type(exc)!r}")
-            pass
+    # TODO: Since WeakKeyDictionary isn't size-limited, it's possible to end up caching a large number of exceptions.
+    # However, since items are removed when garbage collected there shouldn't be more items cached than the number of
+    # live exceptions. However, there are situations where this could be problematic. It's perhaps worth seeing if
+    # LRUCache could be adapted to use WeakRefs.
+
+    try:  # noqa: SIM105 - avoid the overhead of using a context manager here.
+        _exception_cache[exc] = converted
+    except TypeError:
+        # The exception cannot be cached safely, so we just return the converted value without caching.
+        pass
 
     return converted
