@@ -31,9 +31,7 @@ def setup_time_stub(time_stub):
 
 @pytest.fixture
 def runner(service: Service) -> Generator[Runner]:
-    runner = Runner(
-        create_flight=lambda: service,
-    )
+    runner = Runner(flight=service)
 
     with lifespan.enter(runner):
         yield runner

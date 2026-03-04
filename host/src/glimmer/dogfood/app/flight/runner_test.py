@@ -22,9 +22,7 @@ from .service import Service
 
 @pytest.fixture
 def runner(service: Service) -> Runner:
-    return Runner(
-        create_flight=lambda: service,
-    )
+    return Runner(flight=service)
 
 
 def wait_state(runner: Runner, *states: State):

@@ -64,9 +64,7 @@ class App:
             image_saver=self.images,
         )
 
-        self.flight_runner = flight.Runner(
-            create_flight=lambda: self.flight,
-        )
+        self.flight_runner = flight.Runner(flight=self.flight)
 
     @classmethod
     def create_with_config_path(

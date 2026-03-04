@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final, Literal, override
 
@@ -19,7 +18,7 @@ from .worker import State, Worker
 
 @dataclass(kw_only=True, slots=True, repr=False)
 class Runner(lifespan.SupportsLifespan):
-    create_flight: Final[Callable[[], Service]]
+    flight: Final[Service]
 
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     paused_on: PausedOn | None = field(init=False, default=None, repr=False)
@@ -49,10 +48,6 @@ class Runner(lifespan.SupportsLifespan):
     def lifespan(self):
         with lifespan.enter(self._worker):
             yield
-
-    @property
-    def flight(self) -> Service:
-        return self.create_flight()
 
     def pause(self, *, wait: Literal[False] | float = 30) -> None:
         self._worker.pause(wait=wait)
