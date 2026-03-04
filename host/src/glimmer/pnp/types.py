@@ -63,7 +63,7 @@ class PickAndPlaceSettings(pydantic.BaseModel):
     """Container for all pick and place related settings, loaded/saved to the `[pnp]` section of the
     settings.toml file."""
 
-    park_position: Vec2 = Vec2()
+    park_position: Vec2 = Vec2(218, 400)
     homing_fiducial_position: Vec2 = Vec2(218, 187)
     discard_position: Vec2 = Vec2()
     staging_plate_z: float = -5
