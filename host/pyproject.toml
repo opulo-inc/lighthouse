@@ -4,19 +4,19 @@ build-backend = "hatchling.build"
 
 [project]
 dependencies = [
-    "aiohttp==3.13.3", # https://docs.aiohttp.org/en/stable/changes.html
+    "aiohttp==3.13.3",                                        # https://docs.aiohttp.org/en/stable/changes.html
     "aiohttp-cors>=0.8.1",
-    "linuxpy==0.22.0", # https://github.com/tiagocoutinho/linuxpy
+    "linuxpy==0.22.0",                                        # https://github.com/tiagocoutinho/linuxpy
     "loglady @ git+https://github.com/theacodes/loglady.git", # https://github.com/theacodes/loglady/commits/main/
-    "numpy==2.4.0", # https://numpy.org/doc/stable/release
-    "opencv-contrib-python-headless==4.13.0.92", # https://github.com/opencv/opencv-python/releases
-    "pydantic==2.12.5", # https://docs.pydantic.dev/latest/changelog/
-    "pyserial==3.5", # https://github.com/pyserial/pyserial/blob/master/CHANGES.rst
-    "python-ulid==3.1.0", # https://python-ulid.readthedocs.io/en/latest/changelog.html
-    "rich==14.3.2", # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
-    "shapely==2.1.2", # https://shapely.readthedocs.io/en/stable/release.html
-    "skia-python==138.0", # https://github.com/kyamagu/skia-python/releases
-    "tomlkit==0.14.0", # https://github.com/python-poetry/tomlkit/blob/master/CHANGELOG.md
+    "numpy==2.4.0",                                           # https://numpy.org/doc/stable/release
+    "opencv-contrib-python-headless==4.13.0.92",              # https://github.com/opencv/opencv-python/releases
+    "pydantic==2.12.5",                                       # https://docs.pydantic.dev/latest/changelog/
+    "pyserial==3.5",                                          # https://github.com/pyserial/pyserial/blob/master/CHANGES.rst
+    "python-ulid==3.1.0",                                     # https://python-ulid.readthedocs.io/en/latest/changelog.html
+    "rich==14.3.2",                                           # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
+    "shapely==2.1.2",                                         # https://shapely.readthedocs.io/en/stable/release.html
+    "skia-python==138.0",                                     # https://github.com/kyamagu/skia-python/releases
+    "tomlkit==0.14.0",                                        # https://github.com/python-poetry/tomlkit/blob/master/CHANGELOG.md
 ]
 name = "glimmer"
 dynamic = ["version"]
@@ -51,6 +51,9 @@ dev = [
 [tool.uv]
 # opencv-contrib-python-headless specifies numpy<2.3, but works fine.
 override-dependencies = ["numpy==2.3.0"]
+
+# [tool.uv.sources]
+# loglady = { path = "../../../theacodes/loglady", editable = true }
 
 [tool.hatch.version]
 path = "src/glimmer/__about__.py"

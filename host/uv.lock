@@ -333,7 +333,7 @@ wheels = [
 [[package]]
 name = "loglady"
 version = "2026.2.26"
-source = { git = "https://github.com/theacodes/loglady.git#a77361f9e09dcc1d5bc7dd4bbf75da6e8ad5017c" }
+source = { git = "https://github.com/theacodes/loglady.git#d3239bf9c33553732fbcaec37cb2d27674031caa" }
 dependencies = [
     { name = "rich" },
 ]
