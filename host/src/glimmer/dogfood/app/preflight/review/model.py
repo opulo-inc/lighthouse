@@ -13,6 +13,9 @@ from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Feeder, Fiducial, Job, Placement
 from glimmer.dogfood.app.preflight import check
 
+# TODO: Eventually this should be provided via settings.
+PLACEMENT_Z_CLEARANCE = 1.0
+
 
 class State(StateEnum):
     INITIAL = enum.auto()
@@ -132,7 +135,7 @@ class Check(check.Check):
                 return Vec3(xy, z)
             case Placement() as placement:
                 xy = placement.pose.world_position
-                z = cal_info.workplane_z + 0.2
+                z = cal_info.workplane_z + PLACEMENT_Z_CLEARANCE
                 return Vec3(xy, z)
 
     def item_default_nozzle(self, item: ViewableItem) -> str:

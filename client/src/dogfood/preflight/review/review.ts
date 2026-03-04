@@ -511,7 +511,13 @@ export class PfReview extends GlimmerElement {
             }
             case "placement": {
                 const placement = _currentItem as Placement;
-                yield html`<p>Showing placement ${placement.board_name} : ${placement.name} with ${viewNamePart}</p>`;
+                yield html`
+                    <p>Showing placement ${placement.board_name} : ${placement.name} with ${viewNamePart}</p>
+                    <p>
+                        <strong>Note:</strong> the nozzle is 1mm higher than the placement to avoid touching
+                        solderpaste.
+                    </p>
+                `;
                 break;
             }
         }
