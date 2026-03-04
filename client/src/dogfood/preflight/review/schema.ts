@@ -21,7 +21,7 @@ export type CalibrationInfo = {
     workplane_z: number;
 };
 
-export type View = "head" | "nozzle" | "left" | "right";
+export type View = "head" | "left" | "right";
 export type ViewableItemKey =
     | ["visual_home", View]
     | ["bottom_camera", View]

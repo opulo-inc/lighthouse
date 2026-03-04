@@ -25,7 +25,7 @@ class Service:
 
     @property
     def calibration_info(self) -> CalibrationInfo:
-        # TODO: Maybe move this into IMachine?
+        # TODO: Maybe move this into IMachine? eventually, probably, into PickAndPlace?
         return CalibrationInfo(
             visual_home_position=self.machine.get_visual_home_position(),
             bottom_camera_position=self.machine.get_bottom_camera_position(),
@@ -47,38 +47,34 @@ class Service:
 
     def move_to_park(self) -> Check:
         with self.store.session() as session:
-            return self._move_to_park_locked(session)
+            session.check.stop_viewing()
+            session.save_check()
 
-    def _move_to_park_locked(self, session: Session) -> Check:
-        check = session.check
+            self.machine.move_to_park()
 
-        check.stop_viewing()
-        session.save_check()
-
-        self.machine.move_to_park()
-
-        return check
+            return session.check
 
     def view_item(self, key: ViewableItemAndView | ViewableItemKey) -> Check:
         with self.store.session() as session:
             check = session.check
 
-            item, view, position = check.start_viewing(key)
+            _, view, position = check.start_viewing(key)
             session.save_check()
 
             if position is None:
-                self._move_to_park_locked(session)
+                self.move_to_park()
                 return check
-
-            default_nozzle = check.item_default_nozzle(item)
 
             match view:
                 case "head":
-                    self.machine.move_head(position.xy)
+                    self.machine.move_head(
+                        position.xy,
+                    )
                 case "left" | "right":
-                    self.machine.move_nozzle(view, position)
-                case "nozzle":
-                    self.machine.move_nozzle(default_nozzle, position)
+                    self.machine.move_nozzle(
+                        view,
+                        position,
+                    )
 
             return check
 
@@ -87,7 +83,7 @@ class Service:
             check = session.check
 
             if check.is_viewing:
-                self._move_to_park_locked(session)
+                self.move_to_park()
 
             check.confirm()
             session.save_check()

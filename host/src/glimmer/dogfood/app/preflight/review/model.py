@@ -31,7 +31,7 @@ class State(StateEnum):
 
 
 type ViewableItem = Feeder | Fiducial | Placement | Literal["visual_home"] | Literal["bottom_camera"]
-type View = Literal["head", "nozzle", "left", "right"]
+type View = Literal["head", "left", "right"]
 
 type ViewableItemAndView = tuple[ViewableItem, View]
 type ViewableItemKey = (
@@ -79,10 +79,16 @@ class Check(check.Check):
 
     def start_viewing(self, key: ViewableItemKey | ViewableItemAndView) -> tuple[ViewableItem, View, Vec3 | None]:
         item, view = self.resolve_key(key)
-        self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.VIEWING_ITEM)
+
+        self.state = self.state.transition(
+            (State.READY, State.VIEWING_ITEM),
+            State.VIEWING_ITEM,
+        )
+
         self.current_item = item
         self.current_view = view
         self.current_position = self.item_position(item)
+
         return self.current_item, self.current_view, self.current_position
 
     def resolve_key(self, key: ViewableItemKey | ViewableItemAndView) -> ViewableItemAndView:
@@ -137,15 +143,6 @@ class Check(check.Check):
                 xy = placement.pose.world_position
                 z = cal_info.workplane_z + PLACEMENT_Z_CLEARANCE
                 return Vec3(xy, z)
-
-    def item_default_nozzle(self, item: ViewableItem) -> str:
-        match item:
-            case Feeder() as feeder:
-                return feeder.nozzle
-            case Placement() as placement:
-                return placement.nozzle or "left"
-            case _:
-                return "left"
 
     def stop_viewing(self):
         self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.READY)
