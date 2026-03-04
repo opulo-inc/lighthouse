@@ -11,8 +11,6 @@ References:
 - https://github.com/moby/moby/blob/529fabb25677dade899be74ca14bd9a38aac3ba1/internal/namesgenerator/names-generator.go
 """
 
-import unicodedata
-
 ANIMALS = [
     "aardvark",
     "albatross",
