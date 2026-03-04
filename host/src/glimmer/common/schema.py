@@ -33,11 +33,13 @@ _schema_cache: LRUCache | None = None
 
 def enable_cache(size: int = 512):
     global _schema_cache, _exception_cache  # noqa: PLW0603
+
+    if size <= 0:
+        disable_cache()
+        return
+
     _schema_cache = LRUCache(maxsize=size)
     _exception_cache = WeakKeyDictionary()
-
-
-enable_cache()
 
 
 def disable_cache():
@@ -50,6 +52,10 @@ def disable_cache():
     if _exception_cache is not None:
         _exception_cache.clear()
     _exception_cache = None
+
+
+def cache_statistics():
+    return _schema_cache.statistics if _schema_cache is not None else None
 
 
 def _convert_cached(schema: type, value: Any, converter: Callable[[Any], Any]) -> Any:
