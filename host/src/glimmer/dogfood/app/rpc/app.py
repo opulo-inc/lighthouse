@@ -40,7 +40,7 @@ class AppController:
 
     @rpc.method
     def internal_direct_start_flight(self) -> None:
-        self.app.internal_direct_start_flight()
+        self.app.testing__directly_go_to_flight()
 
     @rpc.method
     def exit_flight(self) -> None:

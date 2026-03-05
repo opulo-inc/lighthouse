@@ -123,18 +123,7 @@ class Context:
     client: rpc.TestClient
 
     def setup_flight(self):
-        # Initialize all feeders
-        self.app.feeders.initialize_feeders()
-
-        with self.app.datastore.session() as s:
-            for feeder in s.job.feeders.values():
-                feeder.is_confirmed = True
-
-            s.save_job()
-
-        # Setup pnp state
-        self.pnp.set_homed()
-        self.pnp.set_xy_calibrated()
+        self.app.testing__configure_state_as_ready_for_flight()
 
 
 @pytest_asyncio.fixture

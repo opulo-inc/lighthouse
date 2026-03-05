@@ -32,18 +32,27 @@ class App:
     cameraio: Final[ICameraIO]
     pnp: Final[PickAndPlace]
     datastore: Final[Datastore]
-    feeders: Final[feeders.FeederServices]
     schedulers: Final[Schedulers]
     images: Final[managed_images.Manager]
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
     job: job.Service = field(init=False)
+    feeders: feeders.IService = field(init=False)
     preflight: preflight.Service = field(init=False)
     flight: flight.Service = field(init=False)
     flight_runner: flight.Runner = field(init=False)
 
     def __post_init__(self):
+        self.feeders = feeders.Service.create(
+            drivers=(
+                feeders.DogtreatDriver(),
+                feeders.PhotonDriver(
+                    photonio=self.machineio.photonio(),
+                ),
+            )
+        )
+
         self.job = job.Service(store=self.datastore)
 
         self.preflight = preflight.Service(
@@ -123,13 +132,6 @@ class App:
             scheduler=schedulers.get("fileio"),
         )
 
-        feeders_ = feeders.FeederServices(
-            services=[
-                feeders.DogtreatFeeders(),
-                feeders.PhotonFeeders(photonio=machineio.photonio()),
-            ],
-        )
-
         if images is None:
             images = managed_images.Manager(root=settings.state_path / "images")
 
@@ -139,7 +141,6 @@ class App:
             cameraio=cameraio,
             pnp=pnp,
             datastore=datastore,
-            feeders=feeders_,
             schedulers=schedulers,
             images=images,
         )
@@ -153,7 +154,6 @@ class App:
             stack.enter(lifespan.StartupShutdown(self.cameraio))
             stack.enter(self._persistence_lifespan)
             stack.enter(self.images)
-            stack.enter(self._feeders_lifespan)
             stack.enter(self.flight_runner)
 
             self.log.success("startup complete")
@@ -174,15 +174,6 @@ class App:
 
         # TODO: Ensure data is saved on exit?
 
-    def _feeders_lifespan(self):
-        self.log.info("configuring feeder services...")
-        self.feeders.reconfigure(list(self.datastore.job().feeders.values()))
-
-        self.log.info("initializing feeder services...")
-        self.feeders.initialize()
-
-        yield
-
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
 
@@ -192,12 +183,6 @@ class App:
 
     def _setup_events(self):
         ds = self.datastore
-
-        def handle_job_saved(job: job.Job):
-            self.log.info("job saved, updating feeder services...")
-            self.feeders.reconfigure(list(job.feeders.values()))
-
-        ds.on_job_saved.add_listener(handle_job_saved)
 
         def handle_preflight_saved(event: preflight.SavedEvent):
             mode = self.datastore.app().mode
@@ -251,20 +236,27 @@ class App:
 
             return self._start_flight()
 
-    # NOTE: This is only for testing purposes against the simulator.
-    def internal_direct_start_flight(self) -> flight.Runner:
-        # Initialize and confirm all feeders
-        self.feeders.initialize_feeders()
+    def testing__configure_state_as_ready_for_flight(self):
+        # NOTE: This is only for testing purposes against the simulator. This allows tests to configure the state of the
+        # app as if preflight had already been run, without actually running a flight.
 
+        # Initialize and confirm all feeders
         with self.datastore.session() as s:
             for feeder in s.job.feeders.values():
+                self.feeders.initialize(feeder)
+                feeder.is_initialized = True
                 feeder.is_confirmed = True
+
             s.save_job()
 
         # Setup pnp state
         self.pnp.set_homed()
         self.pnp.set_xy_calibrated()
 
+    def testing__directly_go_to_flight(self) -> flight.Runner:
+        # NOTE: This is only for testing purposes against the simulator. This allows tests to skip preflight and
+        # proceed directly to flight.
+        self.testing__configure_state_as_ready_for_flight()
         return self._start_flight()
 
     def exit_flight(self):
