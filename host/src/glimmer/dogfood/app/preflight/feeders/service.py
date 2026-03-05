@@ -42,9 +42,11 @@ class Service:
             check.start_checking_presence()
             session.save_check()
 
-            present_feeders = self.machine.initialize_feeders()
+            present_feeders = self.machine.initialize_feeders(
+                session.job.feeders_for_preflight,
+            )
 
-            check.finish_checking_presence(present_feeders=present_feeders)
+            check.finish_checking_presence(present_feeders)
             session.save_check()
 
             return check
@@ -99,9 +101,9 @@ class FeederService:
             feeder.start_checking_presence()
             session.save_check()
 
-            is_present = self.machine.check_feeder_presence(feeder=feeder.feeder.name)
+            result = self.machine.check_feeder_presence(feeder=feeder.feeder)
 
-            feeder.finish_checking_presence(is_present=is_present)
+            feeder.finish_checking_presence(result)
             session.save_check()
 
             return feeder

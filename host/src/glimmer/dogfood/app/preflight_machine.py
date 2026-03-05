@@ -10,7 +10,7 @@ from typing import override
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import preflight
-from glimmer.dogfood.app.feeders import IFeederService
+from glimmer.dogfood.app.feeders import IService as Feeders
 from glimmer.dogfood.app.preflight import (
     bottom_camera,
     feeders,
@@ -29,7 +29,7 @@ from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.vision.nozzle_detection import NozzleDetector
 
 
-def create_machine(pnp: PickAndPlace, feeders: IFeederService) -> preflight.Machine:
+def create_machine(pnp: PickAndPlace, feeders: Feeders) -> preflight.Machine:
     return preflight.Machine(
         mechanical_home=MechanicalHomeMachine(pnp=pnp),
         visual_home=VisualHomeMachine(pnp=pnp),
@@ -320,15 +320,18 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
 @dataclass(kw_only=True, frozen=True)
 class FeedersMachine(feeders.IMachine):
     pnp: PickAndPlace
-    feeders: IFeederService
+    feeders: Feeders
 
     @override
-    def initialize_feeders(self):
-        return [feeder.name for feeder in self.feeders.initialize_feeders()]
+    def initialize_feeders(self, feeders):
+        return {feeder.name: result for feeder, result in self.feeders.initialize_all(feeders)}
 
     @override
     def get_default_pick_position(self):
-        return Vec3(self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z + 5)
+        return Vec3(
+            self.pnp.settings.homing_fiducial_position,
+            self.pnp.settings.workplane_z + 5,
+        )
 
     @override
     def move_nozzle(self, nozzle, position):
@@ -336,8 +339,8 @@ class FeedersMachine(feeders.IMachine):
         self.pnp.move_nozzle_z(nozzle, z=position.z)
 
     @override
-    def check_feeder_presence(self, feeder) -> bool:
-        return self.feeders.check_feeder_presence(feeder).is_present
+    def check_feeder_presence(self, feeder):
+        return self.feeders.initialize(feeder)
 
 
 @dataclass(kw_only=True, frozen=True)

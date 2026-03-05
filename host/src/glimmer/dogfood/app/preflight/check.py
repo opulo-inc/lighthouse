@@ -12,6 +12,7 @@ from typing import ClassVar, Final, Protocol, override
 
 from glimmer.common.events import Event
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.job import Job
 
 
 class Outcome(StateEnum):
@@ -42,9 +43,12 @@ class IStore[C: Check](Protocol):
 
 class ISession[C: Check]:
     @property
+    def job(self) -> Job: ...
+    def save_job(self): ...
+
+    @property
     def check(self) -> C: ...
     def save_check(self): ...
-    def save_job(self): ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +59,7 @@ class SavedEvent[C: Check]:
 @dataclass
 class StoreStub[C: Check](IStore[C]):
     check_: C
+    job_: Job | None = None
     on_saved: Event[SavedEvent[C]] = field(init=False, default_factory=Event)
 
     save_check_count: int = field(init=False, default=0)
@@ -77,6 +82,19 @@ class SessionStub[C: Check](ISession[C]):
 
     @property
     @override
+    def job(self) -> Job:
+        if self.store.job_ is None:
+            msg = "job is not set in StoreStub"
+            raise AssertionError(msg)
+        return self.store.job_
+
+    @override
+    def save_job(self) -> None:
+        self.store.save_job_count += 1
+        pass
+
+    @property
+    @override
     def check(self) -> C:
         return self.store.check()
 
@@ -84,8 +102,3 @@ class SessionStub[C: Check](ISession[C]):
     def save_check(self) -> None:
         self.store.save_check_count += 1
         self.store.on_saved.emit(SavedEvent(check=self.check))
-
-    @override
-    def save_job(self) -> None:
-        self.store.save_job_count += 1
-        pass

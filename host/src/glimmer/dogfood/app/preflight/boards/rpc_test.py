@@ -28,6 +28,7 @@ def machine() -> IMachine:
 @pytest.fixture
 def store(example_job: job.Job) -> StoreStub[model.Check]:
     return StoreStub(
+        job_=example_job,
         check_=model.Check.create(
             boards=list(example_job.enabled_boards),
         ),

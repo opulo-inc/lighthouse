@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
+from glimmer.common.result import Ok
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.check import StoreStub
@@ -32,11 +33,12 @@ def feeders(example_job: job.Job) -> list[job.Feeder]:
 
 
 @pytest.fixture
-def store(feeders: list[job.Feeder]) -> StoreStub[model.Check]:
+def store(example_job: job.Job, feeders: list[job.Feeder]) -> StoreStub[model.Check]:
     return StoreStub(
+        job_=example_job,
         check_=model.Check.create(
             feeders=feeders,
-        )
+        ),
     )
 
 
@@ -102,7 +104,7 @@ async def test_check_all_flow(
         assert feeder.state == "initial"
         generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
 
-        pstub.method(machine.check_feeder_presence).return_value = True
+        pstub.method(machine.check_feeder_presence).return_value = Ok(None)
 
         feeder = await client.call("preflight.feeder.check_presence", result_type=FeederCheck)
 
@@ -144,8 +146,7 @@ def confirmed_feeders(
     feeders: list[job.Feeder],
     machine: IMachine,
 ):
-    feeder_names = [feeder.name for feeder in feeders]
-    pstub.method(machine.initialize_feeders).return_value = feeder_names
+    pstub.method(machine.initialize_feeders).return_value = {feeder.name: Ok(None) for feeder in feeders}
 
     for feeder in feeders:
         feeder.is_initialized = True

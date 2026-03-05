@@ -99,17 +99,18 @@ class CheckStoreSession[C: Check](check.ISession[C]):
         return self.store.parent.preflight()
 
     @property
+    @override
     def job(self) -> job.Job:
         return self.store.parent.job()
+
+    @override
+    def save_job(self) -> None:
+        self.parent.save_job()
 
     @property
     @override
     def check(self) -> C:
         return self.store.check()
-
-    @override
-    def save_job(self) -> None:
-        self.parent.save_job()
 
     @override
     def save_check(self):

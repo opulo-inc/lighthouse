@@ -5,12 +5,14 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.dogfood.app.feeders import InitializeResult
 from glimmer.dogfood.app.job import Feeder
 from glimmer.dogfood.app.preflight import check
 
@@ -87,11 +89,14 @@ class Check(check.Check):
 
         self.state = State.CHECKING_PRESENCE
 
-    def finish_checking_presence(self, present_feeders: Sequence[str]):
-        present_feeders_set = set(present_feeders)
-        for feeder in self.feeders:
-            if feeder.name in present_feeders_set:
-                feeder.finish_checking_presence(is_present=True)
+    def finish_checking_presence(self, results: Mapping[str, InitializeResult]):
+        feeders_by_name = {feeder.feeder.name: feeder for feeder in self.feeders}
+
+        for feeder_name, result in results.items():
+            feeder = feeders_by_name.get(feeder_name)
+            if not feeder:
+                continue
+            feeder.finish_checking_presence(result)
 
         self.is_optional = all(feeder.is_optional for feeder in self.feeders)
 
@@ -170,7 +175,7 @@ class FeederCheck(check.Check):
         if self.is_optional:
             self.state = FeederState.READY
         elif self.feeder.is_initialized:
-            self.finish_checking_presence(is_present=True)
+            self.finish_checking_presence(Ok(None))
 
     @property
     def name(self) -> str:
@@ -197,14 +202,15 @@ class FeederCheck(check.Check):
         self.feeder.is_confirmed = False
         self.state = FeederState.CHECKING_PRESENCE
 
-    def finish_checking_presence(self, *, is_present: bool):
-        if is_present:
-            self.feeder.is_initialized = True
-            self.state = FeederState.PRESENT
-        else:
-            self.feeder.is_initialized = False
-            self.feeder.is_confirmed = False
-            self.state = FeederState.NOT_PRESENT
+    def finish_checking_presence(self, result: InitializeResult):
+        match result:
+            case Ok():
+                self.feeder.is_initialized = True
+                self.state = FeederState.PRESENT
+            case Err():
+                self.feeder.is_initialized = False
+                self.feeder.is_confirmed = False
+                self.state = FeederState.NOT_PRESENT
 
     def start_moving_to_pick_position(self) -> tuple[str, Vec3]:
         assert self.feeder.pick_position is not None
