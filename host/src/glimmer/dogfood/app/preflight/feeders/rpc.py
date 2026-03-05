@@ -174,6 +174,7 @@ class FeederCheck(Schema, frozen=True):
     part: str | None
     nozzle: str
     pick_position: Vec3 | None
+    rotation: Angle
     feed_distance_mm: float
     rotation_in_tape: Angle
     photon_address: int | None
@@ -194,6 +195,7 @@ class FeederCheck(Schema, frozen=True):
             nozzle=check.feeder.nozzle,
             part=check.feeder.part,
             pick_position=check.feeder.pick_position,
+            rotation=check.feeder.rotation,
             rotation_in_tape=check.feeder.rotation_in_tape,
             feed_distance_mm=check.feeder.feed_distance_mm,
             photon_address=check.feeder.photon_address,

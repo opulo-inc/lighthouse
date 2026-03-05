@@ -119,6 +119,7 @@ class Feeder(Schema, frozen=True):
     name: str
     part: str | None
     pick_position: Vec3 | None
+    rotation: Angle
     feed_distance_mm: int
     type: str
     nozzle: str
@@ -137,6 +138,7 @@ class Feeder(Schema, frozen=True):
             name=feeder.name,
             part=feeder.part,
             pick_position=feeder.pick_position,
+            rotation=feeder.rotation,
             feed_distance_mm=feeder.feed_distance_mm,
             type=feeder.type,
             nozzle=feeder.nozzle,

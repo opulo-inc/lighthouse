@@ -9,6 +9,7 @@ nozzle = "left"
 name = "photon:1"
 photon_address = 1
 pick_xyz = [50, 100, 5]
+rotation = 45
 part = "R-0805-330R"
 feed_distance_mm = 4.0
 

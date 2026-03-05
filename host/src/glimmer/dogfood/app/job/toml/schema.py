@@ -53,6 +53,9 @@ class Feeder(Schema):
             "pick_xyz",
         ),
     )
+    rotation: Angle = Field(
+        default=Angle(),
+    )
     feed_distance_mm: int = 0
 
     type: Literal["photon"] = "photon"

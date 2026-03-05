@@ -70,6 +70,7 @@ class Feeder:
 
     part: str | None = None
     pick_position: Vec3 | None = None
+    rotation: Angle = Angle()
     feed_distance_mm: int = 0
 
     type: Literal["photon", "dogtreat"] = "photon"
