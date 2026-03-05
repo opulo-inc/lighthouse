@@ -58,7 +58,7 @@ class Feeder(Schema):
     )
     feed_distance_mm: int = 0
 
-    type: Literal["photon"] = "photon"
+    type: Literal["photon", "dogtreat"] = "photon"
     photon_address: int = -1
 
 
