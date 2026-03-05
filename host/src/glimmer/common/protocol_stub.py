@@ -68,20 +68,20 @@ def of(stub: Any) -> mock.MagicMock:
     return stub
 
 
-def method[R](
-    stub: Callable[..., R],
-) -> StubMethod[R]:
+def method[**P, R](
+    stub: Callable[P, R],
+) -> StubMethod[P, R]:
     return StubMethod(_mock=of(stub))
 
 
-type SideEffect[R] = BaseException | Callable[..., R] | Iterable[BaseException | R]
+type SideEffect[**P, R] = BaseException | Callable[P, R] | Iterable[BaseException | R]
 call = mock.call
 type Call = mock._Call  # pyright: ignore[reportPrivateUsage]
 ANY = mock.ANY
 
 
 @dataclass(kw_only=True)
-class StubMethod[R]:
+class StubMethod[**P, R]:
     _mock: mock.MagicMock
 
     @property
@@ -99,11 +99,11 @@ class StubMethod[R]:
         self.mock.side_effect = None
 
     @property
-    def side_effect(self) -> SideEffect[R] | None:
+    def side_effect(self) -> SideEffect[P, R] | None:
         return self.mock.side_effect
 
     @side_effect.setter
-    def side_effect(self, value: SideEffect[R] | None):
+    def side_effect(self, value: SideEffect[P, R] | None):
         _remove_default_behavior(self.mock)
         self.mock.return_value = UNSTUBBED
         self.mock.side_effect = value
