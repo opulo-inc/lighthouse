@@ -174,6 +174,7 @@ class PhotonFeederConfig(pydantic.BaseModel):
     present: bool = True
     initialized: bool = True
     pick_xyz: Vec3Like | None = None
+    rotation: AngleOrDegrees = 0
     part: str | None = None
     part_rotation_in_tape: AngleOrDegrees = 0
     tape_pitch_mm: float = 4.0
@@ -185,5 +186,6 @@ class PhotonFeederConfig(pydantic.BaseModel):
         feeder.part = PartDefinition.load(self.part) if self.part else None
         if self.pick_xyz is not None:
             feeder.pick_xyz = Vec3(self.pick_xyz)
+        feeder.rotation = Angle(degrees=self.rotation)
         feeder.part_rotation_in_tape = Angle(degrees=self.part_rotation_in_tape)
         feeder.tape_distance_needed_to_spawn_part = int(self.tape_pitch_mm * 10)

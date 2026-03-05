@@ -376,6 +376,8 @@ class GCodeShell:
                     feeder.initialized = cmd.bool("initialized", True)
                 if "pick_xyz" in cmd:
                     feeder.pick_xyz = cmd.vec3("pick_xyz")
+                if "rotation" in cmd:
+                    feeder.rotation = cmd.angle("rotation")
                 if "part_name" in cmd or "part" in cmd:
                     part_name = cmd.string("part_name", cmd.string("part", ""))
                     if part_name:

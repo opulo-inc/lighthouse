@@ -127,7 +127,13 @@ class PhotonFeeder:
     tape_position: int = 0
     last_tape_position: int = 0
 
+    # Together, these are the pose of the feeder. Pick xyz is the place where parts are spawned and can be thought of
+    # as the exact position of the exposed tape where parts are picked up on the real feeder. Rotation is similar,
+    # feeders on the front rail are at rotation 0, and feeders on the back rail are at rotation 180. Parts spawned
+    # are rotated by both the feeder rotation and the part_rotation_in_tape.
     pick_xyz: Vec3 = Vec3()
+    rotation: AngleOrDegrees = 0
+
     part: PartDefinition | str | None = None
     part_rotation_in_tape: AngleOrDegrees = 0
     tape_distance_needed_to_spawn_part: int = 40
@@ -173,6 +179,9 @@ class PhotonFeeder:
         self._last_spawn_tape_position = self.tape_position
         self.spawn_part()
 
+    def spawned_part_rotation(self) -> Angle:
+        return Angle(degrees=self.rotation) + Angle(degrees=self.part_rotation_in_tape)
+
     def spawn_part(self) -> bool:
         photon = self._parent
 
@@ -185,10 +194,21 @@ class PhotonFeeder:
             case PartDefinition(name=part_name):
                 pass
 
-        spawned = photon.spawn_part(self.part, self.pick_xyz, self.part_rotation_in_tape)
+        rotation = self.spawned_part_rotation()
+
+        spawned = photon.spawn_part(
+            self.part,
+            self.pick_xyz,
+            rotation,
+        )
 
         if spawned:
-            self._log.success("spawned", part=part_name, xyz=self.pick_xyz, r=self.part_rotation_in_tape)
+            self._log.success(
+                "spawned",
+                part=part_name,
+                xyz=self.pick_xyz,
+                r=rotation,
+            )
         else:
             self._log.error("could not spawn", part=part_name)
 
