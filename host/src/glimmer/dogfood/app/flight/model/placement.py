@@ -109,8 +109,6 @@ class Placement:
         # not change during the flight.
         self.destination_pose = self.job.pose
 
-        self.target_part_pose = TargetPartPose.create(self.part, self.destination_pose)
-
     @property
     def name(self) -> str:
         return self.job.name
@@ -182,7 +180,7 @@ class Placement:
         return self.machine_feed_result
 
     @property
-    def fed_part(self) -> feeders.FedPart | None:
+    def feed_info(self) -> feeders.FeedInfo | None:
         if is_ok(self.feed_result):
             return self.feed_result.value
         return None
@@ -210,7 +208,9 @@ class Placement:
     def pick_position(self) -> Vec3 | None:
         if (pos := self.adjusted_pick_position) is not None:
             return pos
-        if (part := self.fed_part) is not None:
+        if is_ok(self.pick_result):
+            return self.pick_result.value.position
+        if (part := self.feed_info) is not None:
             return part.pick_position
         return None
 
@@ -242,7 +242,7 @@ class Placement:
     #
 
     destination_pose: PlacementPose = field(init=False)
-    target_part_pose: TargetPartPose = field(init=False)
+    target_part_pose: TargetPartPose | None = field(init=False, default=None)
 
     machine_align_count: int = field(init=False, default=0)
     machine_align_result: MachineAlignResult | None = field(init=False, default=None)
@@ -311,6 +311,12 @@ class Placement:
             light_sensitivity=self.part.light_sensitivity,
         )
 
+    def expect_target_part_pose(self) -> TargetPartPose:
+        if self.target_part_pose is None:
+            msg = "target_part_pose is not set"
+            raise InvalidStateError(msg)
+        return self.target_part_pose
+
     def expect_takeover_align(self):
         self.expect_takeover(TakeoverState.ALIGN)
 
@@ -347,6 +353,8 @@ class FeedFailedReason(StateEnum):
     FEEDER = enum.auto()
 
 
+# TODO: Just use FeederError from feeders, move the reason either into the placement model or into a higher-level
+# wrapper. Do the same for PickError and AlignError.
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FeedError:
     message: str
@@ -354,14 +362,7 @@ class FeedError:
     error: Exception | None = field(default=None, hash=False)
 
 
-type FeedResult = Result[feeders.FedPart, FeedError]
-
-
-@dataclass(kw_only=True, frozen=True, slots=True)
-class StartPickingResult:
-    part: job.Part
-    fed_part: feeders.FedPart
-    pick_position: Vec3
+type FeedResult = Result[feeders.FeedInfo, FeedError]
 
 
 class PickedBy(StateEnum):
@@ -421,22 +422,17 @@ class DetectionOptions:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TargetPartPose:
     nozzle: str
-    """The nozzle to use, from `Part.nozzle`"""
-
-    part_name: str
-    """The name of the part being placed, from `Part.name`"""
+    """The nozzle to use, from `FeedInfo.nozzle` / `Part.nozzle`"""
 
     part_thickness: float
-    """The part thickness, from `Part.thickness`, used to determine the correct placement height."""
+    """The part thickness, from `Part.thickness`, used to determine the correct placement height and to
+    adjust the nozzle Z to keep the part in focus."""
 
     destination_rotation: Angle
     """The final world rotation of the placement, from `PlacementPose.world_rotation`"""
 
     initial_rotation: Angle
-    """The initial rotation of the part when picked, copied from `Part.rotation_in_tape`."""
-    # TODO: feeders can introduce additional rotation due to their placement on the machine, for
-    # example, feeders on the back rail will have an additional 180 degrees of rotation. Eventually
-    # this should be accounted for.
+    """The initial rotation of the part when picked, copied from `FeedInfo.initial_rotation`."""
 
     @property
     def estimated_nozzle_rotation(self) -> Angle:
@@ -445,13 +441,12 @@ class TargetPartPose:
         return -self.initial_rotation + self.destination_rotation
 
     @classmethod
-    def create(cls, part: job.Part, destination: PlacementPose):
+    def create(cls, part: job.Part, feed_info: feeders.FeedInfo, destination: PlacementPose) -> Self:
         return cls(
-            nozzle=part.nozzle,
-            part_name=part.name,
+            nozzle=feed_info.nozzle,
             part_thickness=part.thickness,
             destination_rotation=destination.world_rotation,
-            initial_rotation=part.rotation_in_tape,
+            initial_rotation=feed_info.initial_rotation,
         )
 
 

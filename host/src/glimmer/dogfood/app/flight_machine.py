@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.common.geometry import Vec3
-from glimmer.common.result import Err, Ok, unwrap
+from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import feeders, flight, job
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
@@ -17,27 +17,23 @@ from glimmer.pnp.vision.part_detection import PartDetector
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Machine(flight.IMachine):
-    feeders: feeders.IFeederService
+    # TODO: Just like in preflight, revisit whether it makes sense for the to be on machine or if it makes more sense to
+    # just pass it along with machine to flight.Service.
+    feeders: feeders.IService
     pnp: PickAndPlace
 
     @override
-    def feeder_name_for_part(self, part_info):
-        result = self.feeders.get_ready_feeder_for_part(part_info.name)
-        # NOTE: Using unwrap here because this should only ever be called on parts that are known to be feedable.
-        return unwrap(result).name
+    def feed(self, feeder):
+        return self.feeders.feed(feeder)
 
     @override
-    def feed(self, part):
-        return self.feeders.feed_part(part.name)
-
-    @override
-    def pick(self, part, pick_position):
+    def pick(self, feed_info):
         try:
-            self.pnp.pick_part(part.nozzle, *pick_position)
+            self.pnp.pick_part(feed_info.nozzle, *feed_info.pick_position)
             return Ok(
                 flight.PickedPart(
                     by=flight.PickedBy.MACHINE,
-                    position=pick_position,
+                    position=feed_info.pick_position,
                 )
             )
         except PickAndPlaceError as err:

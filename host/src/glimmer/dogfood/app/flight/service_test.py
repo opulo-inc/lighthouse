@@ -125,7 +125,7 @@ class TestFeedTakeover:
         assert placement.takeover_reason == TakeoverState.FEED, "takeover should have started at feed"
 
         if ok:
-            assert placement.fed_part is not None, "should still have the fed part"
+            assert placement.feed_info is not None, "should still have the fed part"
 
     def test_ok_then_advance(self, h: Helper, service: Service):
         # Expectation: Attempting to advance after a takeover should raise an error.

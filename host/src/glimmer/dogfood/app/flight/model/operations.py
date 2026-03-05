@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.geometry.vec3 import Vec3
-from glimmer.common.result import Err, Ok, is_ok
+from glimmer.common.result import Err, Ok, Result, is_ok
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import feeders
-from glimmer.dogfood.app.job.models import Job
+from glimmer.dogfood.app.feeders import FeedInfo, NoFeederError
+from glimmer.dogfood.app.job import Feeder, Job
 from glimmer.pnp.placement_pose import PlacementPose
 
 from .board import Board, BoardOutcome, BoardState
@@ -36,7 +37,6 @@ from .placement import (
     Placement,
     PlacementOutcome,
     PlacementState,
-    StartPickingResult,
     TakeoverState,
     TargetPartPose,
 )
@@ -435,8 +435,9 @@ def _abandon_takeover(flight, placement: Placement, state: TakeoverState):
 #
 
 
-# TODO: Eventually this should accept more feeder information, like the feeder type and it's position.
-def start_feeding(flight: Flight, feeder_name: str):
+def start_feeding(
+    flight: Flight,
+) -> Result[Feeder, NoFeederError]:
     placement = flight.expect_current_placement
 
     placement.state = placement.state.transition(
@@ -458,7 +459,7 @@ def start_feeding(flight: Flight, feeder_name: str):
 
     placement.feed_timespan = Timespan()
 
-    placement.feeder_name = feeder_name
+    feeder = flight.job.feeder_for_part(placement.part.name)
 
     _set_last_action(
         flight,
@@ -466,8 +467,14 @@ def start_feeding(flight: Flight, feeder_name: str):
         LastActionType.STARTED_FEEDING,
     )
 
+    if feeder is None:
+        return Err(NoFeederError(placement.part.name))
 
-# TODO: Should this take our own FeedResult instead of feeders.FeedResult?
+    placement.feeder_name = feeder.name
+
+    return Ok(feeder)
+
+
 def finish_feeding(flight: Flight, result: feeders.FeedResult) -> bool:
     placement = flight.expect_current_placement
 
@@ -543,7 +550,7 @@ def confirm_fed(flight: Flight) -> bool:
         ...,
         PlacementState.FED,
         (
-            (placement.fed_part is not None, "fed part must set to confirm feed"),
+            (placement.feed_info is not None, "feed info must set to confirm feed"),
             (is_ok(placement.feed_result), "must have successful feed to confirm"),
         ),
     )
@@ -588,8 +595,9 @@ def abandon_feed(flight: Flight):
 #
 
 
-def start_picking(flight: Flight) -> StartPickingResult:
+def start_picking(flight: Flight) -> FeedInfo:
     placement = flight.expect_current_placement
+    feed_info = placement.feed_info
 
     placement.state = placement.state.transition(
         (
@@ -599,7 +607,9 @@ def start_picking(flight: Flight) -> StartPickingResult:
             PlacementState.DISCARDED,
         ),
         PlacementState.PICKING,
+        (feed_info is not None, "feed info must be set to start picking"),
     )
+    assert feed_info is not None
 
     placement.clear_align()
     # NOTE: Keep adjusted pick position here, so the operator can adjust the position before retrying automatic pick.
@@ -607,20 +617,16 @@ def start_picking(flight: Flight) -> StartPickingResult:
 
     placement.pick_timespan = Timespan()
 
-    assert placement.fed_part is not None
-    assert placement.pick_position is not None
-
     _set_last_action(
         flight,
         placement,
         LastActionType.STARTED_PICKING,
     )
 
-    return StartPickingResult(
-        part=placement.part,
-        fed_part=placement.fed_part,
-        pick_position=placement.pick_position,
-    )
+    if (adjusted := placement.adjusted_pick_position) is not None:
+        feed_info = feed_info.with_pick_position(adjusted)
+
+    return feed_info
 
 
 def finish_picking(flight: Flight, result: PickResult) -> bool:
@@ -692,7 +698,9 @@ def confirm_picked(flight: Flight) -> ConfirmPickedResult:
     placement = flight.expect_current_placement
 
     placement.expect_takeover_pick()
-    assert placement.feeder_name is not None
+
+    feed_info = placement.feed_info
+    assert feed_info is not None
 
     placement.state = placement.state.transition(
         ...,
@@ -716,7 +724,7 @@ def confirm_picked(flight: Flight) -> ConfirmPickedResult:
 
     return ConfirmPickedResult(
         continue_to_align=continue_to_align,
-        feeder_name=placement.feeder_name,
+        feeder_name=feed_info.feeder_name,
         updated_pick_position=placement.adjusted_pick_position,
     )
 
@@ -772,9 +780,15 @@ def start_machine_aligning(flight: Flight) -> tuple[TargetPartPose, DetectionOpt
         ),
         PlacementState.ALIGNING,
     )
+    assert placement.feed_info is not None
 
     placement.clear_align()
     placement.align_timespan = Timespan()
+    placement.target_part_pose = TargetPartPose.create(
+        placement.part,
+        placement.feed_info,
+        placement.destination_pose,
+    )
 
     _set_last_action(
         flight,

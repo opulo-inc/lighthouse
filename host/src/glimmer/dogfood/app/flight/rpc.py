@@ -426,7 +426,7 @@ class Placement(Schema, frozen=True):
     feed_count: int
     feeder_name: str | None
     feed_result: FeedResult | None
-    fed_part: feeders.FedPart | None
+    feed_info: feeders.FeedInfo | None
     feed_timespan: Timespan | None
 
     pick_count: int
@@ -436,7 +436,7 @@ class Placement(Schema, frozen=True):
     pick_timespan: Timespan | None
 
     destination_pose: PlacementPose
-    target_part_pose: TargetPartPose
+    target_part_pose: TargetPartPose | None = None
     machine_align_count: int
     machine_align_result: AlignResult | None
     align_result: AlignResult | None
@@ -471,7 +471,7 @@ class Placement(Schema, frozen=True):
                 lambda fr: fr,
                 FeedError.from_model,
             ),
-            fed_part=placement.fed_part,
+            feed_info=placement.feed_info,
             feed_count=placement.feed_count,
             feed_timespan=Timespan.from_model(placement.feed_timespan),
             # Picking
@@ -486,7 +486,9 @@ class Placement(Schema, frozen=True):
             pick_timespan=Timespan.from_model(placement.pick_timespan),
             # Aligning
             destination_pose=PlacementPose.from_model(placement.destination_pose),
-            target_part_pose=TargetPartPose.from_model(placement.target_part_pose),
+            target_part_pose=TargetPartPose.from_model(placement.target_part_pose)
+            if placement.target_part_pose is not None
+            else None,
             machine_align_count=placement.machine_align_count,
             detection_options=DetectionOptions.from_model(placement.detection_options),
             part_pose=PartPose.from_model(placement.part_pose) if placement.part_pose is not None else None,
@@ -550,7 +552,7 @@ class FeedError(Schema, frozen=True):
         )
 
 
-type FeedResult = Result[feeders.FedPart, FeedError]
+type FeedResult = Result[feeders.FeedInfo, FeedError]
 
 
 class PickedPart(Schema, frozen=True):

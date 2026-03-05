@@ -4,8 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
-from typing import Final
+from dataclasses import dataclass, field
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Angle, Vec2, Vec3
@@ -27,20 +26,6 @@ from .model import (
     TargetPartPose,
 )
 
-FED_PART: Final = feeders.FedPart(
-    feeder_type="photon",
-    feeder_name="photon:1",
-    part_name="stub",
-    pick_position=Vec3(1, 2, 3),
-)
-FEED_OK: Final = Ok(FED_PART)
-
-PICKED_PART: Final = PickedPart(
-    by=PickedBy.MACHINE,
-    position=Vec3(1, 2, 3),
-)
-PICK_OK: Final = Ok(PICKED_PART)
-
 EMPTY_IMAGE = VisionImage.create_empty()
 REFERENCE_POSITION = Vec3(10, 20, 0)
 NOZZLE_OFFSET = Vec3(-5, -5, 0)
@@ -54,12 +39,10 @@ class MachineStubber:
     err_on_align: bool | Placement | job.Part | str = False
 
     machine: IMachine = field(init=False)
+    last_picked_part: str | None = field(init=False, default=None)
 
     def __post_init__(self):
         stub = self.machine = pstub.create(IMachine)
-        pstub.method(stub.feeder_name_for_part).return_value = FED_PART.feeder_name
-        pstub.method(stub.feed).return_value = FEED_OK
-        pstub.method(stub.pick).return_value = PICK_OK
         pstub.method(stub.move_nozzle).return_value = None
         pstub.method(stub.set_vacuum_enabled).return_value = None
         pstub.method(stub.clear_pick).return_value = None
@@ -71,7 +54,7 @@ class MachineStubber:
         pstub.method(stub.place).return_value = None
         pstub.method(stub.discard).return_value = None
 
-    def match_part(self, name: str, criterion: bool | Placement | job.Part | str) -> bool:  # noqa: FBT001
+    def match_part(self, name: str | None, criterion: bool | Placement | job.Part | str) -> bool:  # noqa: FBT001
         match criterion:
             case True | False:
                 return criterion
@@ -83,27 +66,39 @@ class MachineStubber:
                 return name == expected_name
         return False
 
-    def feed_stub(self, part: job.Part):
-        if self.match_part(part.name, self.err_on_feed):
-            return Err(feeders.FeederError(f"simulated feeder error for part {part.name}"))
-        return FEED_OK
-
-    def pick_stub(self, part: job.Part, pick_position: Vec3):
-        if self.match_part(part.name, self.err_on_pick):
-            return Err(PickError(message=f"simulated pick error for part {part.name}"))
+    def feed_stub(self, feeder: job.Feeder):
+        if self.match_part(feeder.part, self.err_on_feed):
+            return Err(feeders.FeederError(f"simulated feeder error for {feeder.name!r} with part {feeder.part!r}"))
         return Ok(
-            replace(
-                PICKED_PART,
-                position=pick_position,
+            feeders.FeedInfo(
+                feeder_type=feeder.type,
+                feeder_name=feeder.name,
+                part=feeder.part or "unknown",
+                nozzle=feeder.nozzle,
+                pick_position=feeder.pick_position or Vec3(0, 0, 0),
+                initial_rotation=feeder.initial_part_rotation,
             )
         )
 
+    def pick_stub(self, feed_info: feeders.FeedInfo):
+        self.last_picked_part = feed_info.part
+
+        if self.match_part(feed_info.part, self.err_on_pick):
+            return Err(PickError(message="simulated pick error"))
+
+        return Ok(
+            PickedPart(
+                by=PickedBy.MACHINE,
+                position=feed_info.pick_position,
+            ),
+        )
+
     def align_stub(self, target: TargetPartPose, detection_options: DetectionOptions) -> MachineAlignResult:
-        if self.match_part(target.part_name, self.err_on_align):
+        if self.match_part(self.last_picked_part, self.err_on_align):
             return Err(
                 MachineAlignError(
                     pose=self.get_part_pose_stub(target),
-                    message=f"simulated align error for part {target.part_name}",
+                    message="simulated align error",
                     image=EMPTY_IMAGE,
                 )
             )

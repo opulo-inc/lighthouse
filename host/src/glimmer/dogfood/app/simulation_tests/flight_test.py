@@ -487,9 +487,6 @@ async def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.T
     feeder = h.job.feeders["photon:1"]
     assert feeder.pick_position == new_pick_position, "feeder pick position should be updated in the job"
 
-    feeder = app.feeders.get_feeder("photon:1")
-    assert feeder.pick_position == new_pick_position, "feeder pick position should be updated in the feeder service"
-
 
 @pytest.mark.slow
 @pytest.mark.asyncio
@@ -577,6 +574,7 @@ async def test_operator_adjusts_alignment(h: Helper, client: rpc.TestClient):
     resp = await client.call("flight.takeover_align", result_type=flight.rpc.Placement)
     assert resp.state == "aligned"
     assert resp.takeover_state == "align"
+    assert resp.target_part_pose is not None
 
     new_offset = Vec2(0.5, 1)
     new_rotation = resp.target_part_pose.estimated_nozzle_rotation + Angle(degrees=45)

@@ -9,13 +9,10 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.geometry.angle import Angle
-from glimmer.common.geometry.vec2 import Vec2
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError
-from glimmer.dogfood.app.flight.model.placement import FailedReason
-from glimmer.dogfood.app.job.models import Job
+from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.common.store import NotFoundError
 
@@ -23,6 +20,7 @@ from .machine import IMachine
 from .model import (
     Board,
     DetectionOptions,
+    FailedReason,
     Flight,
     LastAction,
     LastActionType,
@@ -144,16 +142,16 @@ class Service:
 
     def feed(self) -> Placement:
         with self._placement_session() as s:
-            part = s.placement.part
-
-            feeder_name = self.machine.feeder_name_for_part(part)
-
-            operations.start_feeding(s.flight, feeder_name=feeder_name)
+            start_result = operations.start_feeding(s.flight)
             s.save()
 
-            result = self.machine.feed(part=part)
+            match start_result:
+                case Err() as feed_result:
+                    pass
+                case Ok(feeder):
+                    feed_result = self.machine.feed(feeder)
 
-            operations.finish_feeding(s.flight, result=result)
+            operations.finish_feeding(s.flight, feed_result)
             s.save()
 
             return s.placement
@@ -200,10 +198,7 @@ class Service:
             info = operations.start_picking(s.flight)
             s.save()
 
-            result = self.machine.pick(
-                part=info.part,
-                pick_position=info.pick_position,
-            )
+            result = self.machine.pick(info)
 
             operations.finish_picking(s.flight, result)
             s.save()
@@ -287,7 +282,7 @@ class Service:
         with self._placement_session() as s:
             s.placement.expect_takeover_pick()
 
-            fed_part = s.placement.fed_part
+            fed_part = s.placement.feed_info
             assert fed_part is not None
 
             return self.adjust_pick_position(position=fed_part.pick_position)
@@ -332,7 +327,9 @@ class Service:
 
     def takeover_align(self) -> Placement:
         with self._placement_session() as s:
-            initial_pose = self.machine.get_part_pose(s.placement.target_part_pose)
+            initial_pose = self.machine.get_part_pose(
+                s.placement.expect_target_part_pose(),
+            )
 
             operations.takeover_align(s.flight, initial_pose)
             s.save()
@@ -369,7 +366,7 @@ class Service:
             s.placement.expect_takeover_align()
 
             aligned = self.machine.adjust_part_pose(
-                target=s.placement.target_part_pose,
+                target=s.placement.expect_target_part_pose(),
                 offset=offset,
                 rotation=rotation,
             )

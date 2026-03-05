@@ -14,7 +14,7 @@ from glimmer.dogfood.common import lifespan
 
 from .conftest import Helper
 from .machine import IMachine
-from .machine_stub import FEED_OK
+from .machine_stub import MachineStubber
 from .model import LastActionType, PausePoint, PausePointType, PlacementOutcome, PlacementState
 from .runner import Runner, State
 from .service import Service
@@ -79,19 +79,18 @@ def test_pause_resume(runner: Runner):
     assert runner.state == State.STOPPED
 
 
-def test_pause_from_main_during_operation(runner: Runner, machine: IMachine):
+def test_pause_from_main_during_operation(machine_stubber: MachineStubber, machine: IMachine, runner: Runner):
     emitted_results = []
 
     runner.on_advanced.add_listener(emitted_results.append)
 
-    feed_result = FEED_OK
     feed_entered = threading.Event()
     feed_continue = threading.Event()
 
     def feed_stub(*args, **kwargs):
         feed_entered.set()
         feed_continue.wait()
-        return feed_result
+        return machine_stubber.feed_stub(*args, **kwargs)
 
     pstub.method(machine.feed).side_effect = feed_stub
     pstub.method(machine.pick).side_effect = RuntimeError("Should not be called")

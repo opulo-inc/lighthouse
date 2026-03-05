@@ -14,17 +14,14 @@ from .model import DetectionOptions, MachineAlignResult, PartPose, PickResult, T
 
 
 class IMachine(Protocol):
-    def feeder_name_for_part(self, part_info: job.Part) -> str: ...
-
     def feed(
         self,
-        part: job.Part,
+        feeder: job.Feeder,
     ) -> feeders.FeedResult: ...
 
     def pick(
         self,
-        part: job.Part,
-        pick_position: Vec3,
+        feed_info: feeders.FeedInfo,
     ) -> PickResult: ...
 
     def clear_pick(
