@@ -204,6 +204,7 @@ class ServiceStub:
     def __post_init__(self):
         self.core = Core(
             portal=PortalStub(),
+            transparent_exceptions=True,
         )
 
     def register(self, controller: object) -> None:

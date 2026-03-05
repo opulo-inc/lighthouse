@@ -54,6 +54,7 @@ class Core:
 
     routes: dict[str, jsonrpc.AsyncMethod] = field(default_factory=dict)
     notifiers: Notifiers = field(default_factory=Notifiers)
+    transparent_exceptions: bool = False
 
     log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.named("rpc"))
 
@@ -85,7 +86,11 @@ class Core:
         return await jsonrpc_aiohttp.handle(routes=self.routes, request=request)
 
     async def dispatch(self, request: jsonrpc.Request) -> jsonrpc.Response:
-        return await jsonrpc_aiohttp.dispatch(routes=self.routes, request=request)
+        return await jsonrpc_aiohttp.dispatch(
+            routes=self.routes,
+            request=request,
+            transparent_exceptions=self.transparent_exceptions,
+        )
 
     def notifications(self) -> AsyncGenerator[jsonrpc.Notification]:
         return self.notifiers.all()

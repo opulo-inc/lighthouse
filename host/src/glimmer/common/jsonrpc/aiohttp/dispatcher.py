@@ -26,26 +26,40 @@ async def handle(routes: Routes, request: str) -> str:
     return dispatcher.encode_response(response)
 
 
-async def dispatch(routes: Routes, request: Request | str) -> Response:
+async def dispatch(
+    routes: Routes,
+    request: Request | str,
+    *,
+    transparent_exceptions: bool = False,
+) -> Response:
     match dispatcher.resolve_request(routes, request):
         case ErrResponse() as response:
             return response
         case (request, method, bound):
             pass
 
-    return await invoke(request, method, bound)
+    return await invoke(
+        request,
+        method,
+        bound,
+        transparent_exceptions=transparent_exceptions,
+    )
 
 
 async def invoke(
     request: Request,
     method: AsyncMethod,
     bound: inspect.BoundArguments,
+    *,
+    transparent_exceptions: bool = False,
 ) -> Response:
     try:
         with use_contextvar(current_request, request):
             result = await method.invoke(bound)
 
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:
+        if transparent_exceptions:
+            raise
         result = err
 
     return create_response(request, result)
