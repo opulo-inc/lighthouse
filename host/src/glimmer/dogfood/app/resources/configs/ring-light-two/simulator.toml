@@ -15,6 +15,7 @@ rotation = 0
 [[simulator.photon_feeders]]
 part = "R_0603_1608Metric"
 address = 1
+rotation = 90
 
 [[simulator.photon_feeders]]
 part = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
