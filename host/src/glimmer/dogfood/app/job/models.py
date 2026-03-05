@@ -42,6 +42,12 @@ class Job:
     def feeders_for_flight(self) -> Iterable[Feeder]:
         return filter(lambda f: f.is_ready_for_preflight, self.feeders.values())
 
+    def feeder_for_part(self, part_name: str) -> Feeder | None:
+        for feeder in self.feeders.values():
+            if feeder.part == part_name:
+                return feeder
+        return None
+
     @override
     def __repr__(self):
         return f"{self.__class__.__name__}(parts=[{len(self.parts)}], feeders=[{len(self.feeders)}], boards=[{len(self.boards)}])"
@@ -105,6 +111,11 @@ class Feeder:
         if part := self.resolved_part:
             return part.rotation_in_tape
         return Angle()
+
+    @property
+    def initial_part_rotation(self) -> Angle:
+        """The initial rotation of the part as it is fed, calculated from the feeder's rotation and the part's rotation in tape."""
+        return self.rotation + self.rotation_in_tape
 
     @property
     def has_valid_config(self) -> bool:
