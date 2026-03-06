@@ -74,28 +74,32 @@
           "takeover_state": null,
           "takeover_reason": null,
           "feed_count": 1,
-          "feeder_name": "photon:1",
+          "feeder_name": "photon:3",
           "feed_result": {
             "value": {
               "feeder_type": "photon",
-              "feeder_name": "photon:1",
-              "part_name": "stub",
+              "feeder_name": "photon:3",
+              "part": "WS2812B",
+              "nozzle": "right",
               "pick_position": [
-                1.0,
-                2.0,
-                3.0
-              ]
+                80.0,
+                100.0,
+                5.0
+              ],
+              "initial_rotation": 180.0
             }
           },
-          "fed_part": {
+          "feed_info": {
             "feeder_type": "photon",
-            "feeder_name": "photon:1",
-            "part_name": "stub",
+            "feeder_name": "photon:3",
+            "part": "WS2812B",
+            "nozzle": "right",
             "pick_position": [
-              1.0,
-              2.0,
-              3.0
-            ]
+              80.0,
+              100.0,
+              5.0
+            ],
+            "initial_rotation": 180.0
           },
           "feed_timespan": {
             "start_ms": 0,
@@ -104,26 +108,26 @@
           },
           "pick_count": 1,
           "pick_position": [
-            1.0,
-            2.0,
-            3.0
+            80.0,
+            100.0,
+            5.0
           ],
           "pick_result": {
             "value": {
               "by": "machine",
               "position": [
-                1.0,
-                2.0,
-                3.0
+                80.0,
+                100.0,
+                5.0
               ]
             }
           },
           "picked_part": {
             "by": "machine",
             "position": [
-              1.0,
-              2.0,
-              3.0
+              80.0,
+              100.0,
+              5.0
             ]
           },
           "pick_timespan": {
@@ -367,23 +371,27 @@
             "value": {
               "feeder_type": "photon",
               "feeder_name": "photon:1",
-              "part_name": "stub",
+              "part": "R-0805-330R",
+              "nozzle": "left",
               "pick_position": [
-                1.0,
-                2.0,
-                3.0
-              ]
+                50.0,
+                100.0,
+                5.0
+              ],
+              "initial_rotation": 90.0
             }
           },
-          "fed_part": {
+          "feed_info": {
             "feeder_type": "photon",
             "feeder_name": "photon:1",
-            "part_name": "stub",
+            "part": "R-0805-330R",
+            "nozzle": "left",
             "pick_position": [
-              1.0,
-              2.0,
-              3.0
-            ]
+              50.0,
+              100.0,
+              5.0
+            ],
+            "initial_rotation": 90.0
           },
           "feed_timespan": {
             "start_ms": 0,
@@ -392,9 +400,9 @@
           },
           "pick_count": 0,
           "pick_position": [
-            1.0,
-            2.0,
-            3.0
+            50.0,
+            100.0,
+            5.0
           ],
           "pick_result": null,
           "picked_part": null,
@@ -411,13 +419,7 @@
             ],
             "world_rotation": 180.0
           },
-          "target_part_pose": {
-            "nozzle": "left",
-            "thickness": 0.45,
-            "destination_rotation": 180.0,
-            "initial_rotation": 0.0,
-            "estimated_nozzle_rotation": 180.0
-          },
+          "target_part_pose": null,
           "machine_align_count": 0,
           "machine_align_result": null,
           "align_result": null,
@@ -459,7 +461,7 @@
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
-          "fed_part": null,
+          "feed_info": null,
           "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
@@ -478,13 +480,7 @@
             ],
             "world_rotation": 180.0
           },
-          "target_part_pose": {
-            "nozzle": "left",
-            "thickness": 1.05,
-            "destination_rotation": 180.0,
-            "initial_rotation": 180.0,
-            "estimated_nozzle_rotation": 0.0
-          },
+          "target_part_pose": null,
           "machine_align_count": 0,
           "machine_align_result": null,
           "align_result": null,
@@ -551,23 +547,27 @@
       "value": {
         "feeder_type": "photon",
         "feeder_name": "photon:1",
-        "part_name": "stub",
+        "part": "R-0805-330R",
+        "nozzle": "left",
         "pick_position": [
-          1.0,
-          2.0,
-          3.0
-        ]
+          50.0,
+          100.0,
+          5.0
+        ],
+        "initial_rotation": 90.0
       }
     },
-    "fed_part": {
+    "feed_info": {
       "feeder_type": "photon",
       "feeder_name": "photon:1",
-      "part_name": "stub",
+      "part": "R-0805-330R",
+      "nozzle": "left",
       "pick_position": [
-        1.0,
-        2.0,
-        3.0
-      ]
+        50.0,
+        100.0,
+        5.0
+      ],
+      "initial_rotation": 90.0
     },
     "feed_timespan": {
       "start_ms": 0,
@@ -576,9 +576,9 @@
     },
     "pick_count": 0,
     "pick_position": [
-      1.0,
-      2.0,
-      3.0
+      50.0,
+      100.0,
+      5.0
     ],
     "pick_result": null,
     "picked_part": null,
@@ -595,13 +595,7 @@
       ],
       "world_rotation": 180.0
     },
-    "target_part_pose": {
-      "nozzle": "left",
-      "thickness": 0.45,
-      "destination_rotation": 180.0,
-      "initial_rotation": 0.0,
-      "estimated_nozzle_rotation": 180.0
-    },
+    "target_part_pose": null,
     "machine_align_count": 0,
     "machine_align_result": null,
     "align_result": null,

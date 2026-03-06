@@ -46,6 +46,7 @@
         100.0,
         5.0
       ],
+      "rotation": 90.0,
       "feed_distance_mm": 4,
       "type": "photon",
       "nozzle": "left",
@@ -66,6 +67,7 @@
         100.0,
         5.0
       ],
+      "rotation": 0,
       "feed_distance_mm": 4,
       "type": "photon",
       "nozzle": "right",
@@ -86,6 +88,7 @@
         100.0,
         5.0
       ],
+      "rotation": 0,
       "feed_distance_mm": 4,
       "type": "photon",
       "nozzle": "left",
@@ -163,26 +166,19 @@
           "is_enabled": true,
           "part": "WS2812B",
           "nozzle": "right",
+          "value": "WS2812B",
+          "package": "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm",
           "position": [
             20.0,
             35.0
           ],
           "rotation": 0.0,
-          "value": "WS2812B",
-          "package": "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm",
-          "is_placeable": true,
-          "pose": {
-            "local_position": [
-              20.0,
-              35.0
-            ],
-            "local_rotation": 0.0,
-            "world_position": [
-              320.0,
-              235.0
-            ],
-            "world_rotation": 0.0
-          }
+          "world_position": [
+            320.0,
+            235.0
+          ],
+          "world_rotation": 0.0,
+          "is_placeable": true
         },
         {
           "board_name": "ring-light",
@@ -190,26 +186,19 @@
           "is_enabled": true,
           "part": "R-0805-330R",
           "nozzle": "left",
+          "value": "330R",
+          "package": "R_0805_2012Metric",
           "position": [
             25.3,
             36.3
           ],
           "rotation": 180.0,
-          "value": "330R",
-          "package": "R_0805_2012Metric",
-          "is_placeable": true,
-          "pose": {
-            "local_position": [
-              25.3,
-              36.3
-            ],
-            "local_rotation": 180.0,
-            "world_position": [
-              325.3,
-              236.3
-            ],
-            "world_rotation": 180.0
-          }
+          "world_position": [
+            325.3,
+            236.3
+          ],
+          "world_rotation": 180.0,
+          "is_placeable": true
         },
         {
           "board_name": "ring-light",
@@ -217,26 +206,19 @@
           "is_enabled": true,
           "part": "74AHCT1G32",
           "nozzle": "left",
+          "value": "74AHCT1G32",
+          "package": "SOT-353_SC-70-5",
           "position": [
             25.1,
             33.7
           ],
           "rotation": 180.0,
-          "value": "74AHCT1G32",
-          "package": "SOT-353_SC-70-5",
-          "is_placeable": true,
-          "pose": {
-            "local_position": [
-              25.1,
-              33.7
-            ],
-            "local_rotation": 180.0,
-            "world_position": [
-              325.1,
-              233.7
-            ],
-            "world_rotation": 180.0
-          }
+          "world_position": [
+            325.1,
+            233.7
+          ],
+          "world_rotation": 180.0,
+          "is_placeable": true
         }
       ]
     }

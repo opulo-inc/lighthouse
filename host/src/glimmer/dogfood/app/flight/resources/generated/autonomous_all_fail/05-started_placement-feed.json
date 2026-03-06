@@ -59,7 +59,7 @@
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
-          "fed_part": null,
+          "feed_info": null,
           "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
@@ -78,13 +78,7 @@
             ],
             "world_rotation": 0.0
           },
-          "target_part_pose": {
-            "nozzle": "right",
-            "thickness": 1.6,
-            "destination_rotation": 0.0,
-            "initial_rotation": 180.0,
-            "estimated_nozzle_rotation": -180.0
-          },
+          "target_part_pose": null,
           "machine_align_count": 0,
           "machine_align_result": null,
           "align_result": null,
@@ -126,7 +120,7 @@
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
-          "fed_part": null,
+          "feed_info": null,
           "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
@@ -145,13 +139,7 @@
             ],
             "world_rotation": 180.0
           },
-          "target_part_pose": {
-            "nozzle": "left",
-            "thickness": 0.45,
-            "destination_rotation": 180.0,
-            "initial_rotation": 0.0,
-            "estimated_nozzle_rotation": 180.0
-          },
+          "target_part_pose": null,
           "machine_align_count": 0,
           "machine_align_result": null,
           "align_result": null,
@@ -193,7 +181,7 @@
           "feed_count": 0,
           "feeder_name": null,
           "feed_result": null,
-          "fed_part": null,
+          "feed_info": null,
           "feed_timespan": null,
           "pick_count": 0,
           "pick_position": null,
@@ -212,13 +200,7 @@
             ],
             "world_rotation": 180.0
           },
-          "target_part_pose": {
-            "nozzle": "left",
-            "thickness": 1.05,
-            "destination_rotation": 180.0,
-            "initial_rotation": 180.0,
-            "estimated_nozzle_rotation": 0.0
-          },
+          "target_part_pose": null,
           "machine_align_count": 0,
           "machine_align_result": null,
           "align_result": null,
@@ -282,7 +264,7 @@
     "feed_count": 0,
     "feeder_name": null,
     "feed_result": null,
-    "fed_part": null,
+    "feed_info": null,
     "feed_timespan": null,
     "pick_count": 0,
     "pick_position": null,
@@ -301,13 +283,7 @@
       ],
       "world_rotation": 0.0
     },
-    "target_part_pose": {
-      "nozzle": "right",
-      "thickness": 1.6,
-      "destination_rotation": 0.0,
-      "initial_rotation": 180.0,
-      "estimated_nozzle_rotation": -180.0
-    },
+    "target_part_pose": null,
     "machine_align_count": 0,
     "machine_align_result": null,
     "align_result": null,
