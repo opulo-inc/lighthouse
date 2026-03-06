@@ -4,19 +4,62 @@
 
 ## Pre-release sprints
 
+## March 6th, 2026
+
+The last three weeks have focused on addressing feedback from the latest round of dogfood testing at Opulo and building out features required for alpha.
+
+On the user-facing side:
+
+New features:
+
+- Once a flight is done, the operator can immediately restart it without having to go through preflight again. #48
+- The operator can now reset placements and boards during flight, allowing them to be re-attempted.
+- Feeders now have rotation, which along with the part rotation in tape is used to determine the initial rotation of the park when picked. This allows using the back row of Photon feeders. #29
+- Cancelling a flight no longer immediately kicks you back to the job setup screen, allowing the the operator to review or restart the flight. #48
+- When viewing a placement with a nozzle during preflight review, it moves the nozzle 1mm above to avoid touching paste, and the UI now has note about it. #40
+- Added rudimentary support for "board instances" in `job.toml`.
+
+Bug fixes:
+
+- After some parallel parking lessons, the machine now defaults to parking itself at the rear center (if not explicitly told otherwise in `settings.toml`). #30
+- Found the missing icon in preflight's side bar after a brief search in its usual hiding spots. #41
+- Changed preflight review's `Park & return` button to `Return to review` with an icon. #38
+- Empty or irrelevant sections of flight's monitor sidebar are now hidden to avoid startling the operator. #53
+- Flight's monitor now shows the more meaningful "step-by-step" label instead of "paused". #54
+- Fixed several cases where the HTML `title` attribute was incorrect used by some of our custom elements, which lead to the title appearing persistently (and annoyingly) when hovering over large elements like panels. #31
+- Fixed a rare and spooky bug that would occur where trying to manually confirm part alignment after a failed retry would crash.
+
+On the internal side, notable changes include:
+
+- An overhaul of the host's RPC infrastructure:
+    - The most impactful change involves how the application's notifications are wired up:
+        - Previously, notifications were "scattered": the rpc service provided `.notify()` which was passed into application-level `rpc.setup()` where store change event handlers were registered that would handle transforming domain types into schema and then invoking `notify()`. This logic lived outside of the typical `rpc.Controller` instead of working with it.
+        - The new approach flips this: controllers now have `@rpc.notifier()` methods that are async generators that listen to the store change events and yield schema. It's a subtle change from the perspective of the application code, but it makes it much easier to reason about notifications ensures all serialization logic is contained in the rpc controllers.
+        - Since `rpc.notifier`s are started on a per-client basis, they can now proactively send the client the current data on connection, simplifying a bit of the client logic.
+    - Instead of using WebSockets bidirectionally for both calls and notifications, calls have been moved to using regular http (via `fetch`). This has a few notable benefits: calls are now more easily debugged using browser devtools and our websocket code is now far, far simpler due to only needing to handle unidirectional communication.
+    - A bunch of code related to `jsonrpc`, `web`, and `websockets` was vastly simplified or removed.
+    - `glimmer.common.events` saw some love to support using events as an async stream, needed by the `rpc.notifier` methods.
+- `app.feeders` was vastly simplified while implementing feeder rotation (#29), it's now a very thin layer that avoids keeping its own, duplicate state.
+- `flight`'s model was reworked to lift all operations out of specific models (`Flight`/`Placement`/`Board`) and into a common `operations.py` module. This was especially useful in simplifying and clarifying cross-model operations, such as handling "reset placement" in a way that allows the containing board to be restarted if needed.
+- `flight`'s models also gained `TimeSpan` fields describing how long things take, a first step towards capturing timing information needed for reporting. #56
+- `glimmer.common.schema` gained caching, enabled by the new `glimmer.common.lru_cache`. This helps a lot with serializing large structures, like `flight.rpc.Flight`. This improved the run time for `flight_test::test_checked[ftp]` from 27s to 12s. More gains are possible and I've started writing basic benchmarks for schema/serialization performance (#67).
+- `glimmer.common.geometry` saw some minor changes to improve performance, largely microoptimizations that were found through profiling.
+- Fixed up how `simulation_tests/flight_test` waits for completion, allowing the `ftp` test to pass even though it's pretty slow. Instead of just waiting a fixed amount of time, it instead checks that the flight isn't stuck on the same thing for too long.
+- Example data generation saw some helpful changes. First, the `GeneratedOutputFixture` now stores each test's generated data in a seprate directory and explicitly removed old data before the test runs. This makes it easier to review changes to generated data. Second, a few helpers were added in `common/gallery` to aid with generating gallery entries from example data in an effort to make these a little less fragile when example data is regenerated. Combined with `import-glob`, this makes adding gallery entries based on example data a lot easier.
+
 ## February 13th, 2026
 
 The last two weeks have focused on wrapping up host-side architecture changes, improving flight's operator-in-the-loop workflows, reworking flight's UI, and setting the ground work for reporting.
 
-Architecture changes were mostly just tidying up after last sprint's big moves, and a few minor changes to make testing easier. The most noteworthy is the slight tweaking of the *repository* pattern: previously modules (like flight, preflight, job, etc.) would define an interface and provide a default implementation for their repository, now, they only define a `Store` interface. App is responsible for providing the implementation, and the single, concrete `Datastore` satisfies the `store` interfaces for all modules. This small shift eliminates passing around multiple repositories to each module, allows better concurrency control, and simplifies testing.
+Architecture changes were mostly just tidying up after last sprint's big moves, and a few minor changes to make testing easier. The most noteworthy is the slight tweaking of the _repository_ pattern: previously modules (like flight, preflight, job, etc.) would define an interface and provide a default implementation for their repository, now, they only define a `Store` interface. App is responsible for providing the implementation, and the single, concrete `Datastore` satisfies the `store` interfaces for all modules. This small shift eliminates passing around multiple repositories to each module, allows better concurrency control, and simplifies testing.
 
-The largest changes were around *flight*, specifically the operator-in-the-loop workflows. This sprint rebuilt these workflows from the ground up into *takeover* workflows. During flight, the operator can choose to take over a placement during feed, pick, or align, which gives the operator control over the machine and the outcome:
+The largest changes were around _flight_, specifically the operator-in-the-loop workflows. This sprint rebuilt these workflows from the ground up into _takeover_ workflows. During flight, the operator can choose to take over a placement during feed, pick, or align, which gives the operator control over the machine and the outcome:
 
 - In feed takeover, the operator can retry feeding, confirm that the part was fed, or abandon.
 - In pick takeover, the operator can retry picking or feeding, manually jog the machine, update the pick position for the feeder, and confirm or abandon.
 - In align takeover, the operator can retry aligning, picking, or feeding, adjust detection options, manually jog the machine to align the part, and confirm or abandon.
 
-Confirming moves the placement to the relevant *success* state, and abandoning moves it to the relevant *failed* state (for example, `picked` or `pick failed`). Once a placement has been taken over, the job is suspended until the operator either confirms or abandons. This eliminates uncertainty around what will happen next, as there is no blind "advance" from operator takeover. An extensive suite of tests exercising the various workflows and expectations has been added in `flight/service_test.py`.
+Confirming moves the placement to the relevant _success_ state, and abandoning moves it to the relevant _failed_ state (for example, `picked` or `pick failed`). Once a placement has been taken over, the job is suspended until the operator either confirms or abandons. This eliminates uncertainty around what will happen next, as there is no blind "advance" from operator takeover. An extensive suite of tests exercising the various workflows and expectations has been added in `flight/service_test.py`.
 
 Flight's UI was also rebuilt to better represent the new behavior of autonomous mode and, of course, to support the new operator takeover states. The overview screen gained new buttons for takeover and retry along with a new placement details dialog that allows you to inspect previous placements, including viewing its alignment image. Overview also shows both the last action performed and the next action that will be performed. The takeover screens have been reworked from the old "operator" screens, largely simplifying them and making their respective actions more clear.
 
@@ -25,7 +68,6 @@ In addition to these highlights, some minor but still worth mentioning changes a
 - The client's `jsonrpc` and `connection` stuff was reworked and reorganized. The new `@glimmer/rpc` package provides a much clearer and simpler interface for interacting with the host, vastly simplifying the `store`s throughout the client. It also provides automatic global and store-level tracking of outstanding RPC calls, making it easier to display loading or pending states to the user.
 - Dependencies for both the host and client were updated, with only one dependency preventing the host from updating to Python 3.14.
 - More unused code was removed, with a bunch coming from the client this time.
-
 
 ## January 30th, 2026
 
