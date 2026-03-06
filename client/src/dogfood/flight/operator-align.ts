@@ -36,7 +36,7 @@ export class DfOperatorAlign extends GlimmerElement {
                 board_name,
                 name,
                 state,
-                part: { name: partName, nozzle, rotation_in_tape },
+                part: { name: partName, nozzle },
                 feeder_name,
                 machine_align_result,
                 machine_align_count,
