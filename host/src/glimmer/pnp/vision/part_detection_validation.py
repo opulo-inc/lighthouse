@@ -45,7 +45,13 @@ class GroundTruth(gt.GroundTruth):
         # NOTE: The dataset is annotated such that expected obb is in image space *but* the rotation is CW instead of
         # CCW- this is because these are annotated in standard image editing software. To match our expections,
         # we need to flip handedness of the rotation.
-        img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
+
+        img = data.get("img")
+        if isinstance(img, str):
+            img = VisionImage.load(
+                root / data["img"],
+                camera_pose=camera_pose,
+            )
 
         center = Vec2(data["center_px"])
         size = Vec2(data["size_px"])

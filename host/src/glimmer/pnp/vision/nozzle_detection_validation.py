@@ -71,7 +71,10 @@ class GroundTruth(gt.GroundTruth):
 
     @classmethod
     def from_tomldata(cls, *, root: Path, camera_pose: CameraPose, nozzle_size: str, data: Any):
-        img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
+        img = data.get("img")
+
+        if isinstance(img, str):
+            img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
         circle = Circle(data["px"])
         posed = CameraPosedValue[Circle].create_from_image_space(circle, camera_pose=camera_pose)
