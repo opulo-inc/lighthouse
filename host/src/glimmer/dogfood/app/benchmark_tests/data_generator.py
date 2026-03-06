@@ -135,11 +135,13 @@ def create_feed_result(part_names: list[str], feeder_names: list[str]):
         (
             None,
             Ok(
-                feederspkg.FedPart(
-                    part_name=RNG.choice(part_names),
-                    feeder_name=RNG.choice(feeder_names),
+                feederspkg.FeedInfo(
                     feeder_type=RNG.choice(("photon", "dogtreat", "strip")),
+                    feeder_name=RNG.choice(feeder_names),
+                    part=RNG.choice(part_names),
                     pick_position=create_vec3(),
+                    nozzle=RNG.choice(("left", "right")),
+                    initial_rotation=create_angle(),
                 )
             ),
             Err(
@@ -174,14 +176,24 @@ def create_pick_result(part_names: list[str], feeder_names: list[str]):
     )
 
 
+def create_target_part_pose():
+    return flightpkg.TargetPartPose(
+        nozzle=RNG.choice(("left", "right")),
+        part_thickness=uniform_round(0.2, 5.0),
+        destination_rotation=create_angle(),
+        initial_rotation=create_angle(),
+    )
+
+
 def create_machine_align_result(placement: flightpkg.model.Placement):
     pose = flightpkg.model.PartPose(
-        target=placement.target_part_pose,
+        target=create_target_part_pose(),
         reference_position=create_vec3(),
         head_position=create_vec3().xy,
         nozzle_position=create_vec3(),
         nozzle_rotation=create_angle(),
     )
+
     return RNG.choice(
         (
             None,
@@ -204,9 +216,9 @@ def create_machine_align_result(placement: flightpkg.model.Placement):
     )
 
 
-def create_operator_align_result(placement: flightpkg.model.Placement):
+def create_operator_align_result():
     pose = flightpkg.model.PartPose(
-        target=placement.target_part_pose,
+        target=create_target_part_pose(),
         reference_position=create_vec3(),
         head_position=create_vec3().xy,
         nozzle_position=create_vec3(),
@@ -257,6 +269,6 @@ def create_flight(job: jobpkg.Job) -> flightpkg.model.Flight:
             placement.pick_timespan = RNG.choice((None, create_timespan()))
             placement.machine_align_count = RNG.randint(0, 5)
             placement.machine_align_result = create_machine_align_result(placement)
-            placement.operator_align_result = create_operator_align_result(placement)
+            placement.operator_align_result = create_operator_align_result()
 
     return flight
