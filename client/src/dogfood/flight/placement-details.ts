@@ -35,7 +35,7 @@ export class DfPlacementDetails extends GlimmerElement {
             machine_align_result,
             pick_result,
             feed_result,
-            fed_part,
+            feed_info,
             picked_part,
         } = p;
         const machineAlignValue = machine_align_result?.value;
@@ -62,7 +62,7 @@ export class DfPlacementDetails extends GlimmerElement {
               : notStartedBadge;
 
         // TODO: This should eventually be available without fed part
-        const fullFeederName = fed_part ? `${fed_part.feeder_type} / ${fed_part.feeder_name}` : p.feeder_name;
+        const fullFeederName = feed_info ? `${feed_info.feeder_type} / ${feed_info.feeder_name}` : p.feeder_name;
 
         const machineAlignImageUrl = resolveImageUrl(machineAlignValue?.image_url ?? machineAlignError?.image_url);
 
@@ -87,6 +87,8 @@ export class DfPlacementDetails extends GlimmerElement {
             dl.field("Feed attempts", dl.text(p.feed_count)),
             fullFeederName && dl.field("Feeder", dl.text(fullFeederName)),
             feedError && dl.field("Error", dl.error(feedError)),
+            feed_info && dl.field("Pick position", dl.xyz(feed_info.pick_position)),
+            feed_info && dl.field("Initial rotation", dl.degrees(feed_info.initial_rotation)),
             dl.section("Pick", pickBadge),
             dl.field("Pick attempts", dl.text(p.pick_count)),
             p.pick_position && dl.field("Pick position", dl.xyz(p.pick_position)),
@@ -98,9 +100,10 @@ export class DfPlacementDetails extends GlimmerElement {
             aligned_part && dl.field("Nozzle position", dl.xyz(aligned_part.pose.nozzle_position)),
             aligned_part && dl.field("Offset from camera", dl.xyz(aligned_part.pose.offset_from_reference)),
             aligned_part && dl.field("Offset from head", dl.xy(aligned_part.pose.offset_from_head)),
-            dl.field("Initial rotation", dl.degrees(target_part_pose.initial_rotation)),
-            dl.field("Destination rotation", dl.degrees(target_part_pose.destination_rotation)),
-            dl.field("Estimated nozzle rotation", dl.degrees(target_part_pose.estimated_nozzle_rotation)),
+            target_part_pose && dl.field("Initial rotation", dl.degrees(target_part_pose.initial_rotation)),
+            target_part_pose && dl.field("Destination rotation", dl.degrees(target_part_pose.destination_rotation)),
+            target_part_pose &&
+                dl.field("Estimated nozzle rotation", dl.degrees(target_part_pose.estimated_nozzle_rotation)),
             dl.section("Machine align", wasAlignedByOperator ? operatorOverrideBadge : null, machineAlignBadge),
             machineAlignImageUrl && html`<img src=${machineAlignImageUrl.href} alt="Align image" />`,
             machineAlignError && dl.field("Error", dl.error(machineAlignError)),

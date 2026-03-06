@@ -173,7 +173,7 @@ export type Placement = {
     feed_count: number;
     feeder_name: string | null;
     feed_result: FeedResult | null;
-    fed_part: FedPart | null;
+    feed_info: FeedInfo | null;
     feed_timespan: Timespan | null;
 
     pick_count: number;
@@ -183,7 +183,7 @@ export type Placement = {
     pick_timespan: Timespan | null;
 
     destination_pose: PlacementPose;
-    target_part_pose: TargetPartPose;
+    target_part_pose: TargetPartPose | null;
     machine_align_count: number;
     machine_align_result: AlignResult | null;
     align_result: AlignResult | null;
@@ -227,11 +227,13 @@ export type FailedReason = "feed" | "pick" | "align";
 
 export type TakeoverState = "feed" | "pick" | "align";
 
-export type FedPart = {
+export type FeedInfo = {
     feeder_type: string;
     feeder_name: string;
-    part_name: string;
+    part: string;
+    nozzle: string;
     pick_position: Vec3;
+    initial_rotation: number;
 };
 
 export type FeedError = {
@@ -240,7 +242,7 @@ export type FeedError = {
     error: ExceptionInfo | null;
 };
 
-export type FeedResult = Result<FedPart, FeedError>;
+export type FeedResult = Result<FeedInfo, FeedError>;
 
 export type PickedPart = {
     by: "machine" | "operator";

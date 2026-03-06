@@ -46,6 +46,7 @@ export class DfOperatorAlign extends GlimmerElement {
                 detection_options,
                 adjusted_detection_options,
                 aligned_part,
+                feed_info,
             },
         } = this;
 
@@ -179,17 +180,17 @@ export class DfOperatorAlign extends GlimmerElement {
                                 value="${Formatters.degrees(world_rotation)}"
                                 suffix="°"></gl-text-input>
                         </gl-field>
+                        <gl-field label="Initial part rotation">
+                            <gl-text-input
+                                readonly
+                                value=${Formatters.degrees(feed_info?.initial_rotation ?? 0)}
+                                suffix="°"></gl-text-input>
+                        </gl-field>
                         <gl-field label="Part">
                             <gl-text-input readonly value="${partName}"></gl-text-input>
                         </gl-field>
                         <gl-field label="Nozzle">
                             <gl-text-input readonly value="${nozzle}"></gl-text-input>
-                        </gl-field>
-                        <gl-field label="Rotation in tape">
-                            <gl-text-input
-                                readonly
-                                value="${Formatters.degrees(rotation_in_tape)}"
-                                suffix="°"></gl-text-input>
                         </gl-field>
                         <gl-field label="Feeder">
                             <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>

@@ -37,7 +37,7 @@ export class DfOperatorFeed extends GlimmerElement {
                 feeder_name,
                 pick_position,
                 feed_count,
-                fed_part,
+                feed_info,
                 takeover_reason,
             },
         } = this;
@@ -66,7 +66,7 @@ export class DfOperatorFeed extends GlimmerElement {
                                       .error=${error?.error}></gl-host-error>`
                                 : nothing}
                             <gl-field label="Feeder">
-                                <gl-text-input readonly value="${fed_part?.feeder_type ?? ""}"></gl-text-input>
+                                <gl-text-input readonly value="${feed_info?.feeder_type ?? ""}"></gl-text-input>
                                 <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
                             </gl-field>
                             <gl-field label="Pick location">
@@ -76,6 +76,21 @@ export class DfOperatorFeed extends GlimmerElement {
                                 <gl-text-input name="y" readonly value=${Formatters.mm(y)}></gl-text-input>
                                 <label for="z">Z</label>
                                 <gl-text-input name="z" readonly value=${Formatters.mm(z)} suffix="mm"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Part">
+                                <gl-text-input readonly value="${partName}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Nozzle">
+                                <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Total initial part rotation">
+                                <gl-text-input
+                                    readonly
+                                    value=${Formatters.degrees(feed_info?.initial_rotation ?? 0)}
+                                    suffix="°"></gl-text-input>
+                            </gl-field>
+                            <gl-field label="Part rotation in tape">
+                                <gl-text-input readonly value="${rotation_in_tape}" suffix="°"></gl-text-input>
                             </gl-field>
                             <gl-field label="Feed attempts">
                                 <gl-text-input readonly value="${feed_count}"></gl-text-input>
@@ -90,15 +105,6 @@ export class DfOperatorFeed extends GlimmerElement {
                             </gl-field>
                             <gl-field label="Placement">
                                 <gl-text-input readonly value="${name}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Part">
-                                <gl-text-input readonly value="${partName}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Nozzle">
-                                <gl-text-input readonly value="${nozzle}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Rotation in tape">
-                                <gl-text-input readonly value="${rotation_in_tape}" suffix="°"></gl-text-input>
                             </gl-field>
                         </gl-stack>
                     </gl-panel>
