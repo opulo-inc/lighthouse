@@ -4,10 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { create } from "@glimmer/rpc/controller";
 
-import type { Check, FiducialOptions } from "./schema";
+import type { Check, FiducialOptions, Vec2 } from "./schema";
 
 const { store, isBusy, mutate, query } = create<Check>("preflight.visual_home", {
     state: "initial",

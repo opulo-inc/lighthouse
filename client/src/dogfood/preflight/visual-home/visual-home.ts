@@ -10,7 +10,6 @@ import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
 
@@ -18,7 +17,7 @@ import { defineButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { Check, FiducialOptions, XYResult } from "./schema";
+import type { Check, FiducialOptions, Vec2, XYResult } from "./schema";
 import { actions, isBusy, store } from "./store";
 
 @element

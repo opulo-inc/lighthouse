@@ -4,10 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { create } from "@glimmer/rpc/controller";
 
-import type { DetectionOptions, Flight, PausePoint, TakeoverState } from "./schema";
+import type { DetectionOptions, Flight, PausePoint, TakeoverState, Vec2, Vec3 } from "./schema";
 
 const { store, mutate, query, isBusy } = create<Flight>("flight", {
     runner_state: "initial",

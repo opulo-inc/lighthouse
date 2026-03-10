@@ -5,20 +5,19 @@
  */
 
 import { Formatters } from "@glimmer/dogfood/common/formatters";
-import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import "@glimmer/dogfood/components/host-error";
 import { html, ifDefined, nothing } from "@glimmer/lit";
 import type { CapturedException } from "@glimmer/schema/loglady.exception_capture";
 
-import type { ExceptionInfo } from "../common/exception-info";
-
+import type { Vec2 } from "@glimmer/schema/glimmer.common.geometry.vec2";
+import type { Vec3 } from "@glimmer/schema/glimmer.common.geometry.vec3";
 import styles from "./detail-list-builder.styles";
 
 export { styles };
 
 export type ErrorLike = {
     message: string;
-    error?: ExceptionInfo | CapturedException | null;
+    error?: CapturedException | null;
 };
 
 export class DetailsListBuilder {
@@ -60,17 +59,17 @@ export class DetailsListBuilder {
         return `detail-list-${this.counter++}`;
     }
 
-    public error = (value: ErrorLike | CapturedException | ExceptionInfo | null | undefined) => {
+    public error = (value: ErrorLike | CapturedException | null | undefined) => {
         if (value == null) {
             return nothing;
         }
 
         /* TODO: This is complex enough to be a separate element. */
         if (!Object.hasOwn(value ?? {}, "error")) {
-            const errorInfo = value as ExceptionInfo;
+            const errorInfo = value as CapturedException;
             value = {
                 message: errorInfo.string ?? "Unknown error",
-                error: value as ExceptionInfo | null | undefined,
+                error: value as CapturedException | null | undefined,
             } as ErrorLike;
         } else {
             value = value as ErrorLike;

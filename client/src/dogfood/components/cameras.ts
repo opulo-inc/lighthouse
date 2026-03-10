@@ -8,9 +8,9 @@ import { watch } from "@glimmer/common/yrsa";
 import { primitiveColors } from "@glimmer/design-tokens";
 import { GlimmerElement, GlMenu } from "@glimmer/elements";
 import { attribute, booleanAttribute, dotProperty, element, html, nothing, ref } from "@glimmer/lit";
+import type { Result } from "@glimmer/schema/glimmer.common.result";
 import { cameraioStore, type CameraName, type CameraState } from "@glimmer/stores/cameraio";
 
-import type { Result } from "../common/result";
 import { resolveImageUrl } from "../stores/images";
 import "./camera-stream";
 import styles from "./cameras.styles";

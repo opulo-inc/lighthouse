@@ -6,7 +6,6 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
@@ -16,7 +15,7 @@ import "../../components/host-error";
 import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { Check, NozzleOptions, ScalarResult, XYResult } from "./schema";
+import type { Check, NozzleOptions, ScalarResult, Vec2, Vec3, XYResult } from "./schema";
 import { actions, isBusy, store } from "./store";
 
 @element

@@ -4,10 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { create } from "@glimmer/rpc/controller";
 
-import type { Check, NozzleOptions } from "./schema";
+import type { Check, NozzleOptions, Vec2 } from "./schema";
 
 const { store, mutate, isBusy } = create<Check>("preflight.secondary_nozzle", {
     state: "initial",

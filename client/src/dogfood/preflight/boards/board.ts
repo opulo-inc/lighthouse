@@ -6,7 +6,6 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
@@ -15,7 +14,7 @@ import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
 import "./fiducial";
-import type { BoardCheck, FiducialCheck } from "./schema";
+import type { BoardCheck, FiducialCheck, Vec2 } from "./schema";
 import { boardActions, boardStore, isBoardBusy } from "./store";
 
 @element

@@ -6,7 +6,6 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
 import { GlimmerElement } from "@glimmer/elements";
@@ -17,7 +16,7 @@ import { defineButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { FiducialCheck, FiducialOptions, XYResult } from "./schema";
+import type { FiducialCheck, FiducialOptions, Vec2, XYResult } from "./schema";
 import { fiducialActions, fiducialStore, isFiducialBusy } from "./store";
 
 @element

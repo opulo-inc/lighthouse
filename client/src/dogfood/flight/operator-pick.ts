@@ -11,11 +11,10 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, nothing } from "@glimmer/lit";
 
 import { Formatters } from "../common/formatters";
-import type { Vec3 } from "../common/geometry";
 import "../preflight/components/step-layout";
 
 import styles from "./operator-pick.styles";
-import type { Placement } from "./schema";
+import type { Placement, Vec3 } from "./schema";
 import { actions, isBusy, store } from "./store";
 
 @element

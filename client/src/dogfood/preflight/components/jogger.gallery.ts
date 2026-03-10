@@ -6,12 +6,11 @@
 
 import { wait } from "@glimmer/common/async";
 import { create, watch } from "@glimmer/common/yrsa";
-import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { GlimmerElement } from "@glimmer/elements";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { customElement, html } from "@glimmer/lit";
 import "./jogger";
-import type { XYR } from "./jogger";
+import type { Vec2, Vec3, XYR } from "./jogger";
 
 const joggerDemoStore = create(() => {
     return {

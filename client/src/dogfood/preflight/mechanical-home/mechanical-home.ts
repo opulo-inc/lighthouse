@@ -5,7 +5,6 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
-import type { Result } from "@glimmer/dogfood/common/result";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
@@ -24,7 +23,7 @@ export class PfMechanicalHome extends GlimmerElement {
     accessor _state!: Check["state"];
 
     @watch(store.leaves.result)
-    accessor _result!: Result<null> | null;
+    accessor _result!: Check["result"];
 
     @watch(store.leaves.is_optional)
     accessor _isOptional!: boolean;

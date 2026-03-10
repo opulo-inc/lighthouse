@@ -4,10 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import { create } from "@glimmer/rpc/controller";
 
-import type { Check, FeederCheck } from "./schema";
+import type { Check, FeederCheck, Vec3 } from "./schema";
 
 const { store, mutate, isBusy } = create<Check>("preflight.feeders", {
     state: "initial",

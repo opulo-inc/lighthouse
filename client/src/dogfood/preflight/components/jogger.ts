@@ -7,13 +7,15 @@
 import { attribute, customElement, dotProperty, hold, html, ifDefined, nothing, property } from "@glimmer/lit";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import { ButtonClickEvent, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
 import * as PromiseTracker from "@glimmer/rpc/promise-tracker";
 
 import { SelectorController } from "@glimmer/common/yrsa";
+import type { Vec2 } from "@glimmer/schema/glimmer.common.geometry.vec2";
+import type { Vec3 } from "@glimmer/schema/glimmer.common.geometry.vec3";
 import styles from "./jogger.styles";
 
+export type { Vec2, Vec3 };
 export type XYR = [Vec2, number];
 const Axes = ["x", "y", "z", "r"] as const;
 type Axis = (typeof Axes)[number];

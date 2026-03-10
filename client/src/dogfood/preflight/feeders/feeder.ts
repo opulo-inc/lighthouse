@@ -6,7 +6,6 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
-import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
@@ -15,7 +14,7 @@ import { defineButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { FeederCheck } from "./schema";
+import type { FeederCheck, Vec3 } from "./schema";
 import { feederActions, feederStore, isFeederBusy } from "./store";
 
 @element

@@ -6,8 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { css, dotProperty, element, html, nothing } from "@glimmer/lit";
-
-import type { ExceptionInfo } from "@glimmer/dogfood/common/exception-info";
+import type { CapturedException } from "@glimmer/schema/loglady.exception_capture";
 
 @element
 export class GlHostError extends GlimmerElement {
@@ -30,7 +29,7 @@ export class GlHostError extends GlimmerElement {
     label: string | null | undefined;
 
     @dotProperty()
-    error: ExceptionInfo | null | undefined;
+    error: CapturedException | null | undefined;
 
     protected override render() {
         let { label, error } = this;
@@ -74,7 +73,7 @@ export class GlHostErrorDetails extends GlimmerElement {
     label: string | null | undefined;
 
     @dotProperty()
-    error: ExceptionInfo | null | undefined;
+    error: CapturedException | null | undefined;
 
     protected override render() {
         const { error } = this;

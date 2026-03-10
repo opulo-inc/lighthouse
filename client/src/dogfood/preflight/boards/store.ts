@@ -4,10 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { create } from "@glimmer/rpc/controller";
 
-import type { BoardCheck, Check, FiducialCheck, FiducialOptions } from "./schema";
+import type { BoardCheck, Check, FiducialCheck, FiducialOptions, Vec2 } from "./schema";
 
 const { store, mutate, isBusy } = create<Check>("preflight.boards", {
     state: "initial",
