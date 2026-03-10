@@ -682,7 +682,7 @@ class PartPose(Schema, frozen=True):
 class AlignedPart(Schema, frozen=True):
     by: m.AlignedBy
     pose: PartPose
-    detection_options: m.DetectionOptions | None
+    detection_options: DetectionOptions | None
     image_url: str | None = None
 
     @classmethod
@@ -699,7 +699,7 @@ class AlignedPart(Schema, frozen=True):
         return cls(
             by=aligned_part.by,
             pose=PartPose.from_model(aligned_part.pose),
-            detection_options=detection_options,
+            detection_options=DetectionOptions.from_model(detection_options) if detection_options is not None else None,
             image_url=image_url,
         )
 
