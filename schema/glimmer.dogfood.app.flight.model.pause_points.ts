@@ -8,10 +8,10 @@
 
 /** Defined in host/src/glimmer/dogfood/app/flight/model/pause_points.py:98 */
 export interface PausePoint {
-    board?: string | null;
-    placement?: string | null;
-    part?: string | null;
-    type?: PausePointType | null;
+    board: string | null;
+    placement: string | null;
+    part: string | null;
+    type: PausePointType | null;
 }
 
 

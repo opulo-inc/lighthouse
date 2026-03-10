@@ -336,13 +336,10 @@ class TypeConverter:
         for field_ in dataclasses.fields(dataclass):
             annotation = self.annotations.convert(hinted.get(field_.name))
 
-            is_optional = field_.default is not dataclasses.MISSING or field_.default_factory is not dataclasses.MISSING
-            optional = "?" if is_optional else ""
-
             if (doc := docstrings.get(field_.name)) is not None:
                 yield from render_comment(doc, indent=s, indent_level=1)
 
-            yield f"{s}{field_.name}{optional}: {annotation};"
+            yield f"{s}{field_.name}: {annotation};"
 
         yield "}"
 
@@ -357,12 +354,10 @@ class TypeConverter:
         for name, field_ in schema.model_fields.items():
             annotation = self.annotations.convert(field_.annotation)
 
-            optional = "?" if field_.is_required is False else ""
-
             if field_.description:
                 yield from render_comment(field_.description, indent=s, indent_level=1)
 
-            yield f"{s}{name}{optional}: {annotation};"
+            yield f"{s}{name}: {annotation};"
 
         yield "}"
 

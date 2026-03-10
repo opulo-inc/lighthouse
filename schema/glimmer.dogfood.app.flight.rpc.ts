@@ -14,8 +14,8 @@ import type { Result } from './glimmer.common.result';
 import type { FeedInfo } from './glimmer.dogfood.app.feeders.types';
 import type { BoardOutcome } from './glimmer.dogfood.app.flight.model.board';
 import type { BoardState } from './glimmer.dogfood.app.flight.model.board';
-import type { State as FlightState } from './glimmer.dogfood.app.flight.model.flight';
 import type { Outcome } from './glimmer.dogfood.app.flight.model.flight';
+import type { State as State1 } from './glimmer.dogfood.app.flight.model.flight';
 import type { LastActionType } from './glimmer.dogfood.app.flight.model.last_action';
 import type { NextActionType } from './glimmer.dogfood.app.flight.model.next_action';
 import type { PausePoint } from './glimmer.dogfood.app.flight.model.pause_points';
@@ -28,7 +28,7 @@ import type { PickedBy } from './glimmer.dogfood.app.flight.model.placement';
 import type { PlacementOutcome } from './glimmer.dogfood.app.flight.model.placement';
 import type { PlacementState } from './glimmer.dogfood.app.flight.model.placement';
 import type { TakeoverState } from './glimmer.dogfood.app.flight.model.placement';
-import type { State as WorkerState } from './glimmer.dogfood.app.flight.worker';
+import type { State } from './glimmer.dogfood.app.flight.worker';
 import type { Part } from './glimmer.dogfood.app.job.rpc';
 import type { CapturedException } from './loglady.exception_capture';
 import type { CapturedFrame } from './loglady.stack_capture';
@@ -44,8 +44,8 @@ export type {
     FeedInfo,
     BoardOutcome,
     BoardState,
-    FlightState,
     Outcome,
+    State1,
     LastActionType,
     NextActionType,
     PausePoint,
@@ -58,7 +58,7 @@ export type {
     PlacementOutcome,
     PlacementState,
     TakeoverState,
-    WorkerState,
+    State,
     Part,
     CapturedException,
     CapturedFrame,
@@ -68,11 +68,11 @@ export type {
 
 /** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:274 */
 export interface Flight {
-    runner_state: WorkerState;
+    runner_state: State;
     pause_points: PausePoint[];
     pause_on_fail: boolean;
     paused_on: PausedOn | null;
-    state: FlightState;
+    state: State1;
     outcome: Outcome | null;
     timespan: Timespan | null;
     last_action: LastAction | null;

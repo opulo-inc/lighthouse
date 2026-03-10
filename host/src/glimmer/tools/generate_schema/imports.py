@@ -5,6 +5,7 @@
 import builtins
 import collections.abc
 import inspect
+from collections import Counter
 from copy import replace
 from dataclasses import dataclass, field
 from types import GenericAlias, ModuleType
@@ -35,9 +36,9 @@ class Import:
     def name_or_alias(self) -> str:
         return self.alias or self.name
 
-    def as_disambiguated(self):
-        module_stem = self.module.rsplit(".", 1)[-1]
-        alias = f"{module_stem.title()}{self.name}"
+    def as_disambiguated(self, count: int = 1):
+        # module_stem = self.module.rsplit(".", 1)[-1]
+        alias = f"{self.name}{count}"
         return replace(self, alias=alias)
 
 
@@ -54,13 +55,14 @@ class Collector:
     imports: dict[str, Import] = field(default_factory=dict, init=False, repr=False)
     names: dict[Any, str] = field(default_factory=dict, init=False, repr=False)
 
-    _used_names: set[str] = field(default_factory=set, init=False, repr=False)
+    _used_names: Counter[str] = field(default_factory=Counter, init=False, repr=False)
 
     def __post_init__(self):
         # Do a first pass to reserve top-level names from the module, so that imported names will be disambiguated if
         # they conflict.
+
         for item in self.module.items.values():
-            self._used_names.add(item.name)
+            self._used_names[item.name] += 1
 
         visitor = _ImportVisitor(collector=self)
 
@@ -76,34 +78,22 @@ class Collector:
     def add_import(self, item: Item):
         import_ = Import.create(item)
 
-        # We keep a list of used names separately from the imports dict to make it so that if more than one item shares
-        # the same name, they'll *all* have disambiguated names. Without it, the first one would keep the original,
-        # ambiguous name.
+        use_count = self._used_names[import_.name]
 
-        if import_.name in self._used_names:
+        if use_count > 0:
             existing = self.imports.get(import_.name_or_alias)
-
             if existing == import_:
                 return
 
-            if existing is not None:
-                self._rename_import(existing)
+            # if existing is not None:
+            #     self._rename_import(existing, )
 
-            import_ = import_.as_disambiguated()
+            import_ = import_.as_disambiguated(use_count)
 
-        self._used_names.add(import_.name)
+        self._used_names[import_.name] += 1
 
         self.imports[import_.name_or_alias] = import_
         self.names[item.pytype] = import_.name_or_alias
-
-    def _rename_import(self, import_: Import):
-        self.imports.pop(import_.name_or_alias, None)
-
-        renamed = import_.as_disambiguated()
-
-        self._used_names.add(renamed.name)
-        self.imports[renamed.name_or_alias] = renamed
-        self.names[renamed.pytype] = renamed.name_or_alias
 
 
 @dataclass

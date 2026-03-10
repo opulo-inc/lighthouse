@@ -17,20 +17,20 @@ export type {
 /** Defined in host/.venv/lib/python3.13/site-packages/loglady/exception_capture.py:20 */
 export interface CapturedException {
     type: string;
-    module?: string | null;
+    module: string | null;
     string: string;
     repr: string;
-    notes?: string[] | null;
+    notes: string[] | null;
     /**
      * The captured stack trace for this exception, if available.
      * 
      * NOTE: This is sorted with the most recent call first, which is the opposite of typical `traceback` usage, but
      * matches the order of `stack_capture`.
      */
-    stack?: CapturedStack | null;
-    cause?: CapturedException | null;
-    context?: CapturedException | null;
-    exceptions?: CapturedException[] | null;
-    suppress_context?: boolean;
+    stack: CapturedStack | null;
+    cause: CapturedException | null;
+    context: CapturedException | null;
+    exceptions: CapturedException[] | null;
+    suppress_context: boolean;
 }
 

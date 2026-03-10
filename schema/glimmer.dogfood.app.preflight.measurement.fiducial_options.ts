@@ -8,8 +8,8 @@
 
 /** Defined in host/src/glimmer/dogfood/app/preflight/measurement/fiducial_options.py:10 */
 export interface FiducialOptions {
-    light_sensitivity?: number;
-    diameter?: number;
-    margin?: number;
+    light_sensitivity: number;
+    diameter: number;
+    margin: number;
 }
 

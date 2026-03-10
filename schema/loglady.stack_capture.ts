@@ -18,9 +18,9 @@ export interface CapturedFrame {
     lineno: number | null;
     name: string;
     qualname: string;
-    module_name?: string;
-    line?: string | null;
-    locals?: Record<string, string> | null;
-    is_hidden?: boolean;
+    module_name: string;
+    line: string | null;
+    locals: Record<string, string> | null;
+    is_hidden: boolean;
 }
 

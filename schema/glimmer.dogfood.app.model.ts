@@ -8,7 +8,7 @@
 
 /** Defined in host/src/glimmer/dogfood/app/model.py:17 */
 export interface AppState {
-    mode?: Mode;
+    mode: Mode;
 }
 
 

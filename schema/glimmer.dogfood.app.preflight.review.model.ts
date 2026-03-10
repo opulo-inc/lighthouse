@@ -30,11 +30,11 @@ export type ViewableItemKey = ["visual_home", View] | ["bottom_camera", View] | 
 
 /** Defined in host/src/glimmer/dogfood/app/preflight/review/model.py:46 */
 export interface CalibrationInfo {
-    visual_home_position?: Vec2;
-    bottom_camera_position?: Vec3;
-    bottom_camera_pixels_per_mm?: number;
-    primary_nozzle_offset?: Vec3;
-    secondary_nozzle_offset?: Vec3;
-    workplane_z?: number;
+    visual_home_position: Vec2;
+    bottom_camera_position: Vec3;
+    bottom_camera_pixels_per_mm: number;
+    primary_nozzle_offset: Vec3;
+    secondary_nozzle_offset: Vec3;
+    workplane_z: number;
 }
 

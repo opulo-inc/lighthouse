@@ -8,7 +8,7 @@
 
 /** Defined in host/src/glimmer/dogfood/app/preflight/measurement/nozzle_options.py:10 */
 export interface NozzleOptions {
-    light_sensitivity?: number;
-    diameter?: number;
+    light_sensitivity: number;
+    diameter: number;
 }
 
