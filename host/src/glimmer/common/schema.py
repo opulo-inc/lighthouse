@@ -20,6 +20,7 @@ class Schema(
     BaseModel,
     extra="allow",
     frozen=True,
+    use_attribute_docstrings=True,
 ):
     """Base model for "schema"s - explicitly typed data transfer objects"""
 
