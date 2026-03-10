@@ -13,11 +13,10 @@ import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/cameras";
 import "../../components/host-error";
-import type { NozzleOptions, ScalarResult, XYResult } from "../common/measurement";
 import { defineButtons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { Check } from "./schema";
+import type { Check, NozzleOptions, ScalarResult, XYResult } from "./schema";
 import { actions, isBusy, store } from "./store";
 
 @element

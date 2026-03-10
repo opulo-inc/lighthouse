@@ -7,8 +7,7 @@
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { create } from "@glimmer/rpc/controller";
 
-import type { NozzleOptions } from "../common/measurement";
-import type { Check } from "./schema";
+import type { Check, NozzleOptions } from "./schema";
 
 const { store, mutate, isBusy } = create<Check>("preflight.secondary_nozzle", {
     state: "initial",

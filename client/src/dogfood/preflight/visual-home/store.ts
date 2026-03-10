@@ -7,8 +7,7 @@
 import type { Vec2 } from "@glimmer/dogfood/common/geometry";
 import { create } from "@glimmer/rpc/controller";
 
-import type { FiducialOptions } from "../common/measurement";
-import type { Check } from "./schema";
+import type { Check, FiducialOptions } from "./schema";
 
 const { store, isBusy, mutate, query } = create<Check>("preflight.visual_home", {
     state: "initial",

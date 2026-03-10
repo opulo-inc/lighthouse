@@ -47,6 +47,7 @@ const {
     part: "",
     nozzle: "",
     pick_position: null,
+    rotation: 0,
     feed_distance_mm: 0,
     rotation_in_tape: 0,
     photon_address: null,

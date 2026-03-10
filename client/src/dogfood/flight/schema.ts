@@ -5,3 +5,4 @@
  */
 
 export type * from "@glimmer/schema/glimmer.dogfood.app.flight.rpc";
+export type { State1 as FlightState, State as WorkerState } from "@glimmer/schema/glimmer.dogfood.app.flight.rpc";

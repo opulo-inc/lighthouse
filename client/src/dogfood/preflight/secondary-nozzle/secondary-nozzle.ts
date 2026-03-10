@@ -13,12 +13,11 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import type { NozzleOptions, XYResult } from "../common/measurement";
 import { defineButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { Check } from "./schema";
+import type { Check, NozzleOptions, XYResult } from "./schema";
 import { actions, isBusy, store } from "./store";
 
 @element

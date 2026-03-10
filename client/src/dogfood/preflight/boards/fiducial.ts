@@ -13,12 +13,11 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import type { FiducialOptions, XYResult } from "../common/measurement";
 import { defineButtons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { FiducialCheck } from "./schema";
+import type { FiducialCheck, FiducialOptions, XYResult } from "./schema";
 import { fiducialActions, fiducialStore, isFiducialBusy } from "./store";
 
 @element
