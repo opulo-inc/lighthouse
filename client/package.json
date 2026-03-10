@@ -11,6 +11,7 @@
         "test": "tests"
     },
     "devDependencies": {
+        "@glimmer/schema": "file:../schema",
         "@open-wc/semantic-dom-diff": "^0.20.1",
         "@open-wc/testing": "^4.0.0",
         "@types/mocha": "^10.0.10",
