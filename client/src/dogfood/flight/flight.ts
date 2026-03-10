@@ -19,7 +19,16 @@ import "./operator-align";
 import "./operator-feed";
 import "./operator-pick";
 import "./placements-table";
-import type { LastAction, NextAction, Outcome, PausedOn, Placement, RunnerState, State, TakeoverState } from "./schema";
+import type {
+    FlightState,
+    LastAction,
+    NextAction,
+    Outcome,
+    PausedOn,
+    Placement,
+    TakeoverState,
+    WorkerState,
+} from "./schema";
 import { actions, isBusy, selectors, store, type CurrentPlacementActions } from "./store";
 
 @element
@@ -30,10 +39,10 @@ export class DfFlight extends GlimmerElement {
     accessor _isBusy!: boolean;
 
     @watch(store.leaves.state)
-    accessor _state!: State;
+    accessor _state!: FlightState;
 
     @watch(store.leaves.runner_state)
-    accessor _runnerState!: RunnerState;
+    accessor _runnerState!: WorkerState;
 
     @watch(selectors.takeoverScreen)
     accessor _takeoverScreen!: TakeoverState | null;
@@ -294,24 +303,18 @@ export class DfFlight extends GlimmerElement {
                 return r4("busy", "none", "none", "none");
             case "feed_failed":
                 return r4("failed", "none", "none", "none");
-            case "operator_feed":
-                return r("operator feed", "special");
             case "fed":
                 return r4("done", "next", "none", "none");
             case "picking":
                 return r4("done", "busy", "none", "none");
             case "pick_failed":
                 return r4("done", "failed", "none", "none");
-            case "operator_pick":
-                return r("operator pick", "special");
             case "picked":
                 return r4("done", "done", "next", "none");
             case "aligning":
                 return r4("done", "done", "busy", "none");
             case "align_failed":
                 return r4("done", "done", "failed", "none");
-            case "operator_align":
-                return r("operator align", "special");
             case "aligned":
                 return r4("done", "done", "done", "next");
             case "placing":

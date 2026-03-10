@@ -8,6 +8,7 @@ import { Formatters } from "@glimmer/dogfood/common/formatters";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import "@glimmer/dogfood/components/host-error";
 import { html, ifDefined, nothing } from "@glimmer/lit";
+import type { CapturedException } from "@glimmer/schema/loglady.exception_capture";
 
 import type { ExceptionInfo } from "../common/exception-info";
 
@@ -17,7 +18,7 @@ export { styles };
 
 export type ErrorLike = {
     message: string;
-    error?: ExceptionInfo | null;
+    error?: ExceptionInfo | CapturedException | null;
 };
 
 export class DetailsListBuilder {
@@ -59,7 +60,7 @@ export class DetailsListBuilder {
         return `detail-list-${this.counter++}`;
     }
 
-    public error = (value: ErrorLike | ExceptionInfo | null | undefined) => {
+    public error = (value: ErrorLike | CapturedException | ExceptionInfo | null | undefined) => {
         if (value == null) {
             return nothing;
         }
