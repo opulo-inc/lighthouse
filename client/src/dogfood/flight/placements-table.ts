@@ -21,6 +21,7 @@ import type {
     Board,
     BoardOutcome,
     BoardState,
+    OverviewPlacement,
     PausePoint,
     Placement,
     PlacementOutcome,
@@ -147,33 +148,30 @@ export class DfFlightPlacementsTable extends GlimmerElement {
         return stateIcon === "spin" ? html`<gl-icon spin></gl-icon>` : html`<gl-icon>${stateIcon}</gl-icon>`;
     }
 
-    private _renderPlacements(placements: Placement[], boardIndex: number) {
-        const { _placementsPausePoints: _placementPausePoints, _currentPlacement, _currentBoard } = this;
+    private _renderPlacements(placements: OverviewPlacement[], boardIndex: number) {
+        const { _placementsPausePoints: _placementPausePoints, _currentBoard } = this;
 
         const rows = placements.map((placement, index) => {
             const {
                 board_name,
                 name,
-                part,
+                part_name,
+                nozzle,
                 feeder_name,
                 state,
                 outcome,
-                feed_result,
-                pick_result,
-                align_result,
+                is_in_progress,
+                is_done,
                 is_cancellable,
                 is_skippable,
+                can_pause_after_align,
+                can_pause_after_feed,
+                can_pause_after_pick,
             } = placement;
 
-            const isResettable = state == "done";
-            const isCurrent = _currentBoard === board_name && _currentPlacement?.name === name;
+            const isResettable = is_done;
+            const isCurrent = _currentBoard === board_name && is_in_progress;
             const humanState = outcome ? humanize(outcome) : humanize(state);
-
-            const possiblePauses = {
-                fed: !outcome && !feed_result,
-                picked: !outcome && !pick_result,
-                aligned: !outcome && !align_result,
-            };
 
             const enabledPauses = {
                 fed: !!_placementPausePoints[`${board_name}:${name}:fed`],
@@ -190,8 +188,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 <td class="status-marker">${this._renderStateIcon(state, outcome)}</td>
                 <td class="grow">${name}</td>
                 <td></td>
-                <td align="right">${part.name}</td>
-                <td align="right">${part.nozzle}</td>
+                <td align="right">${part_name}</td>
+                <td align="right">${nozzle}</td>
                 <td align="right">${feeder_name ?? "-"}</td>
                 <td align="right" class="status"><gl-badge>${humanState}</gl-badge></td>
                 <td align="right">
@@ -213,7 +211,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                             data-type="fed"
                             icon="cookie"
                             toggle
-                            ?disabled=${!possiblePauses.fed}
+                            ?disabled=${!can_pause_after_feed}
                             ?checked=${enabledPauses.fed}></gl-button>
                         <gl-button
                             title="Pause after pick"
@@ -223,7 +221,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                             data-type="picked"
                             icon="colorize"
                             toggle
-                            ?disabled=${!possiblePauses.picked}
+                            ?disabled=${!can_pause_after_pick}
                             ?checked=${enabledPauses.picked}></gl-button>
                         <gl-button
                             title="Pause after align"
@@ -233,7 +231,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                             data-type="aligned"
                             icon="square_dot"
                             toggle
-                            ?disabled=${!possiblePauses.aligned}
+                            ?disabled=${!can_pause_after_align}
                             ?checked=${enabledPauses.aligned}></gl-button>
                         <gl-button
                             title="Skip placement"
@@ -295,7 +293,8 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                 if (!boardIndex || !placementIndex) return;
                 const placement = this._boards[parseInt(boardIndex)]?.placements[parseInt(placementIndex)];
                 if (!placement) return;
-                this._inspectPlacementDetails.placement = placement;
+                this._inspectPlacementDetails.boardName = placement.board_name;
+                this._inspectPlacementDetails.placementName = placement.name;
                 this._inspectPlacementDialog.show();
                 return;
             }

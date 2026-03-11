@@ -6,7 +6,7 @@
 
 import { create } from "@glimmer/rpc/controller";
 
-import type { DetectionOptions, Flight, PausePoint, TakeoverState, Vec2, Vec3 } from "./schema";
+import type { DetectionOptions, Flight, PausePoint, Placement, TakeoverState, Vec2, Vec3 } from "./schema";
 
 const { store, mutate, query, isBusy } = create<Flight>("flight", {
     runner_state: "initial",
@@ -91,6 +91,9 @@ export type CurrentPlacementActions = {
 export const actions = {
     async get() {
         return await query<Flight>("get");
+    },
+    async getPlacement(board_name: string, placement_name: string) {
+        return await query<Placement>("get_placement", { board_name, placement_name });
     },
     /* Autonomous */
     async pause() {
