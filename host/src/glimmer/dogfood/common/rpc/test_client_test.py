@@ -75,7 +75,9 @@ async def test_call(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_call_with_error(client: TestClient):
-    with pytest.raises(RPCError, match="oops"):
+    # Note that for stub client, transparent exceptions are enabled, so we should get the real exception instead of an
+    # RPC error.
+    with pytest.raises((ValueError, RPCError), match="oops"):
         await client.call("example.raise_error", result_type=str)
 
 
