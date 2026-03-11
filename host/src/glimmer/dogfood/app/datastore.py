@@ -11,24 +11,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, override
 
+from glimmer.common import logging
 from glimmer.common.events import Event
+from glimmer.dogfood.common import lifespan
 from glimmer.dogfood.common.background import Scheduler
+from glimmer.dogfood.common.lifespan import SupportsLifespan
 from glimmer.dogfood.common.store import NotFoundError
 
-from . import flight, job, preflight
+from . import flight, job, managed_images, preflight
 from .model import AppState
 
 
 @dataclass(repr=False, slots=True)
-class Datastore(job.IStore, preflight.IStore, flight.IStore):
-    persistence_root: Final[Path]
+class Datastore(job.IStore, preflight.IStore, flight.IStore, SupportsLifespan):
+    config_root: Final[Path]
+    state_root: Final[Path]
     scheduler: Scheduler | None
-
-    # NOTE: Datastore currently has a single coarse lock for all mutation operations, since Glimmer more or less acts as
-    # a singleton daemon. The practical effect of this is that only one Session may be open at a time across all threads
-    # and clients, which simplifies concurrency significantly. There might be useful cases where finer-grained locks
-    # are wanted, such as locking on specific subsets of the datastore, but it's not necessary now.
-    _lock: threading.RLock = field(init=False, default_factory=threading.RLock)
 
     _app: AppState = field(init=False, default_factory=AppState)
     on_app_saved: Event[AppState] = field(init=False, default_factory=Event)
@@ -43,11 +41,34 @@ class Datastore(job.IStore, preflight.IStore, flight.IStore):
     _flight: flight.Flight | None = field(init=False, default=None)
     on_flight_saved: Event[flight.Flight] = field(init=False, default_factory=Event)
 
+    _images_storage: managed_images.FileStorage = field(init=False)
+
+    # NOTE: Datastore currently has a single coarse lock for all mutation operations, since Glimmer more or less acts as
+    # a singleton daemon. The practical effect of this is that only one Session may be open at a time across all threads
+    # and clients, which simplifies concurrency significantly. There might be useful cases where finer-grained locks
+    # are wanted, such as locking on specific subsets of the datastore, but it's not necessary now.
+    _lock: threading.RLock = field(init=False, default_factory=threading.RLock)
+
+    _log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("datastore"))
+
     def __post_init__(self):
         self._job_storage = job.toml.Storage(
-            root_path=self.persistence_root,
+            root_path=self.config_root,
             scheduler=self.scheduler,
         )
+        self._images_storage = managed_images.FileStorage(
+            root_path=self.state_root / "images",
+        )
+
+    @override
+    def lifespan(self):
+        self._log.info("Loading persistent data...")
+        self.load()
+
+        with lifespan.enter(self._images_storage):
+            yield
+
+        # TODO: Ensure that all pending writes are flushed.
 
     def load(self):
         self._job = self._job_storage.load()
@@ -75,6 +96,13 @@ class Datastore(job.IStore, preflight.IStore, flight.IStore):
             msg = "no flight exists!"
             raise NotFoundError(msg)
         return self._flight
+
+    @property
+    def images(self) -> managed_images.SupportsReadImage:
+        return self._images_storage
+
+    def clean_all_images(self):
+        self._images_storage.clean_all()
 
     @override
     @contextmanager
@@ -123,3 +151,6 @@ class Session:
 
     def save_flight(self) -> None:
         self.datastore.on_flight_saved.emit(self.flight)
+
+    def save_image(self, image: managed_images.ImageOrRef) -> managed_images.ImageRef:
+        return self.datastore._images_storage.save_image(image)  # pyright: ignore[reportPrivateUsage]
