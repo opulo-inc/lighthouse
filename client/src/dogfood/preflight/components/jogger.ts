@@ -144,7 +144,7 @@ class JoggerController<PositionT extends Vec2 | Vec3 | XYR> {
 
         return html`
             <gl-panel>
-                <div slot="title">${displayName}</div>
+                <div slot="label">${displayName}</div>
                 <gl-icon slot="icon">joystick</gl-icon>
                 <gl-icon slot="actions" spin ?hidden=${!isMoving}></gl-icon>
                 <gl-stack>

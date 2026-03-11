@@ -41,7 +41,7 @@ export class DfStepLayout extends GlimmerElement {
 
         return html`
             <gl-panel part="container" class=${classMap({ "has-footer": hasLeftOrRight })}>
-                ${label ? html`<slot name="title" slot="title">${label}</slot><gl-icon slot="icon">${icon}</gl-icon>` : nothing}
+                ${label ? html`<slot name="label" slot="label">${label}</slot><gl-icon slot="icon">${icon}</gl-icon>` : nothing}
                 <gl-stack part="body" horizontal spacing="0" class=${classMap({ "has-sidebar": hasSidebar })}>
                     <div part="main" class=${classMap({ "has-camera": hasCamera })}>
                         <div part="content">
