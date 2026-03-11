@@ -91,7 +91,13 @@ export class GlHostError extends GlimmerElement {
                         ?hidden=${!hasDetails}></gl-button>
                 </gl-stack>
             </gl-message>
-            <gl-dialog part="dialog" id="dialog" label="Error details" size="large" dismissable>
+            <gl-dialog
+                part="dialog"
+                id="dialog"
+                label="Error details"
+                size="large"
+                dismissable
+                @--dialog-dismiss=${(e: Event) => e.stopPropagation()}>
                 <gl-host-error-details .error=${error}></gl-host-error-details>
             </gl-dialog>`;
     }
@@ -109,14 +115,15 @@ export class GlHostErrorDetails extends GlimmerElement {
     ];
 
     @dotProperty()
-    error: NormalizedError | null | undefined;
+    error: ErrorLike | null | undefined;
 
     protected override render() {
-        const { error } = this;
-
-        if (!error) {
+        const rawError = this.error;
+        if (!rawError) {
             return nothing;
         }
+
+        const error = normalizeError(rawError);
 
         const { kind, label } = error;
 
@@ -131,6 +138,8 @@ export class GlHostErrorDetails extends GlimmerElement {
                 <p><strong>Code:</strong> ${rpc.code}</p>
                 <p><strong>Message:</strong> ${rpc.message}</p>`;
         }
+
+        console.log(error);
 
         const { notes, stack } = error.captured;
 

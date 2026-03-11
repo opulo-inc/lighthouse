@@ -85,7 +85,13 @@ export class DetailsListBuilder {
                     invoke-action="open"
                     invoke-target="${id}-dialog"></gl-button>
             </gl-text-input>
-            <gl-dialog part="dialog" id="${id}-dialog" label="Error details" size="large" dismissable>
+            <gl-dialog
+                part="dialog"
+                id="${id}-dialog"
+                label="Error details"
+                size="large"
+                dismissable
+                @--dialog-dismiss=${(e: Event) => e.stopPropagation()}>
                 <gl-host-error-details .error=${value.error}></gl-host-error-details>
             </gl-dialog> `;
     };
