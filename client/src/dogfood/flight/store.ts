@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import * as yrsa from "@glimmer/common/yrsa";
 import { create } from "@glimmer/rpc/controller";
 
 import type { DetectionOptions, Flight, PausePoint, Placement, TakeoverState, Vec2, Vec3 } from "./schema";
@@ -195,3 +196,58 @@ export const actions = {
         return await mutate("adjust_part_pose", { offset, rotation });
     },
 };
+
+export const placementDetailsStore = yrsa.create(() => {
+    return {
+        boardName: null as string | null,
+        placementName: null as string | null,
+        placement: null as Placement | null,
+        pending: false,
+    };
+});
+
+export const placementDetailsActions = {
+    async get(boardName: string, placementName: string) {
+        const { set, get } = placementDetailsStore;
+        const current = get();
+
+        let placeholder = null;
+
+        // If we're looking at the same placement, keep the existing data while updating.
+        if (current.placement && current.boardName === boardName && current.placementName === placementName) {
+            placeholder = current.placement;
+        }
+
+        set({ boardName, placementName, pending: true, placement: placeholder });
+
+        const result = await query<Placement>("get_placement", {
+            board_name: boardName,
+            placement_name: placementName,
+        });
+
+        set({ boardName, placementName, pending: false, placement: result });
+    },
+    async refresh() {
+        const { boardName, placementName } = placementDetailsStore.get();
+        if (boardName && placementName) {
+            await placementDetailsActions.get(boardName, placementName);
+        }
+    },
+    clear() {
+        placementDetailsStore.set({ pending: false, placement: null, boardName: null, placementName: null });
+    },
+};
+
+/**
+ * TODO: HACK:
+ * When the operator is viewing placement details, it's possible that those details will change as the flight
+ * progresses, so we must update the details when that happens.
+ *
+ * This is a bit of an inefficient way to do it, as it will re-fetch the placement details on *any* update to the flight
+ * store. Ideally, the host would emit a more specific event that we could listen to, but this will work for the time
+ * being. In practice this isn't too awful, since a single placement's details isn't too heavy and this doesn't do
+ * anything if no placement details are currently being viewed.
+ */
+store.subscribe(async () => {
+    await placementDetailsActions.refresh();
+});

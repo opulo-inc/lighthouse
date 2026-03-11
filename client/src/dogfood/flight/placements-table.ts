@@ -12,10 +12,9 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, query } from "@glimmer/lit";
 
-import { actions, selectors, store } from "./store";
+import { actions, placementDetailsActions, selectors, store } from "./store";
 
 import "./placement-details";
-import type { DfPlacementDetails } from "./placement-details";
 import styles from "./placements-table.styles";
 import type {
     Board,
@@ -47,9 +46,6 @@ export class DfFlightPlacementsTable extends GlimmerElement {
     @query("#placement-details-dialog")
     private _inspectPlacementDialog!: GlDialog;
 
-    @query("#placement-details")
-    private _inspectPlacementDetails!: DfPlacementDetails;
-
     override render() {
         const { _boards } = this;
         return html`<div class="table-scroll-x">
@@ -57,7 +53,13 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                     ${_boards.map((board, index) => this._renderBoard(board, index))}
                 </table>
             </div>
-            <gl-dialog id="placement-details-dialog" label="Inspect placement" size="large" full-height dismissable>
+            <gl-dialog
+                id="placement-details-dialog"
+                label="Inspect placement"
+                size="large"
+                full-height
+                dismissable
+                @--dialog-dismiss=${() => placementDetailsActions.clear()}>
                 <df-placement-details id="placement-details"></df-placement-details>
             </gl-dialog>`;
     }
@@ -198,9 +200,7 @@ export class DfFlightPlacementsTable extends GlimmerElement {
                             title="Inspect"
                             data-action="inspectPlacement"
                             data-board-name=${board_name}
-                            data-board-index=${boardIndex}
                             data-placement-name=${name}
-                            data-placement-index=${index}
                             icon="search"
                             action></gl-button>
                         <gl-button
@@ -284,19 +284,16 @@ export class DfFlightPlacementsTable extends GlimmerElement {
 
     private async _handleBoardTableAction({
         source: {
-            dataset: { action, placementName, boardName, boardIndex, placementIndex, type },
+            dataset: { action, placementName, boardName, type },
             checked,
         },
     }: ButtonClickEvent) {
         switch (action) {
             case "inspectPlacement": {
-                if (!boardIndex || !placementIndex) return;
-                const placement = this._boards[parseInt(boardIndex)]?.placements[parseInt(placementIndex)];
-                if (!placement) return;
-                this._inspectPlacementDetails.boardName = placement.board_name;
-                this._inspectPlacementDetails.placementName = placement.name;
+                if (!placementName || !boardName) return;
+                placementDetailsActions.clear();
                 this._inspectPlacementDialog.show();
-                return;
+                return await placementDetailsActions.get(boardName, placementName);
             }
             case "setPausePoint": {
                 if (!placementName || !boardName || !type) return;

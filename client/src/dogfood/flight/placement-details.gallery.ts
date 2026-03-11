@@ -12,7 +12,7 @@ import "./placement-details";
 import type { Flight, Placement } from "./schema";
 
 import allExamplesJson from "glob:./example-data/**/*.json";
-import { store } from "./store";
+import { placementDetailsStore } from "./store";
 
 const allExamples = createExamples<Flight>(allExamplesJson);
 
@@ -39,16 +39,14 @@ for (const example of allExamples) {
 examples.sort((a, b) => a.path.localeCompare(b.path));
 
 const entries = examplesToEntries(examples, ({ data }) => ({
-    setup({ stub }) {
-        store.set({});
-        stub("flight.get_placement", () => {
-            return { result: data };
+    setup() {
+        placementDetailsStore.set({
+            placement: data,
+            pending: false,
         });
     },
     render() {
-        return html`<df-placement-details
-            board-name=${data.board_name}
-            placement-name=${data.name}></df-placement-details>`;
+        return html`<df-placement-details></df-placement-details>`;
     },
 }));
 
