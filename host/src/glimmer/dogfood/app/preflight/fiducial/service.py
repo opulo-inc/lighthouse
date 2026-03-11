@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2
-from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import check, measurement
 
 from .machine import IMachine
@@ -22,7 +21,6 @@ type Session = check.ISession[Check]
 class Service:
     store: Store
     machine: Final[IMachine]
-    image_saver: Final[ImageSaver | None] = None
 
     def get(self) -> Check:
         return self.store.check()
@@ -75,8 +73,7 @@ class Service:
                 options=check.options,
             )
 
-            if self.image_saver:
-                result = measurement.save_result_image(self.image_saver, result)
+            result = measurement.save_result_image(session, result)
 
             _, position = check.finish_measuring(result)
             session.save_check()

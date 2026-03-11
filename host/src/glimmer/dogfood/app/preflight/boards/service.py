@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 from typing import Final, override
 
 from glimmer.common.events import Event
-from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.app.preflight import check, fiducial
 from glimmer.dogfood.common.store import NotFoundError
 
@@ -24,7 +23,6 @@ type Session = check.ISession[Check]
 class Service:
     store: Final[Store]
     machine: Final[fiducial.IMachine]
-    image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
     current_board: BoardService = field(init=False)
@@ -33,7 +31,6 @@ class Service:
         self.current_board = BoardService(
             store=self.store,
             machine=self.machine,
-            image_saver=self.image_saver,
         )
 
     @property
@@ -91,7 +88,6 @@ class Service:
 class BoardService:
     store: Final[Store]
     machine: Final[fiducial.IMachine]
-    image_saver: Final[ImageSaver | None] = None
     on_done: Final[Callable[[], None]] | None = None
 
     current_fiducial: fiducial.Service = field(init=False)
@@ -102,7 +98,6 @@ class BoardService:
                 self.store,
             ),
             machine=self.machine,
-            image_saver=self.image_saver,
         )
 
     def get(self) -> BoardCheck | None:
@@ -195,3 +190,7 @@ class _FiducialSession(check.ISession[fiducial.Check]):
     @override
     def save_job(self) -> None:
         self.parent.save_job()
+
+    @override
+    def save_image(self, image):
+        return self.parent.save_image(image)

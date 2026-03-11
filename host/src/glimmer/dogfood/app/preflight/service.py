@@ -7,7 +7,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.common.store import NotFoundError
 
 from . import (
@@ -41,7 +40,6 @@ type CheckService = (
 class Service:
     store: Final[IStore]
     machine: Final[Machine]
-    image_saver: Final[ImageSaver | None] = None
 
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
@@ -69,7 +67,6 @@ class Service:
                 getter=lambda p: p.visual_home,
             ),
             machine=self.machine.visual_home,
-            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.primary_nozzle = primary_nozzle.Service(
@@ -88,7 +85,6 @@ class Service:
                 getter=lambda p: p.bottom_camera,
             ),
             machine=self.machine.bottom_camera,
-            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.secondary_nozzle = secondary_nozzle.Service(
@@ -98,7 +94,6 @@ class Service:
                 getter=lambda p: p.secondary_nozzle,
             ),
             machine=self.machine.secondary_nozzle,
-            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.feeders = feeders.Service(
@@ -117,7 +112,6 @@ class Service:
                 getter=lambda p: p.boards,
             ),
             machine=self.machine.boards,
-            image_saver=self.image_saver,
             on_done=self._handle_step_done,
         )
         self.review = review.Service(

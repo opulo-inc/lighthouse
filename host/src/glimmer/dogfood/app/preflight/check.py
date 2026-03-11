@@ -13,6 +13,7 @@ from typing import ClassVar, Final, Protocol, override
 from glimmer.common.events import Event
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job import Job
+from glimmer.dogfood.app.managed_images import SupportsSaveImage, SupportsSaveImageStub
 
 
 class Outcome(StateEnum):
@@ -41,7 +42,7 @@ class IStore[C: Check](Protocol):
     def session(self) -> Generator[ISession[C]]: ...
 
 
-class ISession[C: Check]:
+class ISession[C: Check](SupportsSaveImage):
     @property
     def job(self) -> Job: ...
     def save_job(self): ...
@@ -79,6 +80,7 @@ class StoreStub[C: Check](IStore[C]):
 @dataclass
 class SessionStub[C: Check](ISession[C]):
     store: StoreStub[C]
+    save_image_stub: SupportsSaveImageStub = field(init=False, default_factory=SupportsSaveImageStub, repr=False)
 
     @property
     @override
@@ -102,3 +104,7 @@ class SessionStub[C: Check](ISession[C]):
     def save_check(self) -> None:
         self.store.save_check_count += 1
         self.store.on_saved.emit(SavedEvent(check=self.check))
+
+    @override
+    def save_image(self, image):
+        return self.save_image_stub.save_image(image)

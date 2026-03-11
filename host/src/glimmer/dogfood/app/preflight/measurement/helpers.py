@@ -8,13 +8,13 @@ from dataclasses import replace
 from typing import cast
 
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app.managed_images import ImageSaver
+from glimmer.dogfood.app.managed_images import SupportsSaveImage
 
 from .types import ScalarResult, XYResult, XYZResult
 
 
 def save_result_image[T: ScalarResult | XYResult | XYZResult](
-    image_saver: ImageSaver,
+    session: SupportsSaveImage,
     result: T,
 ) -> T:
     match result:
@@ -22,7 +22,7 @@ def save_result_image[T: ScalarResult | XYResult | XYZResult](
             image = measurement.image
             if not image:
                 return result
-            image_ref = image_saver.save(image)
+            image_ref = session.save_image(image)
             return cast(
                 T,
                 Ok(
@@ -37,7 +37,7 @@ def save_result_image[T: ScalarResult | XYResult | XYZResult](
             if not image:
                 return result
 
-            image_ref = image_saver.save(image)
+            image_ref = session.save_image(image)
 
             return cast(
                 T,

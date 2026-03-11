@@ -11,6 +11,7 @@ from typing import Final, Protocol, override
 
 from glimmer.common.events import Event
 from glimmer.dogfood.app import job
+from glimmer.dogfood.app.managed_images import SupportsSaveImage
 
 from . import (
     boards,
@@ -53,7 +54,7 @@ class IStore(Protocol):
     def session(self) -> Generator[ISession]: ...
 
 
-class ISession(Protocol):
+class ISession(SupportsSaveImage, Protocol):
     @property
     def preflight(self) -> model.Preflight: ...
     @property
@@ -121,3 +122,7 @@ class CheckStoreSession[C: Check](check.ISession[C]):
                 check=check,
             )
         )
+
+    @override
+    def save_image(self, image):
+        return self.parent.save_image(image)
