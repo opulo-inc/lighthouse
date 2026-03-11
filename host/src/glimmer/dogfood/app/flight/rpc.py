@@ -58,6 +58,18 @@ class Controller:
             return Flight.from_runner(self.runner)
         return None
 
+    @rpc.method
+    async def get_placement(self, *, board_name: str, placement_name: str) -> Placement | None:
+        board = self.flight.get().boards.get(board_name)
+        if board is None:
+            return None
+
+        placement = board.placements.get(placement_name)
+        if placement is None:
+            return None
+
+        return Placement.from_model(placement)
+
     #
     # Autonomous operation
     #
@@ -291,6 +303,7 @@ class Flight(Schema, frozen=True):
 
     # This duplicates state from boards[].placements[] but makes life easier for the client, and a single placement
     # isn't too heavy.
+    # TODO: Can this be a PlacementOverview instead?
     current_placement: Placement | None
 
     @classmethod
@@ -381,7 +394,7 @@ class Board(Schema, frozen=True):
     name: str
     state: m.BoardState
     outcome: m.BoardOutcome | None
-    placements: Sequence[Placement]
+    placements: Sequence[OverviewPlacement]
     timespan: Timespan | None
     is_done: bool
     is_skippable: bool
@@ -395,7 +408,7 @@ class Board(Schema, frozen=True):
             name=board.job.name,
             state=board.state,
             outcome=board.outcome,
-            placements=[Placement.from_model(p) for p in board.placements.values()],
+            placements=[OverviewPlacement.from_model(p) for p in board.placements.values()],
             timespan=Timespan.from_model(board.timespan),
             is_done=board.is_done,
             is_skippable=board.is_skippable,
@@ -405,14 +418,57 @@ class Board(Schema, frozen=True):
         )
 
 
+class OverviewPlacement(Schema, frozen=True):
+    """This is a simplified version of Placement that only includes the fields necessary for the flight overview."""
+
+    board_name: str
+    name: str
+
+    state: m.PlacementState
+    outcome: m.PlacementOutcome | None
+    failed_reason: m.FailedReason | None
+    timespan: Timespan | None
+
+    part_name: str
+    nozzle: str
+    feeder_name: str | None
+
+    is_done: bool
+    is_in_progress: bool
+    is_skippable: bool
+    is_cancellable: bool
+
+    can_pause_after_feed: bool
+    can_pause_after_pick: bool
+    can_pause_after_align: bool
+
+    @classmethod
+    def from_model(cls, placement: m.Placement):
+        return cls(
+            board_name=placement.board_name,
+            name=placement.name,
+            state=placement.state,
+            outcome=placement.outcome,
+            failed_reason=placement.failed_reason,
+            timespan=Timespan.from_model(placement.timespan),
+            part_name=placement.part.name,
+            nozzle=placement.part.nozzle,
+            feeder_name=placement.feeder_name,
+            is_done=placement.is_done,
+            is_in_progress=placement.is_in_progress,
+            is_skippable=placement.is_skippable,
+            is_cancellable=placement.is_cancellable,
+            # TODO: These should probably either be moved into Placement or something else.
+            can_pause_after_feed=(not placement.is_done) and placement.feed_result is None,
+            can_pause_after_pick=(not placement.is_done) and placement.pick_result is None,
+            can_pause_after_align=(not placement.is_done) and placement.align_result is None,
+        )
+
+
 class Placement(Schema, frozen=True):
     board_name: str
     name: str
 
-    # TODO: It's pretty inefficient to encode the entire part here instead of just the part name. For over-the-wire,
-    # deflate encoding should help a lot, but, the overhead of serializing it every time is probably not great. If it
-    # becomes an issue, we can either move them to Flight.parts or make the flight UI use the Job store to look up part
-    # details.
     part: job.rpc.Part
 
     state: m.PlacementState

@@ -566,8 +566,7 @@ async def test_operator_adjusts_alignment(h: Helper, client: rpc.TestClient):
     assert resp.current_placement is not None
     assert resp.current_placement.name == "D1"
 
-    placement = resp.boards[0].placements[0]
-    pose = placement.part_pose
+    pose = resp.current_placement.part_pose
     assert pose is not None
 
     # Takeover and adjust alignment.
