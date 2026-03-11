@@ -17,7 +17,6 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.pathlib_ext import sanitize_filename, sanitize_path_name
-from glimmer.dogfood.app.managed_images import ImageSaverStub
 
 from . import job
 
@@ -94,8 +93,3 @@ def example_job_store(example_job: job.Job) -> job.StoreStub:
     return job.StoreStub(
         job_=example_job,
     )
-
-
-@pytest.fixture
-def image_saver() -> ImageSaverStub:
-    return ImageSaverStub()

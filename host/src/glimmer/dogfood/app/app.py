@@ -19,7 +19,7 @@ from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
-from . import feeders, flight, flight_machine, job, managed_images, preflight, preflight_machine
+from . import feeders, flight, flight_machine, job, preflight, preflight_machine
 from .datastore import Datastore
 from .settings import Settings, load_settings
 
@@ -33,7 +33,6 @@ class App:
     pnp: Final[PickAndPlace]
     datastore: Final[Datastore]
     schedulers: Final[Schedulers]
-    images: Final[managed_images.Manager]
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
@@ -61,7 +60,6 @@ class App:
                 pnp=self.pnp,
                 feeders=self.feeders,
             ),
-            image_saver=self.images,
         )
 
         self.flight = flight.Service(
@@ -70,7 +68,6 @@ class App:
                 pnp=self.pnp,
                 feeders=self.feeders,
             ),
-            image_saver=self.images,
         )
 
         self.flight_runner = flight.Runner(flight=self.flight)
@@ -117,7 +114,6 @@ class App:
         machineio: IMachineIO,
         cameraio: ICameraIO,
         pnp: PickAndPlace,
-        images: managed_images.Manager | None = None,
     ):
         schedulers = Schedulers()
         schedulers.add(
@@ -128,12 +124,10 @@ class App:
         )
 
         datastore = Datastore(
-            settings.config_path,
+            config_root=settings.config_path,
+            state_root=settings.state_path,
             scheduler=schedulers.get("fileio"),
         )
-
-        if images is None:
-            images = managed_images.Manager(root=settings.state_path / "images")
 
         return cls(
             settings=settings,
@@ -142,7 +136,6 @@ class App:
             pnp=pnp,
             datastore=datastore,
             schedulers=schedulers,
-            images=images,
         )
 
     def lifespan(self):
@@ -152,8 +145,7 @@ class App:
             stack.enter(self.schedulers)
             stack.enter(lifespan.StartupShutdown(self.machineio))
             stack.enter(lifespan.StartupShutdown(self.cameraio))
-            stack.enter(self._persistence_lifespan)
-            stack.enter(self.images)
+            stack.enter(self.datastore)
             stack.enter(self.flight_runner)
 
             self.log.success("startup complete")
@@ -165,14 +157,6 @@ class App:
             self.log.info("shutting down...")
 
         self.log.success("shutdown complete")
-
-    def _persistence_lifespan(self):
-        self.log.info("loading persistent data...")
-        self.datastore.load()
-
-        yield
-
-        # TODO: Ensure data is saved on exit?
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
@@ -206,7 +190,7 @@ class App:
             # TODO: This is a temporary solution to ensure we don't constantly fill the disk with images from previous
             # runs, but one reporting in in place we should put together a more robust and comprehensive solution for
             # cleaning up images.
-            self.images.clean_all()
+            self.datastore.clean_all_images()
 
             s.create_preflight()
             self._change_mode(Mode.PREFLIGHT)
