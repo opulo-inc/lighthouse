@@ -25,7 +25,7 @@ export const actions = {
         return await mutate("start");
     },
     async startChecking() {
-        return await mutate("startChecking");
+        return await mutate("start_checking");
     },
     async confirm() {
         return await mutate("confirm");
@@ -61,7 +61,7 @@ export const boardActions = {
         return await mutateBoard("start");
     },
     async startChecking() {
-        return await mutateBoard("startChecking");
+        return await mutateBoard("start_checking");
     },
     async confirm() {
         return await mutateBoard("confirm");
