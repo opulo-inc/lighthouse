@@ -206,7 +206,7 @@ class Service:
             return None
 
         current_step.start()
-        session.save_preflight(SavedEvent(preflight=preflight))
+        session.save_preflight(SavedEvent(preflight=preflight, check=current_step.get()))
 
         return current_step
 

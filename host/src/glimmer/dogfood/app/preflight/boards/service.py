@@ -50,6 +50,8 @@ class Service:
             if check.state == State.INITIAL:
                 check = self._start_checking_locked(session)
 
+            session.save_check()
+
             return check
 
     def start_checking(self) -> Check:
@@ -108,25 +110,19 @@ class BoardService:
 
     def start(self) -> BoardCheck:
         with self.store.session() as session:
-            return self._start_locked(session)
+            board = session.check.expect_current_board
 
-    def _start_locked(self, session: Session) -> BoardCheck:
-        board = session.check.expect_current_board
+            if board.state == BoardState.INITIAL:
+                return self.start_checking()
 
-        if board.state == BoardState.INITIAL:
-            return self._start_checking_locked(session)
-
-        return board
+            return board
 
     def start_checking(self):
         with self.store.session() as session:
-            return self._start_checking_locked(session)
-
-    def _start_checking_locked(self, session: Session) -> BoardCheck:
-        board = session.check.expect_current_board
-        board.start_checking_fiducials()
-        session.save_check()
-        return board
+            board = session.check.expect_current_board
+            board.start_checking_fiducials()
+            session.save_check()
+            return board
 
     def skip(self):
         with self.store.session() as session:
