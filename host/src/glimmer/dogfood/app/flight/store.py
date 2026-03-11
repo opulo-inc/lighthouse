@@ -11,6 +11,7 @@ from typing import Protocol, override
 
 from glimmer.common.events import Event
 from glimmer.dogfood.app import job
+from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef, SupportsSaveImageStub
 
 from . import model
 
@@ -33,6 +34,7 @@ class ISession(Protocol):
 
     def save_flight(self) -> None: ...
     def save_job(self) -> None: ...
+    def save_image(self, image: ImageOrRef) -> ImageRef: ...
 
 
 @dataclass
@@ -42,7 +44,8 @@ class StoreStub(IStore):
     save_job_count: int = field(init=False, default=0)
     save_flight_count: int = field(init=False, default=0)
 
-    on_flight_saved: Event[model.Flight] = field(init=False, default_factory=Event)
+    on_flight_saved: Event[model.Flight] = field(init=False, default_factory=Event, repr=False)
+    save_image_stub: SupportsSaveImageStub = field(init=False, default_factory=SupportsSaveImageStub, repr=False)
 
     @override
     def job(self):
@@ -81,3 +84,7 @@ class SessionStub(ISession):
     def save_job(self) -> None:
         self.store.save_job_count += 1
         pass
+
+    @override
+    def save_image(self, image) -> ImageRef:
+        return self.store.save_image_stub.save_image(image)

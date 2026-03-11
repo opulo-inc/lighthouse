@@ -13,7 +13,6 @@ from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app.job import Job
-from glimmer.dogfood.app.managed_images import ImageSaver
 from glimmer.dogfood.common.store import NotFoundError
 
 from .machine import IMachine
@@ -37,7 +36,6 @@ from .store import ISession, IStore
 class Service:
     store: Final[IStore]
     machine: Final[IMachine]
-    image_saver: Final[ImageSaver | None] = None
 
     @contextmanager
     def _session(self) -> Generator[ISession]:
@@ -309,18 +307,16 @@ class Service:
             return s.placement
 
     def _save_align_result_image(self, result: MachineAlignResult) -> MachineAlignResult:
-        if not self.image_saver:
-            return result
-
-        match result:
-            case Ok(aligned_part) if aligned_part.image is not None:
-                image_ref = self.image_saver.save(aligned_part.image)
-                return Ok(aligned_part.with_image_ref(image_ref))
-            case Err(align_error) if align_error.image is not None:
-                image_ref = self.image_saver.save(align_error.image)
-                return Err(align_error.with_image_ref(image_ref))
-            case _:
-                return result
+        with self._session() as s:
+            match result:
+                case Ok(aligned_part) if aligned_part.image is not None:
+                    image_ref = s.save_image(aligned_part.image)
+                    return Ok(aligned_part.with_image_ref(image_ref))
+                case Err(align_error) if align_error.image is not None:
+                    image_ref = s.save_image(align_error.image)
+                    return Err(align_error.with_image_ref(image_ref))
+                case _:
+                    return result
 
     def retry_align(self) -> Placement:
         return self.machine_align()

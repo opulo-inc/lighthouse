@@ -10,7 +10,6 @@ import pytest
 
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.job.models import Job
-from glimmer.dogfood.app.managed_images import ImageSaverStub
 
 from .machine import IMachine
 from .machine_stub import MachineStubber
@@ -40,11 +39,10 @@ def store(example_job: job.Job) -> StoreStub:
 
 
 @pytest.fixture
-def service(store: StoreStub, machine: IMachine, image_saver: ImageSaverStub) -> Service:
+def service(store: StoreStub, machine: IMachine) -> Service:
     return Service(
         store=store,
         machine=machine,
-        image_saver=image_saver,
     )
 
 
