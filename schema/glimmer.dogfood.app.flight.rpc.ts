@@ -127,7 +127,7 @@ export interface Board {
     name: string;
     state: BoardState;
     outcome: BoardOutcome | null;
-    placements: Placement[];
+    placements: OverviewPlacement[];
     timespan: Timespan | null;
     is_done: boolean;
     is_skippable: boolean;
@@ -137,7 +137,32 @@ export interface Board {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:408 */
+/**
+ * This is a simplified version of Placement that only includes the fields necessary for the flight overview.
+ * 
+ * Defined in host/src/glimmer/dogfood/app/flight/rpc.py:408
+ */
+export interface OverviewPlacement {
+    board_name: string;
+    name: string;
+    state: PlacementState;
+    outcome: PlacementOutcome | null;
+    failed_reason: FailedReason | null;
+    timespan: Timespan | null;
+    part_name: string;
+    nozzle: string;
+    feeder_name: string | null;
+    is_done: boolean;
+    is_in_progress: boolean;
+    is_skippable: boolean;
+    is_cancellable: boolean;
+    can_pause_after_feed: boolean;
+    can_pause_after_pick: boolean;
+    can_pause_after_align: boolean;
+}
+
+
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:455 */
 export interface Placement {
     board_name: string;
     name: string;
@@ -179,7 +204,7 @@ export interface Placement {
 export type FeedResult = Result<FeedInfo, FeedError>;
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:540 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:583 */
 export interface FeedError {
     reason: FeedFailedReason;
     message: string;
@@ -190,14 +215,14 @@ export interface FeedError {
 export type PickResult = Result<PickedPart, PickError>;
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:558 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:601 */
 export interface PickedPart {
     by: PickedBy;
     position: Vec3 | null;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:571 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:614 */
 export interface PickError {
     reason: PickFailedReason;
     message: string;
@@ -205,7 +230,7 @@ export interface PickError {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:623 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:666 */
 export interface PlacementPose {
     local_position: Vec2;
     local_rotation: Angle;
@@ -214,7 +239,7 @@ export interface PlacementPose {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:640 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:683 */
 export interface TargetPartPose {
     nozzle: string;
     thickness: number;
@@ -227,7 +252,7 @@ export interface TargetPartPose {
 export type AlignResult = Result<AlignedPart, AlignError>;
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:682 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:725 */
 export interface AlignedPart {
     by: AlignedBy;
     pose: PartPose;
@@ -236,7 +261,7 @@ export interface AlignedPart {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:659 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:702 */
 export interface PartPose {
     target: TargetPartPose;
     reference_position: Vec3;
@@ -248,14 +273,14 @@ export interface PartPose {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:522 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:565 */
 export interface DetectionOptions {
     light_sensitivity: number;
     diameter: number;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:597 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:640 */
 export interface AlignError {
     by: AlignedBy;
     message: string;
