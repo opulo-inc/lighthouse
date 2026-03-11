@@ -48,6 +48,7 @@
         "@ctrl/tinycolor": "^4.2.0",
         "@floating-ui/dom": "^1.7.5",
         "@lit-labs/observers": "^2.1.0",
+        "@lit/task": "^1.0.3",
         "lit": "^3.3.2",
         "ulid": "^3.0.2"
     },
