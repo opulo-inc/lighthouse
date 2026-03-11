@@ -5,21 +5,22 @@
  */
 
 import { Path } from "@glimmer/common/path";
-import { createExamples, examplesToEntries } from "@glimmer/dogfood/common/gallery";
+import { createExamples, examplesToEntries, type Example } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
 
 import "./placement-details";
-import type { Flight } from "./schema";
+import type { Flight, Placement } from "./schema";
 
 import allExamplesJson from "glob:./example-data/**/*.json";
+import { store } from "./store";
 
 const allExamples = createExamples<Flight>(allExamplesJson);
 
-const examples = [];
+const examples: Example<Placement>[] = [];
 
 const seenStates = new Set();
 for (const example of allExamples) {
-    const placement = example.data.boards[0]?.placements[1];
+    const placement = example.data.current_placement;
     if (!placement) continue;
 
     const statePathParts = [
@@ -33,14 +34,21 @@ for (const example of allExamples) {
     if (seenStates.has(statePath.path)) continue;
     seenStates.add(statePath.path);
 
-    examples.push({ ...example, path: statePath });
+    examples.push({ ...example, path: statePath, data: placement });
 }
 examples.sort((a, b) => a.path.localeCompare(b.path));
 
 const entries = examplesToEntries(examples, ({ data }) => ({
+    setup({ stub }) {
+        store.set({});
+        stub("flight.get_placement", () => {
+            return { result: data };
+        });
+    },
     render() {
-        const placement = data.current_placement ?? data.boards[0]?.placements[0] ?? null;
-        return html`<df-placement-details .placement=${placement}></df-placement-details>`;
+        return html`<df-placement-details
+            board-name=${data.board_name}
+            placement-name=${data.name}></df-placement-details>`;
     },
 }));
 

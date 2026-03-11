@@ -5,7 +5,7 @@
  */
 
 import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
-import type { GalleryContext } from "@glimmer/gallery";
+import type { GalleryContext, GalleryEntry } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./flight";
@@ -29,8 +29,16 @@ const timelineEntries = Object.fromEntries(
         return [
             groupName,
             {
-                setup() {
+                setup({ stub }) {
                     timelineIndex = 0;
+                    stub("flight.get_placement", (req) => {
+                        const example = timeline[timelineIndex ?? 0];
+                        const placement = example?.data.current_placement;
+                        if (!placement) {
+                            return { error: { code: -1, message: "No example data" } };
+                        }
+                        return { result: placement };
+                    });
                 },
                 render({ host }: GalleryContext) {
                     const _handleSlider = (e: InputEvent) => {
@@ -53,7 +61,7 @@ const timelineEntries = Object.fromEntries(
                         <df-flight></df-flight>
                     </gl-stack>`;
                 },
-            },
+            } satisfies GalleryEntry,
         ];
     }),
 );
