@@ -12,12 +12,12 @@ from dataclasses import dataclass
 
 from aiohttp import web
 
-from .manager import Manager
+from .store import SupportsReadImage
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class Handlers:
-    manager: Manager
+    images: SupportsReadImage
 
     def routes(self) -> web.RouteTableDef:
         routes = web.RouteTableDef()
@@ -29,7 +29,7 @@ class Handlers:
         ulid = request.match_info["ulid"]
 
         try:
-            ref = self.manager.by_ulid(ulid)
+            ref = self.images.get_image_ref(ulid)
         except KeyError as err:
             raise web.HTTPNotFound(text=f"Image {ulid} not found") from err
         except ValueError as err:
@@ -50,8 +50,5 @@ class Handlers:
         )
 
     async def list_images(self, request: web.Request) -> web.Response:
-        in_memory = set(self.manager.images_in_memory)
-
-        data = {str(ref.ulid): "memory" if ref in in_memory else "disk" for ref in self.manager.images}
-
+        data = [str(ref.ulid) for ref in self.images.list_images()]
         return web.json_response(data)

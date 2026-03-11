@@ -29,4 +29,6 @@ class ImageRef:
         return f"/managed-images/{self.ulid!s}"
 
 
-type ImageOrRef = ImageRef | canvas2d.ImageLike
+type Image = canvas2d.IImageBitmap
+type ImageLike = canvas2d.ImageLike
+type ImageOrRef = ImageRef | ImageLike

@@ -15,19 +15,19 @@ from ulid import ULID
 
 from glimmer.common import canvas2d
 
-from .manager import Manager
+from .file_storage import FileStorage
 from .web import Handlers
 
 
 @pytest.fixture
-def manager(tmp_path: Path):
-    manager = Manager(root=tmp_path, max_in_memory=1)
-    return manager
+def storage(tmp_path: Path):
+    storage = FileStorage(root_path=tmp_path, max_in_memory=1)
+    return storage
 
 
 @pytest_asyncio.fixture
-async def client(manager: Manager, aiohttp_client: AiohttpClient) -> TestClient:
-    handlers = Handlers(manager=manager)
+async def client(storage: FileStorage, aiohttp_client: AiohttpClient) -> TestClient:
+    handlers = Handlers(images=storage)
     app = web.Application()
     app.add_routes(handlers.routes())
     client = await aiohttp_client(app)
@@ -35,29 +35,29 @@ async def client(manager: Manager, aiohttp_client: AiohttpClient) -> TestClient:
 
 
 @pytest.mark.asyncio
-async def test_basics(manager: Manager, client: TestClient):
+async def test_basics(storage: FileStorage, client: TestClient):
     # Check the image list, it should be empty
     resp = await client.get("/managed-images")
     assert resp.status == 200
     data = await resp.json()
-    assert data == {}, "no images, so should be empty"
+    assert data == [], "no images, so should be empty"
 
     # Add an image, since it's the first one it should remain in memory.
     img1 = canvas2d.ImageBitmap.create(10, 10)
     img1_bytes = img1.encode("png")
-    ref1 = manager.save(img1)
+    ref1 = storage.save_image(img1)
 
     # Add another, this should evict the first to disk.
     img2 = canvas2d.ImageBitmap.create(20, 20)
     img2_bytes = img2.encode("png")
-    ref2 = manager.save(img2)
+    ref2 = storage.save_image(img2)
 
-    # Check the image list, it should list the first as on disk, the second as in memory.
+    # Check the image list
     resp = await (await client.get("/managed-images")).json()
-    assert resp == {
-        str(ref1.ulid): "disk",
-        str(ref2.ulid): "memory",
-    }
+    assert resp == [
+        str(ref1.ulid),
+        str(ref2.ulid),
+    ]
 
     # Fetch both images, they should match the original data
     resp1 = await client.get(f"/managed-images/{ref1.ulid!s}")
@@ -70,7 +70,7 @@ async def test_basics(manager: Manager, client: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_errors(manager: Manager, client: TestClient):
+async def test_errors(client: TestClient):
     # Try to read with in invalid ULID
     resp = await client.get("/managed-images/null")
     assert resp.status == 400
