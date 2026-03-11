@@ -4,9 +4,48 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { Error as RPCError } from "@glimmer/common/jsonrpc";
+import { isString } from "@glimmer/common/types";
 import { GlimmerElement } from "@glimmer/elements";
 import { css, dotProperty, element, html, nothing } from "@glimmer/lit";
 import type { CapturedException } from "@glimmer/schema/loglady.exception_capture";
+
+export type ErrorLike = CapturedException | RPCError | string;
+
+type NormalizedError =
+    | { kind: "simple"; label: string }
+    | { kind: "rpc"; label: string; rpc: RPCError }
+    | { kind: "captured"; label: string; captured: CapturedException };
+
+function normalizeError(error: ErrorLike, label?: string | null): NormalizedError {
+    if (isString(error)) {
+        return {
+            kind: "simple",
+            label: label ?? error,
+        };
+    }
+
+    if ("code" in error) {
+        return {
+            kind: "rpc",
+            label: label ?? error.message ?? "RPC Error",
+            rpc: error,
+        };
+    }
+
+    if ("type" in error) {
+        return {
+            kind: "captured",
+            label: label ?? (error.string ? `${error.type}: ${error.string}` : `${error.type}`),
+            captured: error,
+        };
+    }
+
+    return {
+        kind: "simple",
+        label: "Unknown error",
+    };
+}
 
 @element
 export class GlHostError extends GlimmerElement {
@@ -29,27 +68,27 @@ export class GlHostError extends GlimmerElement {
     label: string | null | undefined;
 
     @dotProperty()
-    error: CapturedException | null | undefined;
+    error: ErrorLike | null | undefined;
 
     protected override render() {
-        let { label, error } = this;
-        if (!error && !label) {
+        const rawError = this.error ?? this.label;
+
+        if (!rawError) {
             return nothing;
         }
 
-        if (!label && error) {
-            label = error.string ? `${error.type}: ${error.string}` : `${error.type}`;
-        }
+        const error = normalizeError(rawError, this.label);
+        const hasDetails = error.kind !== "simple";
 
         return html`<gl-message part="message" variant="danger">
                 <gl-stack horizontal align-items="center" spacing="5" justify-content="space-between">
-                    <span>${label}</span>
+                    <span>${error.label}</span>
                     <gl-button
                         action
                         icon="more_horiz"
                         invoke-action="open"
                         invoke-target="dialog"
-                        ?hidden=${!error}></gl-button>
+                        ?hidden=${!hasDetails}></gl-button>
                 </gl-stack>
             </gl-message>
             <gl-dialog part="dialog" id="dialog" label="Error details" size="large" dismissable>
@@ -70,20 +109,30 @@ export class GlHostErrorDetails extends GlimmerElement {
     ];
 
     @dotProperty()
-    label: string | null | undefined;
-
-    @dotProperty()
-    error: CapturedException | null | undefined;
+    error: NormalizedError | null | undefined;
 
     protected override render() {
         const { error } = this;
+
         if (!error) {
             return nothing;
         }
 
-        const { string: str, type, notes, stack } = error;
+        const { kind, label } = error;
 
-        const label = this.label || str ? `${type}: ${str}` : `${type}`;
+        if (kind === "simple") {
+            // Shouldn't happen, but just in case.
+            return nothing;
+        }
+
+        if (kind === "rpc") {
+            const { rpc } = error;
+            return html`<h2>${label}</h2>
+                <p><strong>Code:</strong> ${rpc.code}</p>
+                <p><strong>Message:</strong> ${rpc.message}</p>`;
+        }
+
+        const { notes, stack } = error.captured;
 
         const notesPart = notes
             ? html`<ul part="notes">
