@@ -26,6 +26,8 @@ from .model import (
     MachineAlignResult,
     NextAction,
     NextActionType,
+    PausedOn,
+    PausePoint,
     Placement,
     operations,
 )
@@ -59,6 +61,34 @@ class Service:
         with suppress(NotFoundError):
             return self.get().next_action
         return None
+
+    #
+    # Pause points
+    #
+
+    def add_pause_point(self, pause_point: PausePoint):
+        with self._session() as s:
+            s.flight.pause_points.add(pause_point)
+            s.save_flight()
+
+    def remove_pause_point(self, pause_point: PausePoint):
+        with self._session() as s:
+            s.flight.pause_points.remove(pause_point)
+            s.save_flight()
+
+    def set_pause_on_fail(self, *, enabled: bool):
+        with self._session() as s:
+            s.flight.pause_points.pause_on_fail = enabled
+            s.save_flight()
+
+    def set_paused_on(self, paused_on: PausedOn | None):
+        with self._session() as s:
+            s.flight.paused_on = paused_on
+            s.save_flight()
+
+    #
+    # Advance
+    #
 
     def advance(self) -> Flight:
         with self._session() as session:

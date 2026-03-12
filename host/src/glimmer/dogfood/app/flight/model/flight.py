@@ -14,6 +14,7 @@ from glimmer.dogfood.app import job
 from .board import Board, BoardState
 from .last_action import LastAction
 from .next_action import NextAction, NextActionBuilder, NextActionType
+from .pause_points import PausedOn, PausePoints
 from .placement import Placement, PlacementState
 from .timespan import Timespan
 
@@ -37,6 +38,9 @@ class Flight:
 
     state: State = field(init=False, default=State.NOT_STARTED)
     last_action: LastAction | None = field(init=False, default=None)
+
+    pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
+    paused_on: PausedOn | None = field(init=False, default=None, repr=False)
 
     outcome: Outcome | None = field(init=False, default=None)
 

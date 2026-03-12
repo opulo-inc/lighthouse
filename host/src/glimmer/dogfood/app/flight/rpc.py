@@ -43,7 +43,7 @@ class Controller:
                 return Flight.from_autopilot(self.autopilot)
 
         with stream_many(
-            self.autopilot.on_changed,
+            self.autopilot.on_state_changed,
             self.flight.store.on_flight_saved,
             transformer=transformer,
         ) as events:
@@ -88,7 +88,7 @@ class Controller:
         *,
         pause_point: m.PausePoint,
     ):
-        self.autopilot.pause_points.add(pause_point)
+        self.flight.add_pause_point(pause_point)
 
     @rpc.method
     def remove_pause_point(
@@ -96,11 +96,11 @@ class Controller:
         *,
         pause_point: m.PausePoint,
     ):
-        self.autopilot.pause_points.remove(pause_point)
+        self.flight.remove_pause_point(pause_point)
 
     @rpc.method
     def set_pause_on_fail(self, *, enabled: bool):
-        self.autopilot.pause_points.pause_on_fail = enabled
+        self.flight.set_pause_on_fail(enabled=enabled)
 
     #
     # Operator actions
@@ -316,9 +316,9 @@ class Flight(Schema, frozen=True):
         return cls(
             autopilot_state=autopilot.state,
             last_action=LastAction.from_model(flight.last_action) if flight.last_action is not None else None,
-            pause_points=list(autopilot.pause_points.pause_points),
-            pause_on_fail=autopilot.pause_points.pause_on_fail,
-            paused_on=PausedOn.from_model(autopilot.paused_on),
+            pause_points=list(flight.pause_points.pause_points),
+            pause_on_fail=flight.pause_points.pause_on_fail,
+            paused_on=PausedOn.from_model(flight.paused_on),
             state=flight.state,
             outcome=flight.outcome,
             timespan=Timespan.from_model(flight.timespan),

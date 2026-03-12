@@ -11,7 +11,7 @@ from glimmer.common import logging
 from glimmer.common.events import Event
 from glimmer.dogfood.common import lifespan
 
-from .model import LastAction, LastActionType, PauseContext, PausedOn, PausePoints
+from .model import LastAction, LastActionType, PauseContext, PausedOn
 from .service import Service
 from .worker import State as AutopilotState
 from .worker import Worker
@@ -21,15 +21,8 @@ from .worker import Worker
 class Autopilot(lifespan.SupportsLifespan):
     flight: Final[Service]
 
-    pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
-    paused_on: PausedOn | None = field(init=False, default=None, repr=False)
-
-    on_changed: Final[Event[AutopilotState | LastAction | PausedOn]] = field(
-        default_factory=Event, init=False, repr=False
-    )
     on_state_changed: Final[Event[AutopilotState]] = field(default_factory=Event, init=False, repr=False)
     on_advanced: Final[Event[LastAction]] = field(default_factory=Event, init=False, repr=False)
-    on_hit_pause_point: Final[Event[PausedOn]] = field(default_factory=Event, init=False, repr=False)
 
     log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("autopilot"))
     _worker: Worker = field(init=False, repr=False)
@@ -38,14 +31,18 @@ class Autopilot(lifespan.SupportsLifespan):
         self._worker = Worker(
             loop=self._worker_loop,
         )
+        # TODO: Consider having worker state changes update a `autopilot_state` field in the flight via the flight
+        # service, so that changes are automatically propagated through the existing flight state management without
+        # needing to separately listen to the autopilot's state changes.
         self._worker.on_state_changed.add_listener(self.on_state_changed.emit)
-        self.on_state_changed.add_listener(self.on_changed.emit)
-        self.on_advanced.add_listener(self.on_changed.emit)
-        self.on_hit_pause_point.add_listener(self.on_changed.emit)
 
     @property
     def state(self) -> AutopilotState:
         return self._worker.state
+
+    @property
+    def paused_on(self) -> PausedOn | None:
+        return self.flight.get().paused_on
 
     @override
     def lifespan(self):
@@ -56,7 +53,7 @@ class Autopilot(lifespan.SupportsLifespan):
         self._worker.pause(wait=wait)
 
     def resume(self):
-        self.paused_on = None
+        self.flight.set_paused_on(None)
         self._worker.resume()
 
     def _worker_loop(self) -> None:
@@ -89,12 +86,13 @@ class Autopilot(lifespan.SupportsLifespan):
             placement=placement,
         )
 
-        paused_on = self.pause_points.match(context)
+        paused_on = flight.pause_points.match(context)
 
         if paused_on is None:
             return
 
         self.log.info("pause point hit, pausing autopilot...", pp=paused_on)
-        self.paused_on = paused_on
+
+        self.flight.set_paused_on(paused_on)
+
         self._worker.pause()
-        self.on_hit_pause_point.emit(paused_on)

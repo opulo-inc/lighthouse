@@ -151,7 +151,7 @@ def test_pause_on_failure(autopilot: Autopilot, h: Helper):
 
 def test_pause_on_placement(autopilot: Autopilot):
     with lifespan.enter(autopilot):
-        autopilot.pause_points.add(PausePoint(placement="R1", type=PausePointType.PICKED))
+        autopilot.flight.add_pause_point(PausePoint(placement="R1", type=PausePointType.PICKED))
         autopilot.resume()
 
         wait_state(autopilot, AutopilotState.PAUSED)
