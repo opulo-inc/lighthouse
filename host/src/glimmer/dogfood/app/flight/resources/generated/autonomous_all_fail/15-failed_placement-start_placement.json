@@ -1,8 +1,5 @@
 {
   "autopilot_state": "running",
-  "pause_points": [],
-  "pause_on_fail": false,
-  "paused_on": null,
   "state": "in_progress",
   "outcome": null,
   "timespan": {
@@ -167,5 +164,10 @@
     "is_discardable": false,
     "is_skippable": true,
     "is_cancellable": false
-  }
+  },
+  "pause_points": [],
+  "pause_on_fail": false,
+  "paused_on": null,
+  "total_placements": 3,
+  "completed_placements": 1
 }

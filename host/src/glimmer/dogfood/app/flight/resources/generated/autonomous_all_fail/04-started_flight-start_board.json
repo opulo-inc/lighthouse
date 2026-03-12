@@ -1,8 +1,5 @@
 {
   "autopilot_state": "running",
-  "pause_points": [],
-  "pause_on_fail": false,
-  "paused_on": null,
   "state": "in_progress",
   "outcome": null,
   "timespan": {
@@ -99,5 +96,10 @@
   ],
   "current_board": "ring-light",
   "current_board_state": "not_started",
-  "current_placement": null
+  "current_placement": null,
+  "pause_points": [],
+  "pause_on_fail": false,
+  "paused_on": null,
+  "total_placements": 3,
+  "completed_placements": 0
 }

@@ -1,25 +1,5 @@
 {
   "autopilot_state": "paused",
-  "pause_points": [
-    {
-      "board": "ring-light",
-      "placement": "R1",
-      "part": null,
-      "type": "picked"
-    }
-  ],
-  "pause_on_fail": true,
-  "paused_on": {
-    "last_action": "picked",
-    "board": "ring-light",
-    "placement": "R1",
-    "pause_point": {
-      "board": "ring-light",
-      "placement": "R1",
-      "part": null,
-      "type": "picked"
-    }
-  },
   "state": "in_progress",
   "outcome": null,
   "timespan": {
@@ -244,5 +224,27 @@
     "is_discardable": true,
     "is_skippable": false,
     "is_cancellable": true
-  }
+  },
+  "pause_points": [
+    {
+      "board": "ring-light",
+      "placement": "R1",
+      "part": null,
+      "type": "picked"
+    }
+  ],
+  "pause_on_fail": true,
+  "paused_on": {
+    "last_action": "picked",
+    "board": "ring-light",
+    "placement": "R1",
+    "pause_point": {
+      "board": "ring-light",
+      "placement": "R1",
+      "part": null,
+      "type": "picked"
+    }
+  },
+  "total_placements": 3,
+  "completed_placements": 1
 }
