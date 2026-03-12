@@ -169,3 +169,8 @@ class Machine(flight.IMachine):
     @override
     def discard(self, part: job.Part) -> None:
         self.pnp.discard_part(part.nozzle)
+
+    @override
+    def park(self) -> None:
+        self.pnp.move_safe_z()
+        self.pnp.move_xy(*self.pnp.settings.park_position)

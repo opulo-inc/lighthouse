@@ -111,6 +111,7 @@ class Service:
                 operations.start_flight(flight)
                 return
             case NextActionType.FINISH_FLIGHT:
+                self.machine.park()
                 operations.finish_flight(flight)
                 return
             case NextActionType.NONE:
@@ -435,6 +436,8 @@ class Service:
 
             operations.cancel_flight(flight)
             s.save_flight()
+
+            self.machine.park()
 
             return flight
 

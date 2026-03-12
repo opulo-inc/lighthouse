@@ -53,6 +53,7 @@ class MachineStubber:
         pstub.method(stub.adjust_part_pose).side_effect = self.pose_part_stub
         pstub.method(stub.place).return_value = None
         pstub.method(stub.discard).return_value = None
+        pstub.method(stub.park).return_value = None
 
     def match_part(self, name: str | None, criterion: bool | Placement | job.Part | str) -> bool:  # noqa: FBT001
         match criterion:
