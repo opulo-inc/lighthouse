@@ -39,9 +39,7 @@ class NextActionType(StateEnum):
     FAIL = enum.auto()
 
     FINISH_PLACEMENT = enum.auto()
-    NEXT_PLACEMENT = enum.auto()
     FINISH_BOARD = enum.auto()
-    NEXT_BOARD = enum.auto()
     FINISH_FLIGHT = enum.auto()
 
 
@@ -87,8 +85,6 @@ class NextAction:
             case NextActionType.FAIL:
                 failed_reason = f"({to_sentence_case(self.failed_reason or 'unknown')})"
                 return f"Mark {item} as failed {failed_reason}"
-            case NextActionType.NEXT_PLACEMENT | NextActionType.NEXT_BOARD:
-                parts = (action, "after", item)
             case _:
                 parts = (action, item)
 

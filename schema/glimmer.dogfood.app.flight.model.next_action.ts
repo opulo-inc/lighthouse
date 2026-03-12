@@ -21,8 +21,6 @@ export type NextActionType =
     | 'place'
     | 'fail'
     | 'finish_placement'
-    | 'next_placement'
     | 'finish_board'
-    | 'next_board'
     | 'finish_flight';
 

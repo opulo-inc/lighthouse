@@ -44,20 +44,20 @@ export type TakeoverState =
     | 'align';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:350 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:372 */
 export type FeedFailedReason =
     | 'unknown'
     | 'operator'
     | 'feeder';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:368 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:390 */
 export type PickedBy =
     | 'machine'
     | 'operator';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:380 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:402 */
 export type PickFailedReason =
     | 'unknown'
     | 'operator'
@@ -65,7 +65,7 @@ export type PickFailedReason =
     | 'vacuum';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:508 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:530 */
 export type AlignedBy =
     | 'machine'
     | 'operator';

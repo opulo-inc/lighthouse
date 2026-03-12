@@ -148,13 +148,12 @@ class Flight:
         match board.state:
             case BoardState.NOT_STARTED:
                 return builder(NextActionType.START_BOARD)
-            case BoardState.DONE:
-                # NOTE: This state isn't typically encountered, but handled gracefully here.
-                return builder(NextActionType.NEXT_BOARD)
-            case _ if board.is_finishable:
+            case BoardState.IN_PROGRESS if board.is_finishable:
                 return builder(NextActionType.FINISH_BOARD)
             case BoardState.IN_PROGRESS:
                 pass
+            case BoardState.DONE:
+                return builder.invalid("current board is already done")
 
         placement = builder.placement = self.current_placement
         if not placement:
@@ -195,7 +194,6 @@ class Flight:
             case PlacementState.DISCARDED as state:
                 return builder.transient(state)
             case PlacementState.DONE:
-                # NOTE: This state isn't typically encountered, but handled gracefully here.
-                return builder(NextActionType.NEXT_PLACEMENT)
+                return builder.invalid("current placement is already done")
 
         return builder.invalid("unexpected flight/board/placement state combination")

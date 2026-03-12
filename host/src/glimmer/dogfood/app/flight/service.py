@@ -127,9 +127,6 @@ class Service:
             case NextActionType.FINISH_BOARD:
                 operations.finish_board(flight)
                 return
-            case NextActionType.NEXT_BOARD:
-                # TODO: Should this be handled any differently?
-                return
             case _:
                 pass
 
@@ -154,9 +151,6 @@ class Service:
                 return
             case NextActionType.FINISH_PLACEMENT:
                 operations.finish_placement(flight)
-                return
-            case NextActionType.NEXT_PLACEMENT:
-                # TODO: Should this be handled any differently?
                 return
             case NextActionType.TAKEOVER:
                 msg = "Can not advance while awaiting operator action"
