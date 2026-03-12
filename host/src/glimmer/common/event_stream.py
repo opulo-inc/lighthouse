@@ -2,6 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Utilities for consuming `Event`s in an async context, across threads.
+
+References:
+- https://github.com/aio-libs/janus
+- https://anyio.readthedocs.io/en/stable/streams.html
+"""
 
 from __future__ import annotations
 
@@ -57,7 +63,7 @@ def stream_many(
             yield s
 
 
-@dataclass(repr=False, slots=True)
+@dataclass(repr=False, slots=True, unsafe_hash=True)
 class AsyncEventStream[V, X = V](AsyncIterator[X]):
     """An async iterator that yields values emitted by one or more events.
 
@@ -67,7 +73,8 @@ class AsyncEventStream[V, X = V](AsyncIterator[X]):
 
     The `transformer` is used to eagerly, synchronously handle the event value when the event is emitted. This is
     useful in cases where the event value is unsafe or could change before the async consumer gets to it, as it gives
-    an opportunity to capture the value at the time of emission.
+    an opportunity to capture the value at the time of emission. This avoids "time-of-check to time-of-use" style
+    bugs.
 
     This should be created from `stream` or `stream_many`, and will automatically subscribe to the event on entry and
     unsubscribe on exit. It can also be manually closed by calling `close()`. Events emitted after `close()` will be
@@ -78,10 +85,10 @@ class AsyncEventStream[V, X = V](AsyncIterator[X]):
 
     loop: Final[asyncio.AbstractEventLoop] = field(default_factory=asyncio.get_running_loop)
 
-    remove_listener: Callable[[], None] | None = field(default=None)
-    is_closed: bool = field(init=False, default=False)
+    remove_listener: Callable[[], None] | None = field(default=None, hash=False)
+    is_closed: bool = field(init=False, default=False, hash=False)
 
-    _q: Final[asyncio.Queue[X]] = field(default_factory=asyncio.Queue, init=False)
+    _q: Final[asyncio.Queue[X]] = field(default_factory=asyncio.Queue, init=False, hash=False)
 
     def handle_event(self, value: V):
         if self.is_closed:
@@ -111,8 +118,8 @@ class AsyncEventStream[V, X = V](AsyncIterator[X]):
             self.remove_listener = None
 
     async def drain(self):
-        while not self.is_closed and not self._q.empty():
-            yield asyncio.sleep(0)
+        while not self.is_closed and not self._q.empty():  # noqa: ASYNC110
+            await asyncio.sleep(0)
 
     @override
     def __aiter__(self) -> Self:
