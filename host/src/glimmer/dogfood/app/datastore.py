@@ -134,7 +134,7 @@ class Session:
         return self.datastore.preflight()
 
     def create_preflight(self):
-        # TODO: Check if one exists already.
+        # NOTE: If one is already in progress, it'll be overwritten. Typically not an issue, though.
         preflight_ = self.datastore._preflight = preflight.Preflight(job=self.job)  # pyright: ignore[reportPrivateUsage]
         self.save_preflight(preflight.SavedEvent(preflight=preflight_))
 
