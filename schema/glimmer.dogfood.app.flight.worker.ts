@@ -6,7 +6,7 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/worker.py:23 */
+/** Defined in host/src/glimmer/dogfood/app/flight/worker.py:25 */
 export type State =
     | 'initial'
     | 'starting'
