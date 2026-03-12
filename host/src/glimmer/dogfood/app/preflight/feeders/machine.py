@@ -19,6 +19,7 @@ class IMachine(Protocol):
     def get_default_pick_position(self) -> Vec3: ...
     def check_feeder_presence(self, feeder: Feeder) -> InitializeResult: ...
     def move_nozzle(self, nozzle: str, position: Vec3): ...
+    def move_nozzle_to_safe_z(self, nozzle: str): ...
 
 
 def create_machine_stub():
@@ -27,4 +28,5 @@ def create_machine_stub():
     pstub.method(stub.get_default_pick_position).return_value = Vec3()
     pstub.method(stub.move_nozzle).return_value = None
     pstub.method(stub.initialize_feeders).return_value = {}
+    pstub.method(stub.move_nozzle_to_safe_z).return_value = None
     return stub

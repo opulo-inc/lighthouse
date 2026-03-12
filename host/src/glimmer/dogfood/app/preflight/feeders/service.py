@@ -145,6 +145,8 @@ class FeederService:
             session.save_check()
             session.save_job()
 
+            self.machine.move_nozzle_to_safe_z(feeder.feeder.nozzle)
+
             return feeder
 
     def skip(self) -> FeederCheck:

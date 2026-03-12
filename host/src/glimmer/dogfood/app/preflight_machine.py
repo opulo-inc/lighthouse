@@ -339,6 +339,10 @@ class FeedersMachine(feeders.IMachine):
         self.pnp.move_nozzle_z(nozzle, z=position.z)
 
     @override
+    def move_nozzle_to_safe_z(self, nozzle):
+        self.pnp.move_safe_z()
+
+    @override
     def check_feeder_presence(self, feeder):
         return self.feeders.initialize(feeder)
 

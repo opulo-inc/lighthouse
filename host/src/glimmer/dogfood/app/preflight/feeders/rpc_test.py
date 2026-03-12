@@ -124,6 +124,10 @@ async def test_check_all_flow(
 
         assert store.save_job_count == n + 1, "job should be saved after each feeder confirmation"
 
+        assert pstub.method(machine.move_nozzle_to_safe_z).call_count == n + 1, (
+            "should move nozzle to safe z after each feeder confirmation"
+        )
+
     # All feeders should now be done.
     check = await client.call("preflight.feeders.get", result_type=Check)
     assert check.state == "ready", "should be in ready state after all feeders are done"
