@@ -37,18 +37,31 @@ class Flight:
     boards: dict[str, Board] = field(default_factory=dict, repr=False)
 
     state: State = field(init=False, default=State.NOT_STARTED)
+    outcome: Outcome | None = field(init=False, default=None)
+    timespan: Timespan | None = field(init=False, default=None)
+
     last_action: LastAction | None = field(init=False, default=None)
 
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     paused_on: PausedOn | None = field(init=False, default=None, repr=False)
 
-    outcome: Outcome | None = field(init=False, default=None)
-
-    timespan: Timespan | None = field(init=False, default=None)
+    total_placements: int = field(init=False, default=0, repr=False)
 
     def __post_init__(self):
         for job_board in self.job.enabled_boards:
             Board(flight=self, job=job_board)
+
+        # Calculate this ahead of time to avoid repeated calculations later.
+        self.total_placements = sum(len(board.placements) for board in self.boards.values())
+
+    @property
+    def completed_placements(self) -> int:
+        return sum(
+            1
+            for board in self.boards.values()
+            for placement in board.placements.values()
+            if placement.state == PlacementState.DONE
+        )
 
     @property
     def current_board(self) -> Board | None:

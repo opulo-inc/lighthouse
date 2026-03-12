@@ -139,6 +139,28 @@ class Placement:
         return self.outcome == PlacementOutcome.PLACED
 
     #
+    # Pause points
+    #
+
+    @property
+    def can_pause_after_feed(self) -> bool:
+        if self.is_done:
+            return False
+        return self.feed_result is None
+
+    @property
+    def can_pause_after_pick(self) -> bool:
+        if self.is_done:
+            return False
+        return self.pick_result is None
+
+    @property
+    def can_pause_after_align(self) -> bool:
+        if self.is_done:
+            return False
+        return self.align_result is None
+
+    #
     # Takeover
     #
 

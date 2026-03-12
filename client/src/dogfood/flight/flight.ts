@@ -59,11 +59,11 @@ export class DfFlight extends GlimmerElement {
     @watch(store.leaves.next_action)
     accessor _nextAction!: NextAction | null;
 
-    @watch(selectors.totalPlacementCount)
-    accessor _totalPlacementsCount!: number;
+    @watch(store.leaves.total_placements)
+    accessor _totalPlacements!: number;
 
-    @watch(selectors.completedPlacementCount)
-    accessor _completedPlacementsCount!: number;
+    @watch(store.leaves.completed_placements)
+    accessor _completedPlacements!: number;
 
     @watch(store.leaves.current_board)
     accessor _currentBoard!: string;
@@ -112,8 +112,8 @@ export class DfFlight extends GlimmerElement {
         const {
             _lastAction,
             _nextAction,
-            _completedPlacementsCount,
-            _totalPlacementsCount,
+            _completedPlacements: _completedPlacementsCount,
+            _totalPlacements: _totalPlacementsCount,
             _currentBoard,
             _currentPlacement,
             _outcome,

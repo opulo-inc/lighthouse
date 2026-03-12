@@ -6,14 +6,14 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/flight.py:21 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/flight.py:22 */
 export type State =
     | 'not_started'
     | 'in_progress'
     | 'done';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/flight.py:27 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/flight.py:28 */
 export type Outcome =
     | 'cancelled'
     | 'partially_completed'

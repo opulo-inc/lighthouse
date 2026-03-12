@@ -284,13 +284,8 @@ class Timespan(Schema, frozen=True):
 
 
 class Flight(Schema, frozen=True):
-    # Autopilot
     autopilot_state: r.AutopilotState
-    pause_points: Sequence[m.PausePoint]
-    pause_on_fail: bool
-    paused_on: PausedOn | None
 
-    # Flight state
     state: m.State
     outcome: m.Outcome | None
     timespan: Timespan | None
@@ -301,10 +296,15 @@ class Flight(Schema, frozen=True):
     current_board: str | None
     current_board_state: m.BoardState | None
 
-    # This duplicates state from boards[].placements[] but makes life easier for the client, and a single placement
-    # isn't too heavy.
     # TODO: Can this be a PlacementOverview instead? Probably not - it's used by the operator takeover screens.
     current_placement: Placement | None
+
+    pause_points: Sequence[m.PausePoint]
+    pause_on_fail: bool
+    paused_on: PausedOn | None
+
+    total_placements: int
+    completed_placements: int
 
     @classmethod
     def from_autopilot(cls, autopilot: r.Autopilot):
@@ -315,18 +315,20 @@ class Flight(Schema, frozen=True):
 
         return cls(
             autopilot_state=autopilot.state,
-            last_action=LastAction.from_model(flight.last_action) if flight.last_action is not None else None,
-            pause_points=list(flight.pause_points.pause_points),
-            pause_on_fail=flight.pause_points.pause_on_fail,
-            paused_on=PausedOn.from_model(flight.paused_on),
             state=flight.state,
             outcome=flight.outcome,
             timespan=Timespan.from_model(flight.timespan),
+            last_action=LastAction.from_model(flight.last_action) if flight.last_action is not None else None,
+            next_action=NextAction.from_result(flight.next_action),
             boards=[Board.from_model(board) for board in flight.boards.values()],
             current_board=current_board.job.name if current_board is not None else None,
             current_board_state=current_board.state if current_board is not None else None,
             current_placement=Placement.from_model(current_placement) if current_placement is not None else None,
-            next_action=NextAction.from_result(flight.next_action),
+            pause_points=list(flight.pause_points.pause_points),
+            pause_on_fail=flight.pause_points.pause_on_fail,
+            paused_on=PausedOn.from_model(flight.paused_on),
+            total_placements=flight.total_placements,
+            completed_placements=flight.completed_placements,
         )
 
 
@@ -458,10 +460,9 @@ class OverviewPlacement(Schema, frozen=True):
             is_in_progress=placement.is_in_progress,
             is_skippable=placement.is_skippable,
             is_cancellable=placement.is_cancellable,
-            # TODO: These should probably either be moved into Placement or something else.
-            can_pause_after_feed=(not placement.is_done) and placement.feed_result is None,
-            can_pause_after_pick=(not placement.is_done) and placement.pick_result is None,
-            can_pause_after_align=(not placement.is_done) and placement.align_result is None,
+            can_pause_after_feed=placement.can_pause_after_feed,
+            can_pause_after_pick=placement.can_pause_after_pick,
+            can_pause_after_align=placement.can_pause_after_align,
         )
 
 

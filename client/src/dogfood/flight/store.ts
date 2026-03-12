@@ -23,6 +23,8 @@ const { store, mutate, query, isBusy } = create<Flight>("flight", {
     current_placement: null,
     last_action: null,
     next_action: null,
+    total_placements: 0,
+    completed_placements: 0,
 });
 
 export { isBusy, store };
@@ -30,15 +32,6 @@ export { isBusy, store };
 export const selectors = {
     placements: store.select((s) => {
         return s.boards.flatMap((board) => board.placements);
-    }),
-    /* NOTE: These selectors might be useful to eventually move into the host */
-    totalPlacementCount: store.select((s) => {
-        return s.boards.reduce((count, board) => count + board.placements.length, 0);
-    }),
-    completedPlacementCount: store.select((s) => {
-        return s.boards.reduce((count, board) => {
-            return count + board.placements.filter((placement) => placement.state == "done").length;
-        }, 0);
     }),
     currentPlacementActions: store.select((s): CurrentPlacementActions => {
         const state = s.current_placement?.state;
