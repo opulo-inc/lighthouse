@@ -349,9 +349,19 @@ export class DfFlight extends GlimmerElement {
     private *_renderFooterButtons() {
         const { _state, _autopilotState: _runnerState, _isBusy, _pauseOnFail } = this;
 
-        yield html`<gl-button slot="left" name="cancel" variant="ghost" @--button-click=${actions.cancel}>
-            Cancel
-        </gl-button>`;
+        if (_state !== "done") {
+            yield html`<gl-button slot="left" name="cancel" variant="ghost" @--button-click=${actions.cancel}>
+                Cancel
+            </gl-button>`;
+        } else {
+            yield html`<gl-button
+                slot="left"
+                variant="secondary"
+                icon="exit_to_app"
+                @--button-click=${appActions.exitFlight}>
+                Exit
+            </gl-button>`;
+        }
 
         if (_isBusy) {
             yield html`<gl-icon slot="right" spin></gl-icon>`;
@@ -359,19 +369,12 @@ export class DfFlight extends GlimmerElement {
 
         if (_state === "done") {
             yield html` <gl-button
-                    slot="right"
-                    variant="secondary"
-                    icon="exit_to_app"
-                    @--button-click=${appActions.exitFlight}>
-                    Exit
-                </gl-button>
-                <gl-button
-                    slot="right"
-                    variant="primary"
-                    trailing-icon="replay"
-                    @--button-click=${appActions.restartFlight}>
-                    Restart
-                </gl-button>`;
+                slot="right"
+                variant="primary"
+                trailing-icon="replay"
+                @--button-click=${appActions.restartFlight}>
+                Restart
+            </gl-button>`;
             return;
         }
 
