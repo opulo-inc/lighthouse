@@ -296,7 +296,6 @@ class Flight(Schema, frozen=True):
     current_board: str | None
     current_board_state: m.BoardState | None
 
-    # TODO: Can this be a PlacementOverview instead? Probably not - it's used by the operator takeover screens.
     current_placement: Placement | None
 
     pause_points: Sequence[m.PausePoint]
