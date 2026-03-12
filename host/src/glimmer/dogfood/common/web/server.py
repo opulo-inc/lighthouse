@@ -81,10 +81,6 @@ class Server(SupportsLifespan):
         return f"http://{self.host}:{self.port}/"
 
     def _ensure_loop(self):
-        # TODO: This is a band-aid for now, which mostly exists for the benefit of `try_create_task` to avoid
-        # returning a future that would error when awaited if the server isn't running, which is directly useful
-        # for RPC's `notify()`. This should be replaced by RunnerThread providing this in a more robust way, like
-        # via Joro's `Portal`.
         if not self.thread.is_alive:
             msg = "thread isn't running"
             raise asyncio.InvalidStateError(msg)
