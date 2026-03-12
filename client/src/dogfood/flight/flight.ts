@@ -20,6 +20,7 @@ import "./operator-feed";
 import "./operator-pick";
 import "./placements-table";
 import type {
+    AutopilotState,
     FlightState,
     LastAction,
     NextAction,
@@ -27,7 +28,6 @@ import type {
     PausedOn,
     Placement,
     TakeoverState,
-    WorkerState,
 } from "./schema";
 import { actions, isBusy, selectors, store, type CurrentPlacementActions } from "./store";
 
@@ -41,8 +41,8 @@ export class DfFlight extends GlimmerElement {
     @watch(store.leaves.state)
     accessor _state!: FlightState;
 
-    @watch(store.leaves.runner_state)
-    accessor _runnerState!: WorkerState;
+    @watch(store.leaves.autopilot_state)
+    accessor _autopilotState!: AutopilotState;
 
     @watch(selectors.takeoverScreen)
     accessor _takeoverScreen!: TakeoverState | null;
@@ -117,7 +117,7 @@ export class DfFlight extends GlimmerElement {
             _currentBoard,
             _currentPlacement,
             _outcome,
-            _runnerState,
+            _autopilotState: _runnerState,
         } = this;
 
         const _monitorControls = this._renderMonitorControls();
@@ -181,7 +181,7 @@ export class DfFlight extends GlimmerElement {
     private _renderMonitorControls() {
         const {
             _state,
-            _runnerState,
+            _autopilotState: _runnerState,
             _currentBoard,
             _currentPlacement,
             _currentPlacementActions: currentActions,
@@ -347,7 +347,7 @@ export class DfFlight extends GlimmerElement {
     }
 
     private *_renderFooterButtons() {
-        const { _state, _runnerState, _isBusy, _pauseOnFail } = this;
+        const { _state, _autopilotState: _runnerState, _isBusy, _pauseOnFail } = this;
 
         yield html`<gl-button slot="left" name="cancel" variant="ghost" @--button-click=${actions.cancel}>
             Cancel

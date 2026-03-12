@@ -10,7 +10,7 @@ import { create } from "@glimmer/rpc/controller";
 import type { DetectionOptions, Flight, PausePoint, Placement, TakeoverState, Vec2, Vec3 } from "./schema";
 
 const { store, mutate, query, isBusy } = create<Flight>("flight", {
-    runner_state: "initial",
+    autopilot_state: "initial",
     pause_points: [],
     pause_on_fail: false,
     paused_on: null,
