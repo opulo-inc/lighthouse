@@ -12,38 +12,38 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.common import lifespan
 
+from .autopilot import Autopilot, AutopilotState
 from .conftest import Helper
 from .machine import IMachine
 from .machine_stub import MachineStubber
 from .model import LastActionType, PausePoint, PausePointType, PlacementOutcome, PlacementState
-from .runner import Runner, State
 from .service import Service
 
 
 @pytest.fixture
-def runner(service: Service) -> Runner:
-    return Runner(flight=service)
+def autopilot(service: Service) -> Autopilot:
+    return Autopilot(flight=service)
 
 
-def wait_state(runner: Runner, *states: State):
+def wait_state(autopilot: Autopilot, *states: AutopilotState):
     timeout = Timeout(1)
-    while runner.state not in states:
+    while autopilot.state not in states:
         timeout.check()
 
 
-def test_basics(runner: Runner, h: Helper):
+def test_basics(autopilot: Autopilot, h: Helper):
     emitted_results = []
 
-    runner.on_advanced.add_listener(emitted_results.append)
+    autopilot.on_advanced.add_listener(emitted_results.append)
 
-    with lifespan.enter(runner):
-        assert runner.state == State.PAUSED
-        runner.resume()
+    with lifespan.enter(autopilot):
+        assert autopilot.state == AutopilotState.PAUSED
+        autopilot.resume()
 
         # Should pause itself once the flight is complete
-        wait_state(runner, State.PAUSED)
+        wait_state(autopilot, AutopilotState.PAUSED)
 
-    assert runner.state == State.STOPPED, "should be stopped after exiting lifespan"
+    assert autopilot.state == AutopilotState.STOPPED, "should be stopped after exiting lifespan"
 
     emitted_iter = iter(emitted_results)
     assert next(emitted_iter) == LastActionType.STARTED_FLIGHT
@@ -60,29 +60,29 @@ def test_basics(runner: Runner, h: Helper):
     assert next(emitted_iter) == (LastActionType.FINISHED_BOARD, "ring-light")
     assert next(emitted_iter) == LastActionType.FINISHED_FLIGHT
 
-    assert runner.flight.get().state == "done", "flight should be done"
+    assert autopilot.flight.get().state == "done", "flight should be done"
 
 
-def test_pause_resume(runner: Runner):
-    with lifespan.enter(runner):
-        assert runner.state == State.PAUSED
+def test_pause_resume(autopilot: Autopilot):
+    with lifespan.enter(autopilot):
+        assert autopilot.state == AutopilotState.PAUSED
 
-        runner.resume()
-        assert runner.state == State.RESUMING
+        autopilot.resume()
+        assert autopilot.state == AutopilotState.RESUMING
 
-        runner.pause(wait=1)
-        assert runner.state == State.PAUSED
+        autopilot.pause(wait=1)
+        assert autopilot.state == AutopilotState.PAUSED
 
-        runner.resume()
-        assert runner.state == State.RESUMING
+        autopilot.resume()
+        assert autopilot.state == AutopilotState.RESUMING
 
-    assert runner.state == State.STOPPED
+    assert autopilot.state == AutopilotState.STOPPED
 
 
-def test_pause_from_main_during_operation(machine_stubber: MachineStubber, machine: IMachine, runner: Runner):
+def test_pause_from_main_during_operation(machine_stubber: MachineStubber, machine: IMachine, autopilot: Autopilot):
     emitted_results = []
 
-    runner.on_advanced.add_listener(emitted_results.append)
+    autopilot.on_advanced.add_listener(emitted_results.append)
 
     feed_entered = threading.Event()
     feed_continue = threading.Event()
@@ -95,20 +95,20 @@ def test_pause_from_main_during_operation(machine_stubber: MachineStubber, machi
     pstub.method(machine.feed).side_effect = feed_stub
     pstub.method(machine.pick).side_effect = RuntimeError("Should not be called")
 
-    with lifespan.enter(runner):
-        runner.resume()
+    with lifespan.enter(autopilot):
+        autopilot.resume()
 
         feed_entered.wait()
 
-        runner.pause(wait=False)
-        assert runner.state == State.PAUSING
+        autopilot.pause(wait=False)
+        assert autopilot.state == AutopilotState.PAUSING
 
         feed_continue.set()
 
-        runner.pause(wait=1)
-        assert runner.state == State.PAUSED
+        autopilot.pause(wait=1)
+        assert autopilot.state == AutopilotState.PAUSED
 
-    assert runner.state == State.STOPPED
+    assert autopilot.state == AutopilotState.STOPPED
 
     assert emitted_results[-1] == (LastActionType.FED, "ring-light", "D1"), (
         "the last completed action should be feeding D1"
@@ -118,30 +118,30 @@ def test_pause_from_main_during_operation(machine_stubber: MachineStubber, machi
     )
 
 
-def test_pause_on_failure(runner: Runner, h: Helper):
+def test_pause_on_failure(autopilot: Autopilot, h: Helper):
     h.machine_stubber.err_on_feed = True
 
-    with lifespan.enter(runner):
-        runner.resume()
+    with lifespan.enter(autopilot):
+        autopilot.resume()
 
-        wait_state(runner, State.PAUSED)
+        wait_state(autopilot, AutopilotState.PAUSED)
 
-        pp = runner.paused_on
+        pp = autopilot.paused_on
         assert pp is not None
         assert pp.placement.board_name == "ring-light", "should have paused on the first board"
         assert pp.placement.name == "D1", "should have paused on the first placement"
         assert pp.placement.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
 
-        current = runner.flight.get().current_placement
+        current = autopilot.flight.get().current_placement
         assert current is not None, "should have a current placement"
         assert current.job.name == "D1", "should be paused on placement D1"
         assert current.state == PlacementState.FEED_FAILED, "placement D1 should be in FEED_FAILED state"
 
-        runner.resume()
+        autopilot.resume()
 
-        wait_state(runner, State.PAUSED)
+        wait_state(autopilot, AutopilotState.PAUSED)
 
-        pp = runner.paused_on
+        pp = autopilot.paused_on
         assert pp is not None
         assert pp.placement.name == "R1", "should have paused on the second placement"
         assert pp.placement.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
@@ -149,23 +149,23 @@ def test_pause_on_failure(runner: Runner, h: Helper):
         assert h.d1.outcome == PlacementOutcome.FAILED, "should have cancelled D1, since it was resumed after failing"
 
 
-def test_pause_on_placement(runner: Runner):
-    with lifespan.enter(runner):
-        runner.pause_points.add(PausePoint(placement="R1", type=PausePointType.PICKED))
-        runner.resume()
+def test_pause_on_placement(autopilot: Autopilot):
+    with lifespan.enter(autopilot):
+        autopilot.pause_points.add(PausePoint(placement="R1", type=PausePointType.PICKED))
+        autopilot.resume()
 
-        wait_state(runner, State.PAUSED)
+        wait_state(autopilot, AutopilotState.PAUSED)
 
-        pp = runner.paused_on
+        pp = autopilot.paused_on
         assert pp is not None
         assert pp.placement.name == "R1", "should have paused on placement R1"
 
-        current = runner.flight.get().current_placement
+        current = autopilot.flight.get().current_placement
         assert current is not None, "should have a current placement"
         assert current.job.name == "R1", "should be paused on placement R1"
         assert current.state == PlacementState.PICKED, "placement R1 should be in PICKED state"
 
-        runner.resume()
-        wait_state(runner, State.RUNNING, State.PAUSED)
+        autopilot.resume()
+        wait_state(autopilot, AutopilotState.RUNNING, AutopilotState.PAUSED)
 
-        assert runner.paused_on is None, "paused on should be cleared after resuming"
+        assert autopilot.paused_on is None, "paused on should be cleared after resuming"

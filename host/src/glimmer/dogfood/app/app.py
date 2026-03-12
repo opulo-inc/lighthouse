@@ -40,7 +40,7 @@ class App:
     feeders: feeders.IService = field(init=False)
     preflight: preflight.Service = field(init=False)
     flight: flight.Service = field(init=False)
-    flight_runner: flight.Runner = field(init=False)
+    autopilot: flight.Autopilot = field(init=False)
 
     def __post_init__(self):
         self.feeders = feeders.Service.create(
@@ -70,7 +70,7 @@ class App:
             ),
         )
 
-        self.flight_runner = flight.Runner(flight=self.flight)
+        self.autopilot = flight.Autopilot(flight=self.flight)
 
     @classmethod
     def create_with_config_path(
@@ -146,7 +146,7 @@ class App:
             stack.enter(lifespan.StartupShutdown(self.machineio))
             stack.enter(lifespan.StartupShutdown(self.cameraio))
             stack.enter(self.datastore)
-            stack.enter(self.flight_runner)
+            stack.enter(self.autopilot)
 
             self.log.success("startup complete")
 
@@ -200,13 +200,13 @@ class App:
 
         return self.preflight
 
-    def _start_flight(self) -> flight.Runner:
+    def _start_flight(self) -> flight.Autopilot:
         with self.datastore.session() as s:
             s.create_flight()
             self._change_mode(Mode.FLIGHT)
             s.save_app()
 
-        return self.flight_runner
+        return self.autopilot
 
     def restart_flight(self):
         with self.datastore.session() as s:
@@ -237,7 +237,7 @@ class App:
         self.pnp.set_homed()
         self.pnp.set_xy_calibrated()
 
-    def testing__directly_go_to_flight(self) -> flight.Runner:
+    def testing__directly_go_to_flight(self) -> flight.Autopilot:
         # NOTE: This is only for testing purposes against the simulator. This allows tests to skip preflight and
         # proceed directly to flight.
         self.testing__configure_state_as_ready_for_flight()

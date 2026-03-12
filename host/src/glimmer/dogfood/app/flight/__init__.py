@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from . import rpc
+from .autopilot import Autopilot
 from .machine import IMachine
 from .model import (
     AlignedBy,
@@ -49,7 +50,6 @@ from .model import (
     TakeoverState,
     TargetPartPose,
 )
-from .runner import Runner
 from .service import Service
 from .store import IStore
 
@@ -58,6 +58,7 @@ __all__ = [
     "AlignResult",
     "AlignedBy",
     "AlignedPart",
+    "Autopilot",
     "Board",
     "BoardOutcome",
     "BoardState",
@@ -94,7 +95,6 @@ __all__ = [
     "Placement",
     "PlacementOutcome",
     "PlacementState",
-    "Runner",
     "Service",
     "State",
     "TakeoverState",

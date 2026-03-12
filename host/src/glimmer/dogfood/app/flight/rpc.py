@@ -20,19 +20,19 @@ from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import NotFoundError
 from glimmer.pnp.placement_pose import PlacementPose as PNPPlacementPose
 
+from . import autopilot as r
 from . import model as m
-from . import runner as r
 from .service import Service
 
 
 @rpc.controller(prefix="flight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    runner: r.Runner
+    autopilot: r.Autopilot
 
     @property
     def flight(self) -> Service:
-        return self.runner.flight
+        return self.autopilot.flight
 
     @rpc.notifier
     async def changed(self):
@@ -40,10 +40,10 @@ class Controller:
 
         def transformer(_):
             with suppress(NotFoundError):
-                return Flight.from_runner(self.runner)
+                return Flight.from_autopilot(self.autopilot)
 
         with stream_many(
-            self.runner.on_changed,
+            self.autopilot.on_changed,
             self.flight.store.on_flight_saved,
             transformer=transformer,
         ) as events:
@@ -55,7 +55,7 @@ class Controller:
     @rpc.method
     async def get(self) -> Flight | None:
         with suppress(NotFoundError):
-            return Flight.from_runner(self.runner)
+            return Flight.from_autopilot(self.autopilot)
         return None
 
     @rpc.method
@@ -71,16 +71,16 @@ class Controller:
         return Placement.from_model(placement)
 
     #
-    # Autonomous operation
+    # Autopilot
     #
 
     @rpc.method
     def pause(self):
-        self.runner.pause(wait=False)
+        self.autopilot.pause(wait=False)
 
     @rpc.method
     def resume(self):
-        self.runner.resume()
+        self.autopilot.resume()
 
     @rpc.method
     def add_pause_point(
@@ -88,7 +88,7 @@ class Controller:
         *,
         pause_point: m.PausePoint,
     ):
-        self.runner.pause_points.add(pause_point)
+        self.autopilot.pause_points.add(pause_point)
 
     @rpc.method
     def remove_pause_point(
@@ -96,14 +96,14 @@ class Controller:
         *,
         pause_point: m.PausePoint,
     ):
-        self.runner.pause_points.remove(pause_point)
+        self.autopilot.pause_points.remove(pause_point)
 
     @rpc.method
     def set_pause_on_fail(self, *, enabled: bool):
-        self.runner.pause_points.pause_on_fail = enabled
+        self.autopilot.pause_points.pause_on_fail = enabled
 
     #
-    # Step-by-step operation
+    # Operator actions
     #
 
     @rpc.method
@@ -114,7 +114,7 @@ class Controller:
     @rpc.method
     def cancel(self) -> Flight:
         self.flight.cancel()
-        return Flight.from_runner(self.runner)
+        return Flight.from_autopilot(self.autopilot)
 
     @rpc.method
     def cancel_board(self) -> Board | None:
@@ -153,7 +153,7 @@ class Controller:
         return Placement.from_model(placement)
 
     #
-    # Operator-in-the-loop methods
+    # Operator-in-the-loop / takeover actions
     #
 
     #
@@ -284,13 +284,13 @@ class Timespan(Schema, frozen=True):
 
 
 class Flight(Schema, frozen=True):
-    # Runner state
-    runner_state: r.State
+    # Autopilot
+    autopilot_state: r.AutopilotState
     pause_points: Sequence[m.PausePoint]
     pause_on_fail: bool
     paused_on: PausedOn | None
 
-    # Flight model state
+    # Flight state
     state: m.State
     outcome: m.Outcome | None
     timespan: Timespan | None
@@ -303,22 +303,22 @@ class Flight(Schema, frozen=True):
 
     # This duplicates state from boards[].placements[] but makes life easier for the client, and a single placement
     # isn't too heavy.
-    # TODO: Can this be a PlacementOverview instead?
+    # TODO: Can this be a PlacementOverview instead? Probably not - it's used by the operator takeover screens.
     current_placement: Placement | None
 
     @classmethod
-    def from_runner(cls, runner: r.Runner):
-        flight = runner.flight.get()
+    def from_autopilot(cls, autopilot: r.Autopilot):
+        flight = autopilot.flight.get()
 
         current_board = flight.current_board
         current_placement = flight.current_placement
 
         return cls(
-            runner_state=runner.state,
+            autopilot_state=autopilot.state,
             last_action=LastAction.from_model(flight.last_action) if flight.last_action is not None else None,
-            pause_points=list(runner.pause_points.pause_points),
-            pause_on_fail=runner.pause_points.pause_on_fail,
-            paused_on=PausedOn.from_model(runner.paused_on),
+            pause_points=list(autopilot.pause_points.pause_points),
+            pause_on_fail=autopilot.pause_points.pause_on_fail,
+            paused_on=PausedOn.from_model(autopilot.paused_on),
             state=flight.state,
             outcome=flight.outcome,
             timespan=Timespan.from_model(flight.timespan),

@@ -13,7 +13,7 @@ from . import data_generator
 
 
 @pytest.fixture
-def flight_runner() -> flightpkg.Runner:
+def autopilot() -> flightpkg.Autopilot:
     job = data_generator.create_job()
     flight = data_generator.create_flight(job)
 
@@ -22,35 +22,35 @@ def flight_runner() -> flightpkg.Runner:
         store=store,
         machine=None,  # type: ignore[assignment], we're not actually using machine.
     )
-    runner = flightpkg.Runner(flight=service)
+    autopilot = flightpkg.Autopilot(flight=service)
 
-    return runner
+    return autopilot
 
 
 ITERATIONS = 50
 
 
 @pytest.mark.parametrize("cache_size", [0, 500, 10000])
-def test_create_schema(cache_size: int, flight_runner: flightpkg.Runner, record_property, profile):
+def test_create_schema(cache_size: int, autopilot: flightpkg.Autopilot, record_property, profile):
     # This is a stress test to check the performance of schema creation without serialization
     schemapkg.enable_cache(cache_size)
 
     for _ in range(ITERATIONS):
-        flightpkg.rpc.Flight.from_runner(flight_runner)
+        flightpkg.rpc.Flight.from_autopilot(autopilot)
 
     record_property("Iterations", ITERATIONS)
     record_property("Cache stats", schemapkg.cache_statistics())
 
 
 @pytest.mark.parametrize("cache_size", [0, 500, 10000])
-def test_serialize_schema(cache_size: int, flight_runner: flightpkg.Runner, record_property, profile):
+def test_serialize_schema(cache_size: int, autopilot: flightpkg.Autopilot, record_property, profile):
     # This is a stress test to check the performance of schema creation and serialization.
     schemapkg.enable_cache(cache_size)
 
     byte_size = 0
 
     for _ in range(ITERATIONS):
-        result = flightpkg.rpc.Flight.from_runner(flight_runner).model_dump_json()
+        result = flightpkg.rpc.Flight.from_autopilot(autopilot).model_dump_json()
         byte_size = len(result)
 
     record_property("Iterations", ITERATIONS)

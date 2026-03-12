@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+# TODO: This is a good candidate for moving into common along with background.Scheduler.
+
 from __future__ import annotations
 
 import enum
@@ -34,6 +36,7 @@ class State(StateEnum):
 
 @dataclass(kw_only=True, repr=False)
 class Worker(SupportsLifespan):
+    # TODO: Loop is ambiguous, maybe something like `step` or just `fn` would be better?
     loop: Callable[[], None]
     name: str = "flight.worker"
 

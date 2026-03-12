@@ -113,7 +113,7 @@ class Helper:
                         # check if flight is making progress and give it more time.
                         if last is None or (
                             current.state != last.state
-                            or current.runner_state != last.runner_state
+                            or current.autopilot_state != last.autopilot_state
                             or current.last_action != last.last_action
                         ):
                             stuck_to.reschedule(asyncio.get_running_loop().time() + stuck_timeout)
@@ -125,7 +125,7 @@ class Helper:
             except TimeoutError:
                 msg = f"flight did not change state within the stuck timeout of {stuck_timeout} seconds"
                 if last is not None:
-                    msg += f" {last.state=} {last.runner_state=} {last.last_action=}"
+                    msg += f" {last.state=} {last.autopilot_state=} {last.last_action=}"
                 raise TimeoutError(msg) from None
 
     async def wait_for_state(
@@ -144,7 +144,9 @@ class Helper:
         overall_timeout: float = DEFAULT_OVERALL_TIMEOUT,
     ):
         await self.wait_for(
-            lambda flight: flight.runner_state == "paused", stuck_timeout=stuck_timeout, overall_timeout=overall_timeout
+            lambda flight: flight.autopilot_state == "paused",
+            stuck_timeout=stuck_timeout,
+            overall_timeout=overall_timeout,
         )
 
     async def advance(self) -> LastAction:
@@ -171,7 +173,7 @@ async def test_step_by_step(h: Helper, client: rpc.TestClient):
     # NOTE: This largely mirrors the steps in flight/service_test.py, just via RPC and with the simulator.
 
     resp = await h.get()
-    assert resp.runner_state == "paused", "flight should be paused at start"
+    assert resp.autopilot_state == "paused", "flight should be paused at start"
     assert resp.state == "not_started", "flight should be not started"
     assert resp.current_board is None, "there should not be a current board yet"
     assert resp.current_placement is None, "there should not be a current placement yet"
@@ -214,7 +216,7 @@ async def test_step_by_step(h: Helper, client: rpc.TestClient):
 
     resp = await h.get()
     assert resp.state == "done", "flight should be done"
-    assert resp.runner_state == "paused", "runner should still be paused after flight completion"
+    assert resp.autopilot_state == "paused", "autopilot should still be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
     assert resp.current_placement is None, "there should not be a current placement"
 
@@ -222,7 +224,7 @@ async def test_step_by_step(h: Helper, client: rpc.TestClient):
 @pytest.mark.slow
 @pytest.mark.asyncio
 async def test_automated(h: Helper, client: rpc.TestClient):
-    # NOTE: The largely mirrors the steps in flight/runner_test.py, just via RPC and with the simulator.
+    # NOTE: The largely mirrors the steps in flight/autopilot_test.py, just via RPC and with the simulator.
     await client.call("flight.resume")
 
     await h.wait_for_state("done")
@@ -251,7 +253,7 @@ async def test_automated(h: Helper, client: rpc.TestClient):
 
     resp = await h.get()
     assert resp.state == "done", "flight should be done"
-    assert resp.runner_state == "paused", "runner should be paused after flight completion"
+    assert resp.autopilot_state == "paused", "autopilot should be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
     assert resp.current_placement is None, "there should not be a current placement"
 
@@ -268,7 +270,7 @@ async def test_restart(h: Helper, client: rpc.TestClient):
 
     resp = await h.get()
     # assert resp.state == "not_started", "after restarting, flight should be not started"
-    assert resp.runner_state == "paused", "after restarting, flight should be paused"
+    assert resp.autopilot_state == "paused", "after restarting, flight should be paused"
     assert resp.current_board is None, "after restarting, there should not be a current board"
     assert resp.current_placement is None, "after restarting, there should not be a current placement"
 
@@ -353,7 +355,7 @@ async def test_operator_retries_feed(h: Helper, client: rpc.TestClient):
     await h.wait_for_pause()
 
     resp = await h.get()
-    assert resp.runner_state == "paused"
+    assert resp.autopilot_state == "paused"
     assert resp.current_placement is not None
     assert resp.current_placement.name == "R1"
     assert resp.paused_on is not None
@@ -418,7 +420,7 @@ async def test_operator_retries_pick(h: Helper, client: rpc.TestClient):
     await h.wait_for_pause()
 
     resp = await h.get()
-    assert resp.runner_state == "paused"
+    assert resp.autopilot_state == "paused"
     assert resp.current_placement is not None
     assert resp.current_placement.name == "R1"
     assert resp.paused_on is not None
@@ -451,7 +453,7 @@ async def test_operator_changes_pick_location(h: Helper, app: App, client: rpc.T
     await h.wait_for_pause()
 
     resp = await h.get()
-    assert resp.runner_state == "paused"
+    assert resp.autopilot_state == "paused"
     assert resp.current_placement is not None
     assert resp.current_placement.name == "R1"
 
@@ -510,7 +512,7 @@ async def test_operator_changes_detection_options(h: Helper, client: rpc.TestCli
     await h.wait_for_pause()
 
     resp = await h.get()
-    assert resp.runner_state == "paused"
+    assert resp.autopilot_state == "paused"
     assert resp.current_placement is not None
     assert resp.current_placement.name == "R1"
     assert resp.paused_on is not None
@@ -562,7 +564,7 @@ async def test_operator_adjusts_alignment(h: Helper, client: rpc.TestClient):
     await h.wait_for_pause()
 
     resp = await h.get()
-    assert resp.runner_state == "paused"
+    assert resp.autopilot_state == "paused"
     assert resp.current_placement is not None
     assert resp.current_placement.name == "D1"
 

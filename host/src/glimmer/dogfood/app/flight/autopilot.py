@@ -13,22 +13,25 @@ from glimmer.dogfood.common import lifespan
 
 from .model import LastAction, LastActionType, PauseContext, PausedOn, PausePoints
 from .service import Service
-from .worker import State, Worker
+from .worker import State as AutopilotState
+from .worker import Worker
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
-class Runner(lifespan.SupportsLifespan):
+class Autopilot(lifespan.SupportsLifespan):
     flight: Final[Service]
 
     pause_points: Final[PausePoints] = field(default_factory=PausePoints, init=False, repr=False)
     paused_on: PausedOn | None = field(init=False, default=None, repr=False)
 
-    on_changed: Final[Event[State | LastAction | PausedOn]] = field(default_factory=Event, init=False, repr=False)
-    on_state_changed: Final[Event[State]] = field(default_factory=Event, init=False, repr=False)
+    on_changed: Final[Event[AutopilotState | LastAction | PausedOn]] = field(
+        default_factory=Event, init=False, repr=False
+    )
+    on_state_changed: Final[Event[AutopilotState]] = field(default_factory=Event, init=False, repr=False)
     on_advanced: Final[Event[LastAction]] = field(default_factory=Event, init=False, repr=False)
     on_hit_pause_point: Final[Event[PausedOn]] = field(default_factory=Event, init=False, repr=False)
 
-    log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("flight.runner"))
+    log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("autopilot"))
     _worker: Worker = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -41,7 +44,7 @@ class Runner(lifespan.SupportsLifespan):
         self.on_hit_pause_point.add_listener(self.on_changed.emit)
 
     @property
-    def state(self) -> State:
+    def state(self) -> AutopilotState:
         return self._worker.state
 
     @override
@@ -73,7 +76,7 @@ class Runner(lifespan.SupportsLifespan):
         self.on_advanced.emit(result)
 
         if result.type == LastActionType.DONE:
-            self.log.success("flight is done, pausing worker...")
+            self.log.success("flight is done, pausing autopilot...")
             self._worker.pause()
             return
 
@@ -91,7 +94,7 @@ class Runner(lifespan.SupportsLifespan):
         if paused_on is None:
             return
 
-        self.log.info("pause point hit, pausing worker...", pp=paused_on)
+        self.log.info("pause point hit, pausing autopilot...", pp=paused_on)
         self.paused_on = paused_on
         self._worker.pause()
         self.on_hit_pause_point.emit(paused_on)

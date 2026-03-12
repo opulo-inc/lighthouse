@@ -15,12 +15,12 @@ from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import lifespan, rpc
 
+from .autopilot import Autopilot
 from .conftest import Helper
 from .rpc import Controller, Flight, Placement
-from .runner import Runner
 from .service import Service
 
-# NOTE: Most of these tests are simplified versions of those in runner_test.py and service_test.py. They mostly serve
+# NOTE: Most of these tests are simplified versions of those in autopilot_test.py and service_test.py. They mostly serve
 # to exercise the RPC layer and generate usable example data for the client.
 
 
@@ -30,16 +30,16 @@ def setup_time_stub(time_stub):
 
 
 @pytest.fixture
-def runner(service: Service) -> Generator[Runner]:
-    runner = Runner(flight=service)
+def autopilot(service: Service) -> Generator[Autopilot]:
+    autopilot = Autopilot(flight=service)
 
-    with lifespan.enter(runner):
-        yield runner
+    with lifespan.enter(autopilot):
+        yield autopilot
 
 
 @pytest_asyncio.fixture
-async def client(runner: Runner) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(runner=runner)
+async def client(autopilot: Autopilot) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(autopilot=autopilot)
     async with rpc.create_test_client(controller) as client:
         yield client
 
@@ -77,11 +77,11 @@ async def wait(client: rpc.TestClient, predicate: Callable[[Flight], bool]) -> F
 
 
 async def wait_done(client: rpc.TestClient) -> Flight:
-    return await wait(client, lambda f: f.state == "done" and f.runner_state == "paused")
+    return await wait(client, lambda f: f.state == "done" and f.autopilot_state == "paused")
 
 
 async def wait_paused(client: rpc.TestClient) -> Flight:
-    return await wait(client, lambda f: f.runner_state == "paused")
+    return await wait(client, lambda f: f.autopilot_state == "paused")
 
 
 def save_events(client: rpc.TestClient, generated_output: GeneratedOutputFixture):

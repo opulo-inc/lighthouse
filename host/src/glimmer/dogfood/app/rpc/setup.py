@@ -33,7 +33,7 @@ def setup(app: App, rpc: rpc.Service):
 
     rpc.register(
         flight.rpc.Controller(
-            runner=app.flight_runner,
+            autopilot=app.autopilot,
         )
     )
 
