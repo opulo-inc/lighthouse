@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 import time
 from collections.abc import AsyncGenerator
@@ -155,10 +156,16 @@ async def test_notifiers(server: Server, service: Service):
     with lifespan.enter(server, service):
         async with aiohttp.ClientSession(base_url=server.url) as session:
             async with session.ws_connect("/rpc/notifications") as ws:
-                for _ in range(5):
+
+                async def recv():
                     msg = await ws.receive()
                     assert msg.type == aiohttp.WSMsgType.TEXT
-                    # TODO: Check messages lol
-                    print(msg)
-                    # decoded = jsonrpc.Notification.decode(msg.data)
-                    # assert decoded.method == "event_method"
+                    data = json.loads(msg.data)
+                    return data["name"], data["value"]
+
+                assert (await recv())[0] == "meta.changed"
+                assert await recv() == ("event_one", 0)
+                assert await recv() == ("event_two", 0)
+                assert await recv() == ("event_one", 1)
+                assert await recv() == ("event_two", 1)
+                assert await recv() == ("event_one", 2)
