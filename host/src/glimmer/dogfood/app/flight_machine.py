@@ -17,8 +17,6 @@ from glimmer.pnp.vision.part_detection import PartDetector
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Machine(flight.IMachine):
-    # TODO: Just like in preflight, revisit whether it makes sense for the to be on machine or if it makes more sense to
-    # just pass it along with machine to flight.Service.
     feeders: feeders.IService
     pnp: PickAndPlace
 
