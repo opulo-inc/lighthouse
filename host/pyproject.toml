@@ -62,6 +62,8 @@ path = "src/glimmer/__about__.py"
 allow-direct-references = true
 
 [tool.pytest.ini_options]
+testpaths = ["src/glimmer"]
+norecursedirs = ["resources"]
 python_files = "*_test.py"
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
