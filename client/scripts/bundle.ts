@@ -6,7 +6,6 @@
 
 import esbuild, { type BuildOptions } from "esbuild";
 import { copy } from "esbuild-plugin-copy";
-import { GlimmerGalleryPlugin } from "./esbuild-plugins/glimmer-gallery.ts";
 import { ImportGlobPlugin } from "./esbuild-plugins/import-glob.ts";
 
 export async function bundle(minify = false, options = {}) {
@@ -25,7 +24,6 @@ export async function bundle(minify = false, options = {}) {
         },
         plugins: [
             ImportGlobPlugin,
-            GlimmerGalleryPlugin,
             copy({
                 assets: [{ from: "www/**/*", to: "." }],
             }),
