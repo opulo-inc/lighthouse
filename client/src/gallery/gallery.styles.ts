@@ -16,18 +16,18 @@ export default css`
 
     nav {
         overflow-y: scroll;
-        background: rgb(25 25 25 / 100%);
-    }
-
-    nav,
-    main {
-        padding: 1rem;
+        max-width: 300px;
+        padding: 0.25rem;
+        background: var(--color-zinc-100);
     }
 
     main {
         overflow-y: auto;
+
         width: 100%;
         height: 100%;
+        border: 0.5rem solid black;
+
         background-color: var(--color-zinc-50);
     }
 

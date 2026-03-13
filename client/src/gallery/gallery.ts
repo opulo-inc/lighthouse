@@ -12,34 +12,51 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { LocationHashSource, RouteController, createRef, element, html, ref } from "@glimmer/lit";
 import { createStub } from "@glimmer/rpc";
-import { type GalleryContext, type GalleryEntries } from "./types";
+
+import { mapValues } from "@glimmer/common/object";
+import { stripEnd, stripStart } from "@glimmer/common/string";
 
 import { designTokensStyles } from "@glimmer/design-tokens";
 import type { GlSidenav } from "@glimmer/elements";
-import generatedEntries from "./gallery-entries.generated";
+
 import galleryStyles from "./gallery.styles";
+import { type GalleryContext, type GalleryEntries } from "./types";
 
-// TODO: We should eventually replace this hacky logic with something a bit more comprehensive that ingests the
-// discovered gallery entries and provides a hierarchal data structure.
+import GalleryModules from "glob:../**/*.gallery.ts";
 
-type galleryGroup = {
-    name: string;
-    entries: Record<string, GalleryEntries>;
-};
-const galleryDefs: Record<string, galleryGroup> = {};
+interface GalleryModule {
+    path: string;
+    pathParts: string[];
+    group: string;
+    humanName: string;
+    fullHumanName: string;
+    entries: GalleryEntries;
+}
 
-const processedEntries = generatedEntries.map((entry) => {
+const galleries: Record<string, GalleryModule> = mapValues(GalleryModules, (mod, path) => {
+    const cleanedPath = stripEnd(stripStart(path, "./src/"), ".gallery.ts");
+    let parts = cleanedPath.split("/");
+
+    // Remove redundant endings, e.g. "button" from "button/button"
+    while (parts.length > 1 && parts[parts.length - 1] === parts[parts.length - 2]) {
+        parts = parts.slice(0, -1);
+    }
+
+    // Assign a group based on the first path part.
+    const group = parts[0] ?? "ungrouped";
+
+    const fullHumanName = parts.join("/");
+    const humanName = parts.slice(1).join("/");
+
     return {
-        ...entry,
-        ...(entry.meta ?? {}),
+        path,
+        pathParts: parts,
+        group,
+        humanName,
+        fullHumanName,
+        entries: mod.default as GalleryEntries,
     };
 });
-
-for (const entry of processedEntries) {
-    const group = entry.group;
-    const dest = (galleryDefs[group] ??= { name: group, entries: {} });
-    dest.entries[entry.name] = entry.entries;
-}
 
 @element
 export class GlGallery extends GlimmerElement {
@@ -85,25 +102,23 @@ export class GlGallery extends GlimmerElement {
             },
         };
 
-        for (const [groupName, group] of Object.entries(galleryDefs)) {
-            for (const [elementName, stateDefs] of Object.entries(group.entries)) {
-                for (const [stateName, def] of Object.entries(stateDefs)) {
-                    const routePath = `/${groupName}/${elementName}/${stateName}`;
-                    this._router.add(routePath, {
-                        async enter() {
-                            const ctx = getContext();
-                            ctx.disposables.dispose();
-                            ctx.disposables = new Disposables();
-                            await def.setup?.(getContext());
-                        },
-                        render() {
-                            return def.render(getContext());
-                        },
-                        async rendered() {
-                            await def.afterRender?.(getContext());
-                        },
-                    });
-                }
+        for (const [_, mod] of Object.entries(galleries)) {
+            for (const [entryName, entry] of Object.entries(mod.entries)) {
+                const routePath = `/${mod.path}/${entryName}`;
+                this._router.add(routePath, {
+                    async enter() {
+                        const ctx = getContext();
+                        ctx.disposables.dispose();
+                        ctx.disposables = new Disposables();
+                        await entry.setup?.(getContext());
+                    },
+                    render() {
+                        return entry.render(getContext());
+                    },
+                    async rendered() {
+                        await entry.afterRender?.(getContext());
+                    },
+                });
             }
         }
     }
@@ -111,26 +126,31 @@ export class GlGallery extends GlimmerElement {
     override render() {
         const elementItems = [];
 
-        for (const [groupName, group] of Object.entries(galleryDefs)) {
-            elementItems.push(html`<gl-sidenav-header>${group.name}</gl-sidenav-header>`);
-            for (const [elementName, stateDefs] of Object.entries(group.entries)) {
-                const stateDefArray = Object.entries(stateDefs);
+        let lastGroup = null;
 
-                if (stateDefArray.length == 1) {
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    const defaultStateName = stateDefArray[0]![0];
-                    const routePath = `/${groupName}/${elementName}/${defaultStateName}`;
-                    elementItems.push(html`<gl-sidenav-item value=${routePath}>${elementName}</gl-sidenav-item>`);
-                    continue;
-                }
+        for (const [_, mod] of Object.entries(galleries)) {
+            const entries = Object.entries(mod.entries);
 
-                const stateItems = [];
-                for (const [stateName] of stateDefArray) {
-                    const route = `/${groupName}/${elementName}/${stateName}`;
-                    stateItems.push(html`<gl-sidenav-item value=${route}>${stateName}</gl-sidenav-item>`);
-                }
-                elementItems.push(html`<gl-sidenav-item>${elementName} ${stateItems}</gl-sidenav-item>`);
+            if (mod.group !== lastGroup) {
+                lastGroup = mod.group;
+                elementItems.push(html`<gl-sidenav-header>${lastGroup}</gl-sidenav-header>`);
             }
+
+            if (entries.length == 1) {
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const defaultEntryName = entries[0]![0];
+                const routePath = `/${mod.path}/${defaultEntryName}`;
+                elementItems.push(html`<gl-sidenav-item value=${routePath}>${mod.humanName}</gl-sidenav-item>`);
+                continue;
+            }
+
+            const stateItems = [];
+            for (const [entryName] of entries) {
+                const route = `/${mod.path}/${entryName}`;
+                const stateDisplayName = stripEnd(entryName, ".json");
+                stateItems.push(html`<gl-sidenav-item value=${route}>${stateDisplayName}</gl-sidenav-item>`);
+            }
+            elementItems.push(html`<gl-sidenav-item>${mod.humanName} ${stateItems}</gl-sidenav-item>`);
         }
 
         return html`
