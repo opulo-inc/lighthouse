@@ -168,3 +168,19 @@ async def test_notifiers(server: Server, service: Service):
                 assert await recv() == ("event_one", 1)
                 assert await recv() == ("event_two", 1)
                 assert await recv() == ("event_one", 2)
+
+
+@pytest.mark.asyncio
+async def test_sync_exception(server: Server, service: Service):
+    def sync_fn():
+        raise ValueError("oops")
+
+    service.core.register_method(sync_fn)
+
+    with lifespan.enter(server, service):
+        async with aiohttp.ClientSession(base_url=server.url) as session:
+            with pytest.raises(jsonrpc.RPCError) as exc_info:
+                await fetch(session, 1, "sync_fn")
+
+            assert exc_info.value.code == jsonrpc.ErrorCode.INTERNAL_ERROR
+            assert exc_info.value.message == "ValueError: oops"
