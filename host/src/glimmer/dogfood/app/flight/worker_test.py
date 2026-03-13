@@ -8,9 +8,8 @@ from math import inf
 
 import pytest
 
-from glimmer.common import logging
+from glimmer.common import lifespan, logging
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.common import lifespan
 
 from .worker import State, Worker, WorkerError
 

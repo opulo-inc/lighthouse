@@ -17,9 +17,9 @@ import pyinstrument
 
 from glimmer.common import logging
 from glimmer.common.events import Event
+from glimmer.common.lifespan import SupportsLifespan
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.common.threading.base import BaseThread
-from glimmer.dogfood.common.lifespan import SupportsLifespan
 
 
 class State(StateEnum):

@@ -7,9 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Final, Literal, override
 
-from glimmer.common import logging
+from glimmer.common import lifespan, logging
 from glimmer.common.events import Event
-from glimmer.dogfood.common import lifespan
 
 from .model import LastAction, LastActionType, PauseContext, PausedOn
 from .service import Service

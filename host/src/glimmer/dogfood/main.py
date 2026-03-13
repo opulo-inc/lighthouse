@@ -4,9 +4,9 @@
 
 import code
 
-from glimmer.common import app_paths, logging
+from glimmer.common import app_paths, lifespan, logging
 from glimmer.common.system_info import system_info
-from glimmer.dogfood.common import lifespan, rpc, web
+from glimmer.dogfood.common import rpc, web
 
 from . import app
 from .app import rpc as app_rpc

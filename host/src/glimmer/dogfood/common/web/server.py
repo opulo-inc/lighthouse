@@ -15,8 +15,8 @@ from aiohttp import web
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.aio.types import AsyncCoroutine, SyncFuture
+from glimmer.common.lifespan import SupportsLifespan
 from glimmer.common.web.runner import WebAppRunner
-from glimmer.dogfood.common.lifespan import SupportsLifespan
 
 
 @dataclass(repr=False, slots=True)

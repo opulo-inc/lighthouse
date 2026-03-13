@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Final
 
 from glimmer.common import logging
+from glimmer.common.background import Scheduler
 from glimmer.dogfood.app.job.models import Job
-from glimmer.dogfood.common.background import Scheduler
 from glimmer.dogfood.common.store import StoreError
 
 from . import converters, serialization

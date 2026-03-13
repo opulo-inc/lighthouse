@@ -10,8 +10,9 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
+from glimmer.common import lifespan
 from glimmer.common.jsonrpc import RPCError
-from glimmer.dogfood.common import lifespan, web
+from glimmer.dogfood.common import web
 
 from . import marks
 from .service import Service

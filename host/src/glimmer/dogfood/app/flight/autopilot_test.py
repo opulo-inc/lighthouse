@@ -8,9 +8,9 @@ import threading
 
 import pytest
 
+from glimmer.common import lifespan
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.common import lifespan
 
 from .autopilot import Autopilot, AutopilotState
 from .conftest import Helper

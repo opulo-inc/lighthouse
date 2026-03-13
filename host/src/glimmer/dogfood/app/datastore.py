@@ -11,11 +11,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, override
 
-from glimmer.common import logging
+from glimmer.common import lifespan, logging
+from glimmer.common.background import Scheduler
 from glimmer.common.events import Event
-from glimmer.dogfood.common import lifespan
-from glimmer.dogfood.common.background import Scheduler
-from glimmer.dogfood.common.lifespan import SupportsLifespan
+from glimmer.common.lifespan import SupportsLifespan
 from glimmer.dogfood.common.store import NotFoundError
 
 from . import flight, job, managed_images, preflight

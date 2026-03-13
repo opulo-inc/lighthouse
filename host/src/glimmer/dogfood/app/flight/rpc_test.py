@@ -9,11 +9,12 @@ from collections.abc import AsyncGenerator, Callable, Generator
 import pytest
 import pytest_asyncio
 
+from glimmer.common import lifespan
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import is_err
 from glimmer.common.timeout import Timeout
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.common import lifespan, rpc
+from glimmer.dogfood.common import rpc
 
 from .autopilot import Autopilot
 from .conftest import Helper

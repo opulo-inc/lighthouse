@@ -24,7 +24,7 @@ from ulid import ULID
 from glimmer.common import canvas2d, logging
 from glimmer.common.canvas2d.helpers import to_image
 from glimmer.common.itertools_ext import first
-from glimmer.dogfood.common.lifespan import SupportsLifespan
+from glimmer.common.lifespan import SupportsLifespan
 
 from .ref import Image, ImageOrRef, ImageRef
 from .store import IStore

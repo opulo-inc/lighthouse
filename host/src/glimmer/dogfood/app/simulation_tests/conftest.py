@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from glimmer.common import resources
+from glimmer.common import lifespan, resources
 from glimmer.dogfood import app as app_pkg
 from glimmer.dogfood.app import rpc as app_rpc
-from glimmer.dogfood.common import lifespan, rpc, web
+from glimmer.dogfood.common import rpc, web
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 from glimmer.simulator import BackgroundShell, CameraIOShell, MachineIOShell, Simulator

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from glimmer.dogfood.common import lifespan
+from glimmer.common import lifespan
 
 from .server import Server
 

@@ -15,11 +15,10 @@ from typing import Protocol, TypeIs, cast, override
 
 from ulid import ULID
 
-from glimmer.common import jsonrpc
+from glimmer.common import background, jsonrpc
 from glimmer.common.aio.types import AsyncFunction
 from glimmer.common.events import Event
 from glimmer.common.time_ext import time_ms
-from glimmer.dogfood.common import background
 
 
 def is_blocking(fn: jsonrpc.MethodFn) -> TypeIs[jsonrpc.AsyncMethodFn]:

@@ -9,8 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from glimmer.common import canvas2d
-from glimmer.dogfood.common import lifespan
+from glimmer.common import canvas2d, lifespan
 
 from .file_storage import FileStorage
 

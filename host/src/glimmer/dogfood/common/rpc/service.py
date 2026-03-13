@@ -9,10 +9,11 @@ from typing import Final, override
 
 import aiohttp.web
 
+from glimmer.common import lifespan
+from glimmer.common.background import Scheduler
 from glimmer.common.jsonrpc import aiohttp as aiohttp_jsonrpc
 from glimmer.common.time_ext import time_ms
-from glimmer.dogfood.common import lifespan, web
-from glimmer.dogfood.common.background import Scheduler
+from glimmer.dogfood.common import web
 
 from . import meta_controller
 from .blocking import Portal

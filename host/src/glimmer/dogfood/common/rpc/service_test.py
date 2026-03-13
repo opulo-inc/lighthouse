@@ -13,8 +13,7 @@ from collections.abc import AsyncGenerator
 import aiohttp
 import pytest
 
-from glimmer.common import jsonrpc
-from glimmer.dogfood.common import lifespan
+from glimmer.common import jsonrpc, lifespan
 from glimmer.dogfood.common.web import Server
 
 from .service import Service
