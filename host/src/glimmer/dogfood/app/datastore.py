@@ -51,8 +51,8 @@ class Datastore(job.IStore, preflight.IStore, flight.IStore, SupportsLifespan):
     _log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("datastore"))
 
     def __post_init__(self):
-        self._job_storage = job.toml.Storage(
-            root_path=self.config_root,
+        self._job_storage = job.toml.create_storage(
+            path=self.config_root / "job.toml",
             scheduler=self.scheduler,
         )
         self._images_storage = managed_images.FileStorage(
@@ -66,6 +66,9 @@ class Datastore(job.IStore, preflight.IStore, flight.IStore, SupportsLifespan):
 
         with lifespan.enter(self._images_storage):
             yield
+
+        if self._job is not None:
+            self._job_storage.save(self._job)
 
         # TODO: Ensure that all pending writes are flushed.
 
