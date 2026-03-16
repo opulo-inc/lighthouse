@@ -19,6 +19,7 @@ from collections.abc import Awaitable, Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Final, cast, override
+from warnings import warn
 
 from glimmer.common import lifespan, logging
 
@@ -197,10 +198,13 @@ class Job[R = Any]:
             case CancelledError() if self._was_cancelled:
                 return
             case _ as err:
-                scheduler.exception_handler(
-                    ExceptionContext(
-                        scheduler=scheduler,
-                        job=self,
-                        exception=err,
-                    ),
-                )
+                try:
+                    scheduler.exception_handler(
+                        ExceptionContext(
+                            scheduler=scheduler,
+                            job=self,
+                            exception=err,
+                        ),
+                    )
+                except Exception as err:  # noqa: BLE001
+                    warn(f"exception handler unexpectedly raised an exception: {err}", UserWarning, stacklevel=1)
