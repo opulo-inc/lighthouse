@@ -10,6 +10,7 @@ from glimmer.common import resources
 from glimmer.common.geometry import Angle
 from glimmer.common.itertools_ext import first
 
+from .converters import to_schema
 from .storage import create_storage
 
 
@@ -106,6 +107,6 @@ def test_board_instances():
         assert len(instance.placements) == len(ring_light.placements)
 
     # Check that saving the job preserves instances
-    schema = storage.converter.to_schema(job)
+    schema = to_schema(job)
     assert len(schema.boards) == 1
     assert len(schema.boards[0].instances) == 2

@@ -14,47 +14,55 @@ from glimmer.pnp.board_pose import BoardPose
 from . import schema as s
 
 
-class Converter(IConverter[m.Job, s.Job]):
+class Converter(IConverter[m.Job]):
     @override
-    def from_schema(self, schema: s.Job) -> m.Job:
-        job = m.Job()
-
-        for p in schema.parts:
-            part_from_schema(job, p)
-
-        for f in schema.feeders:
-            feeder_from_schema(job, f)
-
-        for b in schema.boards:
-            board_from_schema(job, schema=b)
-            board_instances_from_schema(job, b)
-
-        return job
+    def destructure(self, value):
+        return to_schema(value).model_dump()
 
     @override
-    def to_schema(self, value: m.Job) -> s.Job:
-        boards = {}
-        board_instances = []
+    def restructure(self, data) -> m.Job:
+        return from_schema(s.Job.model_validate(data))
 
-        # NOTE: This is done in two passes just in case a board instance appears before the board it references.
-        for board in value.boards.values():
-            match board_to_schema(board):
-                case s.Board() as b:
-                    boards[b.name] = b
-                case (instance_of, s.BoardInstance() as b):
-                    board_instances.append((instance_of, b))
 
-        for instance_of, instance in board_instances:
-            if instance_of not in boards:
-                msg = f"board instance '{instance.name}' references unknown board '{instance_of}'"
-                raise ValueError(msg)
-            boards[instance_of].instances.append(instance)
+def from_schema(schema: s.Job) -> m.Job:
+    job = m.Job()
 
-        return s.Job(
-            parts=[part_to_schema(p) for p in value.parts.values()],
-            feeders=[feeder_to_schema(f) for f in value.feeders.values()],
-            boards=list(boards.values()),
-        )
+    for p in schema.parts:
+        part_from_schema(job, p)
+
+    for f in schema.feeders:
+        feeder_from_schema(job, f)
+
+    for b in schema.boards:
+        board_from_schema(job, schema=b)
+        board_instances_from_schema(job, b)
+
+    return job
+
+
+def to_schema(value: m.Job) -> s.Job:
+    boards = {}
+    board_instances = []
+
+    # NOTE: This is done in two passes just in case a board instance appears before the board it references.
+    for board in value.boards.values():
+        match board_to_schema(board):
+            case s.Board() as b:
+                boards[b.name] = b
+            case (instance_of, s.BoardInstance() as b):
+                board_instances.append((instance_of, b))
+
+    for instance_of, instance in board_instances:
+        if instance_of not in boards:
+            msg = f"board instance '{instance.name}' references unknown board '{instance_of}'"
+            raise ValueError(msg)
+        boards[instance_of].instances.append(instance)
+
+    return s.Job(
+        parts=[part_to_schema(p) for p in value.parts.values()],
+        feeders=[feeder_to_schema(f) for f in value.feeders.values()],
+        boards=list(boards.values()),
+    )
 
 
 def part_from_schema(job: m.Job, schema: s.Part) -> m.Part:

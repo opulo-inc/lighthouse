@@ -11,14 +11,12 @@ from glimmer.dogfood.app.job import models as m
 from glimmer.dogfood.common import toml_storage
 
 from . import converters
-from . import schema as s
 
-type Storage = toml_storage.Storage[m.Job, s.Job]
+type Storage = toml_storage.Storage[m.Job]
 
 
 def create_storage(path: Path, scheduler: Scheduler | None = None) -> Storage:
     return toml_storage.Storage(
-        schema=s.Job,
         converter=converters.Converter(),
         path=path,
         scheduler=scheduler,
