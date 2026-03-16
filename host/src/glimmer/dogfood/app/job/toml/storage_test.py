@@ -4,17 +4,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from glimmer.common import resources
 from glimmer.common.geometry import Angle
 from glimmer.common.itertools_ext import first
 
-from . import converters
-from .persistence import Storage, load, load_from_string, save_to_string
+from .storage import create_storage
 
 
 def test_load():
     source = resources.path("basic-job.toml")
-    job = load(source)
+    storage = create_storage(source)
+    job = storage.load()
 
     assert len(job.parts) == 1
     part = first(job.parts.values())
@@ -69,12 +71,15 @@ def test_load():
     assert placement.is_enabled is True
 
 
-def test_roundtrip():
+def test_roundtrip(tmp_path: Path):
     source = resources.path("roundtrip-job.toml")
-    original = source.read_text()
+    destination = tmp_path / "out.toml"
 
-    loaded = load_from_string(original)
-    saved = save_to_string(loaded)
+    original = source.read_text()
+    loaded = create_storage(source).load()
+
+    create_storage(destination).save(loaded)
+    saved = destination.read_text()
 
     # NOTE: This can be flaky due to BoardPose recalculating board position & rotation from the matrix representation.
     assert saved == original
@@ -82,8 +87,8 @@ def test_roundtrip():
 
 def test_board_instances():
     source = resources.path("board-instances-job.toml")
-    storage = Storage(source.parent)
-    job = storage.load(filename=source.name)
+    storage = create_storage(source)
+    job = storage.load()
 
     assert len(job.boards) == 3
     assert list(job.boards.keys()) == ["ring-light", "instance-1", "instance-2"]
@@ -101,6 +106,6 @@ def test_board_instances():
         assert len(instance.placements) == len(ring_light.placements)
 
     # Check that saving the job preserves instances
-    schema = converters.to_schema(job)
+    schema = storage.converter.to_schema(job)
     assert len(schema.boards) == 1
     assert len(schema.boards[0].instances) == 2
