@@ -35,7 +35,7 @@ export class PfMechanicalHome extends GlimmerElement {
         {
             skip: {
                 action: actions.skip,
-                variant: "success",
+                variant: "accent",
             },
             prepare: {
                 label: "continue",
@@ -47,10 +47,6 @@ export class PfMechanicalHome extends GlimmerElement {
             },
             retry: {
                 action: actions.prepare,
-            },
-            redo: {
-                action: actions.prepare,
-                variant: "accent",
             },
             confirm: {
                 action: actions.confirm,
@@ -86,8 +82,8 @@ export class PfMechanicalHome extends GlimmerElement {
             homed: _isOptional
                 ? [
                       html`<p>The machine has already been homed. Would you like to perform this again or skip?</p>`,
-                      _buttons.redo(),
                       _buttons.skip(),
+                      _buttons.prepare(),
                   ]
                 : [
                       html`<p>

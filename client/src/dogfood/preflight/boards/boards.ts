@@ -36,12 +36,13 @@ export class PfBoards extends GlimmerElement {
     private _buttons = defineButtons(
         {
             skip: {
+                label: "Skip all",
                 action: actions.skip,
-                variant: "secondary",
-            },
-            recheck: {
-                action: actions.startChecking,
                 variant: "accent",
+            },
+            continue: {
+                action: actions.startChecking,
+                variant: "primary",
             },
             confirm: {
                 action: actions.confirm,
@@ -70,8 +71,8 @@ export class PfBoards extends GlimmerElement {
                           skip?
                       </p>`,
                       boardsTable,
-                      _buttons.recheck(),
                       _buttons.skip(),
+                      _buttons.continue(),
                   ]
                 : [
                       html`<p>Finished checking all boards, make sure everything looks good before continuing!</p>`,

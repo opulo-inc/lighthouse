@@ -57,10 +57,6 @@ export class PfFiducial extends GlimmerElement {
         {
             skip: {
                 action: fiducialActions.skip,
-                variant: "secondary",
-            },
-            redo: {
-                action: fiducialActions.measure,
                 variant: "accent",
             },
             continue: {
@@ -109,8 +105,8 @@ export class PfFiducial extends GlimmerElement {
                       html`<p>
                           Fiducial ${fullnamePart} has already been located, would you like to re-check or skip?
                       </p>`,
-                      _buttons.redo(),
                       _buttons.skip(),
+                      _buttons.continue(),
                   ]
                 : [
                       html`<p>

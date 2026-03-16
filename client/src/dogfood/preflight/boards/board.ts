@@ -46,11 +46,11 @@ export class PfBoard extends GlimmerElement {
         {
             skip: {
                 action: boardActions.skip,
-                variant: "secondary",
-            },
-            recheck: {
-                action: boardActions.startChecking,
                 variant: "accent",
+            },
+            continue: {
+                action: boardActions.startChecking,
+                variant: "primary",
             },
             confirm: {
                 action: boardActions.confirm,
@@ -76,8 +76,8 @@ export class PfBoard extends GlimmerElement {
                 ? [
                       html`<p>All fiducials have been previously checked, would you like to re-check them or skip?</p>`,
                       infoPart,
-                      _buttons.recheck(),
                       _buttons.skip(),
+                      _buttons.continue(),
                   ]
                 : [
                       html`<p>Finished checking all fiducials, make sure everything looks good before continuing!</p>`,

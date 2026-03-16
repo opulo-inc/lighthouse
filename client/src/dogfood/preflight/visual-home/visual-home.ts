@@ -52,14 +52,11 @@ export class PfVisualHome extends GlimmerElement {
         {
             skip: {
                 action: actions.skip,
-                variant: "secondary",
-            },
-            redo: {
-                action: actions.measure,
                 variant: "accent",
             },
             continue: {
                 action: actions.measure,
+                variant: "primary",
             },
             retry: {
                 action: actions.measure,
@@ -102,8 +99,8 @@ export class PfVisualHome extends GlimmerElement {
                       html`<p>
                           The machine has already been visually homed. Would you like to perform this again or skip?
                       </p>`,
-                      _buttons.redo(),
                       _buttons.skip(),
+                      _buttons.continue(),
                   ]
                 : [
                       html`<p>Ensure machine is clear and click continue to start visual homing.</p>`,

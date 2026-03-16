@@ -57,14 +57,11 @@ export class PfSecondaryNozzle extends GlimmerElement {
         {
             skip: {
                 action: actions.skip,
-                variant: "secondary",
-            },
-            redo: {
-                action: actions.measure,
                 variant: "accent",
             },
             continue: {
                 action: actions.measure,
+                variant: "primary",
             },
             retry: {
                 action: actions.measure,

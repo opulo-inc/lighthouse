@@ -53,11 +53,11 @@ export class PfBottomCamera extends GlimmerElement {
         {
             skip: {
                 action: actions.skip,
-                variant: "secondary",
-            },
-            start: {
-                action: actions.measurePosition,
                 variant: "accent",
+            },
+            continue: {
+                action: actions.measurePosition,
+                variant: "primary",
             },
             confirmMeasuredPosition: {
                 action: async () => {
@@ -149,8 +149,8 @@ export class PfBottomCamera extends GlimmerElement {
                         </gl-stack>
                     </gl-panel>
                 </gl-center>`,
-                _buttons.start(),
                 _buttons.skip(),
+                _buttons.continue(),
             ],
             moving_to_initial: html`<p>Moving to rough camera position...</p>`,
             moved_to_initial: html`<p>Moved to rough position, starting measurement...</p>`,

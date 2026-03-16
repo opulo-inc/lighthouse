@@ -52,7 +52,7 @@ export class PfFeeder extends GlimmerElement {
         {
             skip: {
                 action: feederActions.skip,
-                variant: "secondary",
+                variant: "accent",
             },
             continueToCheckPresence: {
                 label: "Continue",
@@ -107,8 +107,8 @@ export class PfFeeder extends GlimmerElement {
             ready: [
                 html`<p>Feeder ${namePart} is ready to go, would you like to re-check it or skip?</p>
                     <gl-center>${feederPart}</gl-center>`,
-                _buttons.recheckPresence(),
                 _buttons.skip(),
+                _buttons.recheckPresence(),
             ],
             checking_presence: html`<p>Checking presence of ${namePart} at ${photonAddressPart}...</p>`,
             not_present: [

@@ -48,7 +48,7 @@ export class PfPrimaryNozzle extends GlimmerElement {
         {
             skip: {
                 action: actions.skip,
-                variant: "secondary",
+                variant: "accent",
             },
             continue: {
                 action: actions.moveToReference,

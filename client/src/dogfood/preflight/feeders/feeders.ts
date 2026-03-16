@@ -36,12 +36,13 @@ export class PfFeeders extends GlimmerElement {
     private _buttons = defineButtons(
         {
             skip: {
+                label: "Skip all",
                 action: actions.skip,
-                variant: "secondary",
-            },
-            recheck: {
-                action: actions.startChecking,
                 variant: "accent",
+            },
+            continue: {
+                action: actions.startChecking,
+                variant: "primary",
             },
             confirm: {
                 action: actions.confirm,
@@ -68,8 +69,8 @@ export class PfFeeders extends GlimmerElement {
                 ? [
                       html`<p>All feeders are present and ready to go, would you like to re-check them or skip?</p>`,
                       feedersTable,
-                      _buttons.recheck(),
                       _buttons.skip(),
+                      _buttons.continue(),
                   ]
                 : [
                       html`<p>Finished checking all feeders, make sure everything looks good before continuing!</p>`,
