@@ -11,7 +11,10 @@ from glimmer.common.geometry import Vec2, Vec3
 
 @dataclass(kw_only=True, slots=True)
 class Calibration:
-    visual_home_position: Vec2
+    # NOTE: The measured visual home position is not included here, as it's a transient value that is only valid during
+    # the current session. The remainder the values should be (mostly) consistent across sessions, and are in fact
+    # derived from the nominal visual home position. If this is changed, it invalidates all other calibration values!
+    nominal_visual_home_position: Vec2
     bottom_camera_position: Vec3
     bottom_camera_pixels_per_mm: float
     primary_nozzle_offset: Vec3

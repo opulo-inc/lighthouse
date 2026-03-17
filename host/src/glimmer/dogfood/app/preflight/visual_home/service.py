@@ -35,7 +35,7 @@ class Service:
             check = s.get(Check)
             calibration = s.get(Calibration)
 
-            rough_position = calibration.visual_home_position
+            rough_position = calibration.nominal_visual_home_position
             was_previously_homed = self.machine.is_visually_homed()
 
             check.start(
@@ -111,13 +111,10 @@ class Service:
     def confirm_measured(self) -> Check:
         with self.store.writer() as s:
             check = s.get(Check)
-            calibration = s.get(Calibration)
 
             confirmed_position = check.confirm_measured()
-            calibration.visual_home_position = confirmed_position
 
             s.save(check)
-            s.save(calibration)
 
             self.machine.confirm_visual_home_position(confirmed_position)
 
@@ -127,13 +124,10 @@ class Service:
     def confirm_manual(self) -> Check:
         with self.store.writer() as s:
             check = s.get(Check)
-            calibration = s.get(Calibration)
 
             confirmed_position = check.confirm_manual()
-            calibration.visual_home_position = confirmed_position
 
             s.save(check)
-            s.save(calibration)
 
             self.machine.confirm_visual_home_position(confirmed_position)
 

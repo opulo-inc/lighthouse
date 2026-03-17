@@ -16,7 +16,7 @@ from .model import Calibration
 def from_pnp(pnp: PickAndPlace) -> Calibration:
     settings = pnp.settings
     return Calibration(
-        visual_home_position=settings.homing_fiducial_position,
+        nominal_visual_home_position=settings.homing_fiducial_position,
         bottom_camera_position=Vec3(settings.bottom_camera.position, settings.bottom_camera.focal_plane_z),
         bottom_camera_pixels_per_mm=settings.bottom_camera.pixels_per_mm,
         primary_nozzle_offset=Vec3(settings.nozzles["left"].offset, 0),
@@ -27,7 +27,7 @@ def from_pnp(pnp: PickAndPlace) -> Calibration:
 
 def to_pnp(calibration: Calibration, pnp: PickAndPlace):
     settings = pnp.settings
-    settings.homing_fiducial_position = calibration.visual_home_position
+    settings.homing_fiducial_position = calibration.nominal_visual_home_position
     settings.bottom_camera.position = calibration.bottom_camera_position.xy
     settings.bottom_camera.focal_plane_z = calibration.bottom_camera_position.z
     settings.bottom_camera.pixels_per_mm = calibration.bottom_camera_pixels_per_mm

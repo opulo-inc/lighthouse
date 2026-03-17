@@ -39,7 +39,7 @@ def store() -> datastore.Memory:
         s.save(model.Check())
         s.save(
             Calibration(
-                visual_home_position=Vec2(),
+                nominal_visual_home_position=Vec2(),
                 bottom_camera_position=Vec3(),
                 bottom_camera_pixels_per_mm=1,
                 primary_nozzle_offset=Vec3(),
@@ -120,12 +120,6 @@ async def test_basic_flow(
     assert check.is_done is True
     assert check.outcome == "completed"
 
-    # Check calibration
-    assert store.get(Calibration).visual_home_position == Vec2(42, 24), (
-        "should have updated the visual home position in the calibration"
-    )
-    assert store.singleton_save_counts[Calibration] == 1, "should have saved the calibration once"
-
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
@@ -170,8 +164,6 @@ async def test_optional_skip_flow(
     assert check.outcome == "skipped"
     generated_output.save("skipped", check)
 
-    assert store.singleton_save_counts[Calibration] == 0, "should not have modified calibration"
-
 
 @pytest.mark.asyncio
 async def test_optional_recheck_flow(
@@ -206,11 +198,6 @@ async def test_optional_recheck_flow(
     assert check.was_manual is False
     assert check.is_done is True
     assert check.outcome == "completed"
-
-    assert store.get(Calibration).visual_home_position == Vec2(100, 200), (
-        "should have updated the visual home position in the calibration to the new measurement"
-    )
-    assert store.singleton_save_counts[Calibration] == 1, "should have saved the calibration once"
 
 
 @pytest.mark.asyncio
@@ -255,12 +242,6 @@ async def test_measure_fail_and_retry_flow(
     assert check.state == "done"
     assert check.outcome == "completed"
 
-    # Check calibration
-    assert store.get(Calibration).visual_home_position == Vec2(55, 66), (
-        "should have updated the visual home position in the calibration to the new measurement after retry"
-    )
-    assert store.singleton_save_counts[Calibration] == 1, "should have saved the calibration once"
-
     # Check notifications
     notified_states = list(unique_justseen(c.state for c in client.notifications.of_type(type=Check)))
 
@@ -284,7 +265,7 @@ async def test_measure_and_fail_manual_flow(
     machine: IMachine,
 ):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
-    store.get(Calibration).visual_home_position = Vec2(42, 24)
+    store.get(Calibration).nominal_visual_home_position = Vec2(42, 24)
 
     check = await client.call("preflight.visual_home.start", result_type=Check)
     assert check.state == "started"
@@ -306,13 +287,6 @@ async def test_measure_and_fail_manual_flow(
     assert check.outcome == "completed"
     assert check.was_manual is True
 
-    # Check the calibration, it should have been updated to the manually confirmed position, which is the same
-    # as the start position
-    assert store.get(Calibration).visual_home_position == Vec2(42, 24), (
-        "should have updated the visual home position in the calibration to the manually confirmed position"
-    )
-    assert store.singleton_save_counts[Calibration] == 1, "should have saved the calibration once"
-
 
 @pytest.mark.asyncio
 async def test_adjust_position_behavior(
@@ -323,7 +297,7 @@ async def test_adjust_position_behavior(
 ):
     # Explicit tests for how adjust_position and measure interact, ensuring that the position is restored when a
     # measurement fails and is saved when it succeeds.
-    store.get(Calibration).visual_home_position = Vec2(42, 24)
+    store.get(Calibration).nominal_visual_home_position = Vec2(42, 24)
 
     await client.call("preflight.visual_home.start")
 
