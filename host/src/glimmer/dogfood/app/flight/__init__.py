@@ -51,7 +51,6 @@ from .model import (
     TargetPartPose,
 )
 from .service import Service
-from .store import IStore
 
 __all__ = [
     "AlignError",
@@ -69,7 +68,6 @@ __all__ = [
     "Flight",
     "Flight",
     "IMachine",
-    "IStore",
     "LastAction",
     "LastActionType",
     "MachineAlignError",

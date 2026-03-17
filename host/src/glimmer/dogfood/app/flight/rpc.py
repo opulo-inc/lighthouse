@@ -17,10 +17,10 @@ from glimmer.common.schema import Schema, cached_converter, exception_to_schema
 from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import NotFoundError
+from glimmer.dogfood.common.datastore import DoesNotExistError, SavedEvent
 from glimmer.pnp.placement_pose import PlacementPose as PNPPlacementPose
 
-from . import autopilot as r
+from . import autopilot as ap
 from . import model as m
 from .service import Service
 
@@ -28,7 +28,7 @@ from .service import Service
 @rpc.controller(prefix="flight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    autopilot: r.Autopilot
+    autopilot: ap.Autopilot
 
     @property
     def flight(self) -> Service:
@@ -38,13 +38,21 @@ class Controller:
     async def changed(self):
         yield await self.get()
 
-        def transformer(_):
-            with suppress(NotFoundError):
+        def transformer(event):
+            match event:
+                case ap.AutopilotState():
+                    pass
+                case SavedEvent(value=m.Flight()):
+                    pass
+                case _:
+                    return None
+
+            with suppress(DoesNotExistError):
                 return Flight.from_autopilot(self.autopilot)
 
         with stream_many(
             self.autopilot.on_state_changed,
-            self.flight.store.on_flight_saved,
+            self.flight.store.on_saved,
             transformer=transformer,
         ) as events:
             async for flight in events:
@@ -54,7 +62,7 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Flight | None:
-        with suppress(NotFoundError):
+        with suppress(DoesNotExistError):
             return Flight.from_autopilot(self.autopilot)
         return None
 
@@ -284,7 +292,7 @@ class Timespan(Schema, frozen=True):
 
 
 class Flight(Schema, frozen=True):
-    autopilot_state: r.AutopilotState
+    autopilot_state: ap.AutopilotState
 
     state: m.State
     outcome: m.Outcome | None
@@ -306,7 +314,7 @@ class Flight(Schema, frozen=True):
     completed_placements: int
 
     @classmethod
-    def from_autopilot(cls, autopilot: r.Autopilot):
+    def from_autopilot(cls, autopilot: ap.Autopilot):
         flight = autopilot.flight.get()
 
         current_board = flight.current_board

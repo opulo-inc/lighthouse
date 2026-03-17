@@ -10,13 +10,14 @@ import pytest
 
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.job.models import Job
+from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
+from glimmer.dogfood.common import datastore
 
 from .machine import IMachine
 from .machine_stub import MachineStubber
 from .model import Board, Flight, LastActionType, Outcome, Placement
 from .model.last_action import LastAction, LastActionComparable
 from .service import Service
-from .store import StoreStub
 
 
 @pytest.fixture
@@ -30,18 +31,24 @@ def machine(machine_stubber: MachineStubber) -> IMachine:
 
 
 @pytest.fixture
-def store(example_job: job.Job) -> StoreStub:
-    store = StoreStub(
-        job_=example_job,
-        flight_=Flight(job=example_job),
-    )
+def store(example_job: job.Job) -> datastore.Memory:
+    store = datastore.Memory()
+    with store.writer(silent=True) as s:
+        s.save(example_job)
+        s.save(Flight(job=example_job))
     return store
 
 
 @pytest.fixture
-def service(store: StoreStub, machine: IMachine) -> Service:
+def image_saver() -> SupportsSaveImageStub:
+    return SupportsSaveImageStub()
+
+
+@pytest.fixture
+def service(store: datastore.Memory, image_saver: SupportsSaveImageStub, machine: IMachine) -> Service:
     return Service(
         store=store,
+        images=image_saver,
         machine=machine,
     )
 
@@ -50,7 +57,7 @@ def service(store: StoreStub, machine: IMachine) -> Service:
 class Helper:
     service: Service
     machine_stubber: MachineStubber
-    store: StoreStub
+    store: datastore.Memory
 
     @property
     def machine(self) -> IMachine:
@@ -58,7 +65,11 @@ class Helper:
 
     @property
     def job(self) -> Job:
-        return self.store.job()
+        return self.store.get(Job)
+
+    @property
+    def job_save_count(self) -> int:
+        return self.store.singleton_save_counts[Job]
 
     @property
     def flight(self) -> Flight:
@@ -86,7 +97,7 @@ class Helper:
 
     @property
     def photon1(self) -> job.Feeder:
-        return self.store.job().feeders["photon:1"]
+        return self.job.feeders["photon:1"]
 
     @property
     def err_on_r1_feed(self) -> bool:
@@ -154,5 +165,5 @@ class Helper:
 
 
 @pytest.fixture
-def h(service: Service, machine_stubber: MachineStubber, store: StoreStub) -> Helper:
+def h(service: Service, machine_stubber: MachineStubber, store: datastore.Memory) -> Helper:
     return Helper(service=service, machine_stubber=machine_stubber, store=store)
