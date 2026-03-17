@@ -22,6 +22,7 @@ References:
 - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise
 """
 
+_log = logging.named("thread.promise")
 
 type _FutureLike = asyncio.Future | concurrent.futures.Future
 
@@ -136,7 +137,7 @@ class Promise[T: Any]:
             self._log_unhandled_rejection()
 
     def _log_unhandled_rejection(self):
-        logging.exception("unhandled promise rejection", self._value, prefix="thread.promise")
+        _log.exception("unhandled promise rejection", self._value)
 
     def cancel(self, reason: str | None = None) -> bool:
         """Cancels the promise.

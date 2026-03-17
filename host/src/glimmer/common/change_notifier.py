@@ -25,6 +25,8 @@ from glimmer.common import events, logging
 type VoidCallback = events.Callback[[]]
 type RemoveListener = events.RemoveListener
 
+_log = logging.named("change_notifier")
+
 
 @runtime_checkable
 class SupportsNotifyListeners(Protocol):
@@ -58,9 +60,8 @@ class ChangeNotifier(events.IListenable, SupportsNotifyListeners):
     def notify_listeners(self):
         # TODO: Gracefully handle nested notify_listener contexts for the same object.
         if self.__trace_notify:
-            logging.trace(
+            _log.trace(
                 f"{object.__repr__(self)}.notify_listeners() invoked",
-                prefix="change_notifier",
                 show_lines=False,
                 show_locals=False,
             )

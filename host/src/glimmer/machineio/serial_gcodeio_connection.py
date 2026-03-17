@@ -140,7 +140,7 @@ class SerialGCodeIOConnection:
         if not line:
             return
 
-        logging.debug(line, prefix="gcode", icon="🡰")
+        self._log.debug(line, icon="🡰")
 
         linelower: str = line.lower()
 
@@ -236,7 +236,7 @@ class SerialGCodeIOConnection:
 
         cmd, promise = item
 
-        logging.debug(cmd, prefix="gcode", icon="🡲", num=self._request_count)
+        self._log.debug(cmd, icon="🡲", num=self._request_count)
 
         self._current_promise = promise
         self._current_error = None
