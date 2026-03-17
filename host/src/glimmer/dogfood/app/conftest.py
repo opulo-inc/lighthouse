@@ -85,11 +85,4 @@ class GeneratedOutputFixture:
 
 @pytest.fixture
 def example_job() -> job.Job:
-    return job.toml.Storage(resources.path("configs/ring-light-two")).load()
-
-
-@pytest.fixture
-def example_job_store(example_job: job.Job) -> job.StoreStub:
-    return job.StoreStub(
-        job_=example_job,
-    )
+    return job.toml.create_storage(resources.path("configs/ring-light-two/job.toml")).load()

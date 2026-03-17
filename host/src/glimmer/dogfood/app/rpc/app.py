@@ -11,6 +11,7 @@ from typing import Final
 from glimmer.common.event_stream import stream
 from glimmer.dogfood.app import App, AppState
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.datastore import SavedEvent
 
 
 @rpc.controller(prefix="app")
@@ -20,15 +21,22 @@ class AppController:
 
     @rpc.method
     async def get(self) -> AppState:
-        return self.app.datastore.app()
+        with self.app.datastore.reader() as s:
+            return s.get(AppState)
 
     @rpc.notifier
     async def changed(self) -> AsyncGenerator[AppState]:
         yield await self.get()
 
-        with stream(self.app.datastore.on_app_saved) as events:
-            async for _ in events:
-                yield await self.get()
+        def transformer(event: SavedEvent) -> AppState | None:
+            if isinstance(event.value, AppState):
+                return event.value
+            return None
+
+        with stream(self.app.datastore.on_saved, transformer=transformer) as events:
+            async for value in events:
+                if value is not None:
+                    yield value
 
     @rpc.method
     def start_preflight(self) -> None:
