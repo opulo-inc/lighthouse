@@ -11,6 +11,7 @@ import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import datastore, rpc
@@ -28,8 +29,6 @@ INITIAL_POSITION = REFERENCE_POSITION - INITIAL_OFFSET
 @pytest.fixture
 def machine() -> IMachine:
     machine = create_machine_stub()
-    pstub.method(machine.get_primary_nozzle_reference_position).return_value = REFERENCE_POSITION
-    pstub.method(machine.get_primary_nozzle_offset).return_value = INITIAL_OFFSET
     return machine
 
 
@@ -38,6 +37,13 @@ def store() -> datastore.Memory:
     store = datastore.Memory()
     with store.writer(silent=True) as s:
         s.save(model.Check())
+        s.save(
+            Calibration(
+                nominal_visual_home_position=REFERENCE_POSITION.xy,
+                workplane_z=REFERENCE_POSITION.z,
+                primary_nozzle_offset=INITIAL_OFFSET,
+            )
+        )
     return store
 
 
@@ -65,6 +71,7 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
+    store: datastore.Memory,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -79,6 +86,7 @@ async def test_basic_flow(
     assert pstub.method(machine.move_primary_nozzle_uncalibrated).last_call == pstub.call(INITIAL_POSITION)
 
     new_position = check.position + Vec3(3, 2, 1)
+    expected_offset = REFERENCE_POSITION - new_position
 
     check = await client.call(
         "preflight.primary_nozzle.adjust_position",
@@ -88,7 +96,7 @@ async def test_basic_flow(
 
     assert check.state == "pending"
     assert check.position == new_position
-    assert check.offset == REFERENCE_POSITION - new_position
+    assert check.offset == expected_offset
     assert pstub.method(machine.move_primary_nozzle_uncalibrated).last_call == pstub.call(new_position)
 
     check = await client.call("preflight.primary_nozzle.confirm", result_type=Check)
@@ -96,6 +104,10 @@ async def test_basic_flow(
     assert check.state == "done"
     assert check.is_done is True
     assert check.outcome == Outcome.COMPLETED
+
+    # Check calibration
+    calibration = store.get(Calibration)
+    assert calibration.primary_nozzle_offset == expected_offset
 
     # Check notifications
     notified = list(client.notifications.of_type(type=Check))

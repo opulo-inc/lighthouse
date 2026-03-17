@@ -12,8 +12,6 @@ from glimmer.common.geometry import Vec3
 
 class IMachine(Protocol):
     def get_primary_nozzle_name(self) -> str: ...
-    def get_primary_nozzle_reference_position(self) -> Vec3: ...
-    def get_primary_nozzle_offset(self) -> Vec3: ...
     def confirm_primary_nozzle_offset(self, offset: Vec3): ...
     def clear_primary_nozzle_rotation(self): ...
     def move_primary_nozzle_uncalibrated(self, position: Vec3):
@@ -23,8 +21,6 @@ class IMachine(Protocol):
 def create_machine_stub():
     stub = pstub.create(IMachine)
     pstub.method(stub.get_primary_nozzle_name).return_value = "primary"
-    pstub.method(stub.get_primary_nozzle_reference_position).return_value = Vec3()
-    pstub.method(stub.get_primary_nozzle_offset).return_value = Vec3()
     pstub.method(stub.confirm_primary_nozzle_offset).return_value = None
     pstub.method(stub.clear_primary_nozzle_rotation).return_value = None
     pstub.method(stub.move_primary_nozzle_uncalibrated).return_value = None

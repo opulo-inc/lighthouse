@@ -118,21 +118,8 @@ class PrimaryNozzleMachine(primary_nozzle.IMachine):
         return self.nozzle
 
     @override
-    def get_primary_nozzle_reference_position(self):
-        xy = self.pnp.settings.homing_fiducial_position
-        z = self.pnp.settings.workplane_z
-        return Vec3(xy, z)
-
-    @override
-    def get_primary_nozzle_offset(self):
-        xy = self.pnp.settings.nozzles[self.nozzle].offset
-        # TODO: Is this correct? should it be workplane Z instead?
-        z = 0
-        return Vec3(xy, z)
-
-    @override
     def confirm_primary_nozzle_offset(self, offset):
-        # TODO: Set workplane Z from offset
+        # TODO: Should we update workplane Z from offset? That should probably be a separate method?
         self.pnp.save_nozzle_xy_offset(self.nozzle, offset.xy)
 
     @override

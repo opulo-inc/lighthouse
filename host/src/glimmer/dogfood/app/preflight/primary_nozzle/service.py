@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.common.datastore import IDatastore
 
 from .machine import IMachine
@@ -28,12 +29,13 @@ class Service:
     def start(self) -> Check:
         with self.store.writer() as s:
             check = s.get(Check)
+            calibration = s.get(Calibration)
 
             machine = self.machine
 
             name = machine.get_primary_nozzle_name()
-            reference = machine.get_primary_nozzle_reference_position()
-            offset = machine.get_primary_nozzle_offset()
+            reference = calibration.primary_nozzle_reference_position
+            offset = calibration.primary_nozzle_offset
 
             check.start(
                 name=name,
@@ -73,9 +75,13 @@ class Service:
     def confirm(self) -> Check:
         with self.store.writer() as s:
             check = s.get(Check)
+            calibration = s.get(Calibration)
 
             check.confirm()
             s.save(check)
+
+            calibration.primary_nozzle_offset = check.offset
+            s.save(calibration)
 
             self.machine.confirm_primary_nozzle_offset(check.offset)
 

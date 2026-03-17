@@ -11,7 +11,6 @@ import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2
-from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app.calibration.model import Calibration
@@ -37,16 +36,7 @@ def store() -> datastore.Memory:
     store = datastore.Memory()
     with store.writer(silent=True) as s:
         s.save(model.Check())
-        s.save(
-            Calibration(
-                nominal_visual_home_position=Vec2(),
-                bottom_camera_position=Vec3(),
-                bottom_camera_pixels_per_mm=1,
-                primary_nozzle_offset=Vec3(),
-                secondary_nozzle_offset=Vec3(),
-                workplane_z=0,
-            )
-        )
+        s.save(Calibration())
     return store
 
 
