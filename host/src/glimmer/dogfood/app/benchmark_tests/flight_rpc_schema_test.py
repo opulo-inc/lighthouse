@@ -8,6 +8,7 @@ import pytest
 
 import glimmer.common.schema as schemapkg
 import glimmer.dogfood.app.flight as flightpkg
+from glimmer.dogfood.common import datastore
 
 from . import data_generator
 
@@ -17,7 +18,11 @@ def autopilot() -> flightpkg.Autopilot:
     job = data_generator.create_job()
     flight = data_generator.create_flight(job)
 
-    store = flightpkg.store.StoreStub(job, flight)
+    store = datastore.Memory()
+    with store.writer(silent=True) as s:
+        s.save(job)
+        s.save(flight)
+
     service = flightpkg.Service(
         store=store,
         machine=None,  # type: ignore[assignment], we're not actually using machine.
