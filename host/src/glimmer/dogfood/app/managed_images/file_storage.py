@@ -78,6 +78,7 @@ class FileStorage(SupportsLifespan, IStore):
             msg = f"Root path '{self.root_path}' is not a directory"
             raise RuntimeError(msg)
 
+    @override
     def clean_all(self):
         """Deletes all images in the disk storage location, even those from previous runs. Use with caution."""
         self._log.warn("removing all images from disk", root=self.root_path)

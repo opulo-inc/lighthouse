@@ -28,7 +28,7 @@ class SupportsSaveImage(Protocol):
 
 
 class IStore(SupportsReadImage, SupportsSaveImage, Protocol):
-    pass
+    def clean_all(self) -> None: ...
 
 
 @final
