@@ -12,6 +12,7 @@ from glimmer.common.event_stream import stream
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.datastore import SavedEvent
 
 from . import models as m
 from .service import Service
@@ -30,16 +31,24 @@ class Controller:
     async def changed(self):
         yield await self.get()
 
-        def transformer(saved: m.Job) -> Job:
+        def transformer(event: SavedEvent) -> Job | None:
+            saved = event.value
+
+            if not isinstance(saved, m.Job):
+                return None
+
             return Job.from_model(saved)
 
-        with stream(self.service.store.on_job_saved, transformer=transformer) as events:
+        with stream(self.service.store.on_saved, transformer=transformer) as events:
             async for saved in events:
-                yield saved
+                if saved is not None:
+                    yield saved
 
     @rpc.method
     async def get(self) -> Job:
-        job = self.service.store.job()
+        with self.service.store.reader() as reader:
+            job = reader.get(m.Job)
+
         return Job.from_model(job)
 
     @rpc.method
