@@ -2,18 +2,19 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Common bits used by all check submodules."""
+
 from __future__ import annotations
 
 import enum
-from collections.abc import Generator
-from contextlib import contextmanager
+from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
-from typing import ClassVar, Final, Protocol, override
+from typing import Any, ClassVar
 
-from glimmer.common.events import Event
+from glimmer.common.event_stream import stream
+from glimmer.common.schema import Schema
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.job import Job
-from glimmer.dogfood.app.managed_images import SupportsSaveImage, SupportsSaveImageStub
+from glimmer.dogfood.common import datastore
 
 
 class Outcome(StateEnum):
@@ -33,78 +34,45 @@ class Check:
         return self.outcome != Outcome.NOT_DONE
 
 
-class IStore[C: Check](Protocol):
-    on_saved: Event[SavedEvent[C]]
+@dataclass(frozen=True, kw_only=True, slots=True)
+class CheckSavedDetails:
+    """Additional details included when a `Check` is saved to the datastore. The datastore event might only include
+    the top-level `Preflight` model, so this includes the specific `Check` that was saved, if applicable.
 
-    def check(self) -> C: ...
+    Note that this isn't emitted by check submodules directly, it's emitted via the hooks in `create_check_store()`.
+    """
 
-    @contextmanager
-    def session(self) -> Generator[ISession[C]]: ...
-
-
-class ISession[C: Check](SupportsSaveImage):
-    @property
-    def job(self) -> Job: ...
-    def save_job(self): ...
-
-    @property
-    def check(self) -> C: ...
-    def save_check(self): ...
+    check: Check | None = None
+    details: Any | None = None
 
 
-@dataclass(frozen=True, slots=True)
-class SavedEvent[C: Check]:
-    check: Final[C]
+async def check_saved_stream[T: Check, R: Schema](
+    store: datastore.IDatastore,
+    check_type: type[T],
+    transformer: Callable[[T], R | None],
+) -> AsyncGenerator[R]:
+    """A helper for creating a filtered, serializable stream for a specific `Check`. This is used by the RPC controllers
+    to provide notifier implementations.
+    """
+    filtered_transformer = create_filtered_transformer(check_type=check_type, next=transformer)
+
+    with stream(store.on_saved, transformer=filtered_transformer) as events:
+        async for event in events:
+            if event is not None:
+                yield event
 
 
-@dataclass
-class StoreStub[C: Check](IStore[C]):
-    check_: C
-    job_: Job | None = None
-    on_saved: Event[SavedEvent[C]] = field(init=False, default_factory=Event)
+def create_filtered_transformer[T: Check](check_type: type[T], next: Callable[[T], Any]):
+    def transformer(event: datastore.SavedEvent):
+        if event.value is None:
+            return None
 
-    save_check_count: int = field(init=False, default=0)
-    save_job_count: int = field(init=False, default=0)
+        if isinstance(event.value, check_type):
+            return next(event.value)
 
-    @override
-    def check(self) -> C:
-        return self.check_
+        if isinstance(event.details, CheckSavedDetails) and isinstance(event.details.check, check_type):
+            return next(event.details.check)
 
-    @override
-    @contextmanager
-    def session(self) -> Generator[ISession[C]]:
-        session = SessionStub(store=self)
-        yield session
+        return None
 
-
-@dataclass
-class SessionStub[C: Check](ISession[C]):
-    store: StoreStub[C]
-    save_image_stub: SupportsSaveImageStub = field(init=False, default_factory=SupportsSaveImageStub, repr=False)
-
-    @property
-    @override
-    def job(self) -> Job:
-        if self.store.job_ is None:
-            msg = "job is not set in StoreStub"
-            raise AssertionError(msg)
-        return self.store.job_
-
-    @override
-    def save_job(self) -> None:
-        self.store.save_job_count += 1
-        pass
-
-    @property
-    @override
-    def check(self) -> C:
-        return self.store.check()
-
-    @override
-    def save_check(self) -> None:
-        self.store.save_check_count += 1
-        self.store.on_saved.emit(SavedEvent(check=self.check))
-
-    @override
-    def save_image(self, image):
-        return self.save_image_stub.save_image(image)
+    return transformer

@@ -15,9 +15,9 @@ from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
+from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import StoreStub
-from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common import datastore, rpc
 from glimmer.vision.image import VisionImage
 
 from . import model
@@ -39,23 +39,33 @@ def fiducial(example_job: job.Job) -> job.Fiducial:
 
 
 @pytest.fixture
-def store(fiducial: job.Fiducial) -> StoreStub[model.Check]:
-    return StoreStub(
-        check_=model.Check(
-            fiducial=fiducial,
+def store(fiducial: job.Fiducial) -> datastore.Memory:
+    store = datastore.Memory()
+    with store.writer(silent=True) as s:
+        s.save(
+            model.Check(
+                fiducial=fiducial,
+            )
         )
-    )
+    return store
+
+
+@pytest.fixture
+def image_saver() -> SupportsSaveImageStub:
+    return SupportsSaveImageStub()
 
 
 @pytest.fixture
 def create_service(
     machine: IMachine,
-    store: StoreStub[model.Check],
+    store: datastore.Memory,
+    image_saver: SupportsSaveImageStub,
 ) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
             store=store,
+            images=image_saver,
         )
 
     return factory
@@ -206,13 +216,16 @@ async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMa
 
 
 @pytest.fixture
-def confirmed_fiducial(store: StoreStub[model.Check]) -> None:
-    check = store.check()
-    fiducial = check.fiducial
-    fiducial.confirmed_position = fiducial.position
-    store.check_ = model.Check(
-        fiducial=fiducial,
-    )
+def confirmed_fiducial(store: datastore.Memory) -> None:
+    with store.writer() as s:
+        check = s.get(model.Check)
+        fiducial = check.fiducial
+        fiducial.confirmed_position = fiducial.position
+        s.save(
+            model.Check(
+                fiducial=fiducial,
+            )
+        )
 
 
 @pytest.mark.asyncio

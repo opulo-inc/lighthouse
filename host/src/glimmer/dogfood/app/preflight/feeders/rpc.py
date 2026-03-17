@@ -9,12 +9,11 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.event_stream import stream
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.check import Outcome, SavedEvent
+from glimmer.dogfood.app.preflight.check import Outcome, check_saved_stream
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import NotFoundError
+from glimmer.dogfood.common.datastore import DoesNotExistError
 
 from . import model as m
 from .service import FeederService, Service
@@ -45,16 +44,16 @@ class Controller:
     async def changed(self):
         yield await self.get()
 
-        def transformer(event: SavedEvent[m.Check]) -> Check:
-            return Check.from_model(event.check)
-
-        with stream(self.service.store.on_saved, transformer=transformer) as events:
-            async for saved in events:
-                yield saved
+        async for saved in check_saved_stream(
+            store=self.service.store,
+            check_type=m.Check,
+            transformer=Check.from_model,
+        ):
+            yield saved
 
     @rpc.method
     async def get(self) -> Check | None:
-        with suppress(NotFoundError):
+        with suppress(DoesNotExistError):
             return Check.from_model(self.service.get())
         return None
 
@@ -92,21 +91,21 @@ class FeederController:
     async def changed(self):
         yield await self.get()
 
-        def transformer(event: SavedEvent[m.Check]):
-            if (feeder := event.check.current_feeder) is None:
+        def serialize(check: m.Check):
+            if (feeder := check.current_feeder) is None:
                 return None
-
             return FeederCheck.from_model(feeder)
 
-        with stream(self.service.store.on_saved, transformer=transformer) as events:
-            async for saved in events:
-                if saved is None:
-                    continue
-                yield saved
+        async for saved in check_saved_stream(
+            store=self.service.store,
+            check_type=m.Check,
+            transformer=serialize,
+        ):
+            yield saved
 
     @rpc.method
     async def get(self) -> FeederCheck | None:
-        with suppress(NotFoundError):
+        with suppress(DoesNotExistError):
             if (feeder := self.service.get()) is None:
                 return None
             return FeederCheck.from_model(feeder)

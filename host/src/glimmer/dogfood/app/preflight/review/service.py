@@ -8,18 +8,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.dogfood.app.preflight import check
+from glimmer.dogfood.common.datastore import IDatastore
 
 from .machine import IMachine
 from .model import CalibrationInfo, Check, ViewableItemAndView, ViewableItemKey
 
-type Store = check.IStore[Check]
-type Session = check.ISession[Check]
-
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[Store]
+    store: Final[IDatastore]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
@@ -36,30 +33,31 @@ class Service:
         )
 
     def get(self) -> Check:
-        return self.store.check()
+        with self.store.reader() as s:
+            return s.get(Check)
 
     def start(self) -> Check:
-        with self.store.session() as session:
-            check = session.check
+        with self.store.writer() as s:
+            check = s.get(Check)
             check.start(calibration_info=self.calibration_info)
-            session.save_check()
+            s.save(check)
             return check
 
     def move_to_park(self) -> Check:
-        with self.store.session() as session:
-            session.check.stop_viewing()
-            session.save_check()
+        with self.store.writer() as s:
+            check = s.get(Check).stop_viewing()
+            s.save(check)
 
             self.machine.move_to_park()
 
-            return session.check
+            return s.get(Check)
 
     def view_item(self, key: ViewableItemAndView | ViewableItemKey) -> Check:
-        with self.store.session() as session:
-            check = session.check
+        with self.store.writer() as s:
+            check = s.get(Check)
 
             _, view, position = check.start_viewing(key)
-            session.save_check()
+            s.save(check)
 
             if position is None:
                 self.move_to_park()
@@ -79,14 +77,14 @@ class Service:
             return check
 
     def confirm(self) -> Check:
-        with self.store.session() as session:
-            check = session.check
+        with self.store.writer() as s:
+            check = s.get(Check)
 
             if check.is_viewing:
                 self.move_to_park()
 
             check.confirm()
-            session.save_check()
+            s.save(check)
 
         if self.on_done:
             self.on_done()

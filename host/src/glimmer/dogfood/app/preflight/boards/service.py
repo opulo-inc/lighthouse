@@ -5,23 +5,22 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, override
 
-from glimmer.common.events import Event
-from glimmer.dogfood.app.preflight import check, fiducial
-from glimmer.dogfood.common.store import NotFoundError
+from glimmer.dogfood.app.job import Job
+from glimmer.dogfood.app.managed_images.store import SupportsSaveImage
+from glimmer.dogfood.app.preflight import fiducial
+from glimmer.dogfood.app.preflight.check import CheckSavedDetails
+from glimmer.dogfood.common import datastore
 
 from .model import BoardCheck, BoardState, Check, State
-
-type Store = check.IStore[Check]
-type Session = check.ISession[Check]
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[Store]
+    store: Final[datastore.IDatastore]
+    images: Final[SupportsSaveImage]
     machine: Final[fiducial.IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
@@ -30,6 +29,7 @@ class Service:
     def __post_init__(self):
         self.current_board = BoardService(
             store=self.store,
+            images=self.images,
             machine=self.machine,
         )
 
@@ -38,34 +38,32 @@ class Service:
         return self.current_board.current_fiducial
 
     def get(self) -> Check:
-        return self.store.check()
+        with self.store.reader() as s:
+            return s.get(Check)
 
     def start(self) -> Check:
-        with self.store.session() as session:
-            check = session.check
+        with self.store.writer() as s:
+            check = s.get(Check)
 
             if check.state == State.INITIAL:
-                check = self._start_checking_locked(session)
+                check = self.start_checking()
 
-            session.save_check()
+            s.save(check)
 
             return check
 
     def start_checking(self) -> Check:
-        with self.store.session() as session:
-            return self._start_checking_locked(session)
-
-    def _start_checking_locked(self, session: Session) -> Check:
-        check = session.check
-        check.start_checking_boards()
-        session.save_check()
-        return check
+        with self.store.writer() as s:
+            check = s.get(Check)
+            check.start_checking_boards()
+            s.save(check)
+            return check
 
     def skip(self):
-        with self.store.session() as session:
-            check = session.check
+        with self.store.writer() as s:
+            check = s.get(Check)
             check.skip()
-            session.save_check()
+            s.save(check)
 
         if self.on_done is not None:
             self.on_done()
@@ -73,10 +71,10 @@ class Service:
         return check
 
     def confirm(self):
-        with self.store.session() as session:
-            check = session.check
+        with self.store.writer() as s:
+            check = s.get(Check)
             check.confirm()
-            session.save_check()
+            s.save(check)
 
         if self.on_done is not None:
             self.on_done()
@@ -86,7 +84,8 @@ class Service:
 
 @dataclass(kw_only=True, slots=True)
 class BoardService:
-    store: Final[Store]
+    store: Final[datastore.IDatastore]
+    images: Final[SupportsSaveImage]
     machine: Final[fiducial.IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
@@ -94,18 +93,20 @@ class BoardService:
 
     def __post_init__(self):
         self.current_fiducial = fiducial.Service(
-            store=_FiducialStore(
-                self.store,
-            ),
+            store=_create_fiducial_store(self.store),
+            images=self.images,
             machine=self.machine,
         )
 
     def get(self) -> BoardCheck | None:
-        return self.store.check().current_board
+        with self.store.reader() as s:
+            check = s.get(Check)
+            return check.current_board
 
     def start(self) -> BoardCheck:
-        with self.store.session() as session:
-            board = session.check.expect_current_board
+        with self.store.writer() as s:
+            check = s.get(Check)
+            board = check.expect_current_board
 
             if board.state == BoardState.INITIAL:
                 return self.start_checking()
@@ -113,84 +114,74 @@ class BoardService:
             return board
 
     def start_checking(self):
-        with self.store.session() as session:
-            board = session.check.expect_current_board
+        with self.store.writer() as s:
+            check = s.get(Check)
+            board = check.expect_current_board
+
             board.start_checking_fiducials()
-            session.save_check()
+
+            s.save(check)
             return board
 
     def skip(self):
-        with self.store.session() as session:
-            board = session.check.expect_current_board
-            board.skip()
-            session.save_check()
+        with self.store.writer() as s:
+            check = s.get(Check)
+            board = check.expect_current_board
 
-        return board
+            board.skip()
+
+            s.save(check)
+            return board
 
     def confirm(self):
-        with self.store.session() as session:
-            board = session.check.expect_current_board
+        with self.store.writer() as s:
+            job = s.get(Job)
+            check = s.get(Check)
+            board = check.expect_current_board
+
             board.confirm()
-            session.save_check()
 
-            session.save_job()
+            s.save(check)
+            s.save(job)
 
-        return board
+            return board
 
 
-# TODO: I don't like this, we should pull fiducial into boards and just have a single store/session. This is a bit of a
-# hack to avoid doing that refactor right now.
-@dataclass
-class _FiducialStore(check.IStore[fiducial.Check]):
-    parent: Final[Store]
-    on_saved: Event[check.SavedEvent[fiducial.Check]] = field(init=False, default_factory=Event)
+def _create_fiducial_store(parent: datastore.IDatastore) -> datastore.Hookable:
+    return datastore.Hookable(
+        parent=parent,
+        hooks=_FiducialStoreHooks(),
+    )
 
-    def __post_init__(self):
-        self.parent.on_saved.add_listener(self._handle_parent_saved)
 
-    def _handle_parent_saved(self, event: check.SavedEvent[Check]) -> None:
-        if (board := event.check.current_board) is None:
-            return
+# NOTE: TODO: This is the same idea behind `_check_store` - create a slice of the store so that `fiducial.Service`
+# can operate as if `fiducial.Check` is a top-level model in the datastore, even though it's nested under
+# `preflight.boards.current_board.current_fiducial`. I don't *love* this approach but it works well enough for the
+# time being. An alternative would be to pull the fiducial module into this module, and have fiducial just be a
+# sub-service of boards/board, but it would prevent us from easily re-using fiducial elsewhere (like for feeder setup).
+class _FiducialStoreHooks(datastore.Hooks):
+    @override
+    def get(self, reader, model):
+        if model is not fiducial.Check:
+            return reader.get(model)
 
-        if (fiducial := board.current_fiducial) is None:
-            return
+        check = reader.get(Check)
+        current_board = check.current_board
 
-        self.on_saved.emit(check.SavedEvent(check=fiducial))
+        if current_board is None:
+            raise datastore.DoesNotExistError(fiducial.Check)
+
+        current_fiducial = current_board.current_fiducial
+        if current_fiducial is None:
+            raise datastore.DoesNotExistError(fiducial.Check)
+
+        return current_fiducial
 
     @override
-    def check(self):
-        check = self.parent.check()
-        if (board := check.current_board) is None:
-            raise NotFoundError()
-        if (fiducial := board.current_fiducial) is None:
-            raise NotFoundError()
-        return fiducial
+    def save(self, writer, value, *, details=None):
+        if not isinstance(value, fiducial.Check):
+            return writer.save(value, details=details)
 
-    @override
-    @contextmanager
-    def session(self):
-        with self.parent.session() as session:
-            yield _FiducialSession(parent=session, store=self)
-
-
-@dataclass
-class _FiducialSession(check.ISession[fiducial.Check]):
-    parent: Final[Session]
-    store: Final[_FiducialStore]
-
-    @property
-    @override
-    def check(self) -> fiducial.Check:
-        return self.store.check()
-
-    @override
-    def save_check(self) -> None:
-        self.parent.save_check()
-
-    @override
-    def save_job(self) -> None:
-        self.parent.save_job()
-
-    @override
-    def save_image(self, image):
-        return self.parent.save_image(image)
+        # Still notify the save event which should notify any listeners to fiducial changes.
+        writer.notify_saved(value, details=CheckSavedDetails(check=value, details=details))
+        return value

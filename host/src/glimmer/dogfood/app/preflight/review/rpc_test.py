@@ -12,8 +12,7 @@ import pytest_asyncio
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check import StoreStub
-from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common import datastore, rpc
 
 from . import model
 from .machine import IMachine, create_machine_stub
@@ -45,16 +44,15 @@ def ready_job(example_job: job.Job) -> job.Job:
 
 
 @pytest.fixture
-def store(ready_job: job.Job) -> StoreStub[model.Check]:
-    return StoreStub(
-        check_=model.Check(
-            job=ready_job,
-        )
-    )
+def store(ready_job: job.Job) -> datastore.Memory:
+    store = datastore.Memory()
+    with store.writer(silent=True) as s:
+        s.save(model.Check(job=ready_job))
+    return store
 
 
 @pytest.fixture
-def create_service(machine: IMachine, store: StoreStub[model.Check]) -> Callable[[], Service]:
+def create_service(machine: IMachine, store: datastore.Memory) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,

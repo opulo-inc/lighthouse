@@ -12,7 +12,7 @@ from typing import Final, Literal
 from glimmer.common.event_stream import stream
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import NotFoundError
+from glimmer.dogfood.common.datastore import DoesNotExistError, SavedEvent
 
 from . import (
     boards,
@@ -27,7 +27,6 @@ from . import (
 from . import check as c_m
 from . import model as m
 from .service import Service
-from .store import SavedEvent
 
 
 def create_controllers(
@@ -76,16 +75,19 @@ class Controller:
     async def changed(self):
         yield await self.get()
 
-        def transformer(event: SavedEvent) -> Preflight:
-            return Preflight.from_model(event.preflight)
+        def transformer(event: SavedEvent):
+            if not isinstance(event.value, m.Preflight):
+                return None
+            return Preflight.from_model(event.value)
 
-        with stream(self.service.store.on_preflight_saved, transformer=transformer) as events:
+        with stream(self.service.store.on_saved, transformer=transformer) as events:
             async for saved in events:
-                yield saved
+                if saved is not None:
+                    yield saved
 
     @rpc.method
     async def get(self) -> Preflight | None:
-        with suppress(NotFoundError):
+        with suppress(DoesNotExistError):
             return Preflight.from_model(self.service.get())
 
     @rpc.method

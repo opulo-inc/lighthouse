@@ -7,7 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.dogfood.common.store import NotFoundError
+from glimmer.dogfood.app.managed_images import SupportsSaveImage
+from glimmer.dogfood.common import datastore
 
 from . import (
     boards,
@@ -19,10 +20,10 @@ from . import (
     secondary_nozzle,
     visual_home,
 )
+from ._check_store import create_check_store
 from .errors import AlreadyStartedError
 from .machine import Machine
 from .model import Preflight
-from .store import CheckStore, ISession, IStore, SavedEvent
 
 type CheckService = (
     boards.Service
@@ -38,7 +39,8 @@ type CheckService = (
 
 @dataclass(kw_only=True)
 class Service:
-    store: Final[IStore]
+    store: Final[datastore.IDatastore]
+    images: Final[SupportsSaveImage]
     machine: Final[Machine]
 
     mechanical_home: mechanical_home.Service = field(init=False)
@@ -50,90 +52,67 @@ class Service:
     boards: boards.Service = field(init=False)
     review: review.Service = field(init=False)
 
+    _check_store: datastore.Hookable = field(init=False)
+
     def __post_init__(self):
+        self._check_store = create_check_store(self.store)
+
         self.mechanical_home = mechanical_home.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=mechanical_home.Check,
-                getter=lambda p: p.mechanical_home,
-            ),
+            store=self._check_store,
             machine=self.machine.mechanical_home,
             on_done=self._handle_step_done,
         )
         self.visual_home = visual_home.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=visual_home.Check,
-                getter=lambda p: p.visual_home,
-            ),
+            store=self._check_store,
+            images=self.images,
             machine=self.machine.visual_home,
             on_done=self._handle_step_done,
         )
         self.primary_nozzle = primary_nozzle.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=primary_nozzle.Check,
-                getter=lambda p: p.primary_nozzle,
-            ),
+            store=self._check_store,
             machine=self.machine.primary_nozzle,
             on_done=self._handle_step_done,
         )
         self.bottom_camera = bottom_camera.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=bottom_camera.Check,
-                getter=lambda p: p.bottom_camera,
-            ),
+            store=self._check_store,
+            images=self.images,
             machine=self.machine.bottom_camera,
             on_done=self._handle_step_done,
         )
         self.secondary_nozzle = secondary_nozzle.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=secondary_nozzle.Check,
-                getter=lambda p: p.secondary_nozzle,
-            ),
+            store=self._check_store,
+            images=self.images,
             machine=self.machine.secondary_nozzle,
             on_done=self._handle_step_done,
         )
         self.feeders = feeders.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=feeders.Check,
-                getter=lambda p: p.feeders,
-            ),
+            store=self._check_store,
             machine=self.machine.feeders,
             on_done=self._handle_step_done,
         )
         self.boards = boards.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=boards.Check,
-                getter=lambda p: p.boards,
-            ),
+            store=self._check_store,
+            images=self.images,
             machine=self.machine.boards,
             on_done=self._handle_step_done,
         )
         self.review = review.Service(
-            store=CheckStore(
-                parent=self.store,
-                type=review.Check,
-                getter=lambda p: p.review,
-            ),
+            store=self._check_store,
             machine=self.machine.review,
             on_done=self._handle_step_done,
         )
 
     def get(self) -> Preflight:
-        return self.store.preflight()
+        with self.store.reader() as s:
+            return s.get(Preflight)
 
     def _handle_step_done(self):
         self.advance()
 
     def current_step(self) -> CheckService | None:
         try:
-            preflight = self.store.preflight()
-        except NotFoundError:
+            preflight = self.get()
+        except datastore.DoesNotExistError:
             return None
 
         step = preflight.current_step
@@ -167,8 +146,9 @@ class Service:
                 return self.review
 
     def start(self) -> CheckService:
-        with self.store.session() as session:
-            current_step = session.preflight.current_step
+        with self.store.writer() as s:
+            preflight = s.get(Preflight)
+            current_step = preflight.current_step
 
             if not isinstance(current_step, mechanical_home.Check):
                 raise AlreadyStartedError()
@@ -176,7 +156,7 @@ class Service:
             if current_step.state != mechanical_home.State.INITIAL:
                 raise AlreadyStartedError()
 
-            service = self._advance_locked(session)
+            service = self.advance()
 
             if service is None:
                 raise AlreadyStartedError()
@@ -184,28 +164,25 @@ class Service:
         return service
 
     def advance(self) -> CheckService | None:
-        with self.store.session() as session:
-            self._advance_locked(session)
+        with self.store.writer() as s:
+            preflight = s.get(Preflight)
 
-    def _advance_locked(self, session: ISession) -> CheckService | None:
-        preflight = session.preflight
+            if preflight.try_complete():
+                s.save(preflight)
+                return None
 
-        if preflight.try_complete():
-            session.save_preflight(SavedEvent(preflight=preflight))
-            return None
+            current_step = self.current_step()
 
-        current_step = self.current_step()
+            if current_step is None:
+                return None
 
-        if current_step is None:
-            return None
+            current_step.start()
+            s.save(preflight)
 
-        current_step.start()
-        session.save_preflight(SavedEvent(preflight=preflight, check=current_step.get()))
-
-        return current_step
+            return current_step
 
     def cancel(self):
-        with self.store.session() as session:
-            preflight = session.preflight
+        with self.store.writer() as s:
+            preflight = s.get(Preflight)
             preflight.cancel()
-            session.save_preflight(SavedEvent(preflight=preflight))
+            s.save(preflight)
