@@ -63,10 +63,13 @@ class Storage[T]:
     path: Final[Path]
     scheduler: Final[Scheduler | None] = field(default=None, kw_only=True)
 
-    def load(self) -> T:
+    def load(self, default: T | None = None) -> T:
         source = self.path
 
         if not source.exists() or not source.is_file():
+            if default is not None:
+                return default
+
             msg = f"file '{source}' does not exist"
             raise NotFoundError(msg)
 
