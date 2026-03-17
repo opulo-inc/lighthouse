@@ -109,6 +109,10 @@ class Event[**T](IEvent[T]):
 
     @override
     def add_listener(self, callback):
+        if callback == self.emit:
+            msg = "cannot add the emitter as a listener to itself"
+            raise ValueError(msg)
+
         self._listeners.add(callback)
         return RemoveListener(functools.partial(self.remove_listener, callback))
 
