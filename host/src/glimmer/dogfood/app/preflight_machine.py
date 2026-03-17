@@ -73,10 +73,6 @@ class VisualHomeMachine(visual_home.IMachine):
         return self.pnp.is_xy_calibrated()
 
     @override
-    def get_visual_home_position(self):
-        return self.pnp.settings.homing_fiducial_position
-
-    @override
     def measure_visual_home_position(self, starting_position, options):
         try:
             result = self.pnp.measure_visual_home_fiducial(
