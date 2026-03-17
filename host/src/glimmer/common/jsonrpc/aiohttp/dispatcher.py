@@ -6,6 +6,7 @@ import inspect
 from collections.abc import Mapping
 from contextvars import ContextVar
 
+from glimmer.common import logging
 from glimmer.common.contextvars_ext import use_contextvar
 from glimmer.common.jsonrpc.sansio import (
     AsyncMethod,
@@ -19,6 +20,8 @@ from glimmer.common.jsonrpc.sansio import (
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
 
 type Routes = Mapping[str, AsyncMethod]
+
+_log = logging.named("jsonrpc")
 
 
 async def handle(routes: Routes, request: str) -> str:
@@ -55,11 +58,13 @@ async def invoke(
 ) -> Response:
     try:
         with use_contextvar(current_request, request):
+            _log.debug(f"invoking {method.name}")
             result = await method.invoke(bound)
 
     except Exception as err:
         if transparent_exceptions:
             raise
+        _log.exception(f"error invoking {method.name}")
         result = err
 
     return create_response(request, result)

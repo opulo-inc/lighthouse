@@ -5,10 +5,14 @@
 from collections.abc import Mapping
 from inspect import BoundArguments
 
+from glimmer.common import logging
+
 from .errors import EncodeError, MethodNotFoundError, RPCError
 from .messages import Error, ErrResponse, Request, Response, create_err_response
 from .method import Method
 from .types import ErrorCode
+
+_log = logging.named("jsonrpc")
 
 
 def resolve_request[M: Method = Method](
@@ -16,18 +20,21 @@ def resolve_request[M: Method = Method](
 ) -> ErrResponse | tuple[Request, M, BoundArguments]:
     match parse_request(request):
         case ErrResponse() as response:
+            _log.error(f"unparsable request: {response.error.message}")
             return response
         case Request() as request:
             pass
 
     match resolve_method(routes, request):
         case ErrResponse() as response:
+            _log.error(f"unresolvable request to {request.method}: {response.error.message}")
             return response
         case _ as method:
             pass
 
     match bind_method(method, request):
         case ErrResponse() as response:
+            _log.error(f"invalid request to {request.method}: {response.error.message}")
             return response
         case _ as bound:
             pass
@@ -81,4 +88,5 @@ def encode_response(response: Response) -> str:
     try:
         return response.encode()
     except EncodeError as err:
+        _log.error(f"unencodable response: {err!r}")
         return create_err_response(err, response.id).encode()
