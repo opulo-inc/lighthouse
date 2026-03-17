@@ -15,7 +15,7 @@ from glimmer.common import logging
 from glimmer.common.background import Scheduler
 from glimmer.common.dataclasses_ext import DataclassInstance
 
-from .store import NotFoundError
+from .datastore import DoesNotExistError
 
 _log = logging.named("toml_storage")
 
@@ -71,7 +71,7 @@ class Storage[T]:
                 return default
 
             msg = f"file '{source}' does not exist"
-            raise NotFoundError(msg)
+            raise DoesNotExistError(msg)
 
         with source.open("r") as fh:
             data = tomlkit.load(fh)
