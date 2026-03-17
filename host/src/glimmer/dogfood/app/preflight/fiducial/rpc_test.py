@@ -17,6 +17,7 @@ from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
 from glimmer.dogfood.app.preflight import measurement
+from glimmer.dogfood.app.preflight.check import check_saved_stream
 from glimmer.dogfood.common import datastore, rpc
 from glimmer.vision.image import VisionImage
 
@@ -61,6 +62,7 @@ def create_service(
     store: datastore.Memory,
     image_saver: SupportsSaveImageStub,
 ) -> Callable[[], Service]:
+
     def factory():
         return Service(
             machine=machine,
@@ -73,7 +75,19 @@ def create_service(
 
 @pytest_asyncio.fixture
 async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(create_service=create_service)
+    async def create_saved_stream(transformer):
+        store = create_service().store
+        async for saved in check_saved_stream(
+            store,
+            model.Check,
+            transformer,
+        ):
+            yield saved
+
+    controller = Controller(
+        create_service=create_service,
+        create_saved_stream=create_saved_stream,
+    )
     async with rpc.create_test_client(controller) as client:
         yield client
 

@@ -11,7 +11,6 @@ from typing import Final, override
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.managed_images.store import SupportsSaveImage
 from glimmer.dogfood.app.preflight import fiducial
-from glimmer.dogfood.app.preflight.check import CheckSavedDetails
 from glimmer.dogfood.common import datastore
 
 from .model import BoardCheck, BoardState, Check, State
@@ -87,7 +86,6 @@ class BoardService:
     store: Final[datastore.IDatastore]
     images: Final[SupportsSaveImage]
     machine: Final[fiducial.IMachine]
-    on_done: Final[Callable[[], None]] | None = None
 
     current_fiducial: fiducial.Service = field(init=False)
 
@@ -182,6 +180,8 @@ class _FiducialStoreHooks(datastore.Hooks):
         if not isinstance(value, fiducial.Check):
             return writer.save(value, details=details)
 
-        # Still notify the save event which should notify any listeners to fiducial changes.
-        writer.notify_saved(value, details=CheckSavedDetails(check=value, details=details))
+        # Re-save the top-level check to trigger all events listening to board/boards/fiducial.
+        check = writer.get(Check)
+        writer.save(check)
+
         return value

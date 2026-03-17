@@ -12,7 +12,6 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from glimmer.common.event_stream import stream
-from glimmer.common.schema import Schema
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.common import datastore
 
@@ -46,15 +45,17 @@ class CheckSavedDetails:
     details: Any | None = None
 
 
-async def check_saved_stream[T: Check, R: Schema](
+async def check_saved_stream[T: Check, R](
     store: datastore.IDatastore,
     check_type: type[T],
-    transformer: Callable[[T], R | None],
+    transformer: Callable[[T], R | None] = (lambda x: x),
 ) -> AsyncGenerator[R]:
     """A helper for creating a filtered, serializable stream for a specific `Check`. This is used by the RPC controllers
     to provide notifier implementations.
     """
-    filtered_transformer = create_filtered_transformer(check_type=check_type, next=transformer)
+    filtered_transformer: Callable[..., Any | None] = create_filtered_transformer(
+        check_type=check_type, next=transformer
+    )
 
     with stream(store.on_saved, transformer=filtered_transformer) as events:
         async for event in events:

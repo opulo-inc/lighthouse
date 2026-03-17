@@ -28,8 +28,32 @@ def create_controllers(*, create_service: Callable[[], Service]):
     yield BoardController(
         create_service=create_service,
     )
+
+    async def create_fiducial_saved_stream(transformer):
+        def wrapped_transformer(check: m.Check):
+            current_board = check.current_board
+            if current_board is None:
+                return None
+
+            current_fiducial = current_board.current_fiducial
+            if current_fiducial is None:
+                return None
+
+            return transformer(current_fiducial)
+
+        store = create_service().store
+
+        async for saved in check_saved_stream(
+            store,
+            m.Check,
+            wrapped_transformer,
+        ):
+            if saved is not None:
+                yield saved
+
     yield fiducial.rpc.Controller(
         create_service=lambda: create_service().current_board.current_fiducial,
+        create_saved_stream=create_fiducial_saved_stream,
     )
 
 
@@ -93,10 +117,15 @@ class BoardController:
     async def changed(self):
         yield await self.get()
 
+        def transformer(check: m.Check):
+            if (board := check.current_board) is None:
+                return None
+            return BoardCheck.from_model(board)
+
         async for saved in check_saved_stream(
             store=self.service.store,
-            check_type=m.BoardCheck,
-            transformer=BoardCheck.from_model,
+            check_type=m.Check,
+            transformer=transformer,
         ):
             yield saved
 
