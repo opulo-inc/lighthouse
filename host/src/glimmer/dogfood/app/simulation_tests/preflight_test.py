@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import App, preflight
+from glimmer.dogfood.app import App, job, preflight
 from glimmer.dogfood.app.preflight import (
     boards,
     bottom_camera,
@@ -198,6 +198,11 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     assert result.current_feeder == "photon:1", "should be at the first feeder"
     feeder_names = [feeder.name for feeder in result.feeders]
 
+    def get_job_feeder(name: str):
+        with app.datastore.reader() as s:
+            job_ = s.get(job.Job)
+            return job_.feeders[name]
+
     for name in feeder_names:
         result = await client.call("preflight.feeder.get", result_type=feeders.rpc.FeederCheck)
         assert result.name == name, "should be at the correct feeder"
@@ -209,9 +214,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
         await client.call("preflight.feeder.adjust_pick_position", dict(position=(1, 2, 3)))
         await client.call("preflight.feeder.confirm_pick_position")
 
-        assert app.datastore.job().feeders[name].pick_position == (1, 2, 3), (
-            "should have saved the pick position adjustment"
-        )
+        assert get_job_feeder(name).pick_position == (1, 2, 3), "should have saved the pick position adjustment"
 
     result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
     assert result.state == "ready", "should now be ready after checking all feeders"

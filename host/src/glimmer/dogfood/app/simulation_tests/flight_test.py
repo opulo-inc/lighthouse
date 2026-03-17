@@ -15,7 +15,7 @@ from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import is_ok
 from glimmer.common.testing import OnFailFixture
-from glimmer.dogfood.app import App, flight
+from glimmer.dogfood.app import App, flight, job
 from glimmer.dogfood.app.flight.rpc import Flight, LastAction
 from glimmer.dogfood.common import rpc
 
@@ -64,7 +64,7 @@ class Helper:
 
     @property
     def d1_flight(self):
-        return self.datastore.flight().boards["ring-light"].placements["D1"]
+        return self.flight.boards["ring-light"].placements["D1"]
 
     @property
     def d1_job(self):
@@ -79,8 +79,14 @@ class Helper:
         return self.context.app.datastore
 
     @property
-    def job(self):
-        return self.datastore.job()
+    def job(self) -> job.Job:
+        with self.datastore.reader() as s:
+            return s.get(job.Job)
+
+    @property
+    def flight(self) -> flight.Flight:
+        with self.datastore.reader() as s:
+            return s.get(flight.Flight)
 
     async def start(self):
         return await self.client.call("app.internal_direct_start_flight")
