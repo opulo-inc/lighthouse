@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -21,11 +21,7 @@ from .service import Service
 @rpc.controller(prefix="job")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    create_service: Final[Callable[[], Service]]
-
-    @property
-    def service(self) -> Service:
-        return self.create_service()
+    service: Final[Service]
 
     @rpc.notifier
     async def changed(self):

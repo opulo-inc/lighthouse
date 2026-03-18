@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 
 import pytest
 import pytest_asyncio
@@ -48,16 +48,13 @@ def store() -> datastore.Memory:
 
 
 @pytest.fixture
-def create_service(machine: IMachine, store: datastore.Memory) -> Callable[[], Service]:
-    def factory():
-        return Service(machine=machine, store=store)
-
-    return factory
+def service(machine: IMachine, store: datastore.Memory) -> Service:
+    return Service(machine=machine, store=store)
 
 
 @pytest_asyncio.fixture
-async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(create_service=create_service)
+async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(service=service)
     async with rpc.create_test_client(controller) as client:
         yield client
 

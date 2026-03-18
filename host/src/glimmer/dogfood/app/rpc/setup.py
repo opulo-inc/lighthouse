@@ -23,12 +23,10 @@ def setup(app: App, rpc: rpc.Service):
     )
 
     rpc.register(
-        job.rpc.Controller(
-            create_service=lambda: app.job,
-        )
+        job.rpc.Controller(service=app.job),
     )
 
-    for controller in preflight.rpc.create_controllers(create_service=lambda: app.preflight):
+    for controller in preflight.rpc.create_controllers(service=app.preflight):
         rpc.register(controller)
 
     rpc.register(

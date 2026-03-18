@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
@@ -22,11 +21,7 @@ from .service import Service
 @rpc.controller(prefix="preflight.primary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    create_service: Final[Callable[[], Service]]
-
-    @property
-    def service(self) -> Service:
-        return self.create_service()
+    service: Final[Service]
 
     @rpc.notifier
     async def changed(self):

@@ -28,7 +28,7 @@ def example_job_store(example_job: m.Job) -> datastore.Memory:
 @pytest_asyncio.fixture
 async def client(example_job_store: datastore.Memory) -> AsyncGenerator[rpc.TestClient]:
     service = Service(store=example_job_store)
-    controller = Controller(create_service=lambda: service)
+    controller = Controller(service=service)
     async with rpc.create_test_client(controller) as client:
         yield client
 

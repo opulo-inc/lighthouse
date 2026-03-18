@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 
 import pytest
 import pytest_asyncio
@@ -51,26 +51,22 @@ def store(fiducial: job.Fiducial) -> datastore.Memory:
 
 
 @pytest.fixture
-def create_service(
+def service(
     machine: IMachine,
     store: datastore.Memory,
     image_saver: managed_images.WriterStub,
-) -> Callable[[], Service]:
-
-    def factory():
-        return Service(
-            machine=machine,
-            store=store,
-            image_writer=image_saver,
-        )
-
-    return factory
+) -> Service:
+    return Service(
+        machine=machine,
+        store=store,
+        image_writer=image_saver,
+    )
 
 
 @pytest_asyncio.fixture
-async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
+async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
     async def create_saved_stream(transformer):
-        store = create_service().store
+        store = service.store
         async for saved in check_saved_stream(
             store,
             model.Check,
@@ -79,7 +75,7 @@ async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.Te
             yield saved
 
     controller = Controller(
-        create_service=create_service,
+        create_service=lambda: service,
         create_saved_stream=create_saved_stream,
     )
     async with rpc.create_test_client(controller) as client:

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from contextlib import suppress
 from typing import Final
 
@@ -21,13 +21,9 @@ from . import model as m
 from .service import BoardService, Service
 
 
-def create_controllers(*, create_service: Callable[[], Service]):
-    yield Controller(
-        create_service=create_service,
-    )
-    yield BoardController(
-        create_service=create_service,
-    )
+def create_controllers(*, service: Service):
+    yield Controller(service=service)
+    yield BoardController(service=service)
 
     async def create_fiducial_saved_stream(transformer):
         def wrapped_transformer(check: m.Check):
@@ -41,7 +37,7 @@ def create_controllers(*, create_service: Callable[[], Service]):
 
             return transformer(current_fiducial)
 
-        store = create_service().store
+        store = service.store
 
         async for saved in check_saved_stream(
             store,
@@ -52,7 +48,7 @@ def create_controllers(*, create_service: Callable[[], Service]):
                 yield saved
 
     yield fiducial.rpc.Controller(
-        create_service=lambda: create_service().current_board.current_fiducial,
+        create_service=lambda: service.current_board.current_fiducial,
         create_saved_stream=create_fiducial_saved_stream,
     )
 
@@ -60,11 +56,7 @@ def create_controllers(*, create_service: Callable[[], Service]):
 @rpc.controller(prefix="preflight.boards")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    create_service: Final[Callable[[], Service]]
-
-    @property
-    def service(self) -> Service:
-        return self.create_service()
+    service: Final[Service]
 
     @rpc.notifier
     async def changed(self):
@@ -107,11 +99,11 @@ class Controller:
 @rpc.controller(prefix="preflight.board")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class BoardController:
-    create_service: Final[Callable[[], Service]]
+    service: Final[Service]
 
     @property
-    def service(self) -> BoardService:
-        return self.create_service().current_board
+    def board_service(self) -> BoardService:
+        return self.service.current_board
 
     @rpc.notifier
     async def changed(self):
@@ -123,7 +115,7 @@ class BoardController:
             return BoardCheck.from_model(board)
 
         async for saved in check_saved_stream(
-            store=self.service.store,
+            store=self.board_service.store,
             check_type=m.Check,
             transformer=transformer,
         ):
@@ -132,29 +124,29 @@ class BoardController:
     @rpc.method
     async def get(self) -> BoardCheck | None:
         with suppress(DoesNotExistError):
-            if (board := self.service.get()) is None:
+            if (board := self.board_service.get()) is None:
                 return None
             return BoardCheck.from_model(board)
         return None
 
     @rpc.method
     def start(self) -> BoardCheck:
-        board = self.service.start()
+        board = self.board_service.start()
         return BoardCheck.from_model(board)
 
     @rpc.method
     def start_checking(self) -> BoardCheck:
-        board = self.service.start_checking()
+        board = self.board_service.start_checking()
         return BoardCheck.from_model(board)
 
     @rpc.method
     def skip(self) -> BoardCheck:
-        board = self.service.skip()
+        board = self.board_service.skip()
         return BoardCheck.from_model(board)
 
     @rpc.method
     def confirm(self) -> BoardCheck:
-        board = self.service.confirm()
+        board = self.board_service.confirm()
         return BoardCheck.from_model(board)
 
 

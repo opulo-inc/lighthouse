@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 
 import pytest
 import pytest_asyncio
@@ -59,24 +59,21 @@ def confirmed_boards(store: datastore.Memory) -> None:
 
 
 @pytest.fixture
-def create_service(
+def service(
     machine: IMachine,
     store: datastore.Memory,
     image_saver: managed_images.WriterStub,
-) -> Callable[[], Service]:
-    def factory():
-        return Service(
-            machine=machine,
-            store=store,
-            image_writer=image_saver,
-        )
-
-    return factory
+) -> Service:
+    return Service(
+        machine=machine,
+        store=store,
+        image_writer=image_saver,
+    )
 
 
 @pytest_asyncio.fixture
-async def client(create_service: Callable[[], Service]) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(create_controllers(create_service=create_service)) as client:
+async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
+    async with rpc.create_test_client(create_controllers(service=service)) as client:
         yield client
 
 
@@ -92,7 +89,7 @@ async def test_get(client: rpc.TestClient):
 @pytest.mark.asyncio
 async def test_check_all_flow(
     client: rpc.TestClient,
-    create_service: Callable[[], Service],
+    service: Service,
     store: datastore.Memory,
     generated_output: GeneratedOutputFixture,
 ):
@@ -123,7 +120,7 @@ async def test_check_all_flow(
             assert board.current_fiducial == fiducial_name
 
             # NOTE: Bypassing fiducial RPC stuff, since it's tested in its own module.
-            fiducial_service = create_service().current_fiducial
+            fiducial_service = service.current_fiducial
             assert fiducial_service is not None
             assert fiducial_service.get().name == fiducial_name
             assert fiducial_service.get().state == "started"

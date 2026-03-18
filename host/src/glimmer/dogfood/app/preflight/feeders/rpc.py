@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
@@ -19,26 +19,15 @@ from . import model as m
 from .service import FeederService, Service
 
 
-def create_controllers(
-    *,
-    create_service: Callable[[], Service],
-):
-    yield Controller(
-        create_service=create_service,
-    )
-    yield FeederController(
-        create_service=create_service,
-    )
+def create_controllers(*, service: Service):
+    yield Controller(service=service)
+    yield FeederController(service=service)
 
 
 @rpc.controller(prefix="preflight.feeders")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    create_service: Final[Callable[[], Service]]
-
-    @property
-    def service(self) -> Service:
-        return self.create_service()
+    service: Final[Service]
 
     @rpc.notifier
     async def changed(self):
@@ -81,11 +70,11 @@ class Controller:
 @rpc.controller(prefix="preflight.feeder")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class FeederController:
-    create_service: Final[Callable[[], Service]]
+    service: Final[Service]
 
     @property
-    def service(self) -> FeederService:
-        return self.create_service().current_feeder
+    def feeder_service(self) -> FeederService:
+        return self.service.current_feeder
 
     @rpc.notifier
     async def changed(self):
@@ -97,7 +86,7 @@ class FeederController:
             return FeederCheck.from_model(feeder)
 
         async for saved in check_saved_stream(
-            store=self.service.store,
+            store=self.feeder_service.store,
             check_type=m.Check,
             transformer=serialize,
         ):
@@ -106,38 +95,38 @@ class FeederController:
     @rpc.method
     async def get(self) -> FeederCheck | None:
         with suppress(DoesNotExistError):
-            if (feeder := self.service.get()) is None:
+            if (feeder := self.feeder_service.get()) is None:
                 return None
             return FeederCheck.from_model(feeder)
 
     @rpc.method
     def start(self) -> FeederCheck:
-        feeder = self.service.start()
+        feeder = self.feeder_service.start()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def check_presence(self) -> FeederCheck:
-        feeder = self.service.check_presence()
+        feeder = self.feeder_service.check_presence()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def check_pick_position(self) -> FeederCheck:
-        feeder = self.service.check_pick_position()
+        feeder = self.feeder_service.check_pick_position()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def adjust_pick_position(self, position: Vec3) -> FeederCheck:
-        feeder = self.service.adjust_pick_position(position)
+        feeder = self.feeder_service.adjust_pick_position(position)
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def confirm_pick_position(self) -> FeederCheck:
-        feeder = self.service.confirm_pick_position()
+        feeder = self.feeder_service.confirm_pick_position()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def skip(self) -> FeederCheck:
-        feeder = self.service.skip()
+        feeder = self.feeder_service.skip()
         return FeederCheck.from_model(feeder)
 
 

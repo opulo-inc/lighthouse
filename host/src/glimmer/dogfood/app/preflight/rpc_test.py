@@ -49,7 +49,7 @@ def service(
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(create_controllers(create_service=lambda: service)) as client:
+    async with rpc.create_test_client(create_controllers(service=service)) as client:
         yield client
 
 

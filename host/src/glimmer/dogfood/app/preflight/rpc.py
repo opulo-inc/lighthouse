@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Literal
@@ -31,45 +31,41 @@ from .service import Service
 
 def create_controllers(
     *,
-    create_service: Callable[[], Service],
+    service: Service,
 ):
     yield Controller(
-        create_service=create_service,
+        service=service,
     )
     yield mechanical_home.rpc.Controller(
-        create_service=lambda: create_service().mechanical_home,
+        service=service.mechanical_home,
     )
     yield visual_home.rpc.Controller(
-        create_service=lambda: create_service().visual_home,
+        service=service.visual_home,
     )
     yield primary_nozzle.rpc.Controller(
-        create_service=lambda: create_service().primary_nozzle,
+        service=service.primary_nozzle,
     )
     yield bottom_camera.rpc.Controller(
-        create_service=lambda: create_service().bottom_camera,
+        service=service.bottom_camera,
     )
     yield secondary_nozzle.rpc.Controller(
-        create_service=lambda: create_service().secondary_nozzle,
+        service=service.secondary_nozzle,
     )
     yield from feeders.rpc.create_controllers(
-        create_service=lambda: create_service().feeders,
+        service=service.feeders,
     )
     yield from boards.rpc.create_controllers(
-        create_service=lambda: create_service().boards,
+        service=service.boards,
     )
     yield review.rpc.Controller(
-        create_service=lambda: create_service().review,
+        service=service.review,
     )
 
 
 @rpc.controller(prefix="preflight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    create_service: Final[Callable[[], Service]]
-
-    @property
-    def service(self) -> Service:
-        return self.create_service()
+    service: Final[Service]
 
     @rpc.notifier
     async def changed(self):
