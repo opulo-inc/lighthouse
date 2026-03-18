@@ -142,19 +142,9 @@ class BottomCameraMachine(bottom_camera.IMachine):
         return self.pnp.settings.bottom_camera
 
     @override
-    def get_bottom_camera_position(self):
-        xy = self._settings.position
-        z = self._settings.focal_plane_z
-        return Vec3(xy, z)
-
-    @override
     def confirm_bottom_camera_position(self, position):
         self._settings.position = position.xy
         # NOTE: Z is ignored
-
-    @override
-    def get_bottom_camera_pixels_per_mm(self):
-        return self._settings.pixels_per_mm
 
     @override
     def confirm_bottom_camera_pixels_per_mm(self, pixels_per_mm: float):

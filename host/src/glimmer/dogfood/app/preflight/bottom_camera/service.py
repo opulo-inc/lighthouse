@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.managed_images.store import SupportsSaveImage
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common.datastore import IDatastore
@@ -31,15 +32,11 @@ class Service:
     def start(self) -> Check:
         with self.store.writer() as s:
             check = s.get(Check)
-
-            machine = self.machine
-
-            position = machine.get_bottom_camera_position()
-            pixels_per_mm = machine.get_bottom_camera_pixels_per_mm()
+            cal = s.get(Calibration)
 
             check.start(
-                position=position,
-                pixels_per_mm=pixels_per_mm,
+                position=cal.bottom_camera_position,
+                pixels_per_mm=cal.bottom_camera_pixels_per_mm,
             )
             s.save(check)
 
@@ -114,7 +111,7 @@ class Service:
             confirmed_position = check.confirm_measured_position()
             s.save(check)
 
-            self.machine.confirm_bottom_camera_position(confirmed_position)
+            self._save_position(confirmed_position)
 
             return check
 
@@ -125,9 +122,17 @@ class Service:
             confirmed_position = check.confirm_manual_position()
             s.save(check)
 
-            self.machine.confirm_bottom_camera_position(confirmed_position)
+            self._save_position(confirmed_position)
 
             return check
+
+    def _save_position(self, position: Vec3):
+        self.machine.confirm_bottom_camera_position(position)
+
+        with self.store.writer() as s:
+            cal = s.get(Calibration)
+            cal.bottom_camera_position = position
+            s.save(cal)
 
     def measure_pixels_per_mm(self) -> Check:
         with self.store.writer() as s:
@@ -161,7 +166,7 @@ class Service:
             pixels_per_mm = check.confirm_measured_pixels_per_mm()
             s.save(check)
 
-            self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
+            self._save_pixels_per_mm(pixels_per_mm)
 
         self._notify_done()
         return check
@@ -173,10 +178,18 @@ class Service:
             pixels_per_mm = check.confirm_manual_pixels_per_mm()
             s.save(check)
 
-            self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
+            self._save_pixels_per_mm(pixels_per_mm)
 
         self._notify_done()
         return check
+
+    def _save_pixels_per_mm(self, pixels_per_mm: float):
+        self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
+
+        with self.store.writer() as s:
+            cal = s.get(Calibration)
+            cal.bottom_camera_pixels_per_mm = pixels_per_mm
+            s.save(cal)
 
     def skip(self) -> Check:
         with self.store.writer() as s:

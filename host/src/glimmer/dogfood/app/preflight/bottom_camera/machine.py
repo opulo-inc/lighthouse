@@ -12,9 +12,7 @@ from glimmer.dogfood.app.preflight import measurement
 
 
 class IMachine(Protocol):
-    def get_bottom_camera_position(self) -> Vec3: ...
     def confirm_bottom_camera_position(self, position: Vec3) -> None: ...
-    def get_bottom_camera_pixels_per_mm(self) -> float: ...
     def confirm_bottom_camera_pixels_per_mm(self, pixels_per_mm: float) -> None: ...
 
     def measure_bottom_camera_position(
@@ -29,9 +27,7 @@ class IMachine(Protocol):
 
 def create_machine_stub() -> IMachine:
     stub = pstub.create(IMachine)
-    pstub.method(stub.get_bottom_camera_position).return_value = Vec3()
     pstub.method(stub.confirm_bottom_camera_position).return_value = None
-    pstub.method(stub.get_bottom_camera_pixels_per_mm).return_value = 1
     pstub.method(stub.confirm_bottom_camera_pixels_per_mm).return_value = None
     pstub.method(stub.move_bottom_camera_nozzle).return_value = None
     return stub

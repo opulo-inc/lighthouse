@@ -13,6 +13,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
 from glimmer.dogfood.app.preflight import measurement
@@ -30,10 +31,7 @@ INITIAL_PIXELS_PER_MM = 42
 
 @pytest.fixture
 def machine() -> IMachine:
-    machine = create_machine_stub()
-    pstub.method(machine.get_bottom_camera_position).return_value = INITIAL_POSITION
-    pstub.method(machine.get_bottom_camera_pixels_per_mm).return_value = INITIAL_PIXELS_PER_MM
-    return machine
+    return create_machine_stub()
 
 
 @pytest.fixture
@@ -41,6 +39,12 @@ def store() -> datastore.Memory:
     store = datastore.Memory()
     with store.writer() as s:
         s.save(model.Check())
+        s.save(
+            Calibration(
+                bottom_camera_position=INITIAL_POSITION,
+                bottom_camera_pixels_per_mm=INITIAL_PIXELS_PER_MM,
+            )
+        )
     return store
 
 
@@ -80,7 +84,9 @@ async def test_get(client: rpc.TestClient):
 
 
 @pytest.mark.asyncio
-async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_output: GeneratedOutputFixture):
+async def test_basic_flow(
+    store: datastore.Memory, client: rpc.TestClient, machine: IMachine, generated_output: GeneratedOutputFixture
+):
     check = await client.call("preflight.bottom_camera.get", result_type=Check)
     assert check.state == "initial"
 
@@ -148,6 +154,13 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
         "should have set the measured pixels_per_mm on the machine"
     )
 
+    # Check saved calibration
+    cal = store.get(Calibration)
+    assert cal.bottom_camera_position == expected_position, "calibration should have the measured position"
+    assert cal.bottom_camera_pixels_per_mm == expected_pixels_per_mm, (
+        "calibration should have the measured pixels_per_mm"
+    )
+
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
@@ -170,7 +183,9 @@ async def test_basic_flow(client: rpc.TestClient, machine: IMachine, generated_o
 
 
 @pytest.mark.asyncio
-async def test_manual_flow(client: rpc.TestClient, machine: IMachine, generated_output: GeneratedOutputFixture):
+async def test_manual_flow(
+    store: datastore.Memory, client: rpc.TestClient, machine: IMachine, generated_output: GeneratedOutputFixture
+):
     await client.call("preflight.bottom_camera.start", result_type=Check)
     await client.call("preflight.bottom_camera.move_to_initial", result_type=Check)
 
@@ -221,3 +236,10 @@ async def test_manual_flow(client: rpc.TestClient, machine: IMachine, generated_
 
     assert check.state == "done"
     assert check.outcome == "completed"
+
+    # Check saved calibration
+    cal = store.get(Calibration)
+    assert cal.bottom_camera_position == manual_position, "calibration should have the manual position"
+    assert cal.bottom_camera_pixels_per_mm == INITIAL_PIXELS_PER_MM, (
+        "calibration should have the initial pixels_per_mm since we confirmed the initial value after failed measurement"
+    )
