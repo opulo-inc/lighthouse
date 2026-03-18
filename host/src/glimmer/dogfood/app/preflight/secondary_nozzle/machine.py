@@ -14,8 +14,6 @@ from glimmer.dogfood.app.preflight import measurement
 
 class IMachine(Protocol):
     def get_secondary_nozzle_name(self) -> str: ...
-    def get_secondary_nozzle_reference_position(self) -> Vec3: ...
-    def get_secondary_nozzle_offset(self) -> Vec3: ...
     def confirm_secondary_nozzle_offset(self, offset: Vec3): ...
     def clear_secondary_nozzle_rotation(self): ...
     def measure_secondary_nozzle_position(
@@ -28,8 +26,6 @@ class IMachine(Protocol):
 def create_machine_stub() -> IMachine:
     stub = pstub.create(IMachine)
     pstub.method(stub.get_secondary_nozzle_name).return_value = "secondary"
-    pstub.method(stub.get_secondary_nozzle_reference_position).return_value = Vec3()
-    pstub.method(stub.get_secondary_nozzle_offset).return_value = Vec3()
     pstub.method(stub.confirm_secondary_nozzle_offset).return_value = None
     pstub.method(stub.clear_secondary_nozzle_rotation).return_value = None
     pstub.method(stub.measure_secondary_nozzle_position).return_value = Ok(measurement.XYMeasurement(Vec2()))

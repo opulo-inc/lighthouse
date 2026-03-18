@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app.managed_images.store import SupportsSaveImage
+from glimmer.dogfood.app.calibration import Calibration
+from glimmer.dogfood.app.managed_images import SupportsSaveImage
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common.datastore import IDatastore
 
@@ -31,12 +32,13 @@ class Service:
     def start(self) -> Check:
         with self.store.writer() as s:
             check = s.get(Check)
+            cal = s.get(Calibration)
 
             machine = self.machine
 
             name = machine.get_secondary_nozzle_name()
-            reference = machine.get_secondary_nozzle_reference_position()
-            offset = machine.get_secondary_nozzle_offset()
+            reference = cal.bottom_camera_position
+            offset = cal.secondary_nozzle_offset
 
             check.start(
                 name=name,
@@ -117,7 +119,7 @@ class Service:
             confirmed_offset = check.confirm_measured()
             s.save(check)
 
-            self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
+            self._save_offset(confirmed_offset)
 
         self._notify_done()
         return check
@@ -129,10 +131,18 @@ class Service:
             confirmed_offset = check.confirm_manual()
             s.save(check)
 
-            self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
+            self._save_offset(confirmed_offset)
 
         self._notify_done()
         return check
+
+    def _save_offset(self, confirmed_offset: Vec3):
+        with self.store.writer() as s:
+            cal = s.get(Calibration)
+            cal.secondary_nozzle_offset = confirmed_offset
+            s.save(cal)
+
+        self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
 
     def skip(self) -> Check:
         with self.store.writer() as s:

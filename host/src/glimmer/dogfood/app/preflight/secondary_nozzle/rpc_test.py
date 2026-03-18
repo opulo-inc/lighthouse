@@ -13,6 +13,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
 from glimmer.dogfood.app.preflight import measurement
@@ -33,8 +34,6 @@ MEASURED_POSITION = (REFERENCE_POSITION - INITIAL_OFFSET).xy
 @pytest.fixture
 def machine() -> IMachine:
     machine = create_machine_stub()
-    pstub.method(machine.get_secondary_nozzle_reference_position).return_value = REFERENCE_POSITION
-    pstub.method(machine.get_secondary_nozzle_offset).return_value = INITIAL_OFFSET
     pstub.method(machine.measure_secondary_nozzle_position).return_value = Ok(
         measurement.XYMeasurement(
             MEASURED_POSITION,
@@ -49,6 +48,12 @@ def store() -> datastore.Memory:
     store = datastore.Memory()
     with store.writer(silent=True) as s:
         s.save(model.Check())
+        s.save(
+            Calibration(
+                bottom_camera_position=REFERENCE_POSITION,
+                secondary_nozzle_offset=INITIAL_OFFSET,
+            )
+        )
     return store
 
 
@@ -89,6 +94,7 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
+    store: datastore.Memory,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -125,6 +131,10 @@ async def test_basic_flow(
         "should've saved the nozzle offset"
     )
 
+    # Check saved calibration
+    cal = store.get(Calibration)
+    assert cal.secondary_nozzle_offset == INITIAL_OFFSET, "should've saved the nozzle offset to calibration"
+
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
@@ -144,6 +154,7 @@ async def test_basic_flow(
 
 @pytest.mark.asyncio
 async def test_measure_fail_and_manual_flow(
+    store: datastore.Memory,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -180,6 +191,9 @@ async def test_measure_fail_and_manual_flow(
     assert check.outcome == "completed", "outcome should be completed"
     assert check.was_manual is True, "should be marked as manual"
 
+    # Check saved calibration
     assert pstub.method(machine.confirm_secondary_nozzle_offset).last_call == pstub.call(check.offset), (
-        "should've saved the manually confirmed nozzle offset"
+        "should've confirmed the manually confirmed nozzle offset"
     )
+    cal = store.get(Calibration)
+    assert cal.secondary_nozzle_offset == check.offset, "should've saved the nozzle offset to calibration"

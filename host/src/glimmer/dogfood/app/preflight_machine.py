@@ -241,17 +241,6 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
         return self.nozzle
 
     @override
-    def get_secondary_nozzle_reference_position(self):
-        xy = self.pnp.settings.bottom_camera.position
-        z = self.pnp.settings.bottom_camera.focal_plane_z
-        return Vec3(xy, z)
-
-    @override
-    def get_secondary_nozzle_offset(self):
-        xy = self.pnp.settings.nozzles[self.nozzle].offset
-        return Vec3(xy, 0)
-
-    @override
     def confirm_secondary_nozzle_offset(self, offset):
         self.pnp.save_nozzle_xy_offset(self.nozzle, offset.xy)
 
