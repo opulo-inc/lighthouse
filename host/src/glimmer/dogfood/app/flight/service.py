@@ -12,8 +12,8 @@ from typing import Final
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.job import Job
-from glimmer.dogfood.app.managed_images.store import SupportsSaveImage
 from glimmer.dogfood.common.datastore import DoesNotExistError, IDatastore, IWriter
 
 from .machine import IMachine
@@ -37,7 +37,7 @@ from .model import (
 @dataclass(kw_only=True, slots=True)
 class Service:
     store: Final[IDatastore]
-    images: Final[SupportsSaveImage]
+    image_writer: Final[managed_images.IWriter]
     machine: Final[IMachine]
 
     @contextmanager
@@ -335,10 +335,10 @@ class Service:
     def _save_align_result_image(self, result: MachineAlignResult) -> MachineAlignResult:
         match result:
             case Ok(aligned_part) if aligned_part.image is not None:
-                image_ref = self.images.save_image(aligned_part.image)
+                image_ref = self.image_writer.save(aligned_part.image)
                 return Ok(aligned_part.with_image_ref(image_ref))
             case Err(align_error) if align_error.image is not None:
-                image_ref = self.images.save_image(align_error.image)
+                image_ref = self.image_writer.save(align_error.image)
                 return Err(align_error.with_image_ref(image_ref))
             case _:
                 return result

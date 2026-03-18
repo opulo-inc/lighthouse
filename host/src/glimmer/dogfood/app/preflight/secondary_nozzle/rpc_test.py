@@ -13,9 +13,9 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import datastore, rpc
 from glimmer.vision.image import VisionImage
@@ -58,21 +58,16 @@ def store() -> datastore.Memory:
 
 
 @pytest.fixture
-def image_saver() -> SupportsSaveImageStub:
-    return SupportsSaveImageStub()
-
-
-@pytest.fixture
 def create_service(
     machine: IMachine,
     store: datastore.Memory,
-    image_saver: SupportsSaveImageStub,
+    image_saver: managed_images.WriterStub,
 ) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
             store=store,
-            images=image_saver,
+            image_writer=image_saver,
         )
 
     return factory

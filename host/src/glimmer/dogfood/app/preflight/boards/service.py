@@ -8,8 +8,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final, override
 
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.job import Job
-from glimmer.dogfood.app.managed_images.store import SupportsSaveImage
 from glimmer.dogfood.app.preflight import fiducial
 from glimmer.dogfood.common import datastore
 
@@ -19,7 +19,7 @@ from .model import BoardCheck, BoardState, Check, State
 @dataclass(kw_only=True, slots=True)
 class Service:
     store: Final[datastore.IDatastore]
-    images: Final[SupportsSaveImage]
+    image_writer: Final[managed_images.IWriter]
     machine: Final[fiducial.IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
@@ -28,7 +28,7 @@ class Service:
     def __post_init__(self):
         self.current_board = BoardService(
             store=self.store,
-            images=self.images,
+            image_writer=self.image_writer,
             machine=self.machine,
         )
 
@@ -84,7 +84,7 @@ class Service:
 @dataclass(kw_only=True, slots=True)
 class BoardService:
     store: Final[datastore.IDatastore]
-    images: Final[SupportsSaveImage]
+    image_writer: Final[managed_images.IWriter]
     machine: Final[fiducial.IMachine]
 
     current_fiducial: fiducial.Service = field(init=False)
@@ -92,7 +92,7 @@ class BoardService:
     def __post_init__(self):
         self.current_fiducial = fiducial.Service(
             store=_create_fiducial_store(self.store),
-            images=self.images,
+            image_writer=self.image_writer,
             machine=self.machine,
         )
 

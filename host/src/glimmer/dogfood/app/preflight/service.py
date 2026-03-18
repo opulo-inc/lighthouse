@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Final
 
-from glimmer.dogfood.app.managed_images import SupportsSaveImage
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.common import datastore
 
 from . import (
@@ -40,7 +40,7 @@ type CheckService = (
 @dataclass(kw_only=True)
 class Service:
     store: Final[datastore.IDatastore]
-    images: Final[SupportsSaveImage]
+    image_writer: Final[managed_images.IWriter]
     machine: Final[Machine]
 
     mechanical_home: mechanical_home.Service = field(init=False)
@@ -64,7 +64,7 @@ class Service:
         )
         self.visual_home = visual_home.Service(
             store=self._check_store,
-            images=self.images,
+            image_writer=self.image_writer,
             machine=self.machine.visual_home,
             on_done=self._handle_step_done,
         )
@@ -75,13 +75,13 @@ class Service:
         )
         self.bottom_camera = bottom_camera.Service(
             store=self._check_store,
-            images=self.images,
+            image_writer=self.image_writer,
             machine=self.machine.bottom_camera,
             on_done=self._handle_step_done,
         )
         self.secondary_nozzle = secondary_nozzle.Service(
             store=self._check_store,
-            images=self.images,
+            image_writer=self.image_writer,
             machine=self.machine.secondary_nozzle,
             on_done=self._handle_step_done,
         )
@@ -92,7 +92,7 @@ class Service:
         )
         self.boards = boards.Service(
             store=self._check_store,
-            images=self.images,
+            image_writer=self.image_writer,
             machine=self.machine.boards,
             on_done=self._handle_step_done,
         )

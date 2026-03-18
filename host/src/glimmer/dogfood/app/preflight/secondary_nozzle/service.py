@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.calibration import Calibration
-from glimmer.dogfood.app.managed_images import SupportsSaveImage
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common.datastore import IDatastore
 
@@ -21,7 +21,7 @@ from .model import Check, State
 @dataclass(kw_only=True, slots=True)
 class Service:
     store: Final[IDatastore]
-    images: Final[SupportsSaveImage]
+    image_writer: Final[managed_images.IWriter]
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
@@ -80,7 +80,7 @@ class Service:
             )
 
             result = measurement.save_result_image(
-                self.images,
+                self.image_writer,
                 result,
             )
 

@@ -9,7 +9,7 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.common import datastore, rpc
 
 from . import mechanical_home
@@ -35,20 +35,15 @@ def store(example_job) -> datastore.Memory:
 
 
 @pytest.fixture
-def image_saver() -> SupportsSaveImageStub:
-    return SupportsSaveImageStub()
-
-
-@pytest.fixture
 def service(
     machine: Machine,
     store: datastore.Memory,
-    image_saver: SupportsSaveImageStub,
+    image_saver: managed_images.WriterStub,
 ) -> Service:
     return Service(
         machine=machine,
         store=store,
-        images=image_saver,
+        image_writer=image_saver,
     )
 
 

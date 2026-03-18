@@ -27,9 +27,8 @@ class Datastore(SupportsLifespan, ds.IDatastore):
     default_calibration: Final[calibration.Calibration]
 
     _ds: ds.Memory = field(init=False, default_factory=ds.Memory)
-
+    _images: managed_images.Store = field(init=False)
     _calibration_storage: calibration.toml.Storage = field(init=False)
-    _images_storage: managed_images.FileStorage = field(init=False)
     _job_storage: job.toml.Storage = field(init=False)
 
     # NOTE: Datastore currently has a single coarse lock for all mutation operations, since Glimmer more or less acts as
@@ -49,7 +48,7 @@ class Datastore(SupportsLifespan, ds.IDatastore):
             path=self.config_root / "job.toml",
             scheduler=self.scheduler,
         )
-        self._images_storage = managed_images.FileStorage(
+        self._images = managed_images.Store(
             root_path=self.state_root / "images",
         )
 
@@ -63,7 +62,7 @@ class Datastore(SupportsLifespan, ds.IDatastore):
         self._log.info("Loading persistent data...")
         self.load()
 
-        with lifespan.enter(self._images_storage):
+        with lifespan.enter(self._images):
             yield
 
         self.save_all()
@@ -86,8 +85,8 @@ class Datastore(SupportsLifespan, ds.IDatastore):
             self._calibration_storage.save(s.get(calibration.Calibration))
 
     @property
-    def images(self) -> managed_images.IStore:
-        return self._images_storage
+    def images(self) -> managed_images.Store:
+        return self._images
 
     @contextmanager
     @override

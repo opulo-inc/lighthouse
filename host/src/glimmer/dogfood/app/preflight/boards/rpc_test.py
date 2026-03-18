@@ -9,10 +9,9 @@ from collections.abc import AsyncGenerator, Callable
 import pytest
 import pytest_asyncio
 
-from glimmer.dogfood.app import job
+from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
-from glimmer.dogfood.app.preflight.fiducial.machine import IMachine, create_machine_stub
+from glimmer.dogfood.app.preflight.fiducial import IMachine, create_machine_stub
 from glimmer.dogfood.common import datastore, rpc
 
 from . import model
@@ -60,21 +59,16 @@ def confirmed_boards(store: datastore.Memory) -> None:
 
 
 @pytest.fixture
-def image_saver() -> SupportsSaveImageStub:
-    return SupportsSaveImageStub()
-
-
-@pytest.fixture
 def create_service(
     machine: IMachine,
     store: datastore.Memory,
-    image_saver: SupportsSaveImageStub,
+    image_saver: managed_images.WriterStub,
 ) -> Callable[[], Service]:
     def factory():
         return Service(
             machine=machine,
             store=store,
-            images=image_saver,
+            image_writer=image_saver,
         )
 
     return factory

@@ -8,9 +8,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from glimmer.dogfood.app import job
-from glimmer.dogfood.app.job.models import Job
-from glimmer.dogfood.app.managed_images.store import SupportsSaveImageStub
+from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.common import datastore
 
 from .machine import IMachine
@@ -40,15 +38,15 @@ def store(example_job: job.Job) -> datastore.Memory:
 
 
 @pytest.fixture
-def image_saver() -> SupportsSaveImageStub:
-    return SupportsSaveImageStub()
+def image_saver() -> managed_images.WriterStub:
+    return managed_images.WriterStub()
 
 
 @pytest.fixture
-def service(store: datastore.Memory, image_saver: SupportsSaveImageStub, machine: IMachine) -> Service:
+def service(store: datastore.Memory, image_saver: managed_images.WriterStub, machine: IMachine) -> Service:
     return Service(
         store=store,
-        images=image_saver,
+        image_writer=image_saver,
         machine=machine,
     )
 
@@ -64,12 +62,12 @@ class Helper:
         return self.machine_stubber.machine
 
     @property
-    def job(self) -> Job:
-        return self.store.get(Job)
+    def job(self) -> job.Job:
+        return self.store.get(job.Job)
 
     @property
     def job_save_count(self) -> int:
-        return self.store.singleton_save_counts[Job]
+        return self.store.singleton_save_counts[job.Job]
 
     @property
     def flight(self) -> Flight:

@@ -58,7 +58,7 @@ class App:
 
         self.preflight = preflight.Service(
             store=self.datastore,
-            images=self.datastore.images,
+            image_writer=self.datastore.images,
             machine=preflight_machine.create_machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
@@ -67,7 +67,7 @@ class App:
 
         self.flight = flight.Service(
             store=self.datastore,
-            images=self.datastore.images,
+            image_writer=self.datastore.images,
             machine=flight_machine.Machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
