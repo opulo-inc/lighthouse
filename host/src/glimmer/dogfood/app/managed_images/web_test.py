@@ -15,19 +15,19 @@ from ulid import ULID
 
 from glimmer.common import canvas2d
 
-from .file_storage import FileStorage
+from .store import Store
 from .web import Handlers
 
 
 @pytest.fixture
-def storage(tmp_path: Path):
-    storage = FileStorage(root_path=tmp_path, max_in_memory=1)
-    return storage
+def store(tmp_path: Path):
+    store = Store(root_path=tmp_path, max_in_memory=1)
+    return store
 
 
 @pytest_asyncio.fixture
-async def client(storage: FileStorage, aiohttp_client: AiohttpClient) -> TestClient:
-    handlers = Handlers(images=storage)
+async def client(store: Store, aiohttp_client: AiohttpClient) -> TestClient:
+    handlers = Handlers(images=store)
     app = web.Application()
     app.add_routes(handlers.routes())
     client = await aiohttp_client(app)
@@ -35,7 +35,7 @@ async def client(storage: FileStorage, aiohttp_client: AiohttpClient) -> TestCli
 
 
 @pytest.mark.asyncio
-async def test_basics(storage: FileStorage, client: TestClient):
+async def test_basics(store: Store, client: TestClient):
     # Check the image list, it should be empty
     resp = await client.get("/managed-images")
     assert resp.status == 200
@@ -45,12 +45,12 @@ async def test_basics(storage: FileStorage, client: TestClient):
     # Add an image, since it's the first one it should remain in memory.
     img1 = canvas2d.ImageBitmap.create(10, 10)
     img1_bytes = img1.encode("png")
-    ref1 = storage.save_image(img1)
+    ref1 = store.save(img1)
 
     # Add another, this should evict the first to disk.
     img2 = canvas2d.ImageBitmap.create(20, 20)
     img2_bytes = img2.encode("png")
-    ref2 = storage.save_image(img2)
+    ref2 = store.save(img2)
 
     # Check the image list
     resp = await (await client.get("/managed-images")).json()

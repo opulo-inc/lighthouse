@@ -4,20 +4,18 @@
 
 from __future__ import annotations
 
-from .file_storage import FileStorage
-from .ref import Image, ImageLike, ImageOrRef, ImageRef
-from .store import IStore, SupportsReadImage, SupportsSaveImage, SupportsSaveImageStub
-from .web import Handlers
+from . import web
+from .model import Image, ImageLike, ImageOrRef, ImageRef, IReader, IWriter, WriterStub
+from .store import Store
 
 __all__ = [
-    "FileStorage",
-    "Handlers",
-    "IStore",
+    "IReader",
+    "IWriter",
     "Image",
     "ImageLike",
     "ImageOrRef",
     "ImageRef",
-    "SupportsReadImage",
-    "SupportsSaveImage",
-    "SupportsSaveImageStub",
+    "Store",
+    "WriterStub",
+    "web",
 ]
