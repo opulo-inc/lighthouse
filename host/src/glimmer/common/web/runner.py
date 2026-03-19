@@ -37,7 +37,7 @@ class WebAppRunner:
             self.app,
             handle_signals=is_main_thread,
             shutdown_timeout=self.shutdown_timeout,
-            handler_cancellation=True,
+            handler_cancellation=False,
         )
 
         await runner.setup()
