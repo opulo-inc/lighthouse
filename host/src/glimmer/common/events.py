@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Generator, Hashable, Iterable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Any, Protocol, override, runtime_checkable
 
@@ -29,7 +30,7 @@ class Listen[**T](Protocol):
 
 
 @dataclass(slots=True, repr=False, frozen=True)
-class RemoveListener:
+class RemoveListener(AbstractContextManager):
     """A callable that removes a listener when called, returned by `Listen` and `IListenable.add_listener()`.
 
     Presented as a small wrapper instead of a bare callable so that it can be used as a context manager to automatically
@@ -44,10 +45,12 @@ class RemoveListener:
     def __call__(self):
         self._remove_callback()
 
-    def __enter__(self):
+    @override
+    def __enter__(self):  # pyright: ignore[reportMissingSuperCall]
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    @override
+    def __exit__(self, exc_type, exc_val, exc_tb):  # pyright: ignore[reportMissingSuperCall]
         self._remove_callback()
 
 
