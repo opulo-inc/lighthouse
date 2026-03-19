@@ -51,7 +51,12 @@ class MJPEGStreamHandler:
         self._frame_num = initial_frame_number
 
         log_color = colormaps.wheel(self.id, step=15)
-        self._log = log.named(f"{log.context.get('prefix', '')} [{log_color}]{self.id}[/]")
+
+        def prefixer(record):
+            record.message = f"[{log_color}]{self.id}[/] ● {record.message}"
+
+        self._log = log.attach(prefixer)
+
         self._log_frames = log_frames
 
     @functools.cached_property

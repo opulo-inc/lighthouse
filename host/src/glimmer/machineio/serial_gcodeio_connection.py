@@ -8,7 +8,7 @@ import contextlib
 import threading
 from queue import Empty, SimpleQueue
 
-from glimmer.common import logging
+from glimmer.common import colormaps, logging
 from glimmer.common.threading.looping import LoopingThread
 from glimmer.common.threading.promise import Promise
 from glimmer.common.timeout import Timeout, TimeoutLike
@@ -58,7 +58,16 @@ class SerialGCodeIOConnection:
         self.name = self.io.name
         self.promise = Promise()
 
-        self._log = logging.named(f"gcode:{self.name}")
+        def log_prefixer(record):
+            num = record.context.pop("num", None)
+
+            if not num:
+                return
+
+            color = colormaps.wheel(num, step=15)
+            record.message = f"[{color}]{num}[/]: {record.message}"
+
+        self._log = logging.named(f"gcode:{self.name}").attach(log_prefixer)
 
         self._reply_timeout = Timeout.ensure_timeout(reply_timeout)
         self._request_count = 0

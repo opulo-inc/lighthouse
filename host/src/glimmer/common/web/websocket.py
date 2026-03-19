@@ -115,8 +115,12 @@ class Connection:
     _log: logging.Logger = field(init=False)
 
     def __post_init__(self):
-        color = colormaps.wheel(self.id, step=15)
-        self._log = logging.named(f"ws [{color}]{self.id}[/]")
+        log_color = colormaps.wheel(self.id, step=15)
+
+        def prefixer(record):
+            record.message = f"[{log_color}]{self.id}[/] ● {record.message}"
+
+        self._log = logging.named("websocket.connection").attach(prefixer)
 
         if self.request.transport is not None:
             peername = self.request.transport.get_extra_info("peername")
