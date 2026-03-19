@@ -5,6 +5,7 @@
 from unittest import mock
 
 import pytest
+from loglady import CapturedException
 
 from glimmer.common.threading import promise
 
@@ -109,6 +110,8 @@ def test_gcodeio_error():
 
     disconnected_callback.assert_called_once()
     err = disconnected_callback.call_args[0][0]
-    assert gcodeio.state().error is err
     assert isinstance(err, OSError)
-    assert "read error" in err.args[0]
+
+    captured = gcodeio.state().error
+    assert isinstance(captured, CapturedException)
+    assert "read error" in captured.string

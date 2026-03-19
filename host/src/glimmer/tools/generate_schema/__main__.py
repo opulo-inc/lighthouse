@@ -21,11 +21,10 @@ import glimmer.dogfood.app.rpc.cameraio
 import glimmer.dogfood.common.rpc.meta_controller
 from glimmer.common import logging
 from glimmer.common.geometry import Angle, Vec2, Vec3
-from glimmer.common.pydantic_ext import ExceptionAsStr
 from glimmer.common.resources import git_root
 
 from .collector import Collector
-from .converter import AliasMapper, Converter, Options, SimpleMapper
+from .converter import Converter, Options, SimpleMapper
 
 log = logging.named("converter")
 
@@ -58,7 +57,6 @@ MAPPERS = [
     SimpleMapper(type=Vec3),
     SimpleMapper(type=Angle),
     SimpleMapper(type=ULID),
-    AliasMapper(type=ExceptionAsStr, alias="string"),
 ]
 
 

@@ -5,6 +5,7 @@
 import threading
 from typing import override
 
+from loglady import CapturedException
 from serial import SerialException
 
 from glimmer.common import logging
@@ -99,7 +100,7 @@ class SerialGCodeIO(IGCodeIO):
             self._connected = False
             self._update_state(
                 connected=self._connected,
-                error=reason,
+                error=CapturedException.create(reason),
             )
 
             if self._connection:

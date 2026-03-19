@@ -7,9 +7,9 @@
 from typing import Protocol, override
 
 import pydantic
+from loglady import CapturedException
 
 from glimmer.common.events import Event
-from glimmer.common.pydantic_ext import ExceptionAsStr
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
 
@@ -17,7 +17,7 @@ from glimmer.common.threading.promise import Promise
 class GCodeIOState(pydantic.BaseModel):
     connected: bool = False
     port: str | None = None
-    error: ExceptionAsStr | None = None
+    error: CapturedException | None = None
 
 
 class IGCodeIO(Protocol):

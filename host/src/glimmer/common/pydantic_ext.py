@@ -5,7 +5,7 @@
 """Pydantic helpers."""
 
 from collections.abc import Callable
-from typing import Annotated, Any, Protocol, overload
+from typing import Any, Protocol, overload
 
 import pydantic
 import pydantic_core
@@ -73,20 +73,6 @@ def model_diff[T: pydantic.BaseModel](a: T, b: T) -> dict[str, Any]:
 
 class SupportsPydanticCoreSchema(Protocol):
     def __get_pydantic_core_schema__(self) -> Any: ...
-
-
-class _ExceptionAsStrSchema:
-    @classmethod
-    def __get_pydantic_core_schema__(
-        cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
-    ) -> core_schema.CoreSchema:
-        return core_schema.is_instance_schema(
-            Exception,
-            serialization=core_schema.to_string_ser_schema(),
-        )
-
-
-ExceptionAsStr = Annotated[Exception, _ExceptionAsStrSchema]
 
 
 def mixin_pydantic_custom_type_as_dict[T: type](cls: T, fields: dict[str, type]) -> T:

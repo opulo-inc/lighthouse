@@ -7,11 +7,12 @@ from __future__ import annotations
 from typing import Literal, Protocol, Self
 
 import pydantic
+from loglady import CapturedException
 
 from glimmer.common.canvas2d import IImageBitmap, ImageTransforms
 from glimmer.common.events import Event
 from glimmer.common.geometry import Vec2
-from glimmer.common.pydantic_ext import ExceptionAsStr, model_replace
+from glimmer.common.pydantic_ext import model_replace
 
 from . import v4l2
 
@@ -148,7 +149,7 @@ class CameraState(pydantic.BaseModel):
     is_streaming: bool = False
     stream_url: str | None = None
     snapshot_url: str | None = None
-    stream_error: ExceptionAsStr | None = None
+    stream_error: CapturedException | None = None
 
 
 class CameraSettings(pydantic.BaseModel):
@@ -182,7 +183,7 @@ class ICameraStreamer(Protocol):
     def snapshot_url(self) -> str | None: ...
     def start(self) -> None: ...
     def stop(self) -> None: ...
-    def error(self) -> Exception | None: ...
+    def error(self) -> CapturedException | None: ...
 
 
 class ICameraSnapshotter(Protocol):

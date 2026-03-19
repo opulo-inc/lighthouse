@@ -44,5 +44,5 @@ class ExternalStreamer(ICameraStreamer):
         pass
 
     @override
-    def error(self) -> Exception | None:
+    def error(self):
         return None

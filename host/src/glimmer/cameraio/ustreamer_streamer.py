@@ -8,6 +8,8 @@ from pathlib import Path
 from subprocess import SubprocessError
 from typing import override
 
+from loglady import CapturedException
+
 from glimmer.common import logging
 from glimmer.common.aio.process import Process
 from glimmer.common.aio.runner_thread import RunnerThread
@@ -91,8 +93,8 @@ class UstreamerStreamer(ICameraStreamer):
         self._thread.stop()
 
     @override
-    def error(self) -> Exception | None:
-        return self._thread.promise.error
+    def error(self):
+        return CapturedException.create(self._thread.promise.error)
 
 
 class UnexpectedStreamExitError(StreamingError):
