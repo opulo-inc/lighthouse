@@ -77,7 +77,7 @@ class Store(SupportsLifespan, IReader, IWriter):
 
     def clean_all(self):
         """Deletes all images in the disk storage location, even those from previous runs. Use with caution."""
-        self._log.warn("removing all images from disk", root=self.root_path)
+        self._log.warn(f"removing all images from `{self.root_path}`")
         if not self.root_path.exists():
             return
         shutil.rmtree(self.root_path)
