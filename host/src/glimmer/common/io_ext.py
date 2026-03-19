@@ -10,6 +10,8 @@ from os import PathLike
 from pathlib import Path
 from typing import Protocol, cast, runtime_checkable
 
+# TODO: Python 3.14 introduces protocols that can replace `SupportsWrite` and `SupportsRead`.
+
 
 @runtime_checkable
 class SupportsWrite[T](Protocol):
