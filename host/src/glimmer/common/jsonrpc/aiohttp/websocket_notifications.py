@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import aiohttp.web
 
-from glimmer.common.aio.types import AsyncCoroutine
+from glimmer.common import logging
 from glimmer.common.jsonrpc import sansio
 from glimmer.common.web import websocket
 
@@ -41,18 +41,24 @@ class WebsocketNotifications:
         )
 
     async def _handler(self, request: aiohttp.web.Request):
+        log = logging.named("jsonrpc.notifications")
+
         async with self.connections.connect(request) as connection:
             async with asyncio.TaskGroup() as tg:
-                sender = tg.create_task(self._sender(connection.send_str))
+                sender = tg.create_task(self._sender(connection))
 
                 async for _ in connection:
                     pass
+
+                log.info("client stopped sending messages, closing connection")
 
                 sender.cancel()
 
             return connection.socket
 
-    async def _sender(self, send: Callable[[str], AsyncCoroutine[None]]):
+    async def _sender(self, connection: websocket.Connection):
+        log = logging.named("jsonrpc.notifications")
         async for notification in self.subscribe():
+            log.debug(f"notifying {connection.id} of {notification.name}")
             # TODO: Handle encode errors
-            await send(notification.encode())
+            await connection.send_str(notification.encode())
