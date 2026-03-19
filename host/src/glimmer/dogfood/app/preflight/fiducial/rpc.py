@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable
-from contextlib import suppress
+from collections.abc import Callable
+from contextlib import AbstractContextManager, suppress
 from dataclasses import dataclass
 from typing import Final, Protocol
 
@@ -20,34 +20,23 @@ from . import model as m
 from .service import Service
 
 
-class SavedStreamCreator(Protocol):
-    def __call__(self, transformer: Callable[[m.Check], Check]) -> AsyncGenerator[Check]: ...
+class ChangedNotifier(Protocol):
+    def __call__(self, notify, to_schema: Callable[[m.Check], Check]) -> AbstractContextManager: ...
 
 
 @rpc.controller(prefix="preflight.fiducial")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    create_service: Final[Callable[[], Service]]
+    service: Service
 
     # NOTE: This is handled separately from `store` since fiducial.Check items don't typically live at the top level
     # of the datastore. Instead, they're nested under some other item (e.g. BoardCheck) that represents the overall
     # state of the board. This is provided by `boards.rpc` when nested under boards.
-    create_saved_stream: Final[SavedStreamCreator]
-
-    @property
-    def service(self) -> Service:
-        return self.create_service()
+    changed_notifier: Final[ChangedNotifier]
 
     @rpc.notifier
-    async def changed(self) -> AsyncGenerator[Check | None]:
-        yield await self.get()
-
-        stream = self.create_saved_stream(
-            Check.from_model,
-        )
-
-        async for saved in stream:
-            yield saved
+    def changed(self, notify):
+        return self.changed_notifier(notify, Check.from_model)
 
     @rpc.method
     async def get(self) -> Check | None:

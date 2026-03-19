@@ -16,7 +16,7 @@ from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import check_saved_stream
+from glimmer.dogfood.app.preflight.check import check_saved_notifier
 from glimmer.dogfood.common import datastore, rpc
 from glimmer.vision.image import VisionImage
 
@@ -65,18 +65,18 @@ def service(
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async def create_saved_stream(transformer):
+    def changed_notifier(notify, to_schema):
         store = service.store
-        async for saved in check_saved_stream(
-            store,
-            model.Check,
-            transformer,
-        ):
-            yield saved
+        return check_saved_notifier(
+            notify=notify,
+            store=store,
+            check_type=model.Check,
+            to_schema=to_schema,
+        )
 
     controller = Controller(
-        create_service=lambda: service,
-        create_saved_stream=create_saved_stream,
+        service=service,
+        changed_notifier=changed_notifier,
     )
     async with rpc.create_test_client(controller) as client:
         yield client

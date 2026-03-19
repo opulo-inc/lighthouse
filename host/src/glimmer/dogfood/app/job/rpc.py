@@ -8,7 +8,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.event_stream import stream
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
@@ -24,21 +23,18 @@ class Controller:
     service: Final[Service]
 
     @rpc.notifier
-    async def changed(self):
-        yield await self.get()
+    def changed(self, notify):
+        notify(Job.from_model(self.service.get()))
 
-        def transformer(event: SavedEvent) -> Job | None:
+        def handle_saved(event: SavedEvent) -> Job | None:
             saved = event.value
 
             if not isinstance(saved, m.Job):
-                return None
+                return
 
-            return Job.from_model(saved)
+            notify(Job.from_model(saved))
 
-        with stream(self.service.store.on_saved, transformer=transformer) as events:
-            async for saved in events:
-                if saved is not None:
-                    yield saved
+        return self.service.store.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Job:

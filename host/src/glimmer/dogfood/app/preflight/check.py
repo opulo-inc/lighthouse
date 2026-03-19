@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
-from glimmer.common.event_stream import stream
+from glimmer.common.events import RemoveListener
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.common import datastore
 
@@ -45,35 +46,27 @@ class CheckSavedDetails:
     details: Any | None = None
 
 
-async def check_saved_stream[T: Check, R](
+def check_saved_notifier[T: Check, R](
+    notify,  # TODO: Type
     store: datastore.IDatastore,
     check_type: type[T],
-    transformer: Callable[[T], R | None] = (lambda x: x),
-) -> AsyncGenerator[R]:
-    """A helper for creating a filtered, serializable stream for a specific `Check`. This is used by the RPC controllers
-    to provide notifier implementations.
-    """
-    filtered_transformer: Callable[..., Any | None] = create_filtered_transformer(
-        check_type=check_type, next=transformer
-    )
+    to_schema: Callable[[T], R | None] = (lambda x: x),
+) -> RemoveListener:
+    def convert_and_notify(value):
+        if value is None:
+            return
+        notify(to_schema(value))
 
-    with stream(store.on_saved, transformer=filtered_transformer) as events:
-        async for event in events:
-            if event is not None:
-                yield event
+    with suppress(datastore.DoesNotExistError), store.reader() as r:
+        convert_and_notify(r.get(check_type))
 
-
-def create_filtered_transformer[T: Check](check_type: type[T], next: Callable[[T], Any]):
-    def transformer(event: datastore.SavedEvent):
-        if event.value is None:
-            return None
-
+    def handle_saved(event: datastore.SavedEvent):
         if isinstance(event.value, check_type):
-            return next(event.value)
+            convert_and_notify(event.value)
+            return
 
         if isinstance(event.details, CheckSavedDetails) and isinstance(event.details.check, check_type):
-            return next(event.details.check)
+            convert_and_notify(event.details.check)
+            return
 
-        return None
-
-    return transformer
+    return store.on_saved(handle_saved)

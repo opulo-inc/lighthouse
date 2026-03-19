@@ -13,7 +13,7 @@ from attr import dataclass
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import fiducial
-from glimmer.dogfood.app.preflight.check import Outcome, check_saved_stream
+from glimmer.dogfood.app.preflight.check import Outcome, check_saved_notifier
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.datastore import DoesNotExistError
 
@@ -25,31 +25,26 @@ def create_controllers(*, service: Service):
     yield Controller(service=service)
     yield BoardController(service=service)
 
-    async def create_fiducial_saved_stream(transformer):
-        def wrapped_transformer(check: m.Check):
-            current_board = check.current_board
-            if current_board is None:
+    def fiducial_saved_notifier(notify, to_schema):
+        def to_schema_wrapper(check: m.Check):
+            if (board := check.current_board) is None:
                 return None
 
-            current_fiducial = current_board.current_fiducial
-            if current_fiducial is None:
+            if (fid := board.current_fiducial) is None:
                 return None
 
-            return transformer(current_fiducial)
+            return to_schema(fid)
 
-        store = service.store
-
-        async for saved in check_saved_stream(
-            store,
-            m.Check,
-            wrapped_transformer,
-        ):
-            if saved is not None:
-                yield saved
+        return check_saved_notifier(
+            notify=notify,
+            store=service.store,
+            check_type=m.Check,
+            to_schema=to_schema_wrapper,
+        )
 
     yield fiducial.rpc.Controller(
-        create_service=lambda: service.current_board.current_fiducial,
-        create_saved_stream=create_fiducial_saved_stream,
+        service=service.current_board.current_fiducial,
+        changed_notifier=fiducial_saved_notifier,
     )
 
 
@@ -59,15 +54,13 @@ class Controller:
     service: Final[Service]
 
     @rpc.notifier
-    async def changed(self):
-        yield await self.get()
-
-        async for saved in check_saved_stream(
+    def changed(self, notify):
+        return check_saved_notifier(
+            notify=notify,
             store=self.service.store,
             check_type=m.Check,
-            transformer=Check.from_model,
-        ):
-            yield saved
+            to_schema=Check.from_model,
+        )
 
     @rpc.method
     async def get(self) -> Check | None:
@@ -106,20 +99,18 @@ class BoardController:
         return self.service.current_board
 
     @rpc.notifier
-    async def changed(self):
-        yield await self.get()
-
-        def transformer(check: m.Check):
+    def changed(self, notify):
+        def to_schema(check: m.Check):
             if (board := check.current_board) is None:
                 return None
             return BoardCheck.from_model(board)
 
-        async for saved in check_saved_stream(
+        return check_saved_notifier(
+            notify=notify,
             store=self.board_service.store,
             check_type=m.Check,
-            transformer=transformer,
-        ):
-            yield saved
+            to_schema=to_schema,
+        )
 
     @rpc.method
     async def get(self) -> BoardCheck | None:

@@ -9,7 +9,6 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from glimmer.common.event_stream import stream
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.datastore import DoesNotExistError, SavedEvent
@@ -68,18 +67,15 @@ class Controller:
     service: Final[Service]
 
     @rpc.notifier
-    async def changed(self):
-        yield await self.get()
+    def changed(self, notify):
+        with suppress(DoesNotExistError):
+            notify(Preflight.from_model(self.service.get()))
 
-        def transformer(event: SavedEvent):
-            if not isinstance(event.value, m.Preflight):
-                return None
-            return Preflight.from_model(event.value)
+        def handle_saved(event: SavedEvent):
+            if isinstance(event.value, m.Preflight):
+                notify(Preflight.from_model(event.value))
 
-        with stream(self.service.store.on_saved, transformer=transformer) as events:
-            async for saved in events:
-                if saved is not None:
-                    yield saved
+        return self.service.store.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Preflight | None:

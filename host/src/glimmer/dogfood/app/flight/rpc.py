@@ -5,12 +5,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 
 from loglady import CapturedException
 
-from glimmer.common.event_stream import stream_many
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema, cached_converter, exception_to_schema
@@ -35,36 +34,29 @@ class Controller:
         return self.autopilot.flight
 
     @rpc.notifier
-    async def changed(self):
-        yield await self.get()
+    @contextmanager
+    def changed(self, notify):
+        ap = self.autopilot
+        store = ap.flight.store
 
-        def transformer(event):
-            match event:
-                case ap.AutopilotState():
-                    pass
-                case SavedEvent(value=m.Flight()):
-                    pass
-                case _:
-                    return None
+        def notify_flight():
+            notify(Flight.from_autopilot_or_none(ap))
 
-            with suppress(DoesNotExistError):
-                return Flight.from_autopilot(self.autopilot)
+        notify_flight()
 
-        with stream_many(
-            self.autopilot.on_state_changed,
-            self.flight.store.on_saved,
-            transformer=transformer,
-        ) as events:
-            async for flight in events:
-                if flight is None:
-                    continue
-                yield flight
+        def handle_autopilot_state_changed(_):
+            notify_flight()
+
+        def handle_saved(event: SavedEvent):
+            if isinstance(event.value, m.Flight):
+                notify_flight()
+
+        with ap.on_state_changed(handle_autopilot_state_changed), store.on_saved(handle_saved):
+            yield
 
     @rpc.method
     async def get(self) -> Flight | None:
-        with suppress(DoesNotExistError):
-            return Flight.from_autopilot(self.autopilot)
-        return None
+        return Flight.from_autopilot_or_none(self.autopilot)
 
     @rpc.method
     async def get_placement(self, *, board_name: str, placement_name: str) -> Placement | None:
@@ -312,6 +304,12 @@ class Flight(Schema, frozen=True):
 
     total_placements: int
     completed_placements: int
+
+    @classmethod
+    def from_autopilot_or_none(cls, autopilot: ap.Autopilot) -> Flight | None:
+        with suppress(DoesNotExistError):
+            return cls.from_autopilot(autopilot)
+        return None
 
     @classmethod
     def from_autopilot(cls, autopilot: ap.Autopilot):

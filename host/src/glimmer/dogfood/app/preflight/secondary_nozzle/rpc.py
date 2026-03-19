@@ -11,7 +11,7 @@ from typing import Final
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import Outcome, check_saved_stream
+from glimmer.dogfood.app.preflight.check import Outcome, check_saved_notifier
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.datastore import DoesNotExistError
 
@@ -25,15 +25,13 @@ class Controller:
     service: Final[Service]
 
     @rpc.notifier
-    async def changed(self):
-        yield await self.get()
-
-        async for saved in check_saved_stream(
+    def changed(self, notify):
+        return check_saved_notifier(
+            notify=notify,
             store=self.service.store,
             check_type=m.Check,
-            transformer=Check.from_model,
-        ):
-            yield saved
+            to_schema=Check.from_model,
+        )
 
     @rpc.method
     async def get(self) -> Check | None:

@@ -17,6 +17,10 @@ from .models import Job
 class Service:
     store: Final[IDatastore]
 
+    def get(self) -> Job:
+        with self.store.reader() as reader:
+            return reader.get(Job)
+
     def set_feeder_enabled(self, *, feeder_name: str, is_enabled: bool):
         with self.store.writer() as session:
             job = session.get(Job)
