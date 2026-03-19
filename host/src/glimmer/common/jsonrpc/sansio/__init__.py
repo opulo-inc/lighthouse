@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from . import dispatcher
+from .captured_notifications import CapturedNotifications
 from .errors import InvalidMethodError, InvalidParametersError, MethodNotFoundError, RequestError, RPCError, abort
 from .messages import (
     Error,
@@ -29,6 +30,7 @@ from .types import ErrorCode, ErrorData, MessageID, ParameterValues, Result
 __all__ = [
     "AsyncMethod",
     "AsyncMethodFn",
+    "CapturedNotifications",
     "ErrResponse",
     "Error",
     "ErrorCode",

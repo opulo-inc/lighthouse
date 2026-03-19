@@ -5,6 +5,7 @@
 from .sansio import (
     AsyncMethod,
     AsyncMethodFn,
+    CapturedNotifications,
     Error,
     ErrorCode,
     ErrResponse,
@@ -26,6 +27,7 @@ from .sansio import (
 __all__ = [
     "AsyncMethod",
     "AsyncMethodFn",
+    "CapturedNotifications",
     "ErrResponse",
     "Error",
     "ErrorCode",
