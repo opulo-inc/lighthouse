@@ -7,7 +7,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import functools
-import inspect
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -16,13 +15,13 @@ from typing import Protocol, TypeIs, cast, override
 from ulid import ULID
 
 from glimmer.common import background, jsonrpc
-from glimmer.common.aio.types import AsyncFunction
+from glimmer.common.aio.types import AsyncFunction, is_async_function
 from glimmer.common.events import Event
 from glimmer.common.time_ext import time_ms
 
 
 def is_blocking(fn: jsonrpc.MethodFn) -> TypeIs[jsonrpc.AsyncMethodFn]:
-    return not inspect.iscoroutinefunction(fn)
+    return not is_async_function(fn)
 
 
 @dataclass(repr=False, slots=True)

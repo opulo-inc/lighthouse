@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Self, override
 
@@ -23,7 +23,6 @@ from .messages import ParameterValues, Response, Result
 
 type MethodFnReturn = Response | Result
 type AsyncMethodFn = Callable[..., Awaitable[MethodFnReturn]]
-type AsyncGeneratorMethodFn = Callable[..., AsyncGenerator]
 type SyncMethodFn = Callable[..., MethodFnReturn]
 type MethodFn = AsyncMethodFn | SyncMethodFn
 type JSONSchema = dict[str, Any]
