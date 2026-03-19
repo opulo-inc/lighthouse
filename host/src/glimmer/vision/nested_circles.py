@@ -22,14 +22,14 @@ from .features import canny_edge
 from .filters import blur_gaussian
 from .image import VisionImage
 
-NestedCircleGroups = list[list[TupleXYR]]
+type NestedCircleGroups = list[list[TupleXYR]]
 
 
 @dataclass(kw_only=True, frozen=True)
 class FindNestedCirclesResult:
     image: VisionImage = field(repr=False)
 
-    groups: list[list[TupleXYR]] = field(default_factory=list, repr=False)
+    groups: NestedCircleGroups = field(default_factory=list, repr=False)
     contours: list[Contour] = field(default_factory=list, repr=False)
     unfiltered_circles: list[TupleXYR] = field(default_factory=list, repr=False)
     filtered_circles: list[TupleXYR] = field(default_factory=list, repr=False)

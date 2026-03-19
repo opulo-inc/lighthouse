@@ -39,10 +39,6 @@ class NotCalibratedError(InvalidStateError):
     """Machine has not been calibrated"""
 
 
-class NotXYCalibratedError(NotCalibratedError):
-    """Machine's X/Y axes have not been calibrated"""
-
-
 class InvalidActionError(PickAndPlaceError):
     """Invalid action"""
 

@@ -74,8 +74,6 @@ class LastAction:
     with functions in `operations.py`.
     """
 
-    Type = LastActionType
-
     type: Final[LastActionType]
     board: Final[str | None] = None
     placement: Final[str | None] = None
