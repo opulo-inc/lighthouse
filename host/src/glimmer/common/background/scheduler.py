@@ -14,14 +14,13 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import functools
-import threading
 from collections.abc import Awaitable, Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Final, cast, override
 from warnings import warn
 
-from glimmer.common import lifespan, logging
+from glimmer.common import concurrent_futures_ext, lifespan, logging
 
 from .exceptions import CancelledError, ExceptionContext, ExceptionHandler, InvalidStateError, default_exception_handler
 
@@ -55,7 +54,7 @@ class Scheduler(lifespan.SupportsLifespan):
 
     name: str = "default"
     concurrency: int = 1
-    shutdown_timeout: float | None = field(default=None, repr=False)
+    shutdown_timeout: float = field(default=10, repr=False)
     exception_handler: ExceptionHandler = field(default=default_exception_handler, repr=False)
     log: logging.Logger = field(init=False, repr=False)
 
@@ -137,32 +136,13 @@ class Scheduler(lifespan.SupportsLifespan):
 
         self._is_closed = True
 
-        self.log.info(
-            "shutting down executor...",
+        self.log.info("shutting down", pending_jobs=len(self._pending))
+        concurrent_futures_ext.shutdown_executor(
+            self._executor,
             timeout=self.shutdown_timeout,
-            pending_jobs=len(self._pending),
         )
 
-        thread = threading.Thread(target=self._do_shutdown)
-        thread.start()
-        thread.join(timeout=self.shutdown_timeout)
-
-        if thread.is_alive():
-            self.log.warn(
-                "executor did not shutdown in time",
-                timeout=self.shutdown_timeout,
-                pending_jobs=len(self._pending),
-            )
-            return False
-
-        self.log.success("executor shutdown cleanly")
-
         return True
-
-    def _do_shutdown(self):
-        if not self._executor:
-            return
-        self._executor.shutdown(wait=True)
 
 
 @dataclass(kw_only=True, slots=True)
