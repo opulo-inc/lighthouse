@@ -43,19 +43,6 @@ MODIFIED_Q1_SQUARE_POINTS = ((0, 100), (0, 0), (100, 0), (100, 100))
 MODIFIED_Q4_SQUARE_POINTS = ((0, 0), (0, 100), (100, 100), (100, 0))
 
 
-# Simple image space coordinates:
-#         image
-#  (0, 0)      (1280, 0)
-#    a┌─────────┐d
-#     │         │
-#     │         │
-#     │         │
-#    b└─────────┘c
-#  (0, 720)    (1280, 720)
-#
-IMAGE_Q4_SPACE_POINTS = ((0, 0), (0, 720), (1280, 720), (1280, 0))
-
-
 def _check_matrix(src, dst, mat: Matrix3, tol: float = 1e-9):
     inv = mat.inverse()
     for world, image in zip(src, dst, strict=True):
