@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable, Iterable
+from collections.abc import Callable, Iterable
+from contextlib import AbstractContextManager
 from types import FunctionType, MethodType
 from typing import Any, Final, overload
 
@@ -37,11 +38,13 @@ def method(__target: marks.Markable | None = None, /, **kwargs):
     return method_marker(__target)
 
 
-type NotifierMethod[T = Any] = Callable[..., AsyncGenerator[T]]
+type Notify = Callable[[Any], None]
+type NotifierFunction = Callable[[Notify], AbstractContextManager[None]]
+type NotifierMethod = Callable[[Any, Notify], AbstractContextManager[None]]
 
 
 @overload
-def notifier[T: NotifierMethod](__target: T, /) -> T: ...
+def notifier[T: NotifierFunction | NotifierMethod](__target: T, /) -> T: ...
 @overload
 def notifier(__target: None = None, /, *, name: str) -> marks.BakedMarkDecorator: ...
 def notifier(__target: marks.Markable | None = None, /, **kwargs):
@@ -67,7 +70,7 @@ def methods(controller: object) -> Iterable[tuple[str, MethodType]]:
         yield prefixed_name, method
 
 
-def notifiers(controller: object) -> Iterable[tuple[str, NotifierMethod]]:
+def notifiers(controller: object) -> Iterable[tuple[str, NotifierFunction]]:
     marker = controller_marker.get(controller.__class__)
     if marker:
         prefix = marker.kwargs.get("prefix")

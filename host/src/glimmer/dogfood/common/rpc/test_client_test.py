@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import AsyncGenerator
+from contextlib import contextmanager
 
 import pytest
 import pytest_asyncio
@@ -30,10 +30,12 @@ class ExampleController:
         raise ValueError("oops")
 
     @marks.notifier
-    async def counts_to_three(self) -> AsyncGenerator[int]:
+    @contextmanager
+    def counts_to_three(self, notify):
         for i in range(3):
-            yield i
-            await asyncio.sleep(0)
+            notify(i)
+
+        yield
 
 
 @pytest_asyncio.fixture(params=["simple", "server", "http"])
@@ -84,16 +86,12 @@ async def test_call_with_error(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_notifications(request, client: TestClient):
-    await client.wait_for_notifications(1)
-
     # For server and http clients, the first notification should be for the MetaController's "meta.changed" event,
     # because the `rpc.Service` registers the `MetaController` by default.
     if client.notifications[0].name == "meta.changed":
         start, end = 1, 4
     else:
         start, end = 0, 3
-
-    await client.wait_for_notifications(end)
 
     for n, notif in enumerate(client.notifications[start:end]):
         assert notif.name == "example.counts_to_three"

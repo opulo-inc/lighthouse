@@ -4,45 +4,15 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Iterable
 from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common import jsonrpc, logging
-from glimmer.common.aio.itertools_ext import amerge
 from glimmer.common.jsonrpc import aiohttp as jsonrpc_aiohttp
 
 from . import marks
 from .blocking import IPortal, Tracker, is_blocking
-
-
-@dataclass(kw_only=True, slots=True)
-class Notifiers:
-    _notifiers: dict[str, marks.NotifierMethod] = field(default_factory=dict)
-
-    def register(self, fn: marks.NotifierMethod, name: str | None = None):
-        name = name or fn.__name__
-        self._notifiers[name] = fn
-
-    @property
-    def names(self) -> Iterable[str]:
-        return self._notifiers.keys()
-
-    async def one(self, name: str) -> AsyncGenerator[jsonrpc.Notification]:
-        method = self._notifiers[name]
-
-        async for event in method():
-            notification = jsonrpc.Notification(
-                name=name,
-                value=event,
-            )
-            yield notification
-
-    async def all(self) -> AsyncGenerator[jsonrpc.Notification]:
-        gens = [self.one(name) for name in self._notifiers]
-
-        async for event in amerge(*gens):
-            yield event
+from .notifiers import Notifiers
 
 
 @dataclass(slots=True, repr=False)
@@ -56,7 +26,7 @@ class Core:
     notifiers: Notifiers = field(default_factory=Notifiers)
     transparent_exceptions: bool = False
 
-    log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.named("rpc"))
+    log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.named("rpc.core"))
 
     def register(self, controller: object):
         for name, fn in marks.methods(controller):
@@ -75,7 +45,7 @@ class Core:
 
         return method
 
-    def register_notifier(self, fn: marks.NotifierMethod, name: str | None = None):
+    def register_notifier(self, fn: marks.NotifierFunction, name: str | None = None):
         self.notifiers.register(fn=fn, name=name)
 
     @property
@@ -91,6 +61,3 @@ class Core:
             request=request,
             transparent_exceptions=self.transparent_exceptions,
         )
-
-    def notifications(self) -> AsyncGenerator[jsonrpc.Notification]:
-        return self.notifiers.all()

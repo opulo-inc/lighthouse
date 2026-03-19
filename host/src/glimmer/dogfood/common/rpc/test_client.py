@@ -14,7 +14,6 @@ import aiohttp
 
 from glimmer.common import jsonrpc
 from glimmer.common.aio.types import AsyncCoroutineFactory
-from glimmer.common.jsonrpc.aio import CapturedNotifications, capture_notifications
 from glimmer.dogfood.common import web
 
 from .blocking import PortalStub
@@ -83,7 +82,7 @@ async def create_http_test_client(server: web.Server, service: Service, /) -> As
 async def _create_client(core: Core, dispatcher: _Dispatcher) -> AsyncGenerator[TestClient]:
     client = TestClient(core=core, dispatcher_=dispatcher)
 
-    async with client.capture_notifications():
+    with client.capture_notifications():
         yield client
 
 
@@ -96,16 +95,18 @@ class TestClient:
     core: Final[Core]
     dispatcher_: Final[_Dispatcher]
 
-    notifications: Final[CapturedNotifications] = field(default_factory=CapturedNotifications, init=False)
+    notifications: Final[jsonrpc.CapturedNotifications] = field(
+        default_factory=jsonrpc.CapturedNotifications, init=False
+    )
     id_: Final[Iterator[int]] = field(default_factory=itertools.count, init=False)
 
-    @contextlib.asynccontextmanager
-    async def capture_notifications(self):
-        async with capture_notifications(self.core.notifications(), self.notifications):
-            yield self
+    @contextlib.contextmanager
+    def capture_notifications(self):
+        def callback(notification):
+            self.notifications.add(notification)
 
-    async def wait_for_notifications(self, count: int | None = None):
-        await self.notifications.wait(count=count)
+        with self.core.notifiers.subscribe_with_callback(callback):
+            yield self
 
     async def call_with_response(
         self, method: str, params: jsonrpc.ParameterValues | None = None
@@ -117,8 +118,6 @@ class TestClient:
                 params=params,
             )
         )
-
-        await self.wait_for_notifications()
 
         assert response is not None, f"expected response from {method}"
 
@@ -211,5 +210,5 @@ class ServiceStub:
         self.core.register(controller)
 
     async def notifications(self) -> AsyncGenerator[jsonrpc.Notification]:
-        async for notification in self.core.notifications():
+        async for notification in self.core.notifiers.subscribe():
             yield notification

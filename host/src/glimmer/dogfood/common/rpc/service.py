@@ -51,7 +51,7 @@ class Service(lifespan.SupportsLifespan):
         self._http = aiohttp_jsonrpc.HTTPPlugin(routes=self.core.routes)
         self._http.setup(self.webapp)
 
-        self._ws_notifications = aiohttp_jsonrpc.WebsocketNotifications(subscribe=self.core.notifiers.all)
+        self._ws_notifications = aiohttp_jsonrpc.WebsocketNotifications(subscribe=self.core.notifiers.subscribe)
         self._ws_notifications.setup_app(self.webapp)
 
         meta_controller.setup(self)

@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import threading
 import time
-from collections.abc import AsyncGenerator
 
 import aiohttp
 import pytest
@@ -141,13 +141,20 @@ async def test_busy(server: Server, service: Service):
 
 @pytest.mark.asyncio
 async def test_notifiers(server: Server, service: Service):
-    async def event_one() -> AsyncGenerator[int]:
-        for i in range(3):
-            yield i
 
-    async def event_two() -> AsyncGenerator[int]:
+    @contextlib.contextmanager
+    def event_one(notify):
+        for i in range(3):
+            notify(i)
+        yield
+        notify("done")
+
+    @contextlib.contextmanager
+    def event_two(notify):
         for i in range(2):
-            yield i
+            notify(i)
+        yield
+        notify("done")
 
     service.core.register_notifier(event_one)
     service.core.register_notifier(event_two)
@@ -163,11 +170,25 @@ async def test_notifiers(server: Server, service: Service):
                     return data["name"], data["value"]
 
                 assert (await recv())[0] == "meta.changed"
-                assert await recv() == ("event_one", 0)
-                assert await recv() == ("event_two", 0)
-                assert await recv() == ("event_one", 1)
-                assert await recv() == ("event_two", 1)
-                assert await recv() == ("event_one", 2)
+
+                # While notifications within a single `@notifier` should show up in the order emitted, there's no
+                # ordering guarantee between different notifiers. So we split it into two buckets before comparing.
+
+                event_one_values = []
+                event_two_values = []
+
+                for _ in range(5):
+                    name, value = await recv()
+
+                    if name == "event_one":
+                        event_one_values.append(value)
+                    elif name == "event_two":
+                        event_two_values.append(value)
+                    else:
+                        pytest.fail(f"unexpected event name: {name}")
+
+                assert event_one_values == [0, 1, 2]
+                assert event_two_values == [0, 1]
 
 
 @pytest.mark.asyncio

@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.jsonrpc.aio import CapturedNotifications
+from glimmer.common.jsonrpc import CapturedNotifications
 
 from .core import Core
 from .marks import controller, method, notifier
