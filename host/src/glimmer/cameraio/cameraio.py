@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import Literal, Protocol, override
 
 import pydantic
@@ -21,10 +20,6 @@ from .types import CameraConfig, CameraControlValues, CameraSettings, CameraStat
 from .v4l2 import DeviceInfo, list_devices
 
 type CameraName = Literal["top", "bottom"]
-CAMERA_NAMES: Sequence[CameraName] = (
-    "top",
-    "bottom",
-)
 
 
 class CameraIOSettings(pydantic.BaseModel):
@@ -55,12 +50,9 @@ class ICameraIO(Protocol):
 class CameraIOStub(ICameraIO):
     def __init__(self):
         super().__init__()
-        self.state, self.set_state, self.update_state, self.on_state_changed = SimpleObservableState.create(
-            CameraIOState()
-        )
+        self.state, _, self.update_state, self.on_state_changed = SimpleObservableState.create(CameraIOState())
         self.top_snapshot: IImageBitmap | None = None
         self.bottom_snapshot: IImageBitmap | None = None
-        self.vision_snapshot: IImageBitmap | None = None
 
     @override
     def startup(self):
@@ -97,7 +89,6 @@ class CameraIO(ICameraIO):
 
         self.top_camera = ManagedCamera("top")
         self.bottom_camera = ManagedCamera("bottom")
-        self.vision_stream = ManagedCamera("vision")
 
         for cam in self.cameras():
             cam.on_state_changed(lambda _: self.update_state())
@@ -107,7 +98,7 @@ class CameraIO(ICameraIO):
         self._settings = settings
 
     def cameras(self):
-        return (self.top_camera, self.bottom_camera, self.vision_stream)
+        return (self.top_camera, self.bottom_camera)
 
     def get_camera(self, name: CameraName):
         match name:
@@ -120,7 +111,6 @@ class CameraIO(ICameraIO):
         self._update_state(
             top=self.top_camera.state(),
             bottom=self.bottom_camera.state(),
-            vision=self.vision_stream.state(),
         )
 
     @override
