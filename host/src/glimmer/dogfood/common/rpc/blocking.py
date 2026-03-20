@@ -93,6 +93,7 @@ class Tracker:
             self.on_completed.emit(call)
 
 
+# TODO: Replace with Timespan?
 @dataclass(slots=True, kw_only=True)
 class Span:
     name: str

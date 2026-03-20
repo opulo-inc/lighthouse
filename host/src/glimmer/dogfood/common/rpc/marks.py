@@ -4,12 +4,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from contextlib import AbstractContextManager
+from collections.abc import Iterable
 from types import FunctionType, MethodType
-from typing import Any, Final, overload
+from typing import Final, overload
 
 from glimmer.common import marks
+
+from .types import NotifierFunction, NotifierMethod
 
 controller_marker: Final[marks.MarkDecorator] = marks.create("rpc.controller")
 method_marker: Final[marks.MarkDecorator] = marks.create("rpc.method")
@@ -36,11 +37,6 @@ def method(__target: marks.Markable | None = None, /, **kwargs):
     if __target is None:
         return method_marker(**kwargs)
     return method_marker(__target)
-
-
-type Notify = Callable[[Any], None]
-type NotifierFunction = Callable[[Notify], AbstractContextManager[None]]
-type NotifierMethod = Callable[[Any, Notify], AbstractContextManager[None]]
 
 
 @overload

@@ -14,7 +14,8 @@ from glimmer.common import system_info
 from glimmer.common.schema import Schema
 
 from .blocking import Span
-from .marks import Notify, controller, method, notifier
+from .marks import controller, method, notifier
+from .types import Notify
 
 if TYPE_CHECKING:
     from .service import Service

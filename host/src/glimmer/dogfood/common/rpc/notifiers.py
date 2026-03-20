@@ -16,16 +16,16 @@ import pydantic
 from glimmer.common import jsonrpc, logging
 from glimmer.common.aio.scoped_executor import scoped_executor, to_thread
 
-from . import marks
+from .types import NotifierFunction
 
 
 @dataclass(kw_only=True, slots=True)
 class Notifiers:
-    _notifiers: dict[str, marks.NotifierFunction] = field(default_factory=dict)
+    _notifiers: dict[str, NotifierFunction] = field(default_factory=dict)
 
     log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.named("rpc.notifiers"))
 
-    def register(self, fn: marks.NotifierFunction, name: str | None = None):
+    def register(self, fn: NotifierFunction, name: str | None = None):
         name = name or fn.__name__
         self._notifiers[name] = fn
 

@@ -13,6 +13,7 @@ from glimmer.common.jsonrpc import aiohttp as jsonrpc_aiohttp
 from . import marks
 from .blocking import IPortal, Tracker, is_blocking
 from .notifiers import Notifiers
+from .types import NotifierFunction
 
 
 @dataclass(slots=True, repr=False)
@@ -45,7 +46,7 @@ class Core:
 
         return method
 
-    def register_notifier(self, fn: marks.NotifierFunction, name: str | None = None):
+    def register_notifier(self, fn: NotifierFunction, name: str | None = None):
         self.notifiers.register(fn=fn, name=name)
 
     @property
