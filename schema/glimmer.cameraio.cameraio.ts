@@ -14,6 +14,9 @@ import type { Controls } from './glimmer.cameraio.v4l2.types';
 import type { DeviceInfo } from './glimmer.cameraio.v4l2.types';
 import type { FormatInfo } from './glimmer.cameraio.v4l2.types';
 import type { Vec2 } from './glimmer.common.geometry.vec2';
+import type { CapturedException } from './loglady.exception_capture';
+import type { CapturedFrame } from './loglady.stack_capture';
+import type { CapturedStack } from './loglady.stack_capture';
 
 export type {
     CameraConfig,
@@ -25,10 +28,13 @@ export type {
     DeviceInfo,
     FormatInfo,
     Vec2,
+    CapturedException,
+    CapturedFrame,
+    CapturedStack,
 };
 
 
-/** Defined in host/src/glimmer/cameraio/cameraio.py:39 */
+/** Defined in host/src/glimmer/cameraio/cameraio.py:34 */
 export interface CameraIOState {
     top: CameraState;
     bottom: CameraState;

@@ -9,16 +9,22 @@ import type { ControlID } from './glimmer.cameraio.v4l2.types';
 import type { ControlInfo } from './glimmer.cameraio.v4l2.types';
 import type { Controls } from './glimmer.cameraio.v4l2.types';
 import type { Vec2 } from './glimmer.common.geometry.vec2';
+import type { CapturedException } from './loglady.exception_capture';
+import type { CapturedFrame } from './loglady.stack_capture';
+import type { CapturedStack } from './loglady.stack_capture';
 
 export type {
     ControlID,
     ControlInfo,
     Controls,
     Vec2,
+    CapturedException,
+    CapturedFrame,
+    CapturedStack,
 };
 
 
-/** Defined in host/src/glimmer/cameraio/types.py:140 */
+/** Defined in host/src/glimmer/cameraio/types.py:141 */
 export interface CameraState {
     config: CameraConfig;
     transforms: CameraTransforms;
@@ -28,14 +34,14 @@ export interface CameraState {
     is_streaming: boolean;
     stream_url: string | null;
     snapshot_url: string | null;
-    stream_error: string | null;
+    stream_error: CapturedException | null;
 }
 
 
 /**
  * Camera configuration is the low-level options that determine how to talk to the camera.
  * 
- * Defined in host/src/glimmer/cameraio/types.py:91
+ * Defined in host/src/glimmer/cameraio/types.py:92
  */
 export interface CameraConfig {
     type: "null" | "external" | "ustreamer";
@@ -68,7 +74,7 @@ export interface CameraConfig {
  * account for this, this information is used by the client to apply the transformations to the stream preview via
  * CSS. This vastly reduces the CPU load on the host.
  * 
- * Defined in host/src/glimmer/cameraio/types.py:39
+ * Defined in host/src/glimmer/cameraio/types.py:40
  */
 export interface CameraTransforms {
     flip_vertical: boolean;
