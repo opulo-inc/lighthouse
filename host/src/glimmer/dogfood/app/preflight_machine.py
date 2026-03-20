@@ -350,30 +350,6 @@ class ReviewMachineService(review.IMachine):
     pnp: PickAndPlace
 
     @override
-    def get_visual_home_position(self):
-        return self.pnp.settings.homing_fiducial_position
-
-    @override
-    def get_bottom_camera_position(self):
-        return Vec3(self.pnp.settings.bottom_camera.position, self.pnp.settings.bottom_camera.focal_plane_z)
-
-    @override
-    def get_bottom_camera_pixels_per_mm(self):
-        return self.pnp.settings.bottom_camera.pixels_per_mm
-
-    @override
-    def get_workplane_z(self):
-        return self.pnp.settings.workplane_z
-
-    @override
-    def get_primary_nozzle_offset(self):
-        return Vec3(self.pnp.settings.nozzles["left"].offset, 0)
-
-    @override
-    def get_secondary_nozzle_offset(self):
-        return Vec3(self.pnp.settings.nozzles["right"].offset, 0)
-
-    @override
     def move_to_park(self):
         self.pnp.move_safe_z()
         self.pnp.move_xy(*self.pnp.settings.park_position)

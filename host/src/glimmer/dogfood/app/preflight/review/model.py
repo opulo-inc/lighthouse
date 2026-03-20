@@ -8,8 +8,9 @@ import enum
 from dataclasses import dataclass, field
 from typing import ClassVar, Final, Literal
 
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.job import Feeder, Fiducial, Job, Placement
 from glimmer.dogfood.app.preflight import check
 
@@ -43,22 +44,12 @@ type ViewableItemKey = (
 )
 
 
-@dataclass(kw_only=True, frozen=True, slots=True)
-class CalibrationInfo:
-    visual_home_position: Vec2 = Vec2()
-    bottom_camera_position: Vec3 = Vec3()
-    bottom_camera_pixels_per_mm: float = 0
-    primary_nozzle_offset: Vec3 = Vec3()
-    secondary_nozzle_offset: Vec3 = Vec3()
-    workplane_z: float = 0
-
-
 @dataclass(kw_only=True)
 class Check(check.Check):
     NAME: ClassVar[str] = "review"
 
     job: Final[Job]
-    calibration_info: CalibrationInfo = field(default_factory=CalibrationInfo)
+    calibration: Calibration = field(default_factory=Calibration)
 
     state: State = field(init=False, default=State.INITIAL)
     current_item: ViewableItem | None = field(init=False, default=None)
@@ -69,11 +60,11 @@ class Check(check.Check):
     def is_viewing(self) -> bool:
         return self.state == State.VIEWING_ITEM
 
-    def start(self, calibration_info: CalibrationInfo | None):
+    def start(self, calibration: Calibration | None):
         self.state.assert_in(State.INITIAL)
 
-        if calibration_info:
-            self.calibration_info = calibration_info
+        if calibration:
+            self.calibration = calibration
 
         self.state = State.READY
 
@@ -127,21 +118,21 @@ class Check(check.Check):
                 return ("placement", placement.board.name, placement.name, view)
 
     def item_position(self, item: ViewableItem) -> Vec3 | None:
-        cal_info = self.calibration_info
+        cal = self.calibration
         match item:
             case "visual_home":
-                return Vec3(cal_info.visual_home_position, cal_info.workplane_z)
+                return Vec3(cal.nominal_visual_home_position, cal.workplane_z)
             case "bottom_camera":
-                return cal_info.bottom_camera_position
+                return cal.bottom_camera_position
             case Feeder() as feeder:
                 return feeder.pick_position
             case Fiducial() as fiducial:
                 xy = fiducial.confirmed_position or fiducial.pose.world_position
-                z = cal_info.workplane_z
+                z = cal.workplane_z
                 return Vec3(xy, z)
             case Placement() as placement:
                 xy = placement.pose.world_position
-                z = cal_info.workplane_z + PLACEMENT_Z_CLEARANCE
+                z = cal.workplane_z + PLACEMENT_Z_CLEARANCE
                 return Vec3(xy, z)
 
     def stop_viewing(self):

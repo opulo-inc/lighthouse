@@ -11,6 +11,7 @@ import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job
+from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import datastore, rpc
 
@@ -46,8 +47,11 @@ def ready_job(example_job: job.Job) -> job.Job:
 @pytest.fixture
 def store(ready_job: job.Job) -> datastore.Memory:
     store = datastore.Memory()
+
     with store.writer(silent=True) as s:
         s.save(model.Check(job=ready_job))
+        s.save(Calibration())
+
     return store
 
 

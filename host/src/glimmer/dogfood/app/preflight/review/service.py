@@ -8,10 +8,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.common.datastore import IDatastore
 
 from .machine import IMachine
-from .model import CalibrationInfo, Check, ViewableItemAndView, ViewableItemKey
+from .model import Check, ViewableItemAndView, ViewableItemKey
 
 
 @dataclass(kw_only=True, slots=True)
@@ -20,18 +21,6 @@ class Service:
     machine: Final[IMachine]
     on_done: Final[Callable[[], None]] | None = None
 
-    @property
-    def calibration_info(self) -> CalibrationInfo:
-        # TODO: Maybe move this into IMachine? eventually, probably, into PickAndPlace?
-        return CalibrationInfo(
-            visual_home_position=self.machine.get_visual_home_position(),
-            bottom_camera_position=self.machine.get_bottom_camera_position(),
-            bottom_camera_pixels_per_mm=self.machine.get_bottom_camera_pixels_per_mm(),
-            primary_nozzle_offset=self.machine.get_primary_nozzle_offset(),
-            secondary_nozzle_offset=self.machine.get_secondary_nozzle_offset(),
-            workplane_z=self.machine.get_workplane_z(),
-        )
-
     def get(self) -> Check:
         with self.store.reader() as s:
             return s.get(Check)
@@ -39,7 +28,8 @@ class Service:
     def start(self) -> Check:
         with self.store.writer() as s:
             check = s.get(Check)
-            check.start(calibration_info=self.calibration_info)
+            calibration = s.get(Calibration)
+            check.start(calibration=calibration)
             s.save(check)
             return check
 
