@@ -6,7 +6,7 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/check.py:19 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/check.py:21 */
 export type Outcome =
     | 'not_done'
     | 'completed'

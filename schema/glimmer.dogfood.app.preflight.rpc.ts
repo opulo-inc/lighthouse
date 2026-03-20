@@ -14,7 +14,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:96 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:90 */
 export interface Preflight {
     current_step: string | null;
     steps: Step[];
@@ -25,7 +25,7 @@ export interface Preflight {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:124 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:118 */
 export interface Step {
     name: string;
     state: "in_progress" | Outcome;

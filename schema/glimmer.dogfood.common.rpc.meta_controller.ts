@@ -12,7 +12,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/common/rpc/meta_controller.py:59 */
+/** Defined in host/src/glimmer/dogfood/common/rpc/meta_controller.py:62 */
 export interface Meta {
     started_ms: number;
     clients: number;
@@ -22,7 +22,7 @@ export interface Meta {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/common/rpc/meta_controller.py:80 */
+/** Defined in host/src/glimmer/dogfood/common/rpc/meta_controller.py:83 */
 export interface BlockingCall {
     ulid: ULID;
     name: string;
