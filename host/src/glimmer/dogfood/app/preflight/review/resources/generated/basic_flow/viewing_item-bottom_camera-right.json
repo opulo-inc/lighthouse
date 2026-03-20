@@ -232,8 +232,8 @@
     "right"
   ],
   "current_item": "bottom_camera",
-  "calibration_info": {
-    "visual_home_position": [
+  "calibration": {
+    "nominal_visual_home_position": [
       0.0,
       0.0
     ],

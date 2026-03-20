@@ -229,8 +229,8 @@
   "current_view": null,
   "current_key": null,
   "current_item": null,
-  "calibration_info": {
-    "visual_home_position": [
+  "calibration": {
+    "nominal_visual_home_position": [
       0.0,
       0.0
     ],

@@ -253,8 +253,8 @@
     "world_rotation": 0.0,
     "is_placeable": true
   },
-  "calibration_info": {
-    "visual_home_position": [
+  "calibration": {
+    "nominal_visual_home_position": [
       0.0,
       0.0
     ],
