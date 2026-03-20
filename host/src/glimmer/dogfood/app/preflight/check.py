@@ -15,6 +15,7 @@ from typing import Any, ClassVar
 from glimmer.common.events import RemoveListener
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.common import datastore
+from glimmer.dogfood.common.rpc import Notify
 
 
 class Outcome(StateEnum):
@@ -47,7 +48,7 @@ class CheckSavedDetails:
 
 
 def check_saved_notifier[T: Check, R](
-    notify,  # TODO: Type
+    notify: Notify,
     store: datastore.IDatastore,
     check_type: type[T],
     to_schema: Callable[[T], R | None] = (lambda x: x),
