@@ -94,8 +94,8 @@ class Board:
         # Therefore, we have to check for last "in progress" placement first, and only if there is no "in progress"
         # placement do we return the first incomplete placement.
         #
-        # TODO: This cleverness could be avoided with a "domain service"/"operations" module that handles cross model
-        # where the current placement could instead be an explicit field.
+        # TODO: This cleverness could be avoided if we added `current_placement` as a field and then had the `operations`
+        # module update that field.
 
         # Find the most recent non-complete, started placement.
         for placement in reversed(self.placements.values()):
