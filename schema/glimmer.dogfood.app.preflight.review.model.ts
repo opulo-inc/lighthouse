@@ -5,16 +5,8 @@
  * Generated from: host/src/glimmer/dogfood/app/preflight/review/model.py
  */
 
-import type { Vec2 } from './glimmer.common.geometry.vec2';
-import type { Vec3 } from './glimmer.common.geometry.vec3';
 
-export type {
-    Vec2,
-    Vec3,
-};
-
-
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/model.py:20 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/model.py:21 */
 export type State =
     | 'initial'
     | 'ready'
@@ -26,15 +18,4 @@ export type View = "head" | "left" | "right";
 
 
 export type ViewableItemKey = ["visual_home", View] | ["bottom_camera", View] | ["feeder", string, View] | ["fiducial", string, string, View] | ["placement", string, string, View];
-
-
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/model.py:46 */
-export interface CalibrationInfo {
-    visual_home_position: Vec2;
-    bottom_camera_position: Vec3;
-    bottom_camera_pixels_per_mm: number;
-    primary_nozzle_offset: Vec3;
-    secondary_nozzle_offset: Vec3;
-    workplane_z: number;
-}
 
