@@ -4,6 +4,27 @@
 
 ## Pre-release sprints
 
+## Match 20th, 2026
+
+The last two weeks have focused on fixing up issued identified during dogfooding and reporting. Several lower-level changes were made to how the host handles persistence and storage to lay the groundwork necessary for reporting.
+
+On the user-facing side:
+
+- Preflight's calibration for nozzle offsets and bottom camera properties is now persisted, so that even if Glimmer is restarted, these calibrations will be retained. (#27)
+- Preflight automatically parks the head after checking board fiducials, and flight now parks the head after completing a job, ensuring that the workspace is clear for the operator. (#47)
+- Preflight also now moves the nozzle to safe Z after confirming feeder pick positions. (#69)
+- Preflight's buttons for "skip" and "redo" are now consistently displayed across the different steps, so now the operator isn't subjected to an unsolicited, bizarre captcha while stepping through preflight. (#72)
+- Likewise, flight's buttons have been updated to be more consistent, as once a job is done (cancelled or completed), the buttons are now "exit" and "restart", removing the confusing and non-operative "cancel" button. (#71)
+
+On the internal side:
+
+- Added `glimmer.dogfood.common.datastore` to gather the disparate `IStore` patterns into a single, re-usable library. This removes a lot of similar and repeated `IStore`/`ISession`/`StoreStub`/`SessionStub` code. This pattern is largely the same, but generalized so that it's easier to work with multiple models and easier to setup for testing. It also more closesly matches patterns seen in `sqlalchemy` and similar libraries, making it easier for us to adopt an ORM under-the-covers if needed in the future.
+- Added `glimmer.tools.schema_generator`, a basic tool to generate typescript type files for the host's RPC schema. This is rudimentary, but it does work well enough for the time being. In the future, we might want to explore using a more established IDL like `typespec` to generate both host and client types, but this works for now and doesn't require us to change how the host's `Schema` types are defined.
+- Flight's top-level RPC schema was reworked to use a more compact `PlacementOverview` schema instead of the full `Placement` for the overview screen. This greatly reduces serialization overhead and payload for the often-updated overview screen, making it feasible to have jobs with hundreds of placements without overwhelming the host and client. (#68)
+- RPC notifiers were re-worked to switch away from using `async` generators in favor of passing in a synchronous `notify` function. This change simplifies the infrastructure needed to support notifiers and makes it easier to actually use notifiers in RPC controllers. It additionally made capturing notifications for tests easier and more deterministic. This enabled the removal of a handful of complicated and hacky `asyncio` code. See commit d11620f for more details.
+- A small but noteworthy change was setting `aiohttp`'s handler cancellation to `False`. This was previously enabled due to the way we handled websocket shutdown, but the newer approach makes it unnecessary. Disabling it prevents some surprising behavior where `aiohttp` can *hard* cancel handlers in a way that can lead to lost updates and other gremlins, so it's best avoided.
+- Cleaned up various small instances of unused code throughtout the codebase, including removing the now unneeded `glimmer-gallery` esbuild plugin as the `import-glob` plugin can handle everything it did.
+
 ## March 6th, 2026
 
 The last three weeks have focused on addressing feedback from the latest round of dogfood testing at Opulo and building out features required for alpha.
