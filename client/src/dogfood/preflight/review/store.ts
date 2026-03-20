@@ -18,8 +18,8 @@ const { store, mutate, isBusy } = create<Check>("preflight.review", {
     current_key: null,
     current_item: null,
     current_view: null,
-    calibration_info: {
-        visual_home_position: [0, 0],
+    calibration: {
+        nominal_visual_home_position: [0, 0],
         bottom_camera_position: [0, 0, 0],
         bottom_camera_pixels_per_mm: 0,
         primary_nozzle_offset: [0, 0, 0],

@@ -16,7 +16,7 @@ import { baseStepStyles } from "../components/step-layout";
 
 import type {
     Board,
-    CalibrationInfo,
+    Calibration,
     Check,
     Feeder,
     Fiducial,
@@ -56,8 +56,8 @@ export class PfReview extends GlimmerElement {
     @watch(store.leaves.current_view)
     accessor _currentView!: View | null;
 
-    @watch(store.leaves.calibration_info)
-    accessor _calibrationInfo!: CalibrationInfo;
+    @watch(store.leaves.calibration)
+    accessor _calibration!: Calibration;
 
     @watch(isBusy)
     accessor _isBusy!: boolean;
@@ -119,10 +119,10 @@ export class PfReview extends GlimmerElement {
         const {
             _buttons: buttons,
             _job: { boards, feeders },
-            _calibrationInfo,
+            _calibration,
         } = this;
 
-        const calibrationTable = this._renderCalibrationTable(_calibrationInfo);
+        const calibrationTable = this._renderCalibrationTable(_calibration);
         const feedersTable = this._renderFeedersTable(feeders);
         const boardsTable = this._renderBoardsTable(boards);
 
@@ -141,12 +141,12 @@ export class PfReview extends GlimmerElement {
 
     private _renderCalibrationTable({
         workplane_z,
-        visual_home_position: [vx, vy],
+        nominal_visual_home_position: [vx, vy],
         primary_nozzle_offset: [px, py, pz],
         secondary_nozzle_offset: [sx, sy, sz],
         bottom_camera_position: [bx, by, bz],
         bottom_camera_pixels_per_mm: pxmm,
-    }: CalibrationInfo) {
+    }: Calibration) {
         return html`<div class="table-scroll-x">
             <table class="feeders is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
