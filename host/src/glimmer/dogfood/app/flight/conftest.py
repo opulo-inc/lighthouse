@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from glimmer.dogfood.app import job, managed_images
+from glimmer.dogfood.app import calibration, job, managed_images
 from glimmer.dogfood.common import datastore
 
 from .machine import IMachine
@@ -33,6 +33,7 @@ def store(example_job: job.Job) -> datastore.Memory:
     store = datastore.Memory()
     with store.writer(silent=True) as s:
         s.save(example_job)
+        s.save(calibration.Calibration())
         s.save(Flight(job=example_job))
     return store
 
