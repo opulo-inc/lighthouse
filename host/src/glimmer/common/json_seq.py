@@ -42,13 +42,13 @@ def read(source: JsonSeqSource) -> Generator[Sequence]:
         yield from read_sequences(reader)
 
 
-def append(destination: JsonSeqDestination, sequence: Sequence) -> None:
+def append(destination: JsonSeqDestination, sequence: Sequence | str) -> None:
     """Appends a single sequence to the destination."""
     with io_ext.create_writer(destination, mode="ab") as writer:
         write_sequence(writer, sequence)
 
 
-def extend(destination: JsonSeqDestination, sequences: Iterable[Sequence]) -> None:
+def extend(destination: JsonSeqDestination, sequences: Iterable[Sequence | str]) -> None:
     """Appends multiple sequences to the destination."""
     with io_ext.create_writer(destination, mode="ab") as writer:
         for sequence in sequences:
@@ -72,8 +72,11 @@ def read_sequences(reader: io_ext.SupportsRead[bytes]) -> Generator[Sequence]:
             break
 
 
-def write_sequence(writer: io_ext.SupportsWrite[bytes], sequence: Sequence) -> None:
+def write_sequence(writer: io_ext.SupportsWrite[bytes], sequence: Sequence | str) -> None:
     """Writes a single sequence to the writer, prefixed with the result separator delimiter."""
+    if isinstance(sequence, str):
+        sequence = sequence.encode("utf-8")
+
     writer.write(b"\x1e")
     writer.write(sequence)
     writer.write(b"\n")
