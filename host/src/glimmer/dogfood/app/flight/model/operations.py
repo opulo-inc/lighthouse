@@ -412,7 +412,7 @@ def _advance_takeover(placement: Placement) -> TakeoverState | None:
     return placement.takeover_state
 
 
-def _abandon_takeover(flight, placement: Placement, state: TakeoverState):
+def _abandon_takeover(flight: Flight, placement: Placement, state: TakeoverState):
     placement.clear_takeover()
 
     match state:
