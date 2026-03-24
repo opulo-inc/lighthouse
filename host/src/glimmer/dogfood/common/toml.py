@@ -2,22 +2,25 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Typed encoders/decoders for TOML.
+
+Largely follows msgspec's API patterns:
+- https://jcristharif.com/msgspec/api.html#toml
+
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Final, Protocol, override
+from typing import IO, Any, Final, Protocol, cast, override
 
 import pydantic
 import tomlkit
 
-from glimmer.common import logging
-from glimmer.common.background import Scheduler
+from glimmer.common import io_ext, logging
 from glimmer.common.dataclasses_ext import DataclassInstance
 
-from .datastore import DoesNotExistError
-
-_log = logging.named("toml_storage")
+_log = logging.named("toml")
 
 
 class IConverter[T](Protocol):
@@ -57,41 +60,36 @@ class DataclassConverter[T: DataclassInstance](IConverter[T]):
 
 
 @dataclass(repr=False, slots=True)
-class Storage[T]:
+class Encoder[T]:
     converter: Final[IConverter[T]]
 
-    path: Final[Path]
-    scheduler: Final[Scheduler | None] = field(default=None, kw_only=True)
+    def encode(self, value: T) -> str:
+        destructured = self.converter.destructure(value)
+        return tomlkit.dumps(destructured)
 
-    def load(self, default: T | None = None) -> T:
-        source = self.path
+    def encode_to(self, value: T, dest: io_ext.WriterDestination):
+        destructured = self.converter.destructure(value)
 
-        if not source.exists() or not source.is_file():
-            if default is not None:
-                return default
+        with io_ext.create_writer(dest, mode="w") as fh:
+            tomlkit.dump(destructured, cast(IO, fh))
 
-            msg = f"file '{source}' does not exist"
-            raise DoesNotExistError(msg)
+        _log.success(f"saved '{dest}'")
 
-        with source.open("r") as fh:
-            data = tomlkit.load(fh)
+
+@dataclass(repr=False, slots=True)
+class Decoder[T]:
+    converter: Final[IConverter[T]]
+
+    def decode(self, data: str) -> T:
+        loaded = tomlkit.loads(data)
+        return self.converter.restructure(loaded.unwrap())
+
+    def decode_from(self, source: io_ext.ReaderSource) -> T:
+        with io_ext.create_reader(source, mode="r") as fh:
+            data = tomlkit.load(cast(IO, fh))
 
         restructured = self.converter.restructure(data.unwrap())
 
         _log.info(f"loaded `{source}`")
 
         return restructured
-
-    def save(self, value: T):
-        destructured = self.converter.destructure(value)
-
-        if self.scheduler is not None:
-            self.scheduler.spawn(self._save, destructured)
-        else:
-            self._save(destructured)
-
-    def _save(self, destructured: Any):
-        with self.path.open("w") as fh:
-            tomlkit.dump(destructured, fh)
-
-        _log.success(f"saved '{self.path}'")

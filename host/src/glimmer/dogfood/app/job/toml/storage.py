@@ -4,20 +4,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from glimmer.common.background import Scheduler
 from glimmer.dogfood.app.job import models as m
-from glimmer.dogfood.common import toml_storage
+from glimmer.dogfood.common import toml
 
 from . import converters
 
-type Storage = toml_storage.Storage[m.Job]
+type Encoder = toml.Encoder[m.Job]
+type Decoder = toml.Decoder[m.Job]
 
 
-def create_storage(path: Path, scheduler: Scheduler | None = None) -> Storage:
-    return toml_storage.Storage(
-        converter=converters.Converter(),
-        path=path,
-        scheduler=scheduler,
-    )
+def create_encoder() -> Encoder:
+    return toml.Encoder(converter=converters.Converter())
+
+
+def create_decoder() -> Decoder:
+    return toml.Decoder(converter=converters.Converter())

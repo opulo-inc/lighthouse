@@ -18,6 +18,11 @@ from glimmer.dogfood.common import datastore as ds
 
 from . import calibration, job, managed_images
 
+_calibration_encoder = calibration.toml.create_encoder()
+_calibration_decoder = calibration.toml.create_decoder()
+_job_encoder = job.toml.create_encoder()
+_job_decoder = job.toml.create_decoder()
+
 
 @dataclass(repr=False, slots=True)
 class Datastore(SupportsLifespan, ds.IDatastore):
@@ -28,8 +33,6 @@ class Datastore(SupportsLifespan, ds.IDatastore):
 
     _ds: ds.Memory = field(init=False, default_factory=ds.Memory)
     _images: managed_images.Store = field(init=False)
-    _calibration_storage: calibration.toml.Storage = field(init=False)
-    _job_storage: job.toml.Storage = field(init=False)
 
     # NOTE: Datastore currently has a single coarse lock for all mutation operations, since Glimmer more or less acts as
     # a singleton daemon. The practical effect of this is that only one Session may be open at a time across all threads
@@ -40,17 +43,17 @@ class Datastore(SupportsLifespan, ds.IDatastore):
     _log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("datastore"))
 
     def __post_init__(self):
-        self._calibration_storage = calibration.toml.create_storage(
-            path=self.config_root / "calibration.toml",
-            scheduler=self.scheduler,
-        )
-        self._job_storage = job.toml.create_storage(
-            path=self.config_root / "job.toml",
-            scheduler=self.scheduler,
-        )
         self._images = managed_images.Store(
             root_path=self.state_root / "images",
         )
+
+    @property
+    def _calibration_path(self) -> Path:
+        return self.config_root / "calibration.toml"
+
+    @property
+    def _job_path(self) -> Path:
+        return self.config_root / "job.toml"
 
     @property
     @override
@@ -68,21 +71,30 @@ class Datastore(SupportsLifespan, ds.IDatastore):
         self.save_all()
 
     def load(self):
-        calibration = self._calibration_storage.load(default=self.default_calibration)
-        job = self._job_storage.load()
+        if not self._calibration_path.exists():
+            self._log.warning(f"calibration file '{self._calibration_path}' does not exist, using default calibration")
+            calibration = self.default_calibration
+        else:
+            calibration = _calibration_decoder.decode_from(self._calibration_path)
+
+        job = _job_decoder.decode_from(self._job_path)
 
         with self._ds.writer() as s:
             s.save(calibration)
             s.save(job)
 
     def save_all(self):
+        # TODO: This doesn't current use the scheduler as right now we're only saving on shutdown, but it might be
+        # useful to periodically save the datastore while Glimmer is running, and the scheduler should be used in that
+        # case.
         with self._ds.reader() as s:
             job_ = s.get_or(job.Job)
 
             if job_ is not None:
-                self._job_storage.save(job_)
+                _job_encoder.encode_to(job_, self._job_path)
 
-            self._calibration_storage.save(s.get(calibration.Calibration))
+            calibration_ = s.get(calibration.Calibration)
+            _calibration_encoder.encode_to(calibration_, self._calibration_path)
 
     @property
     def images(self) -> managed_images.Store:

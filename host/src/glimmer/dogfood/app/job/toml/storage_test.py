@@ -11,13 +11,13 @@ from glimmer.common.geometry import Angle
 from glimmer.common.itertools_ext import first
 
 from .converters import to_schema
-from .storage import create_storage
+from .storage import create_decoder, create_encoder
 
 
 def test_load():
+    decoder = create_decoder()
     source = resources.path("basic-job.toml")
-    storage = create_storage(source)
-    job = storage.load()
+    job = decoder.decode_from(source)
 
     assert len(job.parts) == 1
     part = first(job.parts.values())
@@ -73,13 +73,16 @@ def test_load():
 
 
 def test_roundtrip(tmp_path: Path):
+    encoder = create_encoder()
+    decoder = create_decoder()
+
     source = resources.path("roundtrip-job.toml")
     destination = tmp_path / "out.toml"
 
     original = source.read_text()
-    loaded = create_storage(source).load()
+    loaded = decoder.decode_from(source)
 
-    create_storage(destination).save(loaded)
+    encoder.encode_to(loaded, destination)
     saved = destination.read_text()
 
     # NOTE: This can be flaky due to BoardPose recalculating board position & rotation from the matrix representation.
@@ -87,9 +90,9 @@ def test_roundtrip(tmp_path: Path):
 
 
 def test_board_instances():
+    decoder = create_decoder()
     source = resources.path("board-instances-job.toml")
-    storage = create_storage(source)
-    job = storage.load()
+    job = decoder.decode_from(source)
 
     assert len(job.boards) == 3
     assert list(job.boards.keys()) == ["ring-light", "instance-1", "instance-2"]

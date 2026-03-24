@@ -8,7 +8,7 @@ from typing import override
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.dogfood.app.job import models as m
-from glimmer.dogfood.common.toml_storage import IConverter
+from glimmer.dogfood.common.toml import IConverter
 from glimmer.pnp.board_pose import BoardPose
 
 from . import schema as s
