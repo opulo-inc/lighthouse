@@ -26,7 +26,7 @@ from glimmer.common.canvas2d.helpers import to_image
 from glimmer.common.itertools_ext import first
 from glimmer.common.lifespan import SupportsLifespan
 
-from .model import Image, ImageOrRef, ImageRef, IReader, IWriter
+from .model import Image, ImageOrRef, ImageRef, ImageRefLike, IReader, IWriter
 
 
 @dataclass(slots=True, kw_only=True)
@@ -92,16 +92,18 @@ class Store(SupportsLifespan, IReader, IWriter):
         return [self._images[ulid] for ulid in self._in_memory]
 
     @override
-    def get_ref(self, ulid: ULID | str) -> ImageRef:
-        if isinstance(ulid, str):
-            ulid_ = ULID.from_str(ulid)
-        else:
-            ulid_ = ulid
-
-        return self._images[ulid_]
+    def ref(self, ref: ImageRefLike) -> ImageRef:
+        match ref:
+            case ImageRef():
+                return ref
+            case ULID() as ulid:
+                return self._images[ulid]
+            case str() as s:
+                ulid = ULID.from_str(s)
+                return self._images[ulid]
 
     @override
-    def get(self, ref: ImageRef) -> Image:
+    def get(self, ref: ImageRefLike) -> Image:
         """Loads an image into memory.
 
         If the image is already in memory, this is a no-op. Otherwise, the image will be loaded from disk. If the
@@ -110,6 +112,8 @@ class Store(SupportsLifespan, IReader, IWriter):
         self._check_closed("get_image")
 
         with self._lock:
+            ref = self.ref(ref)
+
             if in_memory := self._in_memory.get(ref.ulid):
                 return in_memory
 
@@ -125,12 +129,13 @@ class Store(SupportsLifespan, IReader, IWriter):
         return image
 
     @override
-    def peek(self, ref: ImageRef) -> Image | None:
+    def peek(self, ref: ImageRefLike) -> Image | None:
         """Returns the image in memory if it is currently loaded, or None it's not.
 
         Note: This method is non-blocking.
         """
         with self._lock:
+            ref = self.ref(ref)
             return self._in_memory.get(ref.ulid)
 
     @override

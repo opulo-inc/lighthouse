@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from . import web
-from .model import Image, ImageLike, ImageOrRef, ImageRef, IReader, IWriter, WriterStub
+from .model import Image, ImageLike, ImageOrRef, ImageRef, ImageRefLike, IReader, IWriter, WriterStub
 from .store import Store
 
 __all__ = [
@@ -15,6 +15,7 @@ __all__ = [
     "ImageLike",
     "ImageOrRef",
     "ImageRef",
+    "ImageRefLike",
     "Store",
     "WriterStub",
     "web",

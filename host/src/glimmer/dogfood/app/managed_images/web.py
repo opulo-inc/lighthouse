@@ -29,7 +29,7 @@ class Handlers:
         ulid = request.match_info["ulid"]
 
         try:
-            ref = self.images.get_ref(ulid)
+            ref = self.images.ref(ulid)
         except KeyError as err:
             raise web.HTTPNotFound(text=f"Image {ulid} not found") from err
         except ValueError as err:
