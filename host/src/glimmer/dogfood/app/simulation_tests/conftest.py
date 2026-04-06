@@ -85,6 +85,7 @@ def create_context(
             cameraio=CameraIOShell(simulator_=simulator),
             pnp=pnp,
         )
+
         web_ = web.Server(port=43924)
         rpc_ = rpc.Service.create_with_server(web_)
 
