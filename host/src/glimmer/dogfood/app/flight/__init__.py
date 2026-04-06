@@ -8,6 +8,7 @@ from __future__ import annotations
 from . import rpc
 from .autopilot import Autopilot
 from .machine import IMachine
+from .machine_stub import MachineStubber
 from .model import (
     AlignedBy,
     AlignedPart,
@@ -73,6 +74,7 @@ __all__ = [
     "MachineAlignError",
     "MachineAlignResult",
     "MachineAlignedPart",
+    "MachineStubber",
     "NextAction",
     "NextActionType",
     "OperatorAlignError",
