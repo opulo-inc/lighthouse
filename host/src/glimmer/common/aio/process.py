@@ -4,6 +4,7 @@
 
 import asyncio
 import asyncio.subprocess
+import signal
 from pathlib import Path
 
 from glimmer.common import logging
@@ -13,6 +14,7 @@ class Process:
     """Wrapper around asyncio.subprocess to make things a little easier to manage"""
 
     _process: asyncio.subprocess.Process | None = None
+    stop_signal: int = signal.SIGINT
     stdout = None
     stderr = None
 
@@ -35,14 +37,18 @@ class Process:
             extra_log["stderr"] = str(self._stderr)
             self._stderr = self._stderr.open("w")
 
-        self._process = await asyncio.create_subprocess_exec(
-            self.program,
-            *self.args,
-            stdout=self._stdout,
-            stderr=self._stderr,
-        )
+        try:
+            self._process = await asyncio.create_subprocess_exec(
+                self.program,
+                *self.args,
+                stdout=self._stdout,
+                stderr=self._stderr,
+            )
+        except:
+            self._close_streams()
+            raise
 
-        self._log = self._log / "@{self.pid}"
+        self._log = self._log.suffixed(f"{self.pid}", sep="@")
 
         log_args = " ".join(self.args)[:1024]
         self._log.success(f"started {self.program} {log_args}", **extra_log)
@@ -57,14 +63,21 @@ class Process:
             self.stderr, self.stdout = await self._process.communicate(input=input)
 
         except asyncio.CancelledError:
-            self._log.debug("run() task cancelled")
+            self._log.debug("run() task cancelled, stopping...")
             await self.stop()
             raise
 
         finally:
             self._log.debug(f"process exited with {self._process.returncode}")
+            self._close_streams()
 
         return self._process.returncode
+
+    def _close_streams(self):
+        if self._stdout is not None and hasattr(self._stdout, "close"):
+            _ = self._stdout.close()
+        if self._stderr is not None and hasattr(self._stderr, "close"):
+            _ = self._stderr.close()
 
     @property
     def running(self):
@@ -82,16 +95,18 @@ class Process:
         """
         Attempts to gracefully shut down the process before forcibly killing it.
         """
-        if self._process is not None and self._process.returncode is None:
-            try:
-                async with asyncio.timeout(timeout):
-                    self._process.terminate()
-                    _ = await self._process.communicate()
-            except TimeoutError:
-                logging.warning(f"{self.program} ({self.pid}) did not exit gracefully within {timeout}s, killing")
-                self._process.kill()
-
-        if self._stdout is not None and hasattr(self._stdout, "close"):
-            _ = self._stdout.close()
-        if self._stderr is not None and hasattr(self._stderr, "close"):
-            _ = self._stderr.close()
+        try:
+            if self._process is not None and self._process.returncode is None:
+                self._log.debug(f"attemping to stop process with {signal.Signals(self.stop_signal).name}...")
+                try:
+                    async with asyncio.timeout(timeout):
+                        self._process.send_signal(self.stop_signal)
+                        await self._process.communicate()
+                        self._log.debug("process stopped gracefully")
+                except TimeoutError:
+                    logging.warning(
+                        f"{self.program} ({self.pid}) did not stop gracefully within {timeout}s, killing..."
+                    )
+                    self._process.kill()
+        finally:
+            self._close_streams()
