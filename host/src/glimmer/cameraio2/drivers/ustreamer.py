@@ -46,7 +46,12 @@ class Config:
 
 @dataclass(slots=True, kw_only=True)
 class Driver(BaseDriver):
-    """A driver that uses `ustreamer` to stream and snapshot from physical cameras and `v4l2` to control them."""
+    """A driver that uses `ustreamer` to stream and snapshot from physical cameras and `v4l2` to control them.
+
+    NOTE: If the device does not exist, ustreamer will log and error but will continue to attempt to connect to it. This
+          code does not currently attempt to detect this case and raise an error. Same goes for disconnection, ustreamer
+          will continue to run and attempt to reconnect.
+    """
 
     name: str
     config: Config
