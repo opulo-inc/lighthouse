@@ -1,0 +1,53 @@
+#!/usr/bin/env python3 -u
+
+# Copyright (c) 2026 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""Simple stub of the ustreamer binary for testing purposes."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+pid_file = os.environ["USTREAMER_STUB_PID_FILE"]
+if not pid_file:
+    print("USTREAMER_STUB_PID_FILE environment variable is not set, exiting with error.")
+    sys.exit(1)
+
+try:
+    print("creating PID file at", pid_file)
+    Path(pid_file).write_text(f"{os.getpid()}")
+
+    parser = argparse.ArgumentParser(description="Simulated ustreamer binary for testing purposes.")
+    parser.add_argument(
+        "--device", help="used to control the behavior of this stub without needing env vars or extra args."
+    )
+    parser.add_argument("--exit", action="store_true", help="Exit immediately instead of running indefinitely.")
+
+    args, extras = parser.parse_known_args()
+
+    print("ustreamer-stub running with args:", args, extras)
+
+    match args.device:
+        case "/stub/exit-0":
+            print("exiting immediately with code 0")
+            sys.exit(0)
+        case "/stub/exit-1":
+            print("exiting immediately with code 1")
+            sys.exit(1)
+        case _:
+            print("no special behavior configured for device", args.device)
+
+    if args.exit:
+        print("ustreamer-stub exiting immediately due to --exit flag")
+        sys.exit(0)
+
+    while True:
+        time.sleep(1)
+except KeyboardInterrupt:
+    print("ustreamer-stub exiting via keyboard interrupt")
