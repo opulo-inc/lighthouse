@@ -14,12 +14,8 @@ from glimmer.dogfood.common.datastore import IDatastore
 
 from .driver import BaseDriver, IDriver
 from .model import Camera, Snapshot
-from .model.controls import Control, ControlValuesMap
-from .model.errors import (
-    ControlError,
-    Error,
-    SnapshotError,
-)
+from .model.controls import Control, ControlList, ControlValuesMap
+from .model.errors import Error
 
 
 @dataclass(kw_only=True, slots=True)
@@ -99,7 +95,7 @@ class Service:
 
         return read_result
 
-    def write_controls(self, controls: ControlValuesMap) -> Result[Sequence[Control], ControlError]:
+    def write_controls(self, controls: ControlValuesMap) -> Result[ControlList, Error]:
         with self.store.writer() as s:
             camera = s.get(Camera)
 
@@ -115,7 +111,7 @@ class Service:
 
         return write_result
 
-    def take_snapshot(self) -> Result[Snapshot, SnapshotError]:
+    def take_snapshot(self) -> Result[Snapshot, Error]:
         with self.store.writer() as s:
             camera = s.get(Camera)
 
