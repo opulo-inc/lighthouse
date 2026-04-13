@@ -254,7 +254,7 @@ def test_read_controls(monkeypatch: pytest.MonkeyPatch):
 
     # Just spot check a couple of controls to make sure the conversion is working as expected.
     brightness = controls["brightness"]
-    assert isinstance(brightness, m.Int)
+    assert isinstance(brightness, m.IntControl)
     assert brightness.id == _linuxpy.v4l2.ControlID.BRIGHTNESS
     assert brightness.name == "brightness"
     assert brightness.description == "Brightness"
@@ -265,13 +265,13 @@ def test_read_controls(monkeypatch: pytest.MonkeyPatch):
     assert brightness.step == 1
 
     white_balance_temp = controls["white_balance_temperature"]
-    assert isinstance(white_balance_temp, m.Int)
+    assert isinstance(white_balance_temp, m.IntControl)
     assert white_balance_temp.id == _linuxpy.v4l2.ControlID.WHITE_BALANCE_TEMPERATURE
     assert white_balance_temp.name == "white_balance_temperature"
     assert white_balance_temp.flags.is_inactive
 
     power_line = controls["power_line_frequency"]
-    assert isinstance(power_line, m.Menu)
+    assert isinstance(power_line, m.MenuControl)
     assert power_line.id == _linuxpy.v4l2.ControlID.POWER_LINE_FREQUENCY
     assert power_line.name == "power_line_frequency"
     assert power_line.description == "Power Line Frequency"
@@ -280,7 +280,7 @@ def test_read_controls(monkeypatch: pytest.MonkeyPatch):
     assert power_line.options == {0: "Disabled", 1: "50 Hz", 2: "60 Hz"}
 
     auto_wb = controls["white_balance_automatic"]
-    assert isinstance(auto_wb, m.Bool)
+    assert isinstance(auto_wb, m.BoolControl)
     assert auto_wb.id == _linuxpy.v4l2.ControlID.AUTO_WHITE_BALANCE
     assert auto_wb.name == "white_balance_automatic"
     assert auto_wb.description == "White Balance, Automatic"

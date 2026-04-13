@@ -59,7 +59,7 @@ def _convert_control(src: v4l2.BaseControl) -> controls.Control:
     flags = _convert_flags(src.flags)
     match src:
         case v4l2.MenuControl():
-            return controls.Menu(
+            return controls.MenuControl(
                 id=src.id,
                 name=src.config_name,
                 description=src.name,
@@ -69,7 +69,7 @@ def _convert_control(src: v4l2.BaseControl) -> controls.Control:
                 options=src.data,
             )
         case v4l2.BooleanControl():
-            return controls.Bool(
+            return controls.BoolControl(
                 id=src.id,
                 name=src.config_name,
                 description=src.name,
@@ -78,7 +78,7 @@ def _convert_control(src: v4l2.BaseControl) -> controls.Control:
                 default=src.default,
             )
         case v4l2.BaseNumericControl():
-            return controls.Int(
+            return controls.IntControl(
                 id=src.id,
                 name=src.config_name,
                 description=src.name,
@@ -90,7 +90,7 @@ def _convert_control(src: v4l2.BaseControl) -> controls.Control:
                 step=src.step,
             )
         case _:
-            return controls.Unknown(
+            return controls.UnknownControl(
                 id=src.id,
                 name=src.config_name,
                 description=src.name,

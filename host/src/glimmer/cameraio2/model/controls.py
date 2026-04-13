@@ -14,7 +14,7 @@ type ControlValuesMap = Mapping[int, ControlValue]
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class Base:
+class BaseControl:
     type: str
     id: int
     name: str
@@ -25,21 +25,21 @@ class Base:
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class Unknown(Base):
+class UnknownControl(BaseControl):
     type: Literal["unknown"] = "unknown"
     value: Any
     default: Any
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class Bool(Base):
+class BoolControl(BaseControl):
     type: Literal["bool"] = "bool"
     value: bool
     default: bool
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class Int(Base):
+class IntControl(BaseControl):
     type: Literal["int"] = "int"
     value: int
     default: int
@@ -49,14 +49,14 @@ class Int(Base):
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
-class Menu(Base):
+class MenuControl(BaseControl):
     type: Literal["menu"] = "menu"
     value: int
     default: int
     options: Mapping[int, str]
 
 
-type Control = Unknown | Bool | Int | Menu
+type Control = UnknownControl | BoolControl | IntControl | MenuControl
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
