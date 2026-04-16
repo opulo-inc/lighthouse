@@ -94,6 +94,9 @@ class Helper:
     async def get(self) -> Flight:
         return await self.client.call("flight.get", result_type=flight.rpc.Flight)
 
+    async def exit(self) -> Flight:
+        return await self.client.call("app.exit_flight")
+
     async def wait_for(
         self,
         predicate: Callable[[flight.rpc.Flight], bool],
@@ -225,6 +228,15 @@ async def test_step_by_step(h: Helper, client: rpc.TestClient):
     assert resp.autopilot_state == "paused", "autopilot should still be paused after flight completion"
     assert resp.current_board is None, "there should not be a current board"
     assert resp.current_placement is None, "there should not be a current placement"
+
+    # Exiting flight now should finalize the report.
+    resp = await h.exit()
+
+    # Check that the flight report was created. We don't do any further checks here since it's tested elsewhere, this
+    # is mostly just making sure the code in app and datastore are doing the right thing.
+    report = h.datastore.last_flight_report
+    assert report is not None, "a flight report should have been created"
+    assert report.exists(), "flight report file should exist"
 
 
 @pytest.mark.slow

@@ -11,12 +11,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, override
 
+from ulid import ULID
+
 from glimmer.common import lifespan, logging
 from glimmer.common.background import Scheduler
 from glimmer.common.lifespan import SupportsLifespan
 from glimmer.dogfood.common import datastore as ds
 
-from . import calibration, job, managed_images
+from . import calibration, flight_reporter, job, managed_images
 
 _calibration_encoder = calibration.toml.create_encoder()
 _calibration_decoder = calibration.toml.create_decoder()
@@ -30,6 +32,9 @@ class Datastore(SupportsLifespan, ds.IDatastore):
     state_root: Final[Path]
     scheduler: Scheduler | None
     default_calibration: Final[calibration.Calibration]
+
+    flight_report: flight_reporter.Reporter | None = field(init=False, default=None)
+    last_flight_report: Path | None = field(init=False, default=None)
 
     _ds: ds.Memory = field(init=False, default_factory=ds.Memory)
     _images: managed_images.Store = field(init=False)
@@ -56,6 +61,10 @@ class Datastore(SupportsLifespan, ds.IDatastore):
         return self.config_root / "job.toml"
 
     @property
+    def _reports_path(self) -> Path:
+        return self.state_root / "reports"
+
+    @property
     @override
     def on_saved(self):
         return self._ds.on_saved
@@ -69,6 +78,7 @@ class Datastore(SupportsLifespan, ds.IDatastore):
             yield
 
         self.save_all()
+        self.finish_flight_report()
 
     def load(self):
         if not self._calibration_path.exists():
@@ -111,3 +121,31 @@ class Datastore(SupportsLifespan, ds.IDatastore):
     def writer(self) -> Generator[ds.IWriter]:
         with self._lock, self._ds.writer() as writer:
             yield writer
+
+    def start_flight_report(self):
+        with self._lock:
+            if self.flight_report is not None:
+                self.finish_flight_report()
+
+            dest = self._reports_path / f"{ULID()}.flight.zip"
+
+            self.flight_report = flight_reporter.Reporter(
+                destination=dest,
+                store=self,
+                image_reader=self._images,
+            )
+
+        self.flight_report.start()
+
+    def finish_flight_report(self):
+        with self._lock:
+            if self.flight_report is None:
+                return
+
+            # TODO: run in scheduler? This may take a minute.
+            self.flight_report.finish()
+
+            if isinstance((dest := self.flight_report.destination), Path):
+                self.last_flight_report = dest
+
+            self.flight_report = None

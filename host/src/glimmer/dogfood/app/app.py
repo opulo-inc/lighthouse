@@ -229,7 +229,10 @@ class App:
         return self.preflight
 
     def _start_flight(self) -> flight.Autopilot:
-        with self.datastore.writer() as s:
+        ds = self.datastore
+        ds.finish_flight_report()
+
+        with ds.writer() as s:
             s.save(
                 flight.Flight(
                     job=s.get(
@@ -237,7 +240,10 @@ class App:
                     )
                 )
             )
+
             self._change_mode(Mode.FLIGHT)
+
+        ds.start_flight_report()
 
         return self.autopilot
 
@@ -294,4 +300,7 @@ class App:
                 raise InvalidStateError(msg)
 
         self.log.info("exiting flight, returning to idle...")
+
+        self.datastore.finish_flight_report()
+
         self._change_mode(Mode.IDLE)
