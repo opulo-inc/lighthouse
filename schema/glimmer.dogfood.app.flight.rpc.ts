@@ -223,7 +223,7 @@ export interface PickError {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:685 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:687 */
 export interface PlacementPose {
     local_position: Vec2;
     local_rotation: Angle;
@@ -232,7 +232,7 @@ export interface PlacementPose {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:702 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:704 */
 export interface TargetPartPose {
     nozzle: string;
     thickness: number;
@@ -245,16 +245,17 @@ export interface TargetPartPose {
 export type AlignResult = Result<AlignedPart, AlignError>;
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:744 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:746 */
 export interface AlignedPart {
     by: AlignedBy;
     pose: PartPose;
     detection_options: DetectionOptions | null;
-    image_url: string | null;
+    original_image_url: string | null;
+    annotated_image_url: string | null;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:721 */
+/** Defined in host/src/glimmer/dogfood/app/flight/rpc.py:723 */
 export interface PartPose {
     target: TargetPartPose;
     reference_position: Vec3;
@@ -279,7 +280,8 @@ export interface AlignError {
     message: string;
     pose: PartPose | null;
     error: CapturedException | null;
-    image_url: string | null;
+    original_image_url: string | null;
+    annotated_image_url: string | null;
 }
 
 
