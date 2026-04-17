@@ -18,7 +18,7 @@ from glimmer.common.background import Scheduler
 from glimmer.common.lifespan import SupportsLifespan
 from glimmer.dogfood.common import datastore as ds
 
-from . import calibration, flight_reporter, job, managed_images
+from . import calibration, flight_report, job, managed_images
 
 _calibration_encoder = calibration.toml.create_encoder()
 _calibration_decoder = calibration.toml.create_decoder()
@@ -33,7 +33,7 @@ class Datastore(SupportsLifespan, ds.IDatastore):
     scheduler: Scheduler | None
     default_calibration: Final[calibration.Calibration]
 
-    flight_report: flight_reporter.Reporter | None = field(init=False, default=None)
+    flight_report: flight_report.Reporter | None = field(init=False, default=None)
     last_flight_report: Path | None = field(init=False, default=None)
 
     _ds: ds.Memory = field(init=False, default_factory=ds.Memory)
@@ -129,7 +129,7 @@ class Datastore(SupportsLifespan, ds.IDatastore):
 
             dest = self._reports_path / f"{ULID()}.flight.zip"
 
-            self.flight_report = flight_reporter.Reporter(
+            self.flight_report = flight_report.Reporter(
                 destination=dest,
                 store=self,
                 image_reader=self._images,
