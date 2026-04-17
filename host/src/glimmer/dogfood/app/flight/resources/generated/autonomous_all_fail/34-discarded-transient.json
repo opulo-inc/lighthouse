@@ -257,7 +257,8 @@
           ]
         },
         "error": null,
-        "image_url": "/managed-images/00000000000000000000000003"
+        "original_image_url": "/managed-images/00000000000000000000000003",
+        "annotated_image_url": null
       }
     },
     "align_result": {
@@ -298,7 +299,8 @@
           ]
         },
         "error": null,
-        "image_url": "/managed-images/00000000000000000000000003"
+        "original_image_url": "/managed-images/00000000000000000000000003",
+        "annotated_image_url": null
       }
     },
     "part_pose": null,

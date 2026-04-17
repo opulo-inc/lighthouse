@@ -253,7 +253,8 @@
           ]
         },
         "error": null,
-        "image_url": "/managed-images/00000000000000000000000002"
+        "original_image_url": "/managed-images/00000000000000000000000002",
+        "annotated_image_url": null
       }
     },
     "align_result": {
@@ -293,7 +294,8 @@
           ]
         },
         "detection_options": null,
-        "image_url": null
+        "original_image_url": null,
+        "annotated_image_url": null
       }
     },
     "part_pose": {
@@ -371,7 +373,8 @@
         ]
       },
       "detection_options": null,
-      "image_url": null
+      "original_image_url": null,
+      "annotated_image_url": null
     },
     "align_timespan": {
       "start_ms": 0,

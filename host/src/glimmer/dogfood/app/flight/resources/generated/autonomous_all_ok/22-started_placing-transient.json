@@ -255,7 +255,8 @@
           "light_sensitivity": 0.25,
           "diameter": 2.0
         },
-        "image_url": "/managed-images/00000000000000000000000002"
+        "original_image_url": null,
+        "annotated_image_url": "/managed-images/00000000000000000000000002"
       }
     },
     "align_result": {
@@ -298,7 +299,8 @@
           "light_sensitivity": 0.25,
           "diameter": 2.0
         },
-        "image_url": "/managed-images/00000000000000000000000002"
+        "original_image_url": null,
+        "annotated_image_url": "/managed-images/00000000000000000000000002"
       }
     },
     "part_pose": {
@@ -379,7 +381,8 @@
         "light_sensitivity": 0.25,
         "diameter": 2.0
       },
-      "image_url": "/managed-images/00000000000000000000000002"
+      "original_image_url": null,
+      "annotated_image_url": "/managed-images/00000000000000000000000002"
     },
     "align_timespan": {
       "start_ms": 0,
