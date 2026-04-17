@@ -100,7 +100,7 @@ class MachineStubber:
                 MachineAlignError(
                     pose=self.get_part_pose_stub(target),
                     message="simulated align error",
-                    image=EMPTY_IMAGE,
+                    original_image=EMPTY_IMAGE,
                 )
             )
 
@@ -108,7 +108,7 @@ class MachineStubber:
             MachineAlignedPart(
                 pose=self.get_part_pose_stub(target),
                 detection_options=detection_options,
-                image=EMPTY_IMAGE,
+                annotated_image=EMPTY_IMAGE,
             )
         )
 

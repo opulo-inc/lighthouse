@@ -537,12 +537,14 @@ class MachineAlignedPart:
     by: Final[AlignedBy] = field(init=False, default=AlignedBy.MACHINE)
     pose: PartPose
     detection_options: DetectionOptions
-    image: ImageOrRef | None = None
+    original_image: ImageOrRef | None = None
+    annotated_image: ImageOrRef | None = None
 
-    def with_image_ref(self, image_ref: ImageRef | None):
+    def with_image_refs(self, original: ImageRef | None, annotated: ImageRef | None) -> Self:
         return replace(
             self,
-            image=image_ref,
+            original_image=original,
+            annotated_image=annotated,
         )
 
 
@@ -559,13 +561,15 @@ class MachineAlignError:
     """The pose that the machine ended up with after the attempt"""
 
     message: str
-    image: ImageOrRef | None = None
+    original_image: ImageOrRef | None = None
+    annotated_image: ImageOrRef | None = None
     error: Exception | None = field(default=None, hash=False)
 
-    def with_image_ref(self, image_ref: ImageRef) -> Self:
+    def with_image_refs(self, original: ImageRef | None, annotated: ImageRef | None) -> Self:
         return replace(
             self,
-            image=image_ref,
+            original_image=original,
+            annotated_image=annotated,
         )
 
 

@@ -332,14 +332,27 @@ class Service:
 
             return s.placement
 
+    def _save_image(self, image: managed_images.ImageOrRef | None) -> managed_images.ImageRef | None:
+        if image is None:
+            return None
+        return self.image_writer.save(image)
+
     def _save_align_result_image(self, result: MachineAlignResult) -> MachineAlignResult:
         match result:
-            case Ok(aligned_part) if aligned_part.image is not None:
-                image_ref = self.image_writer.save(aligned_part.image)
-                return Ok(aligned_part.with_image_ref(image_ref))
-            case Err(align_error) if align_error.image is not None:
-                image_ref = self.image_writer.save(align_error.image)
-                return Err(align_error.with_image_ref(image_ref))
+            case Ok(aligned_part):
+                return Ok(
+                    aligned_part.with_image_refs(
+                        self._save_image(aligned_part.original_image),
+                        self._save_image(aligned_part.annotated_image),
+                    )
+                )
+            case Err(align_error):
+                return Err(
+                    align_error.with_image_refs(
+                        self._save_image(align_error.original_image),
+                        self._save_image(align_error.annotated_image),
+                    )
+                )
             case _:
                 return result
 

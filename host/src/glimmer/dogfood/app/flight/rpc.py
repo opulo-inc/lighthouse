@@ -661,7 +661,8 @@ class AlignError(Schema, frozen=True):
     message: str
     pose: PartPose | None = None
     error: CapturedException | None = None
-    image_url: str | None = None
+    original_image_url: str | None = None
+    annotated_image_url: str | None = None
 
     @classmethod
     @cached_converter
@@ -673,7 +674,8 @@ class AlignError(Schema, frozen=True):
                     pose=PartPose.from_model(align_error.pose),
                     message=align_error.message,
                     error=exception_to_schema(align_error.error, stack_limit=5),
-                    image_url=_image_url(align_error.image),
+                    original_image_url=_image_url(align_error.original_image),
+                    annotated_image_url=_image_url(align_error.annotated_image),
                 )
             case m.OperatorAlignError():
                 return cls(
@@ -745,7 +747,8 @@ class AlignedPart(Schema, frozen=True):
     by: m.AlignedBy
     pose: PartPose
     detection_options: DetectionOptions | None
-    image_url: str | None = None
+    original_image_url: str | None = None
+    annotated_image_url: str | None = None
 
     @classmethod
     @cached_converter
@@ -753,16 +756,19 @@ class AlignedPart(Schema, frozen=True):
         match aligned_part:
             case m.MachineAlignedPart():
                 detection_options = aligned_part.detection_options
-                image_url = _image_url(aligned_part.image)
+                original_image_url = _image_url(aligned_part.original_image)
+                annotated_image_url = _image_url(aligned_part.annotated_image)
             case m.OperatorAlignedPart():
                 detection_options = None
-                image_url = None
+                original_image_url = None
+                annotated_image_url = None
 
         return cls(
             by=aligned_part.by,
             pose=PartPose.from_model(aligned_part.pose),
             detection_options=DetectionOptions.from_model(detection_options) if detection_options is not None else None,
-            image_url=image_url,
+            original_image_url=original_image_url,
+            annotated_image_url=annotated_image_url,
         )
 
 

@@ -104,7 +104,8 @@ class Machine(flight.IMachine):
                 flight.MachineAlignedPart(
                     pose=self._create_part_pose(target),
                     detection_options=detection_options,
-                    image=result.annotated_image,
+                    annotated_image=result.annotated_image,
+                    original_image=result.final_step.original_image,
                 )
             )
 
@@ -114,7 +115,8 @@ class Machine(flight.IMachine):
                     pose=self._create_part_pose(target),
                     message=str(err),
                     error=err,
-                    image=err.annotated_image or err.image,
+                    annotated_image=err.annotated_image,
+                    original_image=err.image,
                 )
             )
 
