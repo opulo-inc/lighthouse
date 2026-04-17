@@ -78,7 +78,11 @@ export class DfPlacementDetails extends GlimmerElement {
         // TODO: This should eventually be available without fed part
         const fullFeederName = feed_info ? `${feed_info.feeder_type} / ${feed_info.feeder_name}` : p.feeder_name;
 
-        const machineAlignImageUrl = resolveImageUrl(machineAlignValue?.image_url ?? machineAlignError?.image_url);
+        const machineAlignImageUrl = resolveImageUrl(
+            machineAlignValue?.annotated_image_url ??
+                machineAlignError?.annotated_image_url ??
+                machineAlignError?.original_image_url,
+        );
 
         const dl = new DetailsListBuilder();
 

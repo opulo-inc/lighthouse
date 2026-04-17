@@ -20,9 +20,13 @@ type ViewName = CameraName | "vision";
 type ResultWithImage = Result<
     {
         image_url?: string;
+        original_image_url?: string;
+        annotated_image_url?: string;
     },
     {
         image_url?: string;
+        original_image_url?: string;
+        annotated_image_url?: string;
     }
 >;
 
@@ -74,7 +78,12 @@ export class DfCameras extends GlimmerElement {
 
     get resolvedVisionImageUrl(): URL | null {
         const { visionImageUrl, visionResult } = this;
-        const imageUrl = visionResult?.value?.image_url ?? visionResult?.error?.image_url ?? visionImageUrl;
+
+        const resultValue = visionResult?.value ?? visionResult?.error ?? null;
+        const resultImage =
+            resultValue?.annotated_image_url ?? resultValue?.original_image_url ?? resultValue?.image_url ?? null;
+
+        const imageUrl = resultImage ?? visionImageUrl;
         return resolveImageUrl(imageUrl);
     }
 
