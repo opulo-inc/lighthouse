@@ -207,24 +207,25 @@ class AlignedPart(Schema, frozen=True):
     by: m.AlignedBy
     pose: m.PartPose
     detection_options: m.DetectionOptions | None = None
-    image_ref: str | None = None
+    original_image: str | None = None
+    annotated_image: str | None = None
 
     @classmethod
     def from_model(cls, aligned_part: m.AlignedPart):
         match aligned_part:
             case m.MachineAlignedPart():
-                detection_options = aligned_part.detection_options
-                image_ref = _image_ref(aligned_part.image)
+                return cls(
+                    by=aligned_part.by,
+                    pose=aligned_part.pose,
+                    detection_options=aligned_part.detection_options,
+                    original_image=_image_ref(aligned_part.original_image),
+                    annotated_image=_image_ref(aligned_part.annotated_image),
+                )
             case m.OperatorAlignedPart():
-                detection_options = None
-                image_ref = None
-
-        return cls(
-            by=aligned_part.by,
-            pose=aligned_part.pose,
-            detection_options=detection_options,
-            image_ref=image_ref,
-        )
+                return cls(
+                    by=aligned_part.by,
+                    pose=aligned_part.pose,
+                )
 
 
 class AlignError(Schema, frozen=True):
@@ -232,7 +233,8 @@ class AlignError(Schema, frozen=True):
     message: str
     pose: m.PartPose | None = None
     error: CapturedException | None = None
-    image_ref: str | None = None
+    original_image: str | None = None
+    annotated_image: str | None = None
 
     @classmethod
     def from_model(cls, align_error: m.AlignError):
@@ -243,7 +245,8 @@ class AlignError(Schema, frozen=True):
                     pose=align_error.pose,
                     message=align_error.message,
                     error=exception_to_schema(align_error.error, stack_limit=5),
-                    image_ref=_image_ref(align_error.image),
+                    original_image=_image_ref(align_error.original_image),
+                    annotated_image=_image_ref(align_error.annotated_image),
                 )
             case m.OperatorAlignError():
                 return cls(

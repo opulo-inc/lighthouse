@@ -110,17 +110,15 @@ class Reporter:
 
             # Add images
             match placement_updated.machine_align_result:
-                case Ok(value):
-                    self._add_image_ref(value.image_ref)
-                case Err(err):
-                    self._add_image_ref(err.image_ref)
+                case Ok(value) | Err(value):
+                    self._add_image_ref(value.original_image)
+                    self._add_image_ref(value.annotated_image)
                 case None:
                     pass
             match placement_updated.operator_align_result:
-                case Ok(value):
-                    self._add_image_ref(value.image_ref)
-                case Err(err):
-                    self._add_image_ref(err.image_ref)
+                case Ok(value) | Err(value):
+                    self._add_image_ref(value.original_image)
+                    self._add_image_ref(value.annotated_image)
                 case None:
                     pass
 

@@ -557,7 +557,7 @@ async def test_operator_changes_detection_options(h: Helper, client: rpc.TestCli
     assert resp.detection_options.diameter == original_diameter
     assert resp.state == "aligned"
     assert is_ok(resp.align_result)
-    assert resp.align_result.value.image_url is not None
+    assert resp.align_result.value.annotated_image_url is not None
 
     # Confirm align
     resp = await client.call("flight.confirm_aligned", result_type=flight.rpc.Placement)
