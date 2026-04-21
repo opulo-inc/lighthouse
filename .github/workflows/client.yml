@@ -3,11 +3,13 @@ name: Client CI
 on:
   workflow_dispatch:
   push:
-    branches: main
+    branches:
+      - main
     paths:
       - "client/**"
   pull_request:
-    branches: main
+    branches:
+      - main
     paths:
       - "client/**"
 
