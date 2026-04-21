@@ -18,6 +18,7 @@ import pydantic
 
 from glimmer.common import logging
 from glimmer.common.io_ext import SupportsRead, SupportsWrite
+from glimmer.common.measure_time import MeasureTime
 
 type FileSource = Path | str | bytes | pydantic.BaseModel
 
@@ -182,6 +183,8 @@ class Archive(IDriver):
             # unchanged until finish() is called.
             self.pending_files[dest] = src
 
+            _log.debug(f"added '{src}' to pending files as '{dest}'")
+
     def _add_file(self, src: Path, dest: Path):
         compression = _compression_for_file_source(src)
 
@@ -190,6 +193,8 @@ class Archive(IDriver):
             arcname=str(dest),
             compress_type=compression,
         )
+
+        _log.debug(f"added file '{src}' to archive as '{dest}'", size=src.stat().st_size, compress_type=compression)
 
     @override
     def add_file_contents(self, src, dest):
@@ -205,13 +210,15 @@ class Archive(IDriver):
             compress_type=compress_type,
         )
 
+        _log.debug(f"added binary data as '{dest}' to archive", size=len(content), compress_type=compress_type)
+
     @override
     def finish(self):
-        # TODO: Time this.
-        # TODO: Log overall archive size.
+        _log.info("finalizing archive...")
+
         self._finished = True
 
-        with self.archive:
+        with MeasureTime() as timer, self.archive:
             with self._workdir:
                 self._add_file(self._journal_path, Path("journal.jsonseq"))
 
@@ -219,6 +226,10 @@ class Archive(IDriver):
                 self._add_file(src, dst)
 
         self.pending_files.clear()
+
+        final_size = self.dest.stat().st_size
+
+        _log.success(f"archive finalized at '{self.dest}', took {timer.elapsed:0.2f} seconds", size=final_size)
 
 
 def _compression_for_file_source(src: FileSource) -> int:
