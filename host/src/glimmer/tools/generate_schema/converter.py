@@ -117,7 +117,7 @@ class Converter:
     def copy_template_files(self):
         for template in TEMPLATE_FILES:
             dest = self.options.destination_root / template.name
-            shutil.copy(template, dest)
+            template.copy(dest)
             log.info(f"Copied template file {template} to {dest}")
 
     def convert_module(self, module: collector.Module):

@@ -18,11 +18,9 @@ Refs:
 from __future__ import annotations
 
 import contextlib
-import functools
 import importlib
 import itertools
 import json
-import shutil
 import tomllib
 import types
 from collections.abc import Sequence
@@ -33,6 +31,7 @@ from loglady.stack_capture import CapturedFrame, infer_caller
 
 from glimmer import __about__
 
+from . import git
 from .canvas2d import ImageBitmap
 from .pathlib_ext import first_existing
 
@@ -77,7 +76,7 @@ def datasets_path(child: str | None = None):
 
     NOTE: This should only be called in tests, where we can be certain that the git root is available.
     """
-    return _maybe_join(_find_git_root() / "datasets", child)
+    return _maybe_join(git.root() / "datasets", child)
 
 
 def ancestor_paths(anchor: Anchor | None = None) -> list[Path]:
@@ -168,29 +167,3 @@ def resolve_anchor(anchor: Anchor | None = None, *, ignore_files: Sequence[str] 
                 raise RuntimeError(msg)
 
             return Path(spec.origin).parent
-
-
-@functools.cache
-def _find_git_root() -> Path:
-    cwd = Path().absolute()
-    for p in itertools.chain((cwd,), cwd.parents):
-        if (p / ".git").exists():
-            return p
-
-    msg = "Could not locate git root"
-    raise FileNotFoundError(msg)
-
-
-def copy(src: Path, dst: Path) -> Path:
-    # TODO: In Python 3.14+, we can use Path.copy/copyinto
-    # https://github.com/python/cpython/blob/66e1399311c17684c6e26f5d9d9603fbd0717d0d/Lib/pathlib/types.py#L453
-    # https://github.com/python/cpython/blob/ef24f552fbaf6f77d6d0d16eb145cb4a71236c7f/Lib/pathlib/types.py#L335
-
-    if src.is_dir():
-        shutil.copytree(src, dst, dirs_exist_ok=True)
-
-    if src.is_file():
-        dst = dst / src.name
-        shutil.copy2(src, dst)
-
-    return dst

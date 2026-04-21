@@ -23,15 +23,7 @@ from glimmer.simulator import load_config as load_simulator_config
 
 
 @pytest.fixture
-def config_path(tmp_path: Path) -> Path:
-    return resources.copy(
-        resources.path("configs/ring-light-two"),
-        tmp_path,
-    )
-
-
-@pytest.fixture
-def simulator(virtual_serial_simulator_shell: BackgroundShell, config_path: Path) -> Simulator:
+def simulator(virtual_serial_simulator_shell: BackgroundShell) -> Simulator:
     simulator = virtual_serial_simulator_shell.simulator
     simulator.reset()
     return virtual_serial_simulator_shell.simulator
@@ -67,10 +59,7 @@ def create_context(
 
     @asynccontextmanager
     async def factory(config_name: str):
-        config_path = resources.copy(
-            resources.path(f"configs/{config_name}"),
-            tmp_path,
-        )
+        config_path = resources.path(f"configs/{config_name}").copy_into(tmp_path)
 
         load_simulator_config(simulator, config_path / "simulator.toml")
 

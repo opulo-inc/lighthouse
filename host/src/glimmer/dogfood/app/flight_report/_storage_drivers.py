@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import shutil
 import zipfile
 from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
@@ -97,7 +96,7 @@ class Directory(IDriver):
     @override
     def add_file(self, src, dest, *, eager=False):
         if eager:
-            shutil.copyfile(src, self.dest / dest)
+            src.copy(self.dest / dest)
         else:
             self.pending_files[dest] = src
 
@@ -113,7 +112,7 @@ class Directory(IDriver):
     @override
     def finish(self):
         for dst, src in self.pending_files.items():
-            shutil.copyfile(src, self.dest / dst)
+            src.copy(self.dest / dst)
 
         self.pending_files.clear()
 
