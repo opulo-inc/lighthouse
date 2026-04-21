@@ -9,7 +9,7 @@ from pathlib import Path
 from types import ModuleType, NoneType
 from typing import Any, TypeAliasType, override
 
-from glimmer.common.resources import git_root
+from glimmer.common import git
 
 from .annotations import Visitor
 
@@ -60,7 +60,7 @@ class Module:
         if self.sourcefile is None:
             return None
 
-        return str(Path(self.sourcefile).relative_to(git_root(), walk_up=True))
+        return str(Path(self.sourcefile).relative_to(git.root(), walk_up=True))
 
 
 @dataclass

@@ -55,7 +55,7 @@ def assert_images(
             expected_path.parent.mkdir(parents=True, exist_ok=True)
             actual_img.save(expected_path)
             warn(
-                f"expected image {resources.relative_to_git_root(expected_path)} did not exist, it was created from the actual image",
+                f"expected image {expected_path} did not exist, it was created from the actual image",
                 stacklevel=2,
             )
             return True
@@ -69,9 +69,7 @@ def assert_images(
     diff_dst = dst / f"{calling_fn}.diff.png"
     hl_dst = dst / f"{calling_fn}.highlight.png"
     cwd = Path.cwd()
-    rel_paths = [
-        resources.relative_to_git_root(p.relative_to(cwd)) for p in (expected_dst, actual_dst, diff_dst, hl_dst)
-    ]
+    rel_paths = [p.relative_to(cwd) for p in (expected_dst, actual_dst, diff_dst, hl_dst)]
 
     diff = None
     save_images = True

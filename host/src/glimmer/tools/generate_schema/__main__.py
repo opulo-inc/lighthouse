@@ -19,9 +19,8 @@ import glimmer.dogfood.app.preflight.visual_home.rpc
 import glimmer.dogfood.app.rpc.app
 import glimmer.dogfood.app.rpc.cameraio
 import glimmer.dogfood.common.rpc.meta_controller
-from glimmer.common import logging
+from glimmer.common import git, logging
 from glimmer.common.geometry import Angle, Vec2, Vec3
-from glimmer.common.resources import git_root
 
 from .collector import Collector
 from .converter import Converter, Options, SimpleMapper
@@ -61,7 +60,7 @@ MAPPERS = [
 
 
 def main():
-    destroot = git_root() / "schema"
+    destroot = git.root() / "schema"
 
     collector = Collector()
 

@@ -32,8 +32,9 @@ from typing import Any
 from loglady.stack_capture import CapturedFrame, infer_caller
 
 from glimmer import __about__
-from glimmer.common.canvas2d import ImageBitmap
-from glimmer.common.pathlib_ext import first_existing
+
+from .canvas2d import ImageBitmap
+from .pathlib_ext import first_existing
 
 type Anchor = str | types.ModuleType | Path
 
@@ -53,7 +54,7 @@ def path(name: str, *, anchor: Anchor | None = None, include_ancestors: bool = T
 
 
 def package_root() -> Path:
-    return Path(__about__.__spec__.origin).parent
+    return __about__.ROOT
 
 
 def package_path(child: str | None = None, *, anchor: Anchor | None = None) -> Path:
@@ -108,14 +109,6 @@ def all_paths(*, anchor: Anchor | None = None, include_ancestors: bool = True) -
         paths.append(datasets_path())
 
     return paths
-
-
-def git_root() -> Path:
-    return _find_git_root()
-
-
-def relative_to_git_root(path: Path):
-    return path.absolute().relative_to(git_root())
 
 
 def read_text(name: str | Path, *, anchor: Anchor | None = None) -> str:
