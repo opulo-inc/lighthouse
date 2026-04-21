@@ -9,7 +9,7 @@ import zipfile
 from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
-from io import BytesIO
+from io import BytesIO, Reader, Writer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Final, Protocol, override
@@ -17,7 +17,6 @@ from typing import Final, Protocol, override
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.io_ext import SupportsRead, SupportsWrite
 from glimmer.common.measure_time import MeasureTime
 
 type FileSource = Path | str | bytes | pydantic.BaseModel
@@ -27,8 +26,8 @@ _log: Final[logging.Logger] = logging.named("reporter")
 
 
 class IDriver(Protocol):
-    def journal_writer(self) -> AbstractContextManager[SupportsWrite[bytes]]: ...
-    def journal_reader(self) -> AbstractContextManager[SupportsRead[bytes]]: ...
+    def journal_writer(self) -> AbstractContextManager[Writer[bytes]]: ...
+    def journal_reader(self) -> AbstractContextManager[Reader[bytes]]: ...
     def add_file(self, src: Path, dest: Path, *, eager: bool = False): ...
     def add_file_contents(self, src: str | bytes, dest: Path): ...
     def finish(self): ...
@@ -47,12 +46,12 @@ class Memory(IDriver):
 
     @override
     @contextmanager
-    def journal_writer(self) -> Generator[SupportsWrite[bytes]]:
+    def journal_writer(self) -> Generator[Writer[bytes]]:
         yield self.journalio
 
     @override
     @contextmanager
-    def journal_reader(self) -> Generator[SupportsRead[bytes]]:
+    def journal_reader(self) -> Generator[Reader[bytes]]:
         # This returns a read-only copy of the current journal contents. It's not efficient, as it's possible
         # that the journal could be large, but it's sufficient for testing purposes.
         yield BytesIO(self.journalio.getvalue())
@@ -85,13 +84,13 @@ class Directory(IDriver):
 
     @override
     @contextmanager
-    def journal_writer(self) -> Generator[SupportsWrite[bytes]]:
+    def journal_writer(self) -> Generator[Writer[bytes]]:
         with self._journal_path.open("ab") as fh:
             yield fh
 
     @override
     @contextmanager
-    def journal_reader(self) -> Generator[SupportsRead[bytes]]:
+    def journal_reader(self) -> Generator[Reader[bytes]]:
         with self._journal_path.open("rb") as fh:
             yield fh
 
@@ -153,13 +152,13 @@ class Archive(IDriver):
 
     @override
     @contextmanager
-    def journal_writer(self) -> Generator[SupportsWrite[bytes]]:
+    def journal_writer(self) -> Generator[Writer[bytes]]:
         with self._journal_path.open("ab") as fh:
             yield fh
 
     @override
     @contextmanager
-    def journal_reader(self) -> Generator[SupportsRead[bytes]]:
+    def journal_reader(self) -> Generator[Reader[bytes]]:
         if not self._finished:
             with self._journal_path.open("rb") as fh:
                 yield fh

@@ -4,50 +4,47 @@
 
 from io import BytesIO, StringIO
 
-from .io_ext import append_bytes, append_text, write_bytes, write_text
+from .io_ext import create_reader, create_writer
+
+TEST_STRING = "Hello, World!"
 
 
-def test_write_text(tmp_path):
+def test_create_from_path(tmp_path):
     path = tmp_path / "test.txt"
-    content = "Hello, World!"
-    write_text(path, content)
-    assert path.read_text() == content
+
+    with create_writer(path, mode="w") as writer:
+        writer.write(TEST_STRING)
+
+    with create_reader(path, mode="r") as reader:
+        content = reader.read()
+        assert content == TEST_STRING
 
 
-def test_append_text(tmp_path):
-    path = tmp_path / "test.txt"
-    append_text(path, "Hello")
-    assert path.read_text() == "Hello"
-    append_text(path, ", World!")
-    assert path.read_text() == "Hello, World!"
+def test_create_from_stringio():
+    with create_writer(StringIO(), mode="w") as writer:
+        writer.write(TEST_STRING)
+
+    with create_reader(StringIO(TEST_STRING), mode="r") as reader:
+        content = reader.read()
+        assert content == TEST_STRING
 
 
-def test_append_text_stringio():
-    buf = StringIO()
-    append_text(buf, "Hello")
-    assert buf.getvalue() == "Hello"
-    append_text(buf, ", World!")
-    assert buf.getvalue() == "Hello, World!"
+def test_create_from_bytesio():
+    data = TEST_STRING.encode("utf-8")
+
+    with create_writer(BytesIO(), mode="wb") as writer:
+        writer.write(data)
+
+    with create_reader(BytesIO(data), mode="rb") as reader:
+        content = reader.read()
+        assert content == data
 
 
-def test_write_bytes(tmp_path):
-    path = tmp_path / "test.txt"
-    content = b"Hello, World!"
-    write_bytes(path, content)
-    assert path.read_bytes() == content
+def test_create_from_reader_writer():
+    with create_writer(StringIO(), mode="w") as writer:  # noqa: SIM117
+        with create_writer(writer, mode="w") as nested_writer:
+            assert nested_writer is writer, "should yield the same writer instance"
 
-
-def test_append_bytes(tmp_path):
-    path = tmp_path / "test.txt"
-    append_bytes(path, b"Hello")
-    assert path.read_bytes() == b"Hello"
-    append_bytes(path, b", World!")
-    assert path.read_bytes() == b"Hello, World!"
-
-
-def test_append_bytes_bytesio():
-    buf = BytesIO()
-    append_bytes(buf, b"Hello")
-    assert buf.getvalue() == b"Hello"
-    append_bytes(buf, b", World!")
-    assert buf.getvalue() == b"Hello, World!"
+    with create_reader(StringIO(TEST_STRING), mode="r") as reader:  # noqa: SIM117
+        with create_reader(reader, mode="r") as nested_reader:
+            assert nested_reader is reader, "should yield the same reader instance"

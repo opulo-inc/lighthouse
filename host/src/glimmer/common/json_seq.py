@@ -62,7 +62,7 @@ def replace(destination: JsonSeqDestination, sequences: Iterable[Sequence]) -> N
             write_sequence(writer, sequence)
 
 
-def read_sequences(reader: io_ext.SupportsRead[bytes]) -> Generator[Sequence]:
+def read_sequences(reader: io_ext.Reader[bytes]) -> Generator[Sequence]:
     """Reads sequences from the given reader until end of file."""
     while True:
         sequence, is_eof = _read_until(reader, delimiter=b"\x1e")
@@ -72,7 +72,7 @@ def read_sequences(reader: io_ext.SupportsRead[bytes]) -> Generator[Sequence]:
             break
 
 
-def write_sequence(writer: io_ext.SupportsWrite[bytes], sequence: Sequence | str) -> None:
+def write_sequence(writer: io_ext.Writer[bytes], sequence: Sequence | str) -> None:
     """Writes a single sequence to the writer, prefixed with the result separator delimiter."""
     if isinstance(sequence, str):
         sequence = sequence.encode("utf-8")
@@ -83,7 +83,7 @@ def write_sequence(writer: io_ext.SupportsWrite[bytes], sequence: Sequence | str
 
 
 def _read_until(
-    reader: io_ext.SupportsRead[bytes],
+    reader: io_ext.Reader[bytes],
     delimiter: bytes = b"\x1e",
 ) -> tuple[bytes, bool]:
     """Read sequences from a reader until the delimiter or end of file.
