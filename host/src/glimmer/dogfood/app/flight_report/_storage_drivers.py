@@ -198,7 +198,7 @@ class Archive(IDriver):
     def add_file_contents(self, src, dest):
         match src:
             case str() as content:
-                compress_type = zipfile.ZIP_LZMA
+                compress_type = zipfile.ZIP_ZSTANDARD
             case _ as content:
                 compress_type = zipfile.ZIP_STORED
 
@@ -238,7 +238,7 @@ def _compression_for_file_source(src: FileSource) -> int:
             match path.suffix.lower():
                 # Known compressable text formats
                 case ".json" | ".jsonld" | ".xml" | ".toml" | ".txt" | ".csv" | ".pos" | ".yaml" | ".md":
-                    return zipfile.ZIP_LZMA
+                    return zipfile.ZIP_ZSTANDARD
 
                 # Know incompressable binary formats
                 case "webp" | ".jpg" | ".jpeg" | ".png" | ".gif" | ".zip" | ".gz" | ".bz2" | ".xz" | ".zst" | ".7z":
@@ -250,7 +250,7 @@ def _compression_for_file_source(src: FileSource) -> int:
                     return zipfile.ZIP_STORED
         case str():
             # Assume str is text and compressable
-            return zipfile.ZIP_LZMA
+            return zipfile.ZIP_ZSTANDARD
         case bytes() | _:
             # Assume bytes are binary and not compressable
             return zipfile.ZIP_STORED
