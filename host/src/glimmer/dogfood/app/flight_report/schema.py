@@ -22,6 +22,11 @@ from glimmer.dogfood.app.managed_images.model import ImageOrRef, ImageRef
 Job: Final = jobpkg.Job
 
 
+class VersionInfo(Schema, frozen=True):
+    version: str
+    revision: str
+
+
 class FlightUpdated(Schema, frozen=True):
     type: Literal["flight_updated"] = "flight_updated"
 

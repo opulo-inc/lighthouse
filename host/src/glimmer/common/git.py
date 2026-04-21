@@ -59,7 +59,7 @@ def describe(
             "describe",
             "--all" if all else None,
             "--tags" if tags else None,
-            f"--abrev={abbrev}" if abbrev is not None else None,
+            f"--abbrev={abbrev}" if abbrev is not None else None,
             "--dirty" if dirty else None,
             "--always" if always else None,
             "--long" if long else None,

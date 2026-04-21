@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from glimmer import __about__
+from glimmer.common import git
 from glimmer.common.result import Err, Ok
 from glimmer.common.system_info import system_info
 from glimmer.dogfood.app import calibration as calibrationpkg
@@ -59,8 +61,13 @@ class Reporter:
         self._add_file(system_info(), dest="system_info.json")
 
     def _record_version_info(self):
-        # TODO: Add git hash/other version info here.
-        pass
+        self._add_file(
+            schema.VersionInfo(
+                version=__about__.VERSION,
+                revision=git.describe(always=True, all=True, dirty=True, abbrev=7, long=True),
+            ),
+            "version_info.json",
+        )
 
     def _record_configuration(self):
         # TODO: Copy over configuration files.

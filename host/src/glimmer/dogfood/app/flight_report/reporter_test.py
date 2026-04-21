@@ -75,6 +75,8 @@ def test_basic(flight_service: Service, image_store: managed_images.Store, tmp_p
         flight_service.advance()
 
     with zipfile.ZipFile(dest, mode="r") as archive:
+        assert "version_info.json" in archive.namelist()
+        assert "system_info.json" in archive.namelist()
         assert "journal.jsonseq" in archive.namelist()
         assert "calibration.initial.toml" in archive.namelist()
         assert "job.initial.toml" in archive.namelist()
