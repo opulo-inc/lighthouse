@@ -39,8 +39,6 @@ class FlightUpdated(Schema, frozen=True):
     @classmethod
     def from_model(cls, model: m.Flight):
         return cls(
-            # TODO: Get autopilot state.
-            autopilot_state=None,
             state=model.state,
             outcome=model.outcome,
             timespan=model.timespan,
