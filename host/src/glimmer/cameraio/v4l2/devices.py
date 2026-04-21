@@ -51,7 +51,7 @@ def get_device_info(path: Path) -> DeviceInfo:
 
 def _iter_device_formats(dev: v4l2.Device) -> Generator[FormatInfo]:
     assert dev.info is not None
-    for frame in dev.info.frame_sizes:
+    for frame in dev.info.frame_sizes():
         frame_info = FormatInfo(
             width=frame.width,
             height=frame.height,
