@@ -19,7 +19,7 @@ black_image_ground_truth = GroundTruth(image=black_4x4_image, value=[0, 0, 0, 0]
 red_image_ground_truth = GroundTruth(image=red_4x4_image, value=[255, 0, 0, 0])
 
 
-def average_pixel_value(image: VisionImage) -> np.float64:
+def average_pixel_value(image: VisionImage):
     return np.average(image.mat, axis=(0, 1))
 
 

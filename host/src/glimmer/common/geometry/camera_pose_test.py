@@ -230,7 +230,7 @@ def test_cropped_top_left():
     assert pose1.pixels_per_mm == pose0.pixels_per_mm
 
     # For the top-left case, all image, camera, and world space coordinates should match exactly.
-    for x, y in np.linspace([0, 0], [100, 100]):  # pyright: ignore[reportGeneralTypeIssues]
+    for x, y in np.linspace([0, 0], [100, 100]):
         assert pose1.image_to_camera((x, y)) == pose0.image_to_camera((x, y))
         assert pose1.image_to_world((x, y)) == pose0.image_to_world((x, y))
 

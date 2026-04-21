@@ -28,6 +28,9 @@
     "python.analysis.exclude": [
         "host/.venv",
         "host/src/**/__pycache__",
+        "**/node_modules",
+        "**/__pycache__",
+        "**/.*",
     ],
     "python.analysis.typeCheckingMode": "standard",
     "python.analysis.autoImportCompletions": true,

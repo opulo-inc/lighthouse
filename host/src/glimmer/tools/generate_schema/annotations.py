@@ -29,7 +29,7 @@ def is_annotated(a: Any) -> bool:
 
 def is_union(annotation: Any) -> bool:
     # This is goofy: https://docs.python.org/3/library/typing.html#typing.Union
-    return typing.get_origin(annotation) is typing.Union or typing.get_origin(annotation) is types.UnionType  # pyright: ignore  # noqa: PGH003
+    return typing.get_origin(annotation) is typing.Union or typing.get_origin(annotation) is types.UnionType
 
 
 def is_none(a: Any) -> bool:
