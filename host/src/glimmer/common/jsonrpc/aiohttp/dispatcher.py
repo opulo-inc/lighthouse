@@ -7,7 +7,6 @@ from collections.abc import Mapping
 from contextvars import ContextVar
 
 from glimmer.common import logging
-from glimmer.common.contextvars_ext import use_contextvar
 from glimmer.common.jsonrpc.sansio import (
     AsyncMethod,
     ErrResponse,
@@ -57,7 +56,7 @@ async def invoke(
     transparent_exceptions: bool = False,
 ) -> Response:
     try:
-        with use_contextvar(current_request, request):
+        with current_request.set(request):
             _log.debug(f"invoking {method.name}")
             result = await method.invoke(bound)
 
