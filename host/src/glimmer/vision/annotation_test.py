@@ -267,6 +267,4 @@ def test_draw_histogram():
     ann = Annotator(coins)
     ann.draw_histogram(histogram)
 
-    ann.save("histogram.png")
-
     assert_images("auto", ann, 100)
