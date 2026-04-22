@@ -37,7 +37,7 @@ def main():
 
     log.info("creating app...")
 
-    app_ = app.App.create_with_config_path()
+    app_ = app.App.create()
 
     # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
     log.info("creating web and rpc server...")

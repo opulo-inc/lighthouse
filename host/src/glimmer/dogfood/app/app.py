@@ -77,15 +77,15 @@ class App:
         self.autopilot = flight.Autopilot(flight=self.flight)
 
     @classmethod
-    def create_with_config_path(
+    def create(cls):
+        return cls.create_with_settings_file()
+
+    @classmethod
+    def create_with_settings_file(
         cls,
-        config_path: Path | None = None,
+        settings_file: Path | None = None,
     ):
-        log = logging.named("app.create")
-
-        log.info("loading settings...")
-        settings = load_settings(config_path)
-
+        settings = load_settings(settings_file)
         return cls.create_with_settings(settings=settings)
 
     @classmethod
