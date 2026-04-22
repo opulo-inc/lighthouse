@@ -219,7 +219,7 @@ extend-immutable-calls = [
 
 [tool.pyright]
 include = ["src"]
-exclude = ["**/__pycache__"]
+exclude = ["**/__pycache__", "**/node_modules", "**/.*"]
 reportMissingImports = true
 reportMissingTypeStubs = false
 pythonVersion = "3.14"
