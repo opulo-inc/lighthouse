@@ -87,9 +87,9 @@ class MJPEGStream:
             <html>
                 <body>
                     <ul>
-                        <li><a href="/stream">view live stream</a></li>
-                        <li><a href="/snapshot">get snapshot</a></li>
-                        <li><a href="/state">get state</a></li>
+                        <li><a href="stream">view live stream</a></li>
+                        <li><a href="snapshot">get snapshot</a></li>
+                        <li><a href="state">get state</a></li>
                     </ul>
                 </body>
             </html>
