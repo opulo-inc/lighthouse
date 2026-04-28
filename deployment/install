@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+# System-level configuration
+sudo cp ./sysctl.d/* /etc/sysctl.d
+sudo sysctl --quiet --system
+
+# Disable the system-level Caddy service
+sudo systemctl disable --now caddy.service
+
+
+# Install third-party binary dependencies
+
+# Caddy
+
+# TODO: Pluck system arch so it can grab the arm64 version.
+mkdir -p ~/bin/caddy
+pushd
+cd /tmp
+CADDY_ARCHIVE=caddy_2.11.2_linux_amd64.tar.gz
+wget --quiet "https://github.com/caddyserver/caddy/releases/download/v2.11.2/$CADDY_ARCHIVE"
+tar -xzf caddy_2.11.2_linux_amd64.tar.gz --directory ~/bin/caddy
+rm $CADDY_ARCHIVE
+popd
+
+
+# Ustreamer
+
+# TODO
+
+#
+# Setup systemd services
+#
+
+systemctl --user enable --now ./caddy.service
+systemctl --user enable --now ./host.service
+systemctl --user enable --now ./client-dev.service
+

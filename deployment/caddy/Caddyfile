@@ -1,0 +1,64 @@
+{
+	persist_config off
+	skip_install_trust
+	# Drop connections quickly, otherwise, the camera feed and SSE requests will prevent Caddy from reloading or
+	# exiting.
+	grace_period 1s
+	# TODO: Maybe disable auto https if the security warning is too annoying.
+	# auto_https off
+}
+
+(compression) {
+	encode zstd gzip
+}
+
+(nocache) {
+	@GET method GET
+	header @GET >Cache-Control "no-cache, no-store, must-revalidate"
+}
+
+(camera) {
+	handle_path /cameras/{args[0]}* {
+		import nocache
+		reverse_proxy localhost:{args[1]} {
+			flush_interval -1
+			transport http {
+				compression off
+			}
+		}
+	}
+}
+
+* {
+	#
+	# Cameras
+	#
+
+	# top is 9011 in prod, 9201 for simulator.
+	import camera "top" 9201
+	import camera "bottom" 9202
+
+	#
+	# Host
+	#
+	@host-paths {
+		path /rpc
+		path /rpc/*
+		path /managed-images
+		path /managed-images/*
+	}
+
+	handle @host-paths {
+		import compression
+		import nocache
+		reverse_proxy localhost:8080 {
+			flush_interval -1
+		}
+	}
+
+	#
+	# Client
+	#
+
+	import {$CLIENT_CADDYFILE}
+}

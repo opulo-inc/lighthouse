@@ -1,0 +1,24 @@
+[Install]
+WantedBy=default.target
+
+[Unit]
+Description=Glimmer Caddy
+Documentation=https://caddyserver.com/docs/
+
+[Service]
+Restart=on-failure
+
+Type=notify
+ExecSearchPath=%h/bin/caddy
+ExecStart=caddy run --environ --config %Y/caddy/Caddyfile
+ExecReload=caddy reload --config %Y/caddy/Caddyfile --force
+
+TimeoutStopSec=5s
+
+LimitNOFILE=1048576
+LimitNPROC=512
+
+PrivateTmp=true
+ProtectSystem=full
+
+Environment=CLIENT_CADDYFILE=client-dev.caddyfile

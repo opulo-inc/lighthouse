@@ -1,0 +1,15 @@
+[Install]
+WantedBy=default.target
+
+[Unit]
+Description=Glimmer Client (Development)
+
+[Service]
+#Restart=on-failure
+
+ExecSearchPath=/usr/local/bin
+ExecSearchPath=/usr/bin
+ExecSearchPath=/bin
+ExecSearchPath=%h/.local/share/fnm
+WorkingDirectory=%h/bin/glimmer/client
+ExecStart=fnm exec npm run serve

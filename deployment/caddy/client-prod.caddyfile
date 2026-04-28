@@ -1,0 +1,8 @@
+# Serve production client files directly from Caddy.
+handle {
+	import compression
+	import nocache
+	file_server {
+		root ../client/dist
+	}
+}
