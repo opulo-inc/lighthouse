@@ -13,4 +13,4 @@ ExecSearchPath=/bin
 ExecSearchPath=%h/.local/bin
 ExecSearchPath=%h/bin/ustreamer
 WorkingDirectory=%h/bin/glimmer/host
-ExecStart=uv run -- python3 -m glimmer.dogfood
+ExecStart=mise run host

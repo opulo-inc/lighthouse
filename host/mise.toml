@@ -1,0 +1,16 @@
+[tools]
+python = "3.14"
+uv = "0.11"
+
+[settings]
+python.uv_venv_auto = "create|source"
+
+[tasks.install]
+description = "Install dependencies"
+alias = "i"
+run = "uv sync"
+
+[tasks.run]
+description = "Run host"
+alias = "host"
+run = "python3 -m glimmer.dogfood"

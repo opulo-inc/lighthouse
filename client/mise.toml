@@ -1,0 +1,17 @@
+[tools]
+node = "25"
+
+[tasks.install]
+alias = "i"
+description = "Install dependencies"
+run = "npm install"
+
+[tasks.build]
+alias = "b"
+description = "Build"
+run = "npm run build"
+
+[tasks.dev]
+alias = "d"
+description = "Run development server"
+run = "npm run serve"

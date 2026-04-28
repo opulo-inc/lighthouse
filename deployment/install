@@ -11,25 +11,28 @@ sudo sysctl --quiet --system
 # Disable the system-level Caddy service
 sudo systemctl disable --now caddy.service
 
+# Install mise, which will be used to gather the specific tool versions needed. These are preferred over the
+# debian-bundled versions since they newer and we can control the exact version.
+
+# This snippet is from https://mise.jdx.dev/installing-mise.html#apt
+sudo install -dm 755 /etc/apt/keyrings
+curl -fSs https://mise.en.dev/gpg-key.pub | sudo tee /etc/apt/keyrings/mise-archive-keyring.asc 1> /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc] https://mise.en.dev/deb stable main" | sudo tee /etc/apt/sources.list.d/mise.list
+sudo apt update -y
+sudo apt install -y mise
+
 
 # Install third-party binary dependencies
+mise trust /
+cd ../host
+mise run install
+cd ../client
+mise run install
+cd ../deployment/caddy
+mise install
 
-# Caddy
-
-# TODO: Pluck system arch so it can grab the arm64 version.
-mkdir -p ~/bin/caddy
-pushd
-cd /tmp
-CADDY_ARCHIVE=caddy_2.11.2_linux_amd64.tar.gz
-wget --quiet "https://github.com/caddyserver/caddy/releases/download/v2.11.2/$CADDY_ARCHIVE"
-tar -xzf caddy_2.11.2_linux_amd64.tar.gz --directory ~/bin/caddy
-rm $CADDY_ARCHIVE
-popd
-
-
+# TODO: Ustreamer, which needs to be compiled from source.
 # Ustreamer
-
-# TODO
 
 #
 # Setup systemd services

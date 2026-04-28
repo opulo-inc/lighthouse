@@ -6,12 +6,12 @@ Description=Glimmer Caddy
 Documentation=https://caddyserver.com/docs/
 
 [Service]
+Type=notify
 Restart=on-failure
 
-Type=notify
-ExecSearchPath=%h/bin/caddy
-ExecStart=caddy run --environ --config %Y/caddy/Caddyfile
-ExecReload=caddy reload --config %Y/caddy/Caddyfile --force
+WorkingDirectory=%Y/caddy
+ExecStart=mise exec -- caddy run --environ --config Caddyfile
+ExecReload=mise exec -- caddy reload --config Caddyfile --force
 
 TimeoutStopSec=5s
 
