@@ -8,8 +8,6 @@ from pathlib import Path
 from subprocess import SubprocessError
 from typing import override
 
-from loglady import CapturedException
-
 from glimmer.common import logging
 from glimmer.common.aio.process import Process
 from glimmer.common.aio.runner_thread import RunnerThread
@@ -17,7 +15,7 @@ from glimmer.common.events import Event
 from glimmer.common.threading.promise import Promise
 
 from .errors import StreamingError
-from .types import CameraConfig, ICameraStreamer
+from .types import CameraConfig, CapturedException, ICameraStreamer
 
 _USTREAMER_PATH = "ustreamer"
 
@@ -29,14 +27,16 @@ class UstreamerStreamer(ICameraStreamer):
         super().__init__()
         self.name = name
         self.config = config
-        self.on_stream_stopped = Event[Exception | None]()
+        self.on_stream_stopped = Event[CapturedException | None]()
         self._log = logging.named(f"camera:{name}:ustreamer")
 
         self._log_file = Path(f"./{self.name}-ustreamer.log")
 
         self._started = Promise()
         self._thread = RunnerThread(self._run_process)
-        self._thread.promise.add_settled_callback(lambda promise: self.on_stream_stopped.emit(promise.error))
+        self._thread.promise.add_settled_callback(
+            lambda promise: self.on_stream_stopped.emit(CapturedException.create(promise.error))
+        )
         self._flags = _config_to_ustreamer_flags(self.config)
         self._process = Process(
             _USTREAMER_PATH,

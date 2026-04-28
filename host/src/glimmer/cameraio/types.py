@@ -176,7 +176,7 @@ class CameraSettings(pydantic.BaseModel):
 class ICameraStreamer(Protocol):
     """A streamer is responsible for starting and stopping video capture and streaming over HTTP."""
 
-    on_stream_stopped: Event[Exception | None]
+    on_stream_stopped: Event[CapturedException | None]
 
     def is_streaming(self) -> bool: ...
     def stream_url(self) -> str: ...
