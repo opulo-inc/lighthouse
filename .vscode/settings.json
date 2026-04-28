@@ -91,6 +91,9 @@
     "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true,
     "python.defaultInterpreterPath": "${workspaceFolder}/host/.venv/bin/python3",
+    "ruff.interpreter": [
+        "${workspaceFolder}/host/.venv/bin/python3"
+    ],
     "eslint.useFlatConfig": true,
     "eslint.enable": true,
     "eslint.run": "onType",
