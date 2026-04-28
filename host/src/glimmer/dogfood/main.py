@@ -3,6 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import code
+import sys
+import time
 
 from glimmer.common import app_paths, lifespan, logging
 from glimmer.common.system_info import system_info
@@ -60,14 +62,19 @@ def main():
         logging.flush()
 
         try:
-            code.interact(
-                banner="Interactive console",
-                local=dict(
-                    app=app_,
-                    log=log,
-                ),
-                local_exit=True,
-            )
+            if sys.stdin.isatty():
+                code.interact(
+                    banner="Interactive console",
+                    local=dict(
+                        app=app_,
+                        log=log,
+                    ),
+                    local_exit=True,
+                )
+            else:
+                log.info("non-interactive, running until interrupted")
+                while True:
+                    time.sleep(3600)
 
         except KeyboardInterrupt:
             log.warn("interrupted")
