@@ -1,2 +1,8 @@
+
 [tools]
 caddy = "2.11"
+
+[tasks.dev]
+alias = "d"
+run = "caddy run --config Caddyfile --watch"
+env = { "CLIENT_CADDYFILE" = "client-dev.caddyfile" }
