@@ -49,3 +49,8 @@ depends = "install"
 description = "Run pyright"
 run = "pyright"
 depends = "install"
+
+[tasks.generate-schema]
+description = "Generate RPC schema definitions"
+run = "python3 -m glimmer.tools.generate_schema"
+depends = "install"
