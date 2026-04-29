@@ -41,9 +41,10 @@ class ManagedCamera(ICamera):
     # It is mostly a Proxy/Decorator-style class, and it would be just as  possible and cromulent to roll this all into
     # the Camera class. 🤷‍♀️
 
-    def __init__(self, name: str):
+    def __init__(self, name: str, port: int):
         super().__init__()
         self.name: str = name
+        self.port: int = port
         self._settings = CameraSettings()
         self._log = logging.named(f"cameraio:{name}:manager")
 
@@ -70,7 +71,7 @@ class ManagedCamera(ICamera):
 
         was_streaming = self.camera.is_streaming()
 
-        self.camera, replaced = apply_settings_or_replace_camera(self.camera, settings)
+        self.camera, replaced = apply_settings_or_replace_camera(self.camera, self.port, settings)
 
         if replaced:
             self._attach_listeners()

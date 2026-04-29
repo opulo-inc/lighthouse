@@ -11,7 +11,7 @@ from .types import CameraSettings
 
 
 def test_initial_state():
-    mgr = ManagedCamera(name="test")
+    mgr = ManagedCamera(name="test", port=0)
 
     # Check that the initial task doesn't try to connect automatically. It should wait until signaled.
     assert isinstance(mgr.camera, Camera)
@@ -22,7 +22,7 @@ def test_initial_state():
 
 
 def test_set_settings_empty():
-    mgr = ManagedCamera(name="test")
+    mgr = ManagedCamera(name="test", port=0)
 
     camera = mgr.camera
     mgr.set_settings(CameraSettings())

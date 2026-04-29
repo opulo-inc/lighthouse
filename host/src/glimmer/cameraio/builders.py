@@ -14,27 +14,27 @@ from glimmer.common.pydantic_ext import model_diff
 implementations for snapshotting, streaming, and controls."""
 
 
-def create_camera_from_settings(name: str, settings: CameraSettings):
-    camera = create_camera_from_config(name, settings.config)
+def create_camera_from_settings(name: str, port: int, settings: CameraSettings):
+    camera = create_camera_from_config(name, port, settings.config)
     apply_transforms_and_controls_to_camera(camera, settings, force_all_controls=True)
     return camera
 
 
-def create_camera_from_config(name: str, config: CameraConfig | None = None):
+def create_camera_from_config(name: str, port: int, config: CameraConfig | None = None):
     if config is None:
         config = CameraConfig()
 
     match config.type:
         case "ustreamer":
-            return create_ustreamer_and_v4l2_camera(name, config)
+            return create_ustreamer_and_v4l2_camera(name, port, config)
         case "external":
             return create_external_camera(name, config)
         case "null":
             return create_null_camera(name, config)
 
 
-def create_ustreamer_and_v4l2_camera(name: str, config: CameraConfig):
-    streamer = UstreamerStreamer(name, config)
+def create_ustreamer_and_v4l2_camera(name: str, port: int, config: CameraConfig):
+    streamer = UstreamerStreamer(name, port, config)
     snapshotter = HTTPSnapshotter(streamer.snapshot_url())
     controller = V4L2Controller(name, config)
     return Camera(name, config=config, streamer=streamer, snapshotter=snapshotter, controller=controller)
@@ -55,11 +55,11 @@ def create_null_camera(name: str, config: CameraConfig | None = None):
     return Camera(name, config=config)
 
 
-def apply_settings_or_replace_camera(camera: Camera, settings: CameraSettings) -> tuple[Camera, bool]:
+def apply_settings_or_replace_camera(camera: Camera, port: int, settings: CameraSettings) -> tuple[Camera, bool]:
     diff = model_diff(camera.state().config, settings.config)
 
     if diff:
-        return replace_camera(camera, settings), True
+        return replace_camera(camera, port, settings), True
 
     apply_transforms_and_controls_to_camera(camera, settings, force_all_controls=True)
 
@@ -74,12 +74,12 @@ def apply_transforms_and_controls_to_camera(
         camera.set_controls(settings.controls, force_all=force_all_controls)
 
 
-def replace_camera(camera: Camera, settings: CameraSettings) -> Camera:
+def replace_camera(camera: Camera, port: int, settings: CameraSettings) -> Camera:
     if camera.is_streaming():
         camera.stop_streaming()
 
     if settings.config.type == "null":
         return create_null_camera(camera.name)
 
-    camera = create_camera_from_settings(camera.name, settings)
+    camera = create_camera_from_settings(camera.name, port, settings)
     return camera

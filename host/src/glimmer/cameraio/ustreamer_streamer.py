@@ -23,9 +23,10 @@ _USTREAMER_PATH = "ustreamer"
 class UstreamerStreamer(ICameraStreamer):
     """Provides a stream backed by `ustreamer`, a lightweight MJPEG video capture and streaming program."""
 
-    def __init__(self, name: str, config: CameraConfig):
+    def __init__(self, name: str, port: int, config: CameraConfig):
         super().__init__()
         self.name = name
+        self.port = port
         self.config = config
         self.on_stream_stopped = Event[CapturedException | None]()
         self._log = logging.named(f"camera:{name}:ustreamer")
@@ -37,7 +38,7 @@ class UstreamerStreamer(ICameraStreamer):
         self._thread.promise.add_settled_callback(
             lambda promise: self.on_stream_stopped.emit(CapturedException.create(promise.error))
         )
-        self._flags = _config_to_ustreamer_flags(self.config)
+        self._flags = _config_to_ustreamer_flags(self.port, self.config)
         self._process = Process(
             _USTREAMER_PATH,
             self._flags,
@@ -68,17 +69,17 @@ class UstreamerStreamer(ICameraStreamer):
 
     @override
     def stream_url(self):
-        return f"http://0.0.0.0:{self.config.port}/stream"
+        return f"http://0.0.0.0:{self.port}/stream"
 
     @override
     def snapshot_url(self):
-        return f"http://0.0.0.0:{self.config.port}/snapshot"
+        return f"http://0.0.0.0:{self.port}/snapshot"
 
     @override
     def start(self) -> None:
         try:
             self._thread.start()
-            self._log.success(f"streaming {self.config.device} to http://0.0.0.0:{self.config.port}")
+            self._log.success(f"streaming {self.config.device} to http://0.0.0.0:{self.port}")
 
             return self._started.result()
 
@@ -102,11 +103,11 @@ class UnexpectedStreamExitError(StreamingError):
         super().__init__(f"ustreamer exited unexpectedly with code {code}, see {logfile}")
 
 
-def _config_to_ustreamer_flags(config: CameraConfig) -> list[str]:
+def _config_to_ustreamer_flags(port: int, config: CameraConfig) -> list[str]:
     out = [
         f"--device={config.device}",
         "--host=0.0.0.0",
-        f"--port={config.port}",
+        f"--port={port}",
         f"--resolution={config.resolution}",
         f"--format={config.format}",
         f"--desired-fps={config.desired_fps}",

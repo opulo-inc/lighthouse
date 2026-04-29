@@ -101,7 +101,6 @@ class CameraConfig(pydantic.BaseModel):
 
     # Ustreamer settings
     device: str | None = None
-    port: int | None = None
 
     # Ustreamer settings
     resolution: str = "1280x720"
@@ -122,7 +121,7 @@ class CameraConfig(pydantic.BaseModel):
             case "external":
                 assert self.url is not None, "http camera must have a url"
             case "ustreamer":
-                assert self.port is not None, "ustreamer camera must have a port"
+                pass
 
         return self
 
@@ -135,7 +134,7 @@ class CameraConfig(pydantic.BaseModel):
             case "external":
                 return f"{self.url}"
             case "ustreamer":
-                return f"ustreamer://{self.device}:{self.port}"
+                return f"ustreamer://{self.device}"
 
 
 class CameraState(pydantic.BaseModel):

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Literal, Protocol, override
 
 import pydantic
@@ -22,13 +23,13 @@ from .v4l2 import DeviceInfo, list_devices
 type CameraName = Literal["top", "bottom"]
 
 
+_TOP_PORT = int(os.environ.get("GLIMMER_TOP_CAMERA_PORT", "8101"))
+_BOTTOM_PORT = int(os.environ.get("GLIMMER_BOTTOM_CAMERA_PORT", "8102"))
+
+
 class CameraIOSettings(pydantic.BaseModel):
-    top: CameraSettings = pydantic.Field(
-        default_factory=lambda: CameraSettings(config=CameraConfig(type="null", port=9011))
-    )
-    bottom: CameraSettings = pydantic.Field(
-        default_factory=lambda: CameraSettings(config=CameraConfig(type="null", port=9012))
-    )
+    top: CameraSettings = pydantic.Field(default_factory=lambda: CameraSettings(config=CameraConfig(type="null")))
+    bottom: CameraSettings = pydantic.Field(default_factory=lambda: CameraSettings(config=CameraConfig(type="null")))
 
 
 class CameraIOState(pydantic.BaseModel):
@@ -87,8 +88,8 @@ class CameraIO(ICameraIO):
 
         self.state, _, self._update_state, self.on_state_changed = SimpleObservableState.create(CameraIOState())
 
-        self.top_camera = ManagedCamera("top")
-        self.bottom_camera = ManagedCamera("bottom")
+        self.top_camera = ManagedCamera("top", port=_TOP_PORT)
+        self.bottom_camera = ManagedCamera("bottom", port=_BOTTOM_PORT)
 
         for cam in self.cameras():
             cam.on_state_changed(lambda _: self.update_state())

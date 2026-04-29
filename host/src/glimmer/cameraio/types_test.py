@@ -38,11 +38,8 @@ def test_camera_config_external():
 
 
 def test_camera_config_ustreamer():
-    with pytest.raises(pydantic.ValidationError, match="ustreamer camera must have a port"):
-        CameraConfig(type="ustreamer")
-
-    cfg = CameraConfig(type="ustreamer", device="/dev/video0", port=4242)
-    assert cfg.summary == "ustreamer:///dev/video0:4242"
+    cfg = CameraConfig(type="ustreamer", device="/dev/video0")
+    assert cfg.summary == "ustreamer:///dev/video0"
 
 
 def test_camera_settings_empty():
