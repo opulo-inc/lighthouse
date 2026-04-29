@@ -13,8 +13,14 @@ sources = ["pyproject.toml", "uv.lock"]
 
 [tasks.run]
 description = "Run host"
-alias = "host"
+alias = ["host", "dev"]
 run = "python3 -m glimmer.dogfood"
+depends = "install"
+
+[tasks.simulator]
+description = "Run simulator"
+alias = "sim"
+run = "python3 -m glimmer.simulator"
 depends = "install"
 
 [tasks.test]
