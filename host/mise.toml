@@ -9,8 +9,34 @@ python.uv_venv_auto = "create|source"
 description = "Install dependencies"
 alias = "i"
 run = "uv sync"
+sources = ["pyproject.toml", "uv.lock"]
 
 [tasks.run]
 description = "Run host"
 alias = "host"
 run = "python3 -m glimmer.dogfood"
+depends = "install"
+
+[tasks.test]
+description = "Run tests"
+alias = "t"
+run = "pytest"
+raw_args = true
+interactive = true
+depends = "install"
+
+[tasks.lint]
+description = "Run linters"
+depends = ["style", "types"]
+
+[tasks.style]
+description = "Run ruff check"
+run = "ruff check src"
+
+[tasks.format]
+description = "Run ruff format"
+run = "ruff format src"
+
+[tasks.types]
+description = "Run pyright"
+run = "pyright"
