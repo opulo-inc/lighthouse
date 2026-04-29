@@ -42,16 +42,19 @@ depends = ["lint:eslint", "lint:types", "lint:prettier", "lint:styles"]
 
 [tasks."lint:eslint"]
 run = "eslint src"
+depends = "install"
 
 [tasks."lint:types"]
 run = "tsc -p tsconfig.json"
+depends = "install"
 
 [tasks."lint:prettier"]
 run = "prettier src scripts --check"
+depends = "install"
 
 [tasks."lint:styles"]
 run = "stylelint \"src/**/*.styles.ts\" \"src/**/styles.ts\""
-depends = ["build:design-tokens"]
+depends = ["install", "build:design-tokens"]
 
 [tasks.format]
 alias = "f"
@@ -60,9 +63,11 @@ depends = ["format:prettier", "format:styles"]
 
 [tasks."format:prettier"]
 run = "prettier src scripts --write"
+depends = "install"
 
 [tasks."format:styles"]
 run = "stylelint --fix \"src/**/*.styles.ts\" \"src/**/styles.ts\""
+depends = "install"
 
 [tasks.test]
 alias = "t"
