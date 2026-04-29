@@ -1,0 +1,23 @@
+#:schema https://pitchfork.en.dev/schema.json
+
+[settings.web]
+auto_start = true
+bind_port = 3120
+bind_address = "127.0.0.1"
+
+[daemons.caddy]
+dir = "deployment/caddy"
+run = "mise run dev"
+
+[daemons.client]
+dir = "client"
+run = "mise run dev"
+
+[daemons.simulator]
+dir = "host"
+run = "mise run simulator"
+
+[daemons.host]
+dir = "host"
+run = "mise run dev"
+depends = ["simulator"]
