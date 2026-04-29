@@ -86,11 +86,7 @@ export const connectionStatus = _statusStore.leaves.status();
 /** Reactive selector for whether the client is connected */
 export const isConnected = _statusStore.select((s) => s.status === "connected");
 
-const defaultHostURL = window.location.port
-    ? /* Special case for development where the host and client are running on different ports */
-      new URL(`http://${window.location.hostname}:8080/rpc`)
-    : /* Otherwise, same port, just with ws:// and the correct path */
-      new URL("/rpc", window.location.href);
+const defaultHostURL = new URL("/rpc", window.location.href);
 
 /**
  * Calls a method on the host via RPC.
