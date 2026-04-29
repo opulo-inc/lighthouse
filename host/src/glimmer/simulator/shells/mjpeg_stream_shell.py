@@ -4,12 +4,18 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
 from glimmer.cameraio.mjpeg import MJPEGMultiStream
 from glimmer.simulator.simulator import Simulator
+
+_TOP_PORT = int(os.environ.get("GLIMMER_TOP_CAMERA_PORT", "8101"))
+_BOTTOM_PORT = int(os.environ.get("GLIMMER_BOTTOM_CAMERA_PORT", "8102"))
+_OVERVIEW_PORT = int(os.environ.get("GLIMMER_OVERVIEW_CAMERA_PORT", "8103"))
+_BOARDVIEW_PORT = int(os.environ.get("GLIMMER_BOARDVIEW_CAMERA_PORT", "8104"))
 
 
 @dataclass(kw_only=True)
@@ -26,16 +32,15 @@ class MJPEGStreamShell:
         cls,
         *,
         simulator: Simulator | None,
-        starting_port: int = 9200,
     ) -> Generator[MJPEGStreamShell]:
         if simulator is None:
             simulator = Simulator()
 
-        mjpeg_streams = MJPEGMultiStream(starting_port=starting_port)
-        mjpeg_streams.add("overview")
-        mjpeg_streams.add("top")
-        mjpeg_streams.add("bottom")
-        mjpeg_streams.add("boardview")
+        mjpeg_streams = MJPEGMultiStream()
+        mjpeg_streams.add("top", port=_TOP_PORT)
+        mjpeg_streams.add("bottom", port=_BOTTOM_PORT)
+        mjpeg_streams.add("overview", port=_OVERVIEW_PORT)
+        mjpeg_streams.add("boardview", port=_BOARDVIEW_PORT)
 
         mjpeg_streams.start()
 

@@ -29,17 +29,12 @@ class MJPEGMultiStream:
     Note: this doesn't support adding new streams after `start()` is called.
     """
 
-    def __init__(self, starting_port=9010):
+    def __init__(self):
         super().__init__()
-        self._next_port = starting_port
         self._instances: dict[str, tuple[RunnerThread, WebAppRunner, MJPEGStream]] = {}
 
-    def add(self, name: str, *, port: int | None = None):
+    def add(self, name: str, *, port: int):
         assert name not in self._instances
-
-        if port is None:
-            port = self._next_port
-            self._next_port += 1
 
         log = LOG.named(f"mjpeg:{name}")
         app = web.Application()
