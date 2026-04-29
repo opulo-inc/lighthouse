@@ -6,7 +6,7 @@ import argparse
 import os
 from pathlib import Path
 
-from glimmer.common import logging
+from glimmer.common import logging, resources
 
 from .dotrun import RunningInstance, set_running_instance
 from .shells.configfile_shell import load_config
@@ -20,7 +20,8 @@ def _main():
     parser.add_argument(
         "--config",
         type=Path,
-        help="optional TOML config file to load. See ConfigFileShell for details.",
+        help="optional TOML config file to load. See ConfigFileShell for details. Loads the ring-light board by default",
+        default=resources.path("default.toml"),
     )
     args = parser.parse_args()
 
