@@ -13,19 +13,24 @@
  * the compiled code.
  */
 
-import fs from "node:fs";
+import mkdir from "make-dir";
+import fs from "node:fs/promises";
 import { fileURLToPath } from "url";
 import designTokensStyles from "../src/design-tokens/design-tokens.styles.ts";
 
-const destination = fileURLToPath(new URL("../dist/design-tokens.css", import.meta.url));
+const destinationDir = fileURLToPath(new URL("../dist", import.meta.url));
+const destinationFile = `${destinationDir}/design-tokens.css`;
 
 const css = designTokensStyles.toString();
-fs.writeFileSync(
-    destination,
+
+await mkdir(destinationDir);
+
+await fs.writeFile(
+    destinationFile,
     `
     /* Note: this file is generated during the build process to help automated tools */
     ${css}
 `,
 );
 
-console.log(`Design tokens written to ${destination}`);
+console.log(`Design tokens written to ${destinationFile}`);

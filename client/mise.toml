@@ -1,3 +1,6 @@
+[env]
+_.path = ['{{config_root}}/node_modules/.bin']
+
 [tools]
 node = "25"
 
@@ -5,13 +8,64 @@ node = "25"
 alias = "i"
 description = "Install dependencies"
 run = "npm install"
+sources = ["package.json", "package-lock.json"]
+
+[tasks.dev]
+alias = "d"
+description = "Run development server"
+run = "tsx scripts/serve.ts"
+depends = "install"
 
 [tasks.build]
 alias = "b"
 description = "Build"
 run = "npm run build"
+depends = ["lint", "build:bundle"]
 
-[tasks.dev]
-alias = "d"
-description = "Run development server"
-run = "npm run serve"
+[tasks."build:bundle"]
+run = "tsx scripts/build.ts"
+depends = ["install", "build:design-tokens"]
+
+[tasks."build:clean"]
+hide = true
+run = "rm -rf dist && rm -rf www/dist"
+
+[tasks."build:design-tokens"]
+run = "tsx scripts/build-design-tokens.ts"
+depends = "install"
+sources = ["scripts/build-design-tokens.ts", "src/design-tokens/**/*.ts"]
+
+[tasks.lint]
+alias = "l"
+description = "Run all linters"
+depends = ["lint:eslint", "lint:types", "lint:prettier", "lint:styles"]
+
+[tasks."lint:eslint"]
+run = "eslint src"
+
+[tasks."lint:types"]
+run = "tsc -p tsconfig.json"
+
+[tasks."lint:prettier"]
+run = "prettier src scripts --check"
+
+[tasks."lint:styles"]
+run = "stylelint \"src/**/*.styles.ts\" \"src/**/styles.ts\""
+depends = ["build:design-tokens"]
+
+[tasks.format]
+alias = "f"
+description = "Run all formatters"
+depends = ["format:prettier", "format:styles"]
+
+[tasks."format:prettier"]
+run = "prettier src scripts --write"
+
+[tasks."format:styles"]
+run = "stylelint --fix \"src/**/*.styles.ts\" \"src/**/styles.ts\""
+
+[tasks.test]
+alias = "t"
+description = "Run tests"
+run = "web-test-runner --config scripts/web-test-runner.config.mjs"
+depends = "install"

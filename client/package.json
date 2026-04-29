@@ -52,23 +52,6 @@
         "lit": "^3.3.2",
         "ulid": "^3.0.2"
     },
-    "scripts": {
-        "test:watch": "web-test-runner --config scripts/web-test-runner.config.mjs --watch",
-        "test:coverage": "web-test-runner --config scripts/web-test-runner.config.mjs --coverage",
-        "test": "web-test-runner --config scripts/web-test-runner.config.mjs",
-        "lint:eslint": "eslint src",
-        "lint:types": "tsc -p tsconfig.json",
-        "lint:prettier": "prettier src scripts --check",
-        "lint:styles": "npm run build:design-tokens && stylelint \"src/**/*.styles.ts\" \"src/**/styles.ts\"",
-        "lint:styles:fix": "stylelint --fix \"src/**/*.styles.ts\" \"src/**/styles.ts\"",
-        "lint": "npm run lint:eslint && npm run lint:types && npm run lint:prettier && npm run lint:styles",
-        "format": "prettier src scripts --write",
-        "build:design-tokens": "tsx scripts/build-design-tokens.ts",
-        "build:no-check": "tsx scripts/build.ts",
-        "build": "npm run lint:types && npm run build:no-check",
-        "clean": "rm -rf dist && rm -rf www/dist",
-        "serve": "tsx scripts/serve.ts"
-    },
     "repository": {
         "type": "git",
         "url": "git+https://github.com/opulo-inc/lumen-control.git"

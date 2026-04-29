@@ -7,11 +7,13 @@ on:
       - main
     paths:
       - "client/**"
+      - ".github/workflows/client.yml"
   pull_request:
     branches:
       - main
     paths:
       - "client/**"
+      - ".github/workflows/client.yml"
 
 defaults:
   run:
@@ -21,25 +23,14 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.x
-          cache: "npm"
-          cache-dependency-path: "client/package-lock.json"
-      - run: npm ci
-      - run: npm run lint:eslint
-      - run: npm run lint:prettier
-      - run: npm run lint:types
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v4
+      - run: mise install
+      - run: mise run lint
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.x
-          cache: "npm"
-          cache-dependency-path: "client/package-lock.json"
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v4
+      - run: mise install
+      - run: mise run test
