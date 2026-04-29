@@ -10,8 +10,11 @@ let { options, context } = await bundle(false);
 
 await context.watch();
 
+const envPort = parseInt(process.env["GLIMMER_CLIENT_PORT"] ?? "8000", 10);
+
 let { hosts, port } = await context.serve({
     servedir: "./dist",
+    port: envPort,
 });
 
 const urls = hosts.map((host) => `- http://${host}:${port}`);
