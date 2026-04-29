@@ -5,8 +5,6 @@
  */
 
 export {
-    asClientUrl,
-    asHostUrl,
     connectionStatus,
     createStub,
     createWithWebSocketNotifications as createWebSocket,

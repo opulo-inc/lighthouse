@@ -6,8 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { attribute, dotProperty, element, html, nothing } from "@glimmer/lit";
-import { asHostUrl } from "@glimmer/rpc";
-import { type CameraName, type CameraState } from "@glimmer/stores/cameraio";
+import { CameraURLs, type CameraName, type CameraState } from "@glimmer/stores/cameraio";
 
 import styles from "./camera-stream.styles";
 
@@ -29,12 +28,13 @@ export class DfCameraStream extends GlimmerElement {
             return nothing;
         }
 
-        let { is_streaming, stream_url, transforms } = camera;
+        const { is_streaming, transforms } = camera;
 
         let errorPart: unknown = nothing;
+        let stream_url;
 
-        if (is_streaming && stream_url) {
-            stream_url = asHostUrl(stream_url).href;
+        if (is_streaming) {
+            stream_url = CameraURLs[name].stream;
         } else {
             stream_url = colorBarsUrl;
             errorPart = html`<gl-message part="error" variant="danger">${name} camera unavailable</gl-message>`;

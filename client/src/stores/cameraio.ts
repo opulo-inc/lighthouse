@@ -116,7 +116,6 @@ export type CameraConfig = {
     type: "null" | "external" | "ustreamer";
     url: string | null;
     device: string | null;
-    port: number | null;
     resolution: string | null;
     format: string | null;
     desired_fps: number | null;
@@ -152,7 +151,6 @@ export function makeCameraConfig(): CameraConfig {
         type: "null",
         url: null,
         device: null,
-        port: null,
         resolution: null,
         format: null,
         desired_fps: null,
@@ -201,6 +199,17 @@ export type CameraIOState = {
 };
 
 export type CameraName = "top" | "bottom";
+
+export const CameraURLs: Record<CameraName, { stream: URL; snapshot: URL }> = {
+    top: {
+        stream: new URL("/cameras/top/stream", window.location.href),
+        snapshot: new URL("/cameras/top/snapshot", window.location.href),
+    },
+    bottom: {
+        stream: new URL("/cameras/bottom/stream", window.location.href),
+        snapshot: new URL("/cameras/bottom/snapshot", window.location.href),
+    },
+};
 
 export type CameraIOActions = {
     getState: () => Promise<CameraIOState>;

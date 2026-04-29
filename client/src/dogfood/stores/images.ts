@@ -4,8 +4,6 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { asClientUrl, asHostUrl } from "@glimmer/rpc";
-
 export function resolveImageUrl(imageUrl: URL | string): URL;
 export function resolveImageUrl(imageUrl: URL | string | null | undefined): URL | null;
 export function resolveImageUrl(imageUrl: URL | string | null | undefined): URL | null {
@@ -13,12 +11,7 @@ export function resolveImageUrl(imageUrl: URL | string | null | undefined): URL 
         return null;
     }
 
-    const resolved = asHostUrl(imageUrl);
-
-    /* Special case: if this a relative URL to /static, then this should resolve to the client's resources */
-    if (resolved.pathname.startsWith("/static/")) {
-        return asClientUrl(imageUrl);
-    }
+    const resolved = new URL(imageUrl, window.location.href);
 
     /* Special case: if this is a stub-generated image, which is usually seen in gallery entries, then resolve to our
     placeholder image */

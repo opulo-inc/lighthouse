@@ -9,7 +9,7 @@ import { primitiveColors } from "@glimmer/design-tokens";
 import { GlimmerElement, GlMenu } from "@glimmer/elements";
 import { attribute, booleanAttribute, dotProperty, element, html, nothing, ref } from "@glimmer/lit";
 import type { Result } from "@glimmer/schema/glimmer.common.result";
-import { cameraioStore, type CameraName, type CameraState } from "@glimmer/stores/cameraio";
+import { cameraioStore, type CameraName, type CameraState, CameraURLs } from "@glimmer/stores/cameraio";
 
 import { resolveImageUrl } from "../stores/images";
 import "./camera-stream";
@@ -179,16 +179,14 @@ export class DfCameras extends GlimmerElement {
     }
 
     private _handleSaveClick() {
-        const { selectedOrDefault: selected, _topCamera, _bottomCamera } = this;
+        const { selectedOrDefault: selected } = this;
 
         let imageUrl = null;
 
         switch (selected) {
             case "top":
-                imageUrl = _topCamera?.snapshot_url;
-                break;
             case "bottom":
-                imageUrl = _bottomCamera?.snapshot_url;
+                imageUrl = CameraURLs[selected].snapshot;
                 break;
             case "vision":
                 imageUrl = this.resolvedVisionImageUrl;
