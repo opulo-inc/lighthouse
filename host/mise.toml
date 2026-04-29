@@ -32,11 +32,14 @@ depends = ["style", "types"]
 [tasks.style]
 description = "Run ruff check"
 run = "ruff check src"
+depends = "install"
 
 [tasks.format]
 description = "Run ruff format"
 run = "ruff format src"
+depends = "install"
 
 [tasks.types]
 description = "Run pyright"
 run = "pyright"
+depends = "install"
