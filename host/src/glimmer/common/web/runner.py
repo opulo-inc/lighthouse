@@ -22,7 +22,7 @@ class WebAppRunner:
 
     app: web.Application
     host: str = "0.0.0.0"
-    port: int = 8080
+    port: int = 8001
     idle: AsyncFunction[[], None] | None = None
     log: Logger | None = None
     shutdown_timeout: float = 0.5

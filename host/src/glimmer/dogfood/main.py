@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import code
+import os
 import sys
 import time
 
@@ -13,6 +14,8 @@ from glimmer.dogfood.common import rpc, web
 from . import app
 from .app import rpc as app_rpc
 from .app import web as app_web
+
+_PORT = int(os.environ.get("GLIMMER_HOST_PORT", "8001"))
 
 log = logging.named("main")
 
@@ -43,7 +46,7 @@ def main():
 
     # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
     log.info("creating web and rpc server...")
-    web_ = web.Server()
+    web_ = web.Server(port=_PORT)
     rpc_ = rpc.Service.create_with_server(web_)
 
     app_web.setup(app_, web_)

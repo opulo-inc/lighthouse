@@ -22,7 +22,7 @@ from glimmer.common.web.runner import WebAppRunner
 @dataclass(repr=False, slots=True)
 class Server(SupportsLifespan):
     host: Final[str] = "0.0.0.0"
-    port: Final[int] = 8080
+    port: Final[int] = 8001
     ready_timeout: Final[float] = 1.0
     shutdown_timeout: Final[float] = 0.1
     app: Final[web.Application] = field(default_factory=web.Application)
