@@ -24,7 +24,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/cameraio/types.py:141 */
+/** Defined in host/src/glimmer/cameraio/types.py:140 */
 export interface CameraState {
     config: CameraConfig;
     transforms: CameraTransforms;
@@ -47,7 +47,6 @@ export interface CameraConfig {
     type: "null" | "external" | "ustreamer";
     url: string | null;
     device: string | null;
-    port: number | null;
     resolution: string;
     format: string;
     desired_fps: number;

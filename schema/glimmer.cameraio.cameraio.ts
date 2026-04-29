@@ -34,7 +34,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/cameraio/cameraio.py:34 */
+/** Defined in host/src/glimmer/cameraio/cameraio.py:35 */
 export interface CameraIOState {
     top: CameraState;
     bottom: CameraState;
