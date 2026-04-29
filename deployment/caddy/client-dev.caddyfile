@@ -1,7 +1,7 @@
 # Serve development client by handing off the Node.js server
 handle {
 	import nocache
-	reverse_proxy localhost:8000 {
+	reverse_proxy localhost:{$GLIMMER_CLIENT_PORT:8000} {
 		# Required due to esbuild's host check being non-configurable.
 		header_up Host localhost
 	}

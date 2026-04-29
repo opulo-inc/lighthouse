@@ -1,11 +1,17 @@
+# NOTE: Environment variables are populated by `/mise.toml` in the project root.
 {
+	http_port {$GLIMMER_HTTP_PORT:80}
+	https_port {$GLIMMER_HTTPS_PORT:443}
 	persist_config off
+
+	# TODO: Maybe disable auto https if the security warning is too annoying.
+	# auto_https off
+	local_certs
 	skip_install_trust
+
 	# Drop connections quickly, otherwise, the camera feed and SSE requests will prevent Caddy from reloading or
 	# exiting.
 	grace_period 1s
-	# TODO: Maybe disable auto https if the security warning is too annoying.
-	# auto_https off
 }
 
 (compression) {
@@ -29,14 +35,21 @@
 	}
 }
 
-* {
+https:// {
+	# NOTE: Required for self-issued TLS certs to work with IP addresses.
+	tls internal {
+		on_demand
+	}
+
 	#
 	# Cameras
 	#
 
-	# top is 9011 in prod, 9201 for simulator.
-	import camera "top" 9201
-	import camera "bottom" 9202
+	import camera "top" {$GLIMMER_TOP_CAMERA_PORT:8101}
+	import camera "bottom" {$GLIMMER_BOTTOM_CAMERA_PORT:8102}
+	# These are only available when using the simulator.
+	import camera "overview" {$GLIMMER_OVERVIEW_PORT:8103}
+	import camera "boardview" {$GLIMMER_BOARDVIEW_PORT:8103}
 
 	#
 	# Host
@@ -51,7 +64,7 @@
 	handle @host-paths {
 		import compression
 		import nocache
-		reverse_proxy localhost:8080 {
+		reverse_proxy localhost:{$GLIMMER_HOST_PORT:8001} {
 			flush_interval -1
 		}
 	}
