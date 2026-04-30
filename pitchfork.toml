@@ -5,8 +5,8 @@ auto_start = true
 bind_port = 3120
 bind_address = "127.0.0.1"
 
-[daemons.caddy]
-dir = "deployment/caddy"
+[daemons.proxy]
+dir = "proxy"
 run = "mise run dev"
 
 [daemons.client]

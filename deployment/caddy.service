@@ -2,14 +2,14 @@
 WantedBy=default.target
 
 [Unit]
-Description=Glimmer Caddy
+Description=Glimmer Proxy
 Documentation=https://caddyserver.com/docs/
 
 [Service]
 Type=notify
 Restart=on-failure
 
-WorkingDirectory=%Y/caddy
+WorkingDirectory=%Y/../caddy
 ExecStart=mise exec -- caddy run --environ --config Caddyfile
 ExecReload=mise exec -- caddy reload --config Caddyfile --force
 
