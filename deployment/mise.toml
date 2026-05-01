@@ -1,0 +1,14 @@
+[tools]
+shellcheck = "latest"
+shfmt = "latest"
+
+[tasks.lint]
+alias = "l"
+run = 'find . -name "*.sh" -exec shellcheck {} +'
+
+[tasks.format]
+alias = "f"
+run = 'shfmt -l -w .'
+
+# TODO: Test w/ Docker
+# TODO: Build image

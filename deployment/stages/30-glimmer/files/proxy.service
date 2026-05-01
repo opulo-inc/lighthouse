@@ -9,7 +9,7 @@ Documentation=https://caddyserver.com/docs/
 Type=notify
 Restart=on-failure
 
-WorkingDirectory=%Y/../caddy
+WorkingDirectory=%h/glimmer/proxy
 ExecStart=mise exec -- caddy run --environ --config Caddyfile
 ExecReload=mise exec -- caddy reload --config Caddyfile --force
 

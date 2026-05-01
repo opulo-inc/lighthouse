@@ -5,7 +5,5 @@ WantedBy=default.target
 Description=Glimmer Client (Development)
 
 [Service]
-#Restart=on-failure
-
-WorkingDirectory=%h/bin/glimmer/client
+WorkingDirectory=%h/glimmer/client
 ExecStart=mise run dev
