@@ -21,6 +21,7 @@ pushd "$(pwd)" >/dev/null
 for PTH in "$GLIMMER_ROOT/host" "$GLIMMER_ROOT/client" "$GLIMMER_ROOT/proxy"; do
 	cd "$PTH"
 	pido mise install
+	pido mise run install
 done
 popd >/dev/null
 
