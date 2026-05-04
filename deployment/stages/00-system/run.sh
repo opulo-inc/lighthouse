@@ -12,9 +12,11 @@ install -m 644 files/90-allow-rootless-port-80.conf /etc/sysctl.d/
 install -m 644 files/91-increase-net-mem.conf /etc/sysctl.d/
 # sysctl --quiet --system
 
-# Systemd
-install -m 644 files/wifi-powersave@.service /etc/systemd/system
-systemctl enable wifi-powersave@off.service
+# Network manager
+install -m 644 files/default-wifi-powersave-off.conf /etc/NetworkManager/conf.d/
+
+# Passwordless sudo
+install -m 644 files/90_pi-nopasswd /etc/sudoers.d/
 
 # Permissions and groups
 usermod -a -G "tty,dialout" pi
