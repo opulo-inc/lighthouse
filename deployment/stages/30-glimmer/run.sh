@@ -5,19 +5,21 @@ set -euo pipefail
 # the pi user's home directory (`~/glimmer`). This is because it's still a private repo and we don't want to deal with
 # access tokens or other shenanigans.
 
-GLIMMER_ROOT="/home/pi/glimmer"
+MAIN_USER=pi
+MAIN_USER_HOME="/home/${MAIN_USER}"
+GLIMMER_ROOT="$MAIN_USER_HOME/glimmer"
 
-if [ ! -d $GLIMMER_ROOT ]; then
+if [[ ! -d $GLIMMER_ROOT ]]; then
 	echo "Expected glimmer sources at $GLIMMER_ROOT"
 fi
 
 pido() {
-	sudo -u pi XDG_RUNTIME_DIR="/run/user/$(id -u pi)" "$@"
+	sudo -u pi XDG_RUNTIME_DIR="/run/user/$(id -u $MAIN_USER)" "$@"
 }
 
 # Install system-level dependencies
 
-sudo apt-get install -y libgl1
+apt-get install -y libgl1
 
 # Pre-install all the necessary tools using mise
 
@@ -35,6 +37,13 @@ cd "$GLIMMER_ROOT/proxy"
 pido mise install
 
 popd >/dev/null
+
+# Install starting settings.toml if it doesn't exist
+
+SETTINGS_DIR="$PI_HOME/.config/glimmer/dogfood"
+if [[ ! -f "$SETTINGS_DIR/settings.toml" ]]; then
+	install -D -m 644 --owner pi files/settings.toml "$SETTINGS_DIR/"
+fi
 
 # Setup systemd services to run everything
 
