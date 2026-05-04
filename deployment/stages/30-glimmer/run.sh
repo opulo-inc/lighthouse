@@ -40,7 +40,7 @@ popd >/dev/null
 
 # Install starting settings.toml if it doesn't exist
 
-SETTINGS_DIR="$PI_HOME/.config/glimmer/dogfood"
+SETTINGS_DIR="$MAIN_USER_HOME/.config/glimmer/dogfood"
 if [[ ! -f "$SETTINGS_DIR/settings.toml" ]]; then
 	install -D -m 644 --owner pi files/settings.toml "$SETTINGS_DIR/"
 fi
