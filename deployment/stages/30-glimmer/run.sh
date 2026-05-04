@@ -18,11 +18,18 @@ pido() {
 # Pre-install all the necessary tools using mise
 
 pushd "$(pwd)" >/dev/null
-for PTH in "$GLIMMER_ROOT/host" "$GLIMMER_ROOT/client" "$GLIMMER_ROOT/proxy"; do
-	cd "$PTH"
-	pido mise install
-	pido mise run install
-done
+
+cd "$GLIMMER_ROOT/host"
+pido mise install
+pido mise run install
+
+cd "$GLIMMER_ROOT/client"
+pido mise install
+pido mise run install
+
+cd "$GLIMMER_ROOT/proxy"
+pido mise install
+
 popd >/dev/null
 
 # Setup systemd services to run everything
