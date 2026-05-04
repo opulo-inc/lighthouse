@@ -15,6 +15,10 @@ pido() {
 	sudo -u pi XDG_RUNTIME_DIR="/run/user/$(id -u pi)" "$@"
 }
 
+# Install system-level dependencies
+
+sudo apt-get install -y libgl1
+
 # Pre-install all the necessary tools using mise
 
 pushd "$(pwd)" >/dev/null
