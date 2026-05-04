@@ -7,3 +7,6 @@ GLIMMER_TOP_CAMERA_PORT = 8101
 GLIMMER_BOTTOM_CAMERA_PORT = 8102
 GLIMMER_OVERVIEW_PORT = 8103
 GLIMMER_BOARDVIEW_PORT = 8104
+
+[tasks.export]
+run = "git archive --format=tar.gz --prefix glimmer/ -o glimmer.tar.gz HEAD"
