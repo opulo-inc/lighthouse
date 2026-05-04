@@ -30,6 +30,10 @@ export PREFIX="/opt/ustreamer"
 make -j "$(nproc)"
 make install
 
+if [[ -e /usr/local/bin/ustreamer ]]; then
+	rm /usr/local/bin/ustreamer
+fi
+
 ln -s /opt/ustreamer/bin/ustreamer /usr/local/bin/ustreamer
 
 popd >/dev/null
