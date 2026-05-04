@@ -11,12 +11,16 @@ if [ ! -d $GLIMMER_ROOT ]; then
 	echo "Expected glimmer sources at $GLIMMER_ROOT"
 fi
 
+pido() {
+	sudo -u pi XDG_RUNTIME_DIR="/run/user/$(id -u pi)" "$@"
+}
+
 # Pre-install all the necessary tools using mise
 
 pushd "$(pwd)" >/dev/null
 for PTH in "$GLIMMER_ROOT/host" "$GLIMMER_ROOT/client" "$GLIMMER_ROOT/proxy"; do
 	cd "$PTH"
-	mise install
+	pido mise install
 done
 popd >/dev/null
 
@@ -26,19 +30,10 @@ popd >/dev/null
 mkdir -p /var/lib/systemd/linger
 touch /var/lib/systemd/linger/pi
 
-pido() {
-	sudo -u pi XDG_RUNTIME_DIR="/run/user/$(id -u pi)" "$@"
-}
-
 systemctl-user() {
 	pido systemctl --user "$@"
 }
 
-pido pwd
-pido ls
-pido cat ./files/proxy.service
-
-# TODO: I believe this works with real systemctl, but it doesn't work in the docker shim we have.
 systemctl-user enable ./files/proxy.service
 systemctl-user enable ./files/host.service
 systemctl-user enable ./files/client.service
