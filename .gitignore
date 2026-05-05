@@ -40,3 +40,5 @@ venv
 .venv
 .ipynb_checkpoints
 *.pyc
+glimmer.tar.gz
+glimmer-*.tar.gz
