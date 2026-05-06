@@ -20,4 +20,6 @@ run = "mise run simulator"
 [daemons.host]
 dir = "host"
 run = "mise run dev"
+# Note: this DSN is for local development and currently just points to thea's personal glitchtip instance.
+env = { SENTRY_DSN = "https://f12aff717b1047fc8bd5ce1fadd93e2a@glitchtip.wntr.land/1" }
 depends = ["simulator"]

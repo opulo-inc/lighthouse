@@ -7,6 +7,9 @@ import os
 import sys
 import time
 
+import sentry_sdk
+import sentry_sdk.api
+
 from glimmer.common import app_paths, lifespan, logging
 from glimmer.common.system_info import system_info
 from glimmer.dogfood.common import rpc, web
@@ -18,6 +21,11 @@ from .app import web as app_web
 _PORT = int(os.environ.get("GLIMMER_HOST_PORT", "8001"))
 
 log = logging.named("main")
+
+sentry_sdk.init(
+    traces_sample_rate=1,
+    auto_session_tracking=False,  # NOTE: GlitchTip does not support sessions
+)
 
 
 def main():
@@ -39,6 +47,39 @@ def main():
         runtime=app_paths.runtime(),
     )
     logging.flush()
+
+    with sentry_sdk.new_scope() as scope:
+        scope.clear_breadcrumbs()
+        scope.set_context(
+            "device",
+            dict(
+                name=sysinfo.hostname,
+                model=sysinfo.model,
+                arch=sysinfo.cpu_arch,
+                memory_size=sysinfo.memory,
+                processor_count=sysinfo.cpu_cores,
+                cpu_description=sysinfo.cpu_name,
+                processor_frequency=sysinfo.cpu_freq,
+            ),
+        )
+        scope.set_context(
+            "os",
+            dict(
+                name=sysinfo.platform,
+                version=sysinfo.os_version,
+                kernel_name=sysinfo.kernel_name,
+                kernel_version=sysinfo.kernel_version,
+                distribution_name=sysinfo.os_name,
+            ),
+        )
+        scope.set_context(
+            "runtime",
+            dict(
+                name="Python",
+                version=sysinfo.python_version,
+            ),
+        )
+        sentry_sdk.api.capture_message("host startup")
 
     log.info("creating app...")
 
@@ -82,5 +123,6 @@ def main():
         except KeyboardInterrupt:
             log.warn("interrupted")
 
-        except Exception:
+        except Exception as err:
             log.exception("unexpected, unhandled error while running!")
+            sentry_sdk.capture_exception(err)

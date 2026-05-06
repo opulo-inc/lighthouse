@@ -32,6 +32,7 @@ class SystemInfo(pydantic.BaseModel):
     python_version: str
     os_name: str
     os_version: str
+    model: str
     kernel_name: str
     kernel_version: str
     cpu_name: str
@@ -66,6 +67,7 @@ def system_info():
         kernel_version=platform.release(),
         cpu_arch=platform.machine(),
         python_info=python_info(),
+        model="unknown",
     )
 
     if is_macos():
