@@ -8,7 +8,7 @@ import sys
 import time
 
 import sentry_sdk
-import sentry_sdk.api
+import sentry_sdk.logger
 
 from glimmer.common import app_paths, lifespan, logging
 from glimmer.common.system_info import system_info
@@ -48,38 +48,25 @@ def main():
     )
     logging.flush()
 
-    with sentry_sdk.new_scope() as scope:
-        scope.clear_breadcrumbs()
-        scope.set_context(
-            "device",
-            dict(
-                name=sysinfo.hostname,
-                model=sysinfo.model,
-                arch=sysinfo.cpu_arch,
-                memory_size=sysinfo.memory,
-                processor_count=sysinfo.cpu_cores,
-                cpu_description=sysinfo.cpu_name,
-                processor_frequency=sysinfo.cpu_freq,
-            ),
-        )
-        scope.set_context(
-            "os",
-            dict(
-                name=sysinfo.platform,
-                version=sysinfo.os_version,
-                kernel_name=sysinfo.kernel_name,
-                kernel_version=sysinfo.kernel_version,
-                distribution_name=sysinfo.os_name,
-            ),
-        )
-        scope.set_context(
-            "runtime",
-            dict(
-                name="Python",
-                version=sysinfo.python_version,
-            ),
-        )
-        sentry_sdk.api.capture_message("host startup")
+    sentry_sdk.logger.info(
+        "host starting up",
+        attributes={
+            "device.name": sysinfo.hostname,
+            "device.model": sysinfo.model,
+            "device.arch": sysinfo.cpu_arch,
+            "device.memory_size": sysinfo.memory,
+            "device.processor_count": sysinfo.cpu_cores,
+            "device.cpu_description": sysinfo.cpu_name,
+            "device.processor_frequency": sysinfo.cpu_freq,
+            "os.name": sysinfo.platform,
+            "os.version": sysinfo.os_version,
+            "os.kernel_name": sysinfo.kernel_name,
+            "os.kernel_version": sysinfo.kernel_version,
+            "os.distribution_name": sysinfo.os_name,
+            "runtime.name": "Python",
+            "runtime.version": sysinfo.python_version,
+        },
+    )
 
     log.info("creating app...")
 
