@@ -5,145 +5,184 @@
 """Provides information about the system that's helpful for error reports or
 debugging."""
 
-import functools
+import json
+import os
 import platform
+import re
 import subprocess
-import sysconfig
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
-
-import pydantic
 
 
-class PythonInfo(pydantic.BaseModel):
-    platform: str
-    install_scheme: str
-    site_packages: str
-    prefix: str
-    configure_args: str
-    cc: str
-    cxx: str
-    cflags: str
-
-
-class SystemInfo(pydantic.BaseModel):
+@dataclass(slots=True, frozen=True, kw_only=True)
+class SystemInfo:
     hostname: str
-    platform: str
-    python_version: str
     os_name: str
     os_version: str
-    model: str
+
     kernel_name: str
     kernel_version: str
     cpu_name: str
     cpu_cores: int
-    cpu_freq: float
     cpu_arch: str
-    memory: float
-    python_info: PythonInfo
+
+    id: str | None = None
+    """Unique host id, typically /etc/machine-id or similar. May be None if not available."""
+
+    model: str | None = None
+
+    uptime: float | None = None
+    """Uptime in seconds"""
+
+    mem_total: int | None = None
+    """In bytes"""
+    mem_used: int | None = None
+    mem_used_percent: float | None = None
+
+    swap_total: int | None = None
+    swap_used: int | None = None
+    swap_used_percent: float | None = None
+
+    load_avg_1min: float | None = None
+    load_avg_5min: float | None = None
+    load_avg_15min: float | None = None
+
+    disk_total: int | None = None
+    disk_used: int | None = None
+    disk_used_percent: float | None = None
+
+    python_version: str
 
 
-@functools.cache
-def python_info():
-    return PythonInfo(
-        platform=sysconfig.get_platform(),
-        install_scheme=sysconfig.get_default_scheme(),
-        site_packages=sysconfig.get_path("platlib"),
-        prefix=sysconfig.get_config_var("prefix"),
-        configure_args=sysconfig.get_config_var(name="CONFIG_ARGS"),
-        cc=sysconfig.get_config_var("CC"),
-        cflags=sysconfig.get_config_var("CFLAGS"),
-        cxx=sysconfig.get_config_var("CXX"),
-    )
-
-
-@functools.cache
-def system_info():
-    info: dict[str, Any] = dict(
-        hostname=platform.node(),
-        platform=platform.platform(),
-        python_version=platform.python_version(),
-        kernel_name=platform.system(),
-        kernel_version=platform.release(),
-        cpu_arch=platform.machine(),
-        python_info=python_info(),
-        model="unknown",
-    )
-
+def system_info() -> SystemInfo:
     if is_macos():
-        info.update(_mac_info())
-    elif is_linux():
-        info.update(_linux_info())
-    else:
-        msg = f"Platform {platform.platform()} not supported"
-        raise RuntimeError(msg)
+        return _mac_info()
+    if is_linux():
+        return _linux_info()
 
-    return SystemInfo(**info)
+    msg = f"Platform {platform.platform()} not supported"
+    raise RuntimeError(msg)
 
 
 def _mac_info():
+    match = re.search(r'"IOPlatformUUID" = "(.+)"', subprocess.getoutput("ioreg -rd1 -c IOPlatformExpertDevice"))
+
+    if match:
+        host_id = match.group(1)
+    else:
+        host_id = None
+
     os_version, _, _ = platform.mac_ver()
     model = subprocess.getoutput("sysctl -n hw.model")
     cpu = subprocess.getoutput("sysctl -n machdep.cpu.brand_string")
     cores = int(subprocess.getoutput("sysctl -n hw.logicalcpu_max"))
-    ram = int(subprocess.getoutput("sysctl -n hw.memsize")) / 1024 / 1024 / 1024
+    mem_total = int(subprocess.getoutput("sysctl -n hw.memsize"))
+    mem_used_percent = float(subprocess.getoutput("sysctl -n kern.memorystatus_level"))
 
-    return dict(
+    # NOTE: TODO: Some parts not implemented at the moment, since our target platform is linux.
+
+    return SystemInfo(
+        id=host_id,
+        hostname=platform.node(),
         os_name="macOS",
         os_version=os_version,
+        kernel_name=platform.platform(),
+        kernel_version=platform.release(),
+        cpu_arch=platform.machine(),
         model=model,
         cpu_name=cpu,
         cpu_cores=cores,
-        cpu_freq=0,  # No easy way to determine this for post M1 CPUs
-        memory=ram,
+        mem_total=mem_total,
+        mem_used_percent=mem_used_percent,
+        uptime=0,
+        python_version=platform.python_version(),
     )
 
 
 def _linux_info():
+    machine_id = Path("/etc/machine-id").read_text()
+
     info = platform.freedesktop_os_release()
     os_name = info["NAME"]
-    os_version = info.get("VERSION", info.get("VERSION_CODENAME", "Unknown"))
+    os_version = info.get(
+        "VERSION",
+        info.get(
+            "VERSION_CODENAME",
+            info.get(
+                "VERSION_ID",
+                "Unknown",
+            ),
+        ),
+    )
 
     try:
+        # This should be available on Raspberry Pi
         model = Path("/sys/firmware/devicetree/base/model").read_text()
     except FileNotFoundError:
-        model = "unknown"
+        model = None
 
-    cpu = "unknown"
-    cores = 1
-    cpu_speed = 0
+    cores = int(subprocess.getoutput("nproc"))
 
-    cpuinfo = Path("/proc/cpuinfo").read_text()
-    for line in cpuinfo.splitlines():
-        if line.startswith("processor"):
-            _, v = line.split(":", 1)
-            cores = int(v.strip())
-        if line.startswith("Hardware"):
-            _, v = line.split(":", 1)
-            cpu = v.strip()
-        if line.startswith("cpu MHz"):
-            _, v = line.split(":", 1)
-            cpu_speed = float(v)
+    try:
+        lscpu = json.loads(subprocess.getoutput("lscpu --json --hierarchic=never"))
+        fields = {entry["field"]: entry["data"] for entry in lscpu["lscpu"]}
+        cpu_name = fields.get("Model name:", "unknown")
+    except:  # noqa: E722
+        cpu_name = "Unknown"
 
-    if cpu_speed == 0:
-        cpu_speed = float(Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq").read_text()) / 10_000_000
+    meminfo = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        k, v = line.split(":", 1)
+        v = v.strip().removesuffix(" kB")
+        meminfo[k] = int(v)
 
-    ram = 0
-    meminfo = Path("/proc/meminfo").read_text()
-    for line in meminfo.splitlines():
-        if line.startswith("MemTotal"):
-            v = line.split(" ")[-2]
-            ram = round(float(v) / 1024 / 1024)
-            break
+    mem_total = meminfo.get("MemTotal", 0) * 1024
+    mem_used = meminfo.get("MemTotal", 0) - meminfo.get("MemAvailable", 0)
+    mem_used_percent = mem_used / mem_total * 100 if mem_total > 0 else None
 
-    return dict(
+    swap_total = meminfo.get("SwapTotal", 0) * 1024
+    swap_used = swap_total - meminfo.get("SwapFree", 0) * 1024
+    swap_used_percent = swap_used / swap_total * 100 if swap_total > 0 else None
+
+    try:
+        findmnt = json.loads(subprocess.getoutput("findmnt --df --bytes --json /"))["filesystems"][0]
+        disk_total = int(findmnt["size"])
+        disk_used = int(findmnt["used"])
+        disk_used_percent = float(findmnt["use%"].strip("%"))
+    except:  # noqa: E722
+        disk_total = None
+        disk_used = None
+        disk_used_percent = None
+
+    uptime = float(Path("/proc/uptime").read_text().split()[0])
+
+    load_1, load_5, load_15 = os.getloadavg()
+
+    return SystemInfo(
+        id=machine_id,
+        hostname=platform.node(),
+        uptime=uptime,
         os_name=os_name,
         os_version=os_version,
+        kernel_name=platform.platform(),
+        kernel_version=platform.release(),
+        cpu_arch=platform.machine(),
         model=model,
-        cpu_name=cpu,
+        cpu_name=cpu_name,
         cpu_cores=cores,
-        cpu_freq=cpu_speed,
-        memory=ram,
+        mem_total=mem_total,
+        mem_used=mem_used,
+        mem_used_percent=mem_used_percent,
+        swap_total=swap_total,
+        swap_used=swap_used,
+        swap_used_percent=swap_used_percent,
+        disk_total=disk_total,
+        disk_used=disk_used,
+        disk_used_percent=disk_used_percent,
+        load_avg_1min=load_1,
+        load_avg_5min=load_5,
+        load_avg_15min=load_15,
+        python_version=platform.python_version(),
     )
 
 

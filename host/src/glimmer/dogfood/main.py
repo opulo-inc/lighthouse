@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import code
+import dataclasses
 import os
 import sys
 import time
@@ -18,26 +19,27 @@ from . import app
 from .app import rpc as app_rpc
 from .app import web as app_web
 
+_SENTRY_DSN = os.environ.get("GLIMMER_SENTRY_DSN", os.environ.get("SENTRY_DSN", None))
 _PORT = int(os.environ.get("GLIMMER_HOST_PORT", "8001"))
 
 log = logging.named("main")
 
-sentry_sdk.init(
-    traces_sample_rate=1,
-    auto_session_tracking=False,  # NOTE: GlitchTip does not support sessions
-)
-
 
 def main():
-    sysinfo = system_info()
-    log.debug(
-        "system information:",
-        hostname=sysinfo.hostname,
-        platform=sysinfo.platform,
-        python=sysinfo.python_version,
-        cpu_cores=sysinfo.cpu_cores,
-        memory=sysinfo.memory,
+    sentry_sdk.init(
+        dsn=_SENTRY_DSN,
+        traces_sample_rate=1,
+        auto_session_tracking=False,  # NOTE: GlitchTip does not support sessions
+        enable_logs=True,
     )
+
+    if _SENTRY_DSN:
+        log.info(f"sentry enabled, sending events to '{_SENTRY_DSN}'")
+    else:
+        log.info("sentry disabled, no DSN provided")
+
+    sysinfo = system_info()
+    log.debug("system information:", **dataclasses.asdict(sysinfo))
     log.debug(
         "paths:",
         readonly_data=app_paths.readonly_data(),
@@ -50,22 +52,7 @@ def main():
 
     sentry_sdk.logger.info(
         "host starting up",
-        attributes={
-            "device.name": sysinfo.hostname,
-            "device.model": sysinfo.model,
-            "device.arch": sysinfo.cpu_arch,
-            "device.memory_size": sysinfo.memory,
-            "device.processor_count": sysinfo.cpu_cores,
-            "device.cpu_description": sysinfo.cpu_name,
-            "device.processor_frequency": sysinfo.cpu_freq,
-            "os.name": sysinfo.platform,
-            "os.version": sysinfo.os_version,
-            "os.kernel_name": sysinfo.kernel_name,
-            "os.kernel_version": sysinfo.kernel_version,
-            "os.distribution_name": sysinfo.os_name,
-            "runtime.name": "Python",
-            "runtime.version": sysinfo.python_version,
-        },
+        attributes=dataclasses.asdict(sysinfo),
     )
 
     log.info("creating app...")

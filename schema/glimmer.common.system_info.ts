@@ -6,33 +6,34 @@
  */
 
 
-/** Defined in host/src/glimmer/common/system_info.py:29 */
+/** Defined in host/src/glimmer/common/system_info.py:17 */
 export interface SystemInfo {
     hostname: string;
-    platform: string;
-    python_version: string;
     os_name: string;
     os_version: string;
     kernel_name: string;
     kernel_version: string;
     cpu_name: string;
     cpu_cores: number;
-    cpu_freq: number;
     cpu_arch: string;
-    memory: number;
-    python_info: PythonInfo;
-}
-
-
-/** Defined in host/src/glimmer/common/system_info.py:18 */
-export interface PythonInfo {
-    platform: string;
-    install_scheme: string;
-    site_packages: string;
-    prefix: string;
-    configure_args: string;
-    cc: string;
-    cxx: string;
-    cflags: string;
+    /** Unique host id, typically /etc/machine-id or similar. May be None if not available. */
+    id: string | null;
+    model: string | null;
+    /** Uptime in seconds */
+    uptime: number | null;
+    /** In bytes */
+    mem_total: number | null;
+    mem_used: number | null;
+    mem_used_percent: number | null;
+    swap_total: number | null;
+    swap_used: number | null;
+    swap_used_percent: number | null;
+    load_avg_1min: number | null;
+    load_avg_5min: number | null;
+    load_avg_15min: number | null;
+    disk_total: number | null;
+    disk_used: number | null;
+    disk_used_percent: number | null;
+    python_version: string;
 }
 
