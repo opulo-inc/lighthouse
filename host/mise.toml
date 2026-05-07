@@ -16,20 +16,22 @@ description = "Run host"
 alias = ["host", "dev"]
 run = "python3 -m glimmer.dogfood"
 depends = "install"
+interactive = true
 
 [tasks.simulator]
 description = "Run simulator"
 alias = "sim"
 run = "python3 -m glimmer.simulator"
 depends = "install"
+interactive = true
 
 [tasks.test]
 description = "Run tests"
 alias = "t"
 run = "pytest"
 raw_args = true
-interactive = true
 depends = "install"
+interactive = true
 
 [tasks.lint]
 description = "Run linters"
