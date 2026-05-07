@@ -22,3 +22,14 @@ PrivateTmp=true
 ProtectSystem=full
 
 Environment=CLIENT_CADDYFILE=client-dev.caddyfile
+
+# Memory tuning for Raspberry Pi, configure Go to aggressively reclaim memory.
+Environment=GOMEMLIMIT=500MiB
+Environment=GOGC=50
+
+# Allow oomd to preferentially kill this service when under memory pressure,
+# as it shouldn't need to persist anything.
+ManagedOOMSwap=kill
+ManagedOOMMemoryPressure=kill
+MaxMemory=1G
+MemoryHigh=500M

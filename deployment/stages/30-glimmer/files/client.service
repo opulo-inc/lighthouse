@@ -7,3 +7,10 @@ Description=Glimmer Client (Development)
 [Service]
 WorkingDirectory=%h/glimmer/client
 ExecStart=mise run dev
+
+# Allow oomd to preferentially kill this service when under memory pressure,
+# as it shouldn't need to persist anything.
+ManagedOOMSwap=kill
+ManagedOOMMemoryPressure=kill
+MaxMemory=500M
+MemoryHigh=400M
