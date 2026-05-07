@@ -12,11 +12,12 @@ from typing import Final, Literal
 import pydantic
 
 from glimmer.common import json_seq, logging
+from glimmer.common.dataclasses_ext import DataclassInstance
 
 from . import _storage_drivers
 
 type Destination = Path | Literal["<memory>"]
-type FileSource = Path | str | bytes | pydantic.BaseModel
+type FileSource = Path | str | bytes | pydantic.BaseModel | DataclassInstance
 
 _log: Final[logging.Logger] = logging.named("flight_reporter")
 
@@ -120,6 +121,9 @@ class Storage:
                 self.driver.add_file(path, dest, eager=eager)
             case pydantic.BaseModel() as model:
                 self.driver.add_file_contents(model.model_dump_json(), dest)
+            case DataclassInstance() as instance:
+                adapter = pydantic.TypeAdapter(type(instance))
+                self.driver.add_file_contents(adapter.dump_json(instance), dest)
             case _ as content:
                 self.driver.add_file_contents(content, dest)
 
