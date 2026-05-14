@@ -7,7 +7,7 @@ from __future__ import annotations
 from glimmer.common import resources
 from glimmer.common.result import unwrap
 
-from .config import load_machine
+from .config import load_board, load_job, load_machine
 
 
 def test_load_machine():
@@ -128,3 +128,42 @@ def test_load_machine():
     assert bottom_camera.saturation == 64
     assert bottom_camera.sharpness == 0
     assert bottom_camera.white_balance == 4000
+
+
+def test_load_board():
+    config = unwrap(load_board(resources.path("ftp.board.xml")))
+
+    assert config.name == "ftp"
+    assert config.dimensions.x == 0
+    assert config.dimensions.y == 0
+    assert config.dimensions.z == 0
+    assert config.dimensions.rotation == 0
+
+    assert len(config.placements) == 83
+
+    placement = config.placements[0]
+    assert placement.id == "D1"
+    assert placement.part_id == "LED_0603_1608Metric-LED_Small"
+    assert placement.side == "Top"
+    assert placement.type == "Placement"
+    assert placement.enabled is True
+    assert placement.location.x == 37.5
+    assert placement.location.y == 47.5
+    assert placement.location.z == 0
+    assert placement.location.rotation == 0
+
+
+def test_load_job():
+    config = unwrap(load_job(resources.path("ftp.job.xml")))
+
+    assert len(config.boards) == 1
+
+    board = config.boards[0]
+
+    assert board.side == "Top"
+    assert board.id == "Brd1"
+    assert board.file_name is not None
+    assert board.location.x == 12
+    assert board.location.y == 12
+    assert board.location.z == 0
+    assert board.location.rotation == 90

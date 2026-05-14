@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from collections.abc import Generator, Sequence
-from typing import Any, Self, override
+from typing import Any, Literal, Self, override
 
 import pydantic
 from pydantic import BaseModel, ConfigDict
@@ -30,22 +30,31 @@ class ParseError(Exception):
 
 
 def load_machine(path: PathLikeOrStr) -> Result[Machine]:
+    return _parse_xml(path, Machine)
+
+
+def load_board(path: PathLikeOrStr) -> Result[Board]:
+    return _parse_xml(path, Board)
+
+
+def load_job(path: PathLikeOrStr) -> Result[Job]:
+    return _parse_xml(path, Job)
+
+
+def _parse_xml[T: _XMLModel](path: PathLikeOrStr, model: type[T]) -> Result[T, ParseError]:
     try:
         tree = ET.parse(path)
     except ET.ParseError as err:
-        return Err(ParseError("Failed to parse mXML", cause=err))
+        return Err(ParseError("Failed to parse XML", cause=err))
 
-    machine_e = tree.getroot().find("machine")
-
-    if machine_e is None:
-        return Err(ParseError("No machine element found"))
+    root = tree.getroot()
 
     try:
-        machine = Machine.from_xml(machine_e)
+        value = model.from_xml(root)
     except pydantic.ValidationError as err:
-        return Err(ParseError("Failed to load machine from XML", cause=err))
+        return Err(ParseError("Failed to load from XML", cause=err))
 
-    return Ok(machine)
+    return Ok(value)
 
 
 # NOTE: This is just enough to parse the few things we need out of OpenPnP. If we wanted something more robust and
@@ -170,6 +179,13 @@ class Machine(_XMLModel):
     heads: Sequence[Head]
     cameras: Sequence[Camera]
 
+    @classmethod
+    @override
+    def from_xml(cls, element: ET.Element) -> Self:
+        if element.tag == "openpnp-machine" and (e := element.find("machine")) is not None:
+            element = e
+        return super().from_xml(element)
+
     @override
     @classmethod
     def destructure_xml_children(cls, element: ET.Element):
@@ -181,3 +197,80 @@ class Machine(_XMLModel):
                     yield "cameras", [Camera.from_xml(f) for f in e.findall("camera")]
                 case _:
                     pass
+
+
+class Placements(_XMLModel):
+    id: str
+    side: str
+    part_id: str
+    type: Literal["Placement", "Fiducial"]
+    enabled: bool
+    location: XYZR
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        for e in element:
+            match e.tag:
+                case "location":
+                    yield "location", XYZR.from_xml(e)
+                case _:
+                    pass
+
+
+class Board(_XMLModel):
+    name: str
+    dimensions: XYZR
+    placements: Sequence[Placements]
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        yield "name", element.get("name", "").removesuffix(".board.xml")
+        for e in element:
+            match e.tag:
+                case "dimensions":
+                    yield "dimensions", XYZR.from_xml(e)
+                case "placements":
+                    yield "placements", [Placements.from_xml(f) for f in e.findall("placement")]
+                case _:
+                    pass
+
+
+class JobBoard(_XMLModel):
+    id: str
+    file_name: str
+    side: str
+    location: XYZR
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        for e in element:
+            match e.tag:
+                case "location":
+                    yield "location", XYZR.from_xml(e)
+                case _:
+                    pass
+
+
+class Job(_XMLModel):
+    boards: Sequence[JobBoard]
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        root_panel = element.find("root-panel")
+        children = root_panel.find("children") if root_panel is not None else None
+
+        if children is None:
+            return
+
+        yield (
+            "boards",
+            [
+                JobBoard.from_xml(f)
+                for f in children.findall("object")
+                if f.get("class") == "org.openpnp.model.BoardLocation"
+            ],
+        )
