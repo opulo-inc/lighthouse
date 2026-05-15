@@ -38,6 +38,10 @@ Documentation = "https://github.com/opulo-inc/lumen-control#readme"
 Issues = "https://github.com/opulo-inc/lumen-control/issues"
 Source = "https://github.com/opulo-inc/lumen-control"
 
+[project.scripts]
+glimmer-schema-generator = "glimmer.tools.generate_schema.__main__:main"
+glimmer-openpnp-importer = "glimmer.tools.openpnp_importer.__main__:main"
+
 [dependency-groups]
 dev = [
     "pytest-aiohttp==1.1.0", # https://github.com/aio-libs/pytest-aiohttp/blob/master/CHANGES.rst
