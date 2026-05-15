@@ -41,18 +41,26 @@ def load_job(path: PathLikeOrStr) -> Result[Job]:
     return _parse_xml(path, Job)
 
 
+def load_parts(path: PathLikeOrStr) -> Result[Parts]:
+    return _parse_xml(path, Parts)
+
+
+def load_packages(path: PathLikeOrStr) -> Result[Packages]:
+    return _parse_xml(path, Packages)
+
+
 def _parse_xml[T: _XMLModel](path: PathLikeOrStr, model: type[T]) -> Result[T, ParseError]:
     try:
         tree = ET.parse(path)
     except ET.ParseError as err:
-        return Err(ParseError("Failed to parse XML", cause=err))
+        return Err(ParseError(f"Failed to parse {path}", cause=err))
 
     root = tree.getroot()
 
     try:
         value = model.from_xml(root)
     except pydantic.ValidationError as err:
-        return Err(ParseError("Failed to load from XML", cause=err))
+        return Err(ParseError(f"Failed to load {model.__name__} from {path}", cause=err))
 
     return Ok(value)
 
@@ -204,7 +212,7 @@ class Machine(_XMLModel):
                     pass
 
 
-class Placements(_XMLModel):
+class Placement(_XMLModel):
     id: str
     side: str
     part_id: str
@@ -226,7 +234,7 @@ class Placements(_XMLModel):
 class Board(_XMLModel):
     name: str
     dimensions: XYZR
-    placements: Sequence[Placements]
+    placements: Sequence[Placement]
 
     @override
     @classmethod
@@ -237,7 +245,7 @@ class Board(_XMLModel):
                 case "dimensions":
                     yield "dimensions", XYZR.from_xml(e)
                 case "placements":
-                    yield "placements", [Placements.from_xml(f) for f in e.findall("placement")]
+                    yield "placements", [Placement.from_xml(f) for f in e.findall("placement")]
                 case _:
                     pass
 
@@ -279,3 +287,58 @@ class Job(_XMLModel):
                 if f.get("class") == "org.openpnp.model.BoardLocation"
             ],
         )
+
+
+class Part(_XMLModel):
+    id: str
+    package_id: str | None
+    height: float = 0
+
+
+class Parts(_XMLModel):
+    parts: dict[str, Part]
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        yield "parts", {f.get("id"): Part.from_xml(f) for f in element.findall("part")}
+
+
+class Pad(_XMLModel):
+    name: str
+    x: float
+    y: float
+    width: float
+    height: float
+    rotation: float
+    mark: bool = True
+    roundness: float = 0
+
+
+class Package(_XMLModel):
+    id: str
+    body_width: float = 0
+    body_height: float = 0
+    outer_dimension: float = 0
+    inner_dimension: float = 0
+    pads: Sequence[Pad] = ()
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        for e in element:
+            match e.tag:
+                case "footprint":
+                    yield from e.attrib.items()
+                    yield "pads", [Pad.from_xml(f) for f in e.findall("pad")]
+                case _:
+                    pass
+
+
+class Packages(_XMLModel):
+    packages: dict[str, Package]
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        yield "packages", {f.get("id"): Package.from_xml(f) for f in element.findall("package")}
