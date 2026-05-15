@@ -7,9 +7,9 @@ import sys
 from pathlib import Path
 
 from glimmer.common import logging
-from glimmer.common.result import Err, Ok, is_err
+from glimmer.common.result import Err, Ok
 
-from . import exporter, importer
+from . import exporter, importer, openpnp
 
 log = logging.named("main")
 
@@ -39,28 +39,64 @@ def main():
     src_path: Path = args.path
     dst_path: Path = args.destination
 
-    log.debug(f"loading files from {src_path}")
+    log.debug(f"loading openpnp config from {src_path}")
 
-    files = importer.Files()
-    if is_err(err := files.load(src_path)):
-        log.error(f"failed to load openpnp configuration from {src_path}: {err.error}")
-        return 1
+    match openpnp.load(src_path):
+        case Err(err):
+            log.error(f"failed to load openpnp configuration from {src_path}: {err}")
+            return 1
+        case Ok(config):
+            pass
 
-    if files.machine is not None:
+    imp = importer.Importer(config)
+
+    if config.machine is not None:
         log.debug("found machine.xml, converting to settings.toml")
-        match importer.settings_from_machine(files.machine):
+        match imp.settings():
             case Err(err):
                 log.error(f"failed to import machine.xml: {err}")
                 return 1
             case Ok(settings):
                 pass
 
-        exporter.settings_to_file("settings.toml", settings)
+        exporter.save_settings(dst_path / "settings.toml", settings)
         log.success("created settings.toml")
 
+    if config.jobs:
+        match imp.job():
+            case Err(err):
+                log.error(f"failed to import job file: {err}")
+                return 1
+            case Ok(job):
+                pass
+
+        exporter.save_job(dst_path / "job.toml", job)
+        log.success("created job.toml")
+
     log.success(
-        f"converted files have been saved to {dst_path}. You can use them by copying them to ~/.config/glimmer/dogfood on the Raspberry Pi"
+        f"converted files have been saved to {dst_path}.\nThese must be copied to ~/.config/glimmer/dogfood on the Raspberry Pi"
     )
+
+    log.warning("""\
+Review job.toml and settings.toml before using them!
+
+Double check these settings:
+- `pnp.workplane_z` should be set to where the nozzle just touches the surface of the datum board, this is typically around 5 mm.
+- `pnp.bottom_camera.focal_plane_z` should be 31.5 mm for v3 and ~5 mm for v4
+
+This importer does NOT import:
+- Feeders, you'll need to add these to job.toml
+- Part nozzle assignments, all parts are assigned to the left nozzle
+- Part rotation in tape, all parts have this set to 0°
+
+This importer has limited support for:
+- Part and fiducial sizes, as these are not readily available in the OpenPnP configuration.\
+ The importer will attempt to use the package dimensions or the bounding box of package pads.\
+ These dimensions are used for part detection and do not have to be very accurate.
+- Part height: The importer will attempt to read the part height from the OpenPnP configuration, but this is often not set.\
+ This value is important for picking parts that are thicker than about 0.5 mm.
+""")
+
     log.success("all done!")
     return 0
 
