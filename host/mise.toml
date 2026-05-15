@@ -52,7 +52,13 @@ description = "Run pyright"
 run = "pyright"
 depends = "install"
 
-[tasks.generate-schema]
+[tasks.schema-generator]
 description = "Generate RPC schema definitions"
-run = "python3 -m glimmer.tools.generate_schema"
+run = "glimmer-schema-generator"
+depends = "install"
+
+[tasks.openpnp-importer]
+description = "Run the openpnp importer"
+run = "glimmer-openpnp-importer"
+raw_args = true
 depends = "install"
