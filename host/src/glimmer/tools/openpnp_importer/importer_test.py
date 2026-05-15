@@ -10,20 +10,17 @@ from glimmer.common.result import unwrap
 from . import importer
 
 
-def test_files():
-    files = importer.Files()
-    files.load(resources.path("v3"))
-    assert files.machine is not None
-    assert len(files.boards) == 1
-    assert len(files.jobs) == 1
+def test_load():
+    imp = unwrap(importer.Importer.load(resources.path("v3")))
+    assert imp.cfg.machine is not None
+    assert len(imp.cfg.boards) == 1
+    assert len(imp.cfg.jobs) == 1
 
 
 def test_machine():
-    files = importer.Files()
-    files.load(resources.path("v4.1"))
-    assert files.machine is not None
+    imp = unwrap(importer.Importer.load(resources.path("v4.1")))
 
-    settings = unwrap(importer.settings_from_machine(files.machine))
+    settings = unwrap(imp.settings())
 
     pnp = settings.pnp
     assert pnp.park_position == (302.328, 411.916)

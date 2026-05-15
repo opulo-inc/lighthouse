@@ -4,17 +4,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from glimmer import cameraio
 from glimmer.common import logging, resources
-from glimmer.common.geometry import Vec2
+from glimmer.common.geometry import Angle, BBox2, Vec2
+from glimmer.common.itertools_ext import first
 from glimmer.common.result import Err, Ok, Result, is_err
+from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.pnp import types as pnptypes
+from glimmer.pnp.board_pose import BoardPose
 
-from .openpnp import schema
+from . import openpnp as opnp
 
 log = logging.named("importer")
 
@@ -25,57 +28,38 @@ class ImportError(ValueError):
 
 
 @dataclass
-class Files:
-    machine: schema.Machine | None = None
-    boards: dict[str, schema.Board] = field(default_factory=dict)
-    jobs: dict[str, schema.Job] = field(default_factory=dict)
+class Importer:
+    cfg: opnp.Config
 
-    def load(self, path: Path):
-        if path.is_dir():
-            for file in path.glob("*.xml"):
-                if is_err(err := self.load(file)):
-                    return err
-            return Ok(None)
+    @classmethod
+    def load(cls, path: str | Path) -> Result[Importer]:
+        match opnp.load(Path(path)):
+            case Err() as err:
+                return err
+            case Ok(cfg):
+                return Ok(cls(cfg))
 
-        if not path.is_file():
-            return Err(ImportError(f"Path {path} is not a file or directory"))
+    def settings(self) -> Result[settingspkg.Settings, ImportError]:
+        return import_settings(self.cfg.machine)
 
-        match path.suffixes:
-            case [".xml"] if path.stem == "machine":
-                match schema.load_machine(path):
-                    case Ok(machine):
-                        log.success(f"loaded machine from {path!s}")
-                        self.machine = machine
-                    case Err() as err:
-                        return err
-            case [".board", ".xml"]:
-                match schema.load_board(path):
-                    case Ok(board):
-                        log.success(f"loaded board from {path!s}")
-                        self.boards[path.name] = board
-                    case Err() as err:
-                        return err
-            case [".job", ".xml"]:
-                match schema.load_job(path):
-                    case Ok(board):
-                        log.success(f"loaded job from {path!s}")
-                        self.jobs[path.name] = board
-                    case Err() as err:
-                        return err
-            case _:
-                # Unrecognized file, ignore it.
-                log.warn(f"skipping unknown file {path!s}")
-                return Ok(None)
+    def job(self) -> Result[jobpkg.Job, ImportError]:
+        if not self.cfg.jobs:
+            return Err(ImportError("no job files found in configuration"))
 
-        return Ok(None)
+        if len(self.cfg.jobs) > 1:
+            log.warn("multiple job files found in configuration, only the first one will be imported")
+
+        src = first(self.cfg.jobs.values())
+
+        return import_job(self.cfg, src)
 
 
 def default_settings() -> settingspkg.Settings:
     return settingspkg.load_settings(resources.path("default-settings.toml"))
 
 
-def settings_from_machine(
-    src: schema.Machine | None,
+def import_settings(
+    src: opnp.schema.Machine | None,
     dst: settingspkg.Settings | None = None,
 ) -> Result[settingspkg.Settings, ImportError]:
     if src is None:
@@ -140,7 +124,7 @@ def settings_from_machine(
     return Ok(dst)
 
 
-def _extract_settings(src: schema.Machine | None):
+def _extract_settings(src: opnp.schema.Machine | None):
     if not src:
         return Err(ImportError("no machine configuration loaded!"))
 
@@ -167,12 +151,12 @@ def _extract_settings(src: schema.Machine | None):
     return Ok((src, src_top, src_bottom, src_head, src_left, src_right))
 
 
-def _apply_px_per_mm(src: schema.Camera, dst: pnptypes.CameraSettings):
+def _apply_px_per_mm(src: opnp.schema.Camera, dst: pnptypes.CameraSettings):
     if (u := src.units_per_pixel) is not None and u.x != 0 and u.y != 0:
         dst.pixels_per_mm = 1 / ((u.x + u.y) / 2)
 
 
-def _apply_controls(src: schema.Camera, dst: cameraio.CameraControlValues):
+def _apply_controls(src: opnp.schema.Camera, dst: cameraio.CameraControlValues):
     if (v := src.back_light_compensation) is not None:
         dst.backlight_compensation = v
     if (v := src.brightness) is not None:
@@ -195,3 +179,96 @@ def _apply_controls(src: schema.Camera, dst: cameraio.CameraControlValues):
         dst.sharpness = v
     if (v := src.white_balance) is not None:
         dst.white_balance_temperature = v
+
+
+def import_job(cfg: opnp.Config, src: opnp.schema.Job) -> Result[jobpkg.Job, ImportError]:
+    dst = jobpkg.Job()
+
+    if is_err(err := _import_parts(cfg, dst)):
+        return err
+
+    for src_board_rec in src.boards:
+        match _import_board(cfg, src_board_rec, dst):
+            case Err() as err:
+                return err
+            case Ok():
+                pass
+
+    return Ok(dst)
+
+
+def _import_parts(cfg: opnp.Config, dst_job: jobpkg.Job) -> Result[None, ImportError]:
+    for src_part in cfg.parts.values():
+        if src_part.package_id is None:
+            return Err(ImportError(f"part {src_part.id} does not have a package"))
+
+        if (src_pkg := cfg.packages.get(src_part.package_id)) is None:
+            return Err(ImportError(f"part {src_part.id} references unknown package {src_part.package_id}"))
+
+        match src_pkg.body_width, src_pkg.body_height:
+            case 0, 0 if src_pkg.pads:
+                size = BBox2.create_combined(
+                    *(
+                        BBox2.create_center_and_size(
+                            (p.x, p.y),
+                            (p.width, p.height),
+                        )
+                        for p in src_pkg.pads
+                    )
+                ).size
+            case float() as w, float() as h:
+                size = Vec2(w, h)
+            case _:
+                size = Vec2(0, 0)
+
+        jobpkg.Part(
+            job=dst_job,
+            name=src_part.id,
+            thickness=src_part.height,
+            size=size,
+        )
+
+    return Ok(None)
+
+
+def _import_board(
+    cfg: opnp.Config,
+    src_rec: opnp.schema.JobBoard,
+    dst_job: jobpkg.Job,
+) -> Result[jobpkg.Board, ImportError]:
+    filename = Path(src_rec.file_name)
+    name = filename.name.split(".")[0]
+
+    if (src := cfg.boards.get(filename.name)) is None:
+        return Err(ImportError(f"board file {filename.name} not found"))
+
+    brd = jobpkg.Board(
+        job=dst_job,
+        name=f"{name}{src_rec.id}",
+    )
+
+    brd.pose = BoardPose.create_from_position_and_rotation(
+        position=Vec2(src_rec.location.x, src_rec.location.y),
+        rotation=src_rec.location.rotation,
+    )
+
+    for src_placement in src.placements:
+        position = Vec2(src_placement.location.x, src_placement.location.y)
+        match src_placement.type:
+            case "Fiducial":
+                jobpkg.Fiducial(
+                    board=brd,
+                    name=src_placement.id,
+                    position=position,
+                )
+            case "Placement":
+                jobpkg.Placement(
+                    board=brd,
+                    name=src_placement.id,
+                    position=position,
+                    rotation=Angle(degrees=src_placement.location.rotation),
+                    is_enabled=src_placement.enabled,
+                    value=src_placement.part_id,
+                )
+
+    return Ok(brd)
