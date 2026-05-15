@@ -13,7 +13,7 @@ def test_export_settings_roundtrip(tmp_path):
     path = tmp_path / "settings.toml"
     default = importer.default_settings()
 
-    exporter.settings_to_file(tmp_path / "settings.toml", default)
+    exporter.save_settings(tmp_path / "settings.toml", default)
 
     assert path.exists()
     assert path.is_file()

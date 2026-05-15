@@ -8,10 +8,24 @@ from pathlib import Path
 
 import tomlkit
 
+from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import settings as settingspkg
 
 
-def settings_to_dict(settings: settingspkg.Settings):
+def save_job(path: Path | str, job: jobpkg.Job):
+    jobpkg.toml.create_encoder().encode_to(job, Path(path))
+
+
+def save_settings(path: Path | str, settings: settingspkg.Settings):
+    with Path(path).open("w") as f:
+        f.write(_settings_to_toml(settings))
+
+
+def _settings_to_toml(settings: settingspkg.Settings) -> str:
+    return tomlkit.dumps(_settings_to_dict(settings))
+
+
+def _settings_to_dict(settings: settingspkg.Settings):
     # TODO: Eventually App's settings module should be able to handle serializing its own settings, but for the time being
     # this works well enough.
     camera_exclude = {
@@ -56,12 +70,3 @@ def settings_to_dict(settings: settingspkg.Settings):
             },
         ),
     )
-
-
-def settings_to_toml(settings: settingspkg.Settings) -> str:
-    return tomlkit.dumps(settings_to_dict(settings))
-
-
-def settings_to_file(path: Path | str, settings: settingspkg.Settings):
-    with Path(path).open("w") as f:
-        f.write(settings_to_toml(settings))
