@@ -34,7 +34,7 @@ class SchemaConverter[T: pydantic.BaseModel](IConverter[T]):
 
     @override
     def destructure(self, value):
-        return value.model_dump()
+        return value.model_dump(exclude_none=True)
 
     @override
     def restructure(self, data) -> T:
@@ -52,7 +52,7 @@ class DataclassConverter[T: DataclassInstance](IConverter[T]):
 
     @override
     def destructure(self, value):
-        return self.type_adapter.dump_python(value)
+        return self.type_adapter.dump_python(value, exclude_none=True)
 
     @override
     def restructure(self, data) -> T:

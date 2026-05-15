@@ -17,7 +17,7 @@ from . import schema as s
 class Converter(IConverter[m.Job]):
     @override
     def destructure(self, value):
-        return to_schema(value).model_dump()
+        return to_schema(value).model_dump(exclude_none=True)
 
     @override
     def restructure(self, data) -> m.Job:
