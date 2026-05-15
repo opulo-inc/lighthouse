@@ -11,8 +11,6 @@ from glimmer.common.geometry import Angle, CameraPose, Matrix3, Vec2, Vec3
 
 class NozzleSettings(pydantic.BaseModel):
     offset: Vec2 = Vec2()
-    pick_z: float = 4.8
-    place_z: float = 4.8
 
 
 class CameraSettings(pydantic.BaseModel):
