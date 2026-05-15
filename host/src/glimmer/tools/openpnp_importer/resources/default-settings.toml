@@ -71,6 +71,7 @@ position = [0.0, 0.0]
 pixels_per_mm = 76.2
 flip_y = true
 settle_time = 0.5
+focal_plane_z = 31.5
 
 [pnp.bottom_camera]
 image_size = [1280, 720]
