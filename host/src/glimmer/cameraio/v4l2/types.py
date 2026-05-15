@@ -119,7 +119,7 @@ class ControlValues(pydantic.BaseModel):
     white_balance_temperature: int | None = None
 
     backlight_compensation: int | None = None
-    power_line_frequency: PowerLineFrequency | None = None
+    power_line_frequency: PowerLineFrequency | int | None = None
 
     brightness: int | None = None
     contrast: int | None = None
