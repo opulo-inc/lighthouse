@@ -1,18 +1,7 @@
-## This a default, mostly working configuration.
-
 [cameraio]
 
 [cameraio.top.config]
 type = "ustreamer"
-resolution = "1280x720"
-format = "MJPEG"
-desired_fps = 15
-min_frame_size = 256
-persistent = true
-quality = 80
-device_timeout = 10
-device_error_delay = 1
-verbose = false
 
 [cameraio.top.transforms]
 flip_vertical = false
@@ -20,7 +9,6 @@ flip_horizontal = false
 scale = [1.0, 1.0]
 translate = [0.0, 0.0]
 rotate = 180.0
-is_default = false
 
 [cameraio.top.controls]
 auto_exposure_mode = 1
@@ -38,19 +26,8 @@ hue = 0
 saturation = 1
 sharpness = 0
 
-[cameraio.top.controls.other]
-
 [cameraio.bottom.config]
 type = "ustreamer"
-resolution = "1280x720"
-format = "MJPEG"
-desired_fps = 15
-min_frame_size = 256
-persistent = true
-quality = 80
-device_timeout = 10
-device_error_delay = 1
-verbose = false
 
 [cameraio.bottom.transforms]
 flip_vertical = true
@@ -58,7 +35,6 @@ flip_horizontal = false
 scale = [1.0, 1.0]
 translate = [0.0, 0.0]
 rotate = 0.0
-is_default = false
 
 [cameraio.bottom.controls]
 auto_exposure_mode = 1
@@ -76,14 +52,12 @@ hue = 0
 saturation = 1
 sharpness = 0
 
-[cameraio.bottom.controls.other]
-
 [machineio]
 
 [pnp]
 park_position = [0, 0]
 homing_fiducial_position = [219.118, 188.779]
-workplane_z = 3.1
+workplane_z = 5
 
 [pnp.nozzles.left]
 offset = [-23.202, -70.701]
