@@ -156,7 +156,7 @@ class Head(_XMLModel):
     name: str
     park_location: XYZR
     homing_fiducial_location: XYZR
-    calibration_primary_fiducial_location: XYZR
+    calibration_primary_fiducial_location: XYZR | None = None
     nozzles: Sequence[Nozzle]
     cameras: Sequence[Camera]
 
@@ -178,6 +178,9 @@ class Head(_XMLModel):
 class Machine(_XMLModel):
     heads: Sequence[Head]
     cameras: Sequence[Camera]
+    discard_location: XYZR | None = None
+
+    # TODO: Feeder slots at `machine properties entry string:content(PhotonFeeder.FeederSlots)`.
 
     @classmethod
     @override
@@ -195,6 +198,8 @@ class Machine(_XMLModel):
                     yield "heads", [Head.from_xml(f) for f in e.findall("head")]
                 case "cameras":
                     yield "cameras", [Camera.from_xml(f) for f in e.findall("camera")]
+                case "discard-location":
+                    yield "discard_location", XYZR.from_xml(e)
                 case _:
                     pass
 

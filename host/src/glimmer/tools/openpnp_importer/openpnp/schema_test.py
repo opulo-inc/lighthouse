@@ -7,11 +7,11 @@ from __future__ import annotations
 from glimmer.common import resources
 from glimmer.common.result import unwrap
 
-from .config import load_board, load_job, load_machine
+from .schema import load_board, load_job, load_machine
 
 
 def test_load_machine():
-    config = unwrap(load_machine(resources.path("example-machine-v4.xml")))
+    config = unwrap(load_machine(resources.path("v4.1/machine.xml")))
 
     assert len(config.heads) == 1
 
@@ -24,9 +24,10 @@ def test_load_machine():
     assert head.homing_fiducial_location.x == 218.107
     assert head.homing_fiducial_location.y == 197.304
     assert head.homing_fiducial_location.z == 0
+    assert head.calibration_primary_fiducial_location is not None
     assert head.calibration_primary_fiducial_location.x == 217.287
     assert head.calibration_primary_fiducial_location.y == 196.534
-    assert head.calibration_primary_fiducial_location.z == 5.6
+    assert head.calibration_primary_fiducial_location.z == 5.7
 
     assert len(head.nozzles) == 2
     nozzle1 = head.nozzles[0]
@@ -74,14 +75,14 @@ def test_load_machine():
     assert head_camera.back_light_compensation == 0
     assert head_camera.brightness == 0
     assert head_camera.contrast == 30
-    assert head_camera.exposure == 156
+    assert head_camera.exposure == 1
     assert head_camera.gain == 0
-    assert head_camera.gamma == 100
+    assert head_camera.gamma == 72
     assert head_camera.hue == 1
     assert head_camera.power_line_frequency == 1
     assert head_camera.saturation == 64
     assert head_camera.sharpness == 0
-    assert head_camera.white_balance == 4000
+    assert head_camera.white_balance == 2800
 
     assert len(config.cameras) == 1
     bottom_camera = config.cameras[0]
@@ -120,7 +121,7 @@ def test_load_machine():
     assert bottom_camera.back_light_compensation == 0
     assert bottom_camera.brightness == 0
     assert bottom_camera.contrast == 30
-    assert bottom_camera.exposure == 100
+    assert bottom_camera.exposure == 1
     assert bottom_camera.gain == 0
     assert bottom_camera.gamma == 100
     assert bottom_camera.hue == 1
@@ -131,7 +132,7 @@ def test_load_machine():
 
 
 def test_load_board():
-    config = unwrap(load_board(resources.path("ftp.board.xml")))
+    config = unwrap(load_board(resources.path("v3/ftp.board.xml")))
 
     assert config.name == "ftp"
     assert config.dimensions.x == 0
@@ -154,7 +155,7 @@ def test_load_board():
 
 
 def test_load_job():
-    config = unwrap(load_job(resources.path("ftp.job.xml")))
+    config = unwrap(load_job(resources.path("v3/ftp.job.xml")))
 
     assert len(config.boards) == 1
 
