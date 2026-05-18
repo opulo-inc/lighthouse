@@ -1,7 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-apt-get install -y -q \
+source ../../common.sh
+
+if [[ ! -v USTREAMER_REBUILD ]]; then
+	if [[ -e /usr/local/bin/ustreamer ]]; then
+		echo "ustreamer already installed, skipping. Set USTREAMER_REBUILD to force rebuild."
+		return
+	fi
+fi
+
+apt-get -qq install -y \
 	libjpeg62-turbo-dev \
 	libevent-dev \
 	libjpeg62-turbo \
@@ -10,11 +19,9 @@ apt-get install -y -q \
 BUILD_DIR=/tmp/build-ustreamer
 
 mkdir -p $BUILD_DIR
-pushd $BUILD_DIR >/dev/null
+pushdq $BUILD_DIR
 
-# TODO: Make the version configurable
-
-VERSION=v6.56
+VERSION=${USTREAMER_VERSION:-"v6.56"}
 
 echo "downloading ustreamer source..."
 wget --quiet https://github.com/pikvm/ustreamer/archive/refs/tags/$VERSION.zip -O ustreamer.zip
@@ -35,6 +42,6 @@ fi
 
 ln -s /opt/ustreamer/bin/ustreamer /usr/local/bin/ustreamer
 
-popd >/dev/null
+popdq
 
 rm -rf $BUILD_DIR
