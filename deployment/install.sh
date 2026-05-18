@@ -1,33 +1,24 @@
 #!/bin/bash
 set -euo pipefail
 
-DEBIAN_FRONTEND=noninteractive
-export DEBIAN_FRONTEND
+cd "$(dirname "${BASH_SOURCE[0]}")"
+DEPLOYMENT_DIR=$(pwd)
+export DEPLOYMENT_DIR
 
-pushdq() {
-	pushd "$@" >/dev/null
-}
+source ./common.sh
 
-popdq() {
-	popd >/dev/null
-}
+check_is_root
 
-if [ "$(id -u)" != "0" ]; then
-	echo "Re-run with sudo" 1>&2
-	exit 1
-fi
-
-BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-pushdq "$BASE_DIR"
-
-STAGE_LIST=${STAGE_LIST:-${BASE_DIR}/stages/*}
+STAGE_LIST=${STAGE_LIST:-${DEPLOYMENT_DIR}/stages/*}
 
 echo "Running stages..."
 
 for STAGE_DIR in $STAGE_LIST; do
 	STAGE_DIR=$(realpath "${STAGE_DIR}")
+	export STAGE_DIR
+
 	STAGE_NAME=$(basename "${STAGE_DIR}")
+	export STAGE_NAME
 
 	echo "----------------------------"
 	echo "- ${STAGE_NAME}"
@@ -48,7 +39,5 @@ for STAGE_DIR in $STAGE_LIST; do
 
 	popdq
 done
-
-popdq
 
 echo "Done!"
