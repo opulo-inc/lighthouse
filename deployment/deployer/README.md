@@ -1,0 +1,62 @@
+# Glimmer deployment instructions
+
+This file provides instructions on deploying Glimmer to a fresh Raspberry Pi or upgrading one in-place.
+
+## Prerequisites
+
+- A Raspberry Pi 4B with at least 4GB of RAM
+- An SD with 16GB or more space
+- A host computer (Mac, Linux, or WSL) to prepare the Pi's SD card and run these scripts
+- An SD card reader for the host computer
+- The [Raspberry Pi Imager][imager] installed on the host computer
+
+[imager]: https://www.raspberrypi.com/documentation/computers/getting-started.html#imager-install
+
+## Preparing the SD card
+
+This only needs to be done for a new Pi or SD Card. If you're updating Glimmer, skip to the next section.
+
+1. Put the SD card into your host computer.
+2. Open the *Raspberry Pi Imager*.
+3. It will ask you which device, select **Raspberry Pi 4**.
+4. It will ask you to pick a storage device, select your SD card.
+5. It will ask for you a hostname, you can keep it as `raspberry` or use something more specific like `glimmer`. Remember this for later.
+6. Continue until it asks you for a username and password. You can leave the username as `pi` to keep things simple. If you change it, remember it for later.
+7. It will ask you for Wi-Fi details. If you're going to use Ethernet, you can leave this blank and click *next* to continue. Otherwise, fill in your Wi-Fi details.
+8. It will ask you to configure SSH access. Make sure *Enable SSH* is on. You can leave the authentication as password authentication, though if you're comfortable with SSH keys you can also do that.
+9. It will ask you to configure Raspberry Pi Connect. You can leave this off.
+10. Start writing the image and grab some tea.
+
+## Bring the Pi up
+
+1. Disconnect the Pi from power if it's powered.
+2. Insert the SD card into the Pi. The slot is on the bottom and it's **not** spring loaded.
+3. Reconnect power to the Pi and wait a minute or two for it to boot.
+4. Make sure that it's connected to the network using your host computer to `ping raspberry.local` (Note that if you picked a different hostname, use that in place of `raspberry`). If you can't ping it, see [Raspberry Pi's guide on remote access][pi-remote].
+5. Ensure you can ssh into the Pi using `ssh pi@raspberry.local`, again noting that if you picked a different username or hostname you'll need to replace `pi` and `raspberry` respectively.
+6. If you can ping and ssh into your Pi, you're ready to install! You can exit the ssh session for the next section.
+
+[pi-remote]: https://www.raspberrypi.com/documentation/computers/remote-access.html#resolve-raspberrypi-local-with-mdns
+
+## Deploy Glimmer
+
+You should have been given an archive (`.zip/.tar.gz`) containing:
+
+- `README.md` which is this file
+- `deploy.sh` which is the deployment script
+- `glimmer.tar.gz` which is the deployment archive
+
+To deploy to the Pi, run `./deploy.sh` on your host computer. It will handle copying over files and running the installer on the Pi over ssh. It will prompt you for the user's password a few times. Once it's finished, your Pi should restart and begin running Glimmer.
+
+If anything goes wrong, the script will save all of the output to a `deploy.log` file. Send that over and we'll figure out what went wrong.
+
+## Open Glimmer
+
+Once deployed, You should be able to open `https://raspberry.local` in your web browser (again replacing `raspberry` with your selected hostname if different). You may see an "insecure site" warning, this can be ignored - it's because Glimmer uses a self-signed HTTPS certificate.
+
+## Next steps
+
+If you're upgrading Glimmer, you should be good to go! If this is a fresh install, there's a few more steps before you can get going:
+
+- Your OpenPnP configuration will need to be imported. You'll send us your `~/.openpnp2` directory and we'll do the rest.
+- Your feeders will need to be set up manually in `~/.config/glimmer/dogfood/job.toml` and will need to have their pick positions set. We'll help you do that.
