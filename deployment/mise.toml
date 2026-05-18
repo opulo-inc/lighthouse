@@ -10,5 +10,8 @@ run = 'find . -name "*.sh" -exec shellcheck {} +'
 alias = "f"
 run = 'shfmt -l -w .'
 
-# TODO: Test w/ Docker
+
+[tasks.test-docker]
+run = ["docker build --progress=plain --tag glimmer -f docker/Dockerfile .."]
+
 # TODO: Build image
