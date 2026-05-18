@@ -49,7 +49,7 @@ if [[ ! -d "$SETTINGS_DIR" ]]; then
 	echo "Created $SETTINGS_DIR"
 fi
 if [[ ! -f "$SETTINGS_DIR/settings.toml" ]]; then
-	pido install -m 644 "$GLIMMER_ROOT/deployment/stages/30-glimmer/files/settings.toml" "$SETTINGS_DIR/"
+	pido install -m 644 "files/settings.toml" "$SETTINGS_DIR/"
 	echo "Copied default settings.toml"
 fi
 if [[ ! -f "$SETTINGS_DIR/job.toml" ]]; then
