@@ -19,7 +19,6 @@ depends = "install"
 [tasks.build]
 alias = "b"
 description = "Build"
-run = "npm run build"
 depends = ["lint", "build:bundle"]
 
 [tasks."build:bundle"]
