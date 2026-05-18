@@ -32,12 +32,13 @@ def main():
     subparsers.add_parser("daemon-reload")
     subparsers.add_parser("is-system-running")
     subparsers.add_parser("reboot")
+    subparsers.add_parser("preset")
 
     enable_parser = subparsers.add_parser("enable")
     enable_parser.add_argument("service")
     enable_parser.add_argument("--now", action="store_true")
 
-    args = parser.parse_args()
+    args, _ = parser.parse_known_args()
 
     if args.command == "is-system-running":
         print("offline")
@@ -47,11 +48,16 @@ def main():
         return
 
     if args.user:
-        unit_root = Path.home() / ".config/systemd/user"
+        unit_roots = [Path.home() / ".config/systemd/user/"]
     else:
-        unit_root = Path("/etc/systemd/system/")
+        unit_roots = [Path("/etc/systemd/system/"), Path("/usr/lib/systemd/system/")]
 
-    unit_root.mkdir(parents=True, exist_ok=True)
+    for root in unit_roots:
+        root.mkdir(parents=True, exist_ok=True)
+
+    if args.command == "preset":
+        print("Presetting is not supported in this mock, skipping.")
+        return
 
     if args.command == "enable":
         unit_name = str(args.service)
@@ -60,14 +66,24 @@ def main():
             print("not handling template units, skipping.")
             return
 
-        unit_path = unit_root / unit_name
-
         if unit_name.startswith(("./", "../", "/")):
             # unit name is referencing a file, so symlink it.
-            unit_src_path = Path(unit_name).resolve()
-            symlink_unit(unit_src_path, unit_path)
+            unit_path = Path(unit_name).resolve()
+            symlink_unit(unit_path, unit_roots[0] / unit_name)
+        else:
+            unit_paths = [
+                p for root in unit_roots if (p := (root / unit_name).resolve())
+            ]
+            valid_paths = [p for p in unit_paths if p.exists()]
 
-        resolved_unit_path = unit_path.resolve()
+            if not valid_paths:
+                print(f"Unit '{unit_name}' not found in any of the expected paths:")
+                for p in unit_paths:
+                    print(f"- {p}")
+                sys.exit(1)
+                return
+
+            unit_path = valid_paths[0]
 
         wanted_by = pluck_wanted_by(unit_path)
 
@@ -75,10 +91,10 @@ def main():
             print(f"Unit '{unit_name}' does not have a 'WantedBy' directive, skipping.")
             return
 
-        target_path = unit_root / f"{wanted_by}.wants" / unit_name
+        target_path = unit_roots[0] / f"{wanted_by}.wants" / unit_name
 
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        symlink_unit(resolved_unit_path, target_path)
+        symlink_unit(unit_path, target_path)
 
         return
 

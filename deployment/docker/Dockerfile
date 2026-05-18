@@ -1,13 +1,13 @@
 # This dockerfile is used exclusively for *testing* the bootstrap scripts.
 
-FROM --platform linux/arm64 debian:trixie
+FROM --platform=linux/arm64 debian:trixie
 
-RUN apt update
+RUN apt-get update -qq
 
 # These are the packages listed in Pi-Gen's stage 2 (lite) packages file, excluding packages found only in the raspberry
 # pi sources.
 # See: https://github.com/RPi-Distro/pi-gen/blob/4ad56cc850fa60adcc7f07dc15879bc95cc1d281/stage2/01-sys-tweaks/00-packages
-RUN apt install -qq -y \
+RUN apt-get install -qq -y \
     ssh less fbset sudo psmisc strace ed ncdu \
     console-setup keyboard-configuration debconf-utils parted \
     build-essential manpages-dev bash-completion gdb pkg-config \
@@ -35,9 +35,6 @@ RUN apt install -qq -y \
     file \
     python3-venv
 
-# systemctl shim
-COPY --chmod=a+rx deployment/docker/systemctl /usr/bin/systemctl
-
 # Pi user setup
 # See: https://github.com/RPi-Distro/pi-gen/blob/4ad56cc850fa60adcc7f07dc15879bc95cc1d281/stage2/01-sys-tweaks/01-run.sh
 RUN <<EOF
@@ -46,12 +43,28 @@ usermod -s /bin/bash pi
 for GRP in input spi i2c gpio; do
 		groupadd -f -r "$GRP"
 done
-for GRP in adm dialout cdrom audio users sudo video games plugdev input gpio spi i2c netdev render; do
+for GRP in adm dialout cdrom audio sudo video games plugdev input gpio spi i2c netdev render; do
     adduser pi $GRP
 done
 EOF
 
-# Now running the actual install script to test it.
-RUN --mount=type=bind,source=../../,target=/home/pi/glimmer \
-    ls /home/pi/glimmer && \
-    /home/pi/glimmer/deployment/install.sh
+# systemctl shim
+COPY --chmod=a+rx deployment/docker/systemctl /usr/bin/systemctl
+
+RUN systemctl --help
+
+# Copy over source and run install script.
+WORKDIR /home/pi
+COPY --exclude=.git --exclude=datasets --exclude=.venv --exclude=node_modules --chown=pi:pi . glimmer
+
+RUN /home/pi/glimmer/deployment/install.sh
+
+# This is a basic test to make sure everything was installed
+USER pi
+RUN <<EOF
+    cd ~/glimmer/host
+    mise exec -- python3 --version
+    mise exec -- python3 -c "import glimmer.__about__; print(glimmer.__about__.VERSION)"
+    cd ~/glimmer/client
+    mise run build
+EOF
