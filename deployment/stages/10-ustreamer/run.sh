@@ -6,7 +6,7 @@ source ../../common.sh
 if [[ ! -v USTREAMER_REBUILD ]]; then
 	if [[ -e /usr/local/bin/ustreamer ]]; then
 		echo "ustreamer already installed, skipping. Set USTREAMER_REBUILD to force rebuild."
-		return
+		exit 0
 	fi
 fi
 
