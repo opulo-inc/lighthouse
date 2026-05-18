@@ -18,7 +18,6 @@ fi
 
 mkdir -p "$DIST_DIR"
 
-IS_DIRTY=0
 ARCHIVE_REV="HEAD"
 SHORT_REV="$(git rev-parse --short "${ARCHIVE_REV}")"
 
