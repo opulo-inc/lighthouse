@@ -59,4 +59,6 @@ Once deployed, You should be able to open `https://raspberry.local` in your web 
 If you're upgrading Glimmer, you should be good to go! If this is a fresh install, there's a few more steps before you can get going:
 
 - Your OpenPnP configuration will need to be imported. You'll send us your `~/.openpnp2` directory and we'll do the rest.
-- Your feeders will need to be set up manually in `~/.config/glimmer/dogfood/job.toml` and will need to have their pick positions set. We'll help you do that.
+- Your feeders will need to be set up manually in `job.toml` and will need to have their pick positions set. We'll help you do that.
+
+You can edit your configuration files by going to `https://raspberry.local/files`.

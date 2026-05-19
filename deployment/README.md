@@ -23,7 +23,8 @@ The installer runs through a set of **stages** that each apply a narrow set of c
 2. `10-ustreamer` builds ustreamer from source and installs it to `/usr/local/bin/ustreamer`. This is done because ustreamer doesn't currently have any up-to-date binary distributions for Raspberry Pi. We can eventually replace this by pre-building ustreamer and just copying the binary here.
 3. `20-mise` installs [mise](https://mise.en.dev/) which will be used to install Glimmer's binary dependencies (node, python, caddy, etc.)
 4. `30-glimmer` uses `mise` to install the dependencies for the client, host, and proxy. It then installs a set of [systemd user services](https://wiki.archlinux.org/title/Systemd/User) run everything.
-5. `90-reboot` just reboots the system, which will automatically start all of glimmer's services on the next boot.
+5. `40-filebrowser` sets up an instance of [filebrowser](https://github.com/gtsteffaniak/filebrowser), a web-based file manager and editor which lets operators edit config files from their browser. The proxy exposes this via `https://{hostname}/files`.
+6. `90-reboot` just reboots the system, which will automatically start all of glimmer's services on the next boot.
 
 Because glimmer is running as systemd user services, you can use standard systemd tools to interact with everything. For example, you can run:
 
