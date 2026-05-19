@@ -11,7 +11,11 @@ alias = "f"
 run = 'shfmt -l -w .'
 
 [tasks.test]
-run = ["docker build --progress=plain --tag glimmer -f docker/Dockerfile .."]
-
+usage = '''
+arg "[stage]" var=#true
+'''
+run = '''
+docker build --build-arg STAGE_LIST=${usage_stage} --progress=plain --tag glimmer -f docker/Dockerfile ..
+'''
 [tasks.build]
 file = "deployer/build.sh"

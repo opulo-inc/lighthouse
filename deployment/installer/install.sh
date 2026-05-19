@@ -9,16 +9,17 @@ source ./common.sh
 
 check_is_root
 
-STAGE_LIST=${STAGE_LIST:-${DEPLOYMENT_DIR}/stages/*}
+if [[ -z "${STAGE_LIST:-}" || "${STAGE_LIST}" == "all" ]]; then
+	STAGE_LIST=$(ls "${DEPLOYMENT_DIR}/stages")
+fi
 
-echo "Running stages..."
+echo "Running stages:" "${STAGE_LIST//[[:space:]]/, }"
 
-for STAGE_DIR in $STAGE_LIST; do
-	STAGE_DIR=$(realpath "${STAGE_DIR}")
-	export STAGE_DIR
-
-	STAGE_NAME=$(basename "${STAGE_DIR}")
+for STAGE_NAME in $STAGE_LIST; do
 	export STAGE_NAME
+
+	STAGE_DIR=$(realpath "stages/${STAGE_NAME}")
+	export STAGE_DIR
 
 	echo "----------------------------"
 	echo "- ${STAGE_NAME}"
@@ -28,10 +29,7 @@ for STAGE_DIR in $STAGE_LIST; do
 
 	if [ -e skip ]; then
 		echo "skipping"
-		continue
-	fi
-
-	if [ -x run.sh ]; then
+	elif [ -x run.sh ]; then
 		./run.sh
 	else
 		echo "no run.sh?"

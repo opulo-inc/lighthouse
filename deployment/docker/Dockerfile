@@ -55,6 +55,8 @@ COPY --chmod=a+rx deployment/docker/systemctl /usr/bin/systemctl
 WORKDIR /home/pi
 COPY --exclude=.git --exclude=datasets --exclude=.venv --exclude=node_modules --chown=pi:pi . glimmer
 
+ARG STAGE_LIST=all
+ENV STAGE_LIST=${STAGE_LIST}
 RUN /home/pi/glimmer/deployment/installer/install.sh
 
 # This is a basic test to make sure everything was installed
