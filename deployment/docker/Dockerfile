@@ -51,8 +51,6 @@ EOF
 # systemctl shim
 COPY --chmod=a+rx deployment/docker/systemctl /usr/bin/systemctl
 
-RUN systemctl --help
-
 # Copy over source and run install script.
 WORKDIR /home/pi
 COPY --exclude=.git --exclude=datasets --exclude=.venv --exclude=node_modules --chown=pi:pi . glimmer
@@ -61,6 +59,8 @@ RUN /home/pi/glimmer/deployment/installer/install.sh
 
 # This is a basic test to make sure everything was installed
 USER pi
+ENV CI=1
+ENV MISE_VERBOSE=1
 RUN <<EOF
     cd ~/glimmer/host
     mise exec -- python3 --version

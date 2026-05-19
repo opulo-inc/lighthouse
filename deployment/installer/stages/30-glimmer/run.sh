@@ -22,20 +22,16 @@ apt-get -qq install -y libgl1 libegl1
 pushdq "$(pwd)"
 
 cd "$GLIMMER_ROOT"
-pido mise trust .
 
 cd "$GLIMMER_ROOT/host"
-pido mise trust .
 pido mise install
 pido mise run install
 
 cd "$GLIMMER_ROOT/client"
-pido mise trust .
 pido mise install
 pido mise run install
 
 cd "$GLIMMER_ROOT/proxy"
-pido mise trust .
 pido mise install
 
 popdq

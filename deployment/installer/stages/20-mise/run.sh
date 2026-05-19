@@ -12,4 +12,6 @@ echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc] https://mise.en
 apt-get -qq update -y
 apt-get -qq install -y mise git
 
-sudo -u "$MAIN_USER" mise settings trusted_config_paths=/
+# TODO: This does not seem to work as expected, since we still need to use CI=1 or explicitly call mise trust before
+# doing anything in the app directory.
+pido mise settings trusted_config_paths=["/"]
