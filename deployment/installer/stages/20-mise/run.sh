@@ -14,4 +14,4 @@ apt-get -qq install -y mise git
 
 # TODO: This does not seem to work as expected, since we still need to use CI=1 or explicitly call mise trust before
 # doing anything in the app directory.
-pido mise settings trusted_config_paths=["/"]
+pido mise settings trusted_config_paths="/"
