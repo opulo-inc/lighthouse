@@ -59,10 +59,6 @@ fi
 mkdir -p /var/lib/systemd/linger
 touch /var/lib/systemd/linger/pi
 
-systemctl-user() {
-	pido systemctl --user "$@"
-}
-
 systemctl-user enable ./files/proxy.service
 systemctl-user enable ./files/host.service
 systemctl-user enable ./files/client.service

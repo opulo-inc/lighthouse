@@ -29,3 +29,7 @@ export MAIN_USER_HOME
 pido() {
 	sudo -u $MAIN_USER CI=installer XDG_RUNTIME_DIR="/run/user/$MAIN_USER_ID" "$@"
 }
+
+systemctl-user() {
+	pido systemctl --user "$@"
+}
