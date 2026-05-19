@@ -27,5 +27,5 @@ MAIN_USER_HOME=$(getent passwd "$MAIN_USER" | cut -d: -f6)
 export MAIN_USER_HOME
 
 pido() {
-	sudo -u pi CI=installer XDG_RUNTIME_DIR="/run/user/$MAIN_USER_ID" "$@"
+	sudo -u $MAIN_USER CI=installer XDG_RUNTIME_DIR="/run/user/$MAIN_USER_ID" "$@"
 }
