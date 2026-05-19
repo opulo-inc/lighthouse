@@ -1,0 +1,9 @@
+header:has(.search-bar-container) {
+    display: none !important;
+}
+nav[id="sidebar"] {
+    display: none !important;
+}
+.main-padding {
+    padding-top: 0 !important;
+}

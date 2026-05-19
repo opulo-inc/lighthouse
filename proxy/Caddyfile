@@ -74,4 +74,15 @@ https:// {
 	#
 
 	import {$CLIENT_CADDYFILE}
+
+	#
+	# File browser
+	#
+	@file-browser-paths {
+		path /files
+		path /files/*
+	}
+	handle @file-browser-paths {
+		reverse_proxy localhost:{$GLIMMER_FILE_BROWSER_PORT:4080}
+	}
 }

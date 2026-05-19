@@ -1,0 +1,62 @@
+server:
+  port: 4080
+  baseURL: "/files"
+  database: /opt/filebrowser/state/database.db
+  sources:
+    - path: /opt/filebrowser/files
+      config:
+        defaultEnabled: true
+        private: true
+        rules:
+          - viewable: true
+  cacheDir: /tmp
+  logging:
+    - levels: info|warning|error
+      apiLevels: info|warning|error
+      output: stdout
+      noColors: false
+      utc: false
+  numImageProcessors: 1
+  disablePreviews: true
+  disablePreviewResize: true
+  disableTypeDetectionByHeader: true
+  indexSqlConfig:
+    cacheSizeMB: 8
+    startupIntegrityCheck: off
+  disableWebDAV: true
+auth:
+  methods:
+    noauth: true
+frontend:
+  name: Files
+  disableDefaultLinks: true
+  disableNavButtons: true
+  styling:
+    disableEventThemes: true
+    customCSS: /opt/filebrowser/config/custom.css
+userDefaults:
+  editorQuickSave: true
+  hideSidebarFileActions: true
+  disableQuickToggles: true
+  disableSearchOptions: true
+  stickySidebar: false
+  viewMode: "compact"
+  showHidden: true
+  quickDownload: true
+  lockPassword: true
+  disableSettings: true
+  disableUpdateNotifications: true
+  preferEditorForMarkdown: true
+  preview:
+    image: false
+    video: false
+    folder: false
+  permissions:
+    api: false
+    admin: false
+    modify: false
+    share: false
+    realtime: false
+    delete: false
+    create: false
+    download: false

@@ -1,0 +1,16 @@
+# This service ensures that the correct directories are present for filebrowser, without it, the service may start
+# with an unhelpful message if any of the bind mounts fail.
+
+[Install]
+WantedBy=default.target
+
+[Unit]
+Description=Filebrowser helper
+
+[Service]
+Type=oneshot
+ExecStart=mkdir -p %h/.config/filebrowser
+ExecStart=mkdir -p %h/.local/state/filebrowser
+ExecStart=mkdir -p %h/.config/glimmer/dogfood
+ExecStart=mkdir -p %h/.local/state/glimmer/dogfood
+ExecStart=mkdir -p %h/.local/bin

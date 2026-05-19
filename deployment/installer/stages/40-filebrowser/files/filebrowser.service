@@ -1,0 +1,44 @@
+[Install]
+WantedBy=default.target
+
+[Unit]
+Description=Filebrowser
+Requires=filebrowser-helper.service
+After=filebrowser-helper.service
+AssertPathIsDirectory=%h/.config/filebrowser
+AssertFileExists=%h/.config/filebrowser/config.yaml
+AssertPathIsDirectory=%h/.local/state/filebrowser
+AssertPathIsDirectory=%h/.config/glimmer/dogfood
+AssertPathIsDirectory=%h/.local/state/glimmer/dogfood
+AssertFileIsExecutable=%h/.local/bin/filebrowser
+
+[Service]
+# Restart=on-failure
+
+WorkingDirectory=/opt/filebrowser
+ExecStart=/opt/filebrowser/filebrowser
+TimeoutStopSec=120
+
+Environment=FILEBROWSER_CONFIG=/opt/filebrowser/config/config.yaml
+
+# These are required in order to use the bind mounts below when using systemd.user
+PrivateUsers=true
+PrivateTmp=true
+TemporaryFileSystem=/opt
+
+# File browser is a little silly and doesn't let us use `~` or environment variables in the config file, so we
+# use bind mounts to make the config, state, and file paths available under a fixed path under /opt/filebrowser.
+BindPaths=%h/.config/filebrowser:/opt/filebrowser/config
+BindPaths=%h/.local/state/filebrowser:/opt/filebrowser/state
+BindPaths=%h/.local/bin/filebrowser:/opt/filebrowser/filebrowser
+
+# We also use bind mounts to put the files we want editable under /run, since filebrowser doesn't like symlinks.
+BindPaths=%h/.config/glimmer/dogfood:/opt/filebrowser/files/config
+BindPaths=%h/.local/state/glimmer/dogfood:/opt/filebrowser/files/state
+
+# Allow oomd to preferentially kill this service when under memory pressure,
+# as it shouldn't need to persist anything.
+ManagedOOMSwap=kill
+ManagedOOMMemoryPressure=kill
+MemoryMax=200M
+MemoryHigh=100M
