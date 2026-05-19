@@ -12,5 +12,5 @@ ExecStart=mise run dev
 # as it shouldn't need to persist anything.
 ManagedOOMSwap=kill
 ManagedOOMMemoryPressure=kill
-MaxMemory=500M
+MemoryMax=500M
 MemoryHigh=400M

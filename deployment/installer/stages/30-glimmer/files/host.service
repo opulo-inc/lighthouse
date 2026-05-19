@@ -18,5 +18,5 @@ Environment="GLIMMER_SENTRY_DSN="
 ManagedOOMPreference=avoid
 ManagedOOMSwap=kill
 ManagedOOMMemoryPressure=kill
-MaxMemory=6G
+MemoryMax=6G
 MemoryHigh=5G

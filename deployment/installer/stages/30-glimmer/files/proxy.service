@@ -31,5 +31,5 @@ Environment=GOGC=50
 # as it shouldn't need to persist anything.
 ManagedOOMSwap=kill
 ManagedOOMMemoryPressure=kill
-MaxMemory=1G
+MemoryMax=1G
 MemoryHigh=500M
