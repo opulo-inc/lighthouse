@@ -211,6 +211,11 @@ class App:
 
         self.datastore.on_saved.add_listener(handle_saved)
 
+    def reload_config(self):
+        self.log.info("reloading config...")
+        self.datastore.reload()
+        self.log.success("done reloading config")
+
     def start_preflight(self) -> preflight.Service:
         with self.datastore.writer() as s:
             # TODO: This is a temporary solution to ensure we don't constantly fill the disk with images from previous

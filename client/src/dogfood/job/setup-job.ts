@@ -45,6 +45,9 @@ export class DfSetupJob extends GlimmerElement {
                 <gl-button slot="actions" variant="danger" icon="list_alt_check" @click=${this._handleStartFlightClick}>
                     Start Flight
                 </gl-button>
+                <gl-button slot="actions" variant="primary" icon="refresh" @click=${this._handleReloadConfigClick}>
+                    Reload Config
+                </gl-button>
                 <gl-button
                     slot="actions"
                     variant="accent"
@@ -64,6 +67,10 @@ export class DfSetupJob extends GlimmerElement {
             </gl-tab-panel>
         </gl-tab-group>`;
     }
+
+    private _handleReloadConfigClick = async () => {
+        await appActions.reloadConfig();
+    };
 
     private _handleStartPreflightClick = async () => {
         await appActions.startPreflight();

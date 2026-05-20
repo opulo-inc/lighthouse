@@ -87,11 +87,24 @@ class Datastore(SupportsLifespan, ds.IDatastore):
         else:
             calibration = _calibration_decoder.decode_from(self._calibration_path)
 
-        job = _job_decoder.decode_from(self._job_path)
+        if not self._job_path.exists():
+            self._log.warning(f"job file '{self._job_path}' does not exist, using empty job")
+            self._job_path.write_text("")
+
+        # TODO: This should probably use a Result type.
+        try:
+            job = _job_decoder.decode_from(self._job_path)
+        except Exception:  # noqa: BLE001
+            self._log.exception(f"failed to load job from '{self._job_path}'")
+            return
 
         with self._ds.writer() as s:
             s.save(calibration)
             s.save(job)
+
+    def reload(self):
+        with self._lock:
+            self.load()
 
     def save_all(self):
         # TODO: This doesn't current use the scheduler as right now we're only saving on shutdown, but it might be

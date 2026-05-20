@@ -34,6 +34,10 @@ class AppController:
         return self.app.datastore.on_saved(handle_saved)
 
     @rpc.method
+    def reload_config(self) -> None:
+        self.app.reload_config()
+
+    @rpc.method
     def start_preflight(self) -> None:
         self.app.start_preflight()
 

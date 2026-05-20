@@ -20,6 +20,9 @@ export const actions = {
     async get() {
         return await query<App>("get");
     },
+    async reloadConfig() {
+        return await mutate("reload_config");
+    },
     async startPreflight() {
         return await mutate("start_preflight");
     },
