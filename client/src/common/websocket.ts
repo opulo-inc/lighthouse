@@ -127,7 +127,7 @@ export class ReconnectingWebSocket {
     private _reconnectAttempts = 0;
 
     private reconnect() {
-        const maxAttempts = this.options.maxReconnectAttempts ?? 5;
+        const maxAttempts = this.options.maxReconnectAttempts ?? 3;
         const interval = this.options.reconnectInterval ?? 200;
 
         if (this._reconnectAttempts > maxAttempts) {

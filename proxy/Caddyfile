@@ -85,4 +85,15 @@ https:// {
 	handle @file-browser-paths {
 		reverse_proxy localhost:{$GLIMMER_FILE_BROWSER_PORT:4080}
 	}
+
+	#
+	# Rescue
+	#
+	@rescue-paths {
+		path /rescue
+		path /rescue/*
+	}
+	handle @rescue-paths {
+		reverse_proxy localhost:{$GLIMMER_RESCUE_PORT:4001}
+	}
 }

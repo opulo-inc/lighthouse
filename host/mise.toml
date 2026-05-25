@@ -18,6 +18,12 @@ run = "python3 -m glimmer.dogfood"
 depends = "install"
 interactive = true
 
+[tasks.run-rescue]
+description = "Run rescue"
+alias = "rescue"
+run = "python3 -m glimmer.rescue"
+depends = "install"
+
 [tasks.simulator]
 description = "Run simulator"
 alias = "sim"

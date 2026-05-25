@@ -62,3 +62,4 @@ touch /var/lib/systemd/linger/pi
 systemctl-user enable ./files/proxy.service
 systemctl-user enable ./files/host.service
 systemctl-user enable ./files/client.service
+systemctl-user enable ./files/rescue.service

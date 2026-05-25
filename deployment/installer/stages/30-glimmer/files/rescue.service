@@ -1,0 +1,12 @@
+[Install]
+WantedBy=default.target
+
+[Unit]
+Description=Glimmer Rescue
+
+[Service]
+Restart=on-failure
+
+WorkingDirectory=%h/glimmer/host
+ExecStart=mise run rescue
+TimeoutStopSec=10

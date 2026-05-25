@@ -21,6 +21,11 @@ export class GlConnectingToHost extends GlimmerElement {
             gl-icon[spin] {
                 font-size: var(--size-80);
             }
+
+            a {
+                color: var(--color-white);
+                text-decoration: underline;
+            }
         `,
     ];
 
@@ -37,7 +42,8 @@ export class GlConnectingToHost extends GlimmerElement {
             connected: html`<div>connected</div>`,
             failed: html`<gl-message variant="danger">
                 <strong>Connection failed</strong><br />
-                Refresh the page to retry<br />
+                Refresh the page to retry,<br />
+                or use <a href="/rescue">rescue mode</a> to troubleshoot.<br />
                 <code>${this.error}</code>
             </gl-message>`,
         }[this.status];
