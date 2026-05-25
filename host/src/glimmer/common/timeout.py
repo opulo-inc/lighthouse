@@ -17,7 +17,7 @@ class Timeout:
     """
 
     @classmethod
-    def ensure_timeout(cls, value: "TimeoutLike") -> "Timeout":
+    def ensure_timeout(cls, value: TimeoutLike) -> Timeout:
         """Given a timeout or anything that can be used to create a timeout, returns an actual Timeout instance."""
         if isinstance(value, Timeout):
             return value

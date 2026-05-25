@@ -16,7 +16,7 @@ from glimmer.common import logging
 
 from .promise import InvalidStateError, Promise
 
-_active_threads: dict[int, "BaseThread"] = {}
+_active_threads: dict[int, BaseThread] = {}
 
 
 @dataclass()

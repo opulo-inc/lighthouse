@@ -196,7 +196,7 @@ class Promise[T: Any]:
             return self.value
         return None
 
-    def add_settled_callback(self, fn: Callable[["Promise"], None]):
+    def add_settled_callback(self, fn: Callable[[Promise], None]):
         self._was_observed = True
         with self._cond:
             if self.settled:
@@ -204,7 +204,7 @@ class Promise[T: Any]:
             else:
                 self._callbacks.append(fn)
 
-    def _call_single_callback(self, fn: Callable[["Promise"], None]):
+    def _call_single_callback(self, fn: Callable[[Promise], None]):
         try:
             fn(self)
         except Exception:
