@@ -11,9 +11,27 @@ import tomlkit
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import settings as settingspkg
 
+_job_encoder = jobpkg.toml.create_encoder()
+
 
 def save_job(path: Path | str, job: jobpkg.Job):
-    jobpkg.toml.create_encoder().encode_to(job, Path(path))
+    path = Path(path)
+
+    _job_encoder.encode_to(job, path)
+
+    with path.open("a") as f:
+        f.write("""
+#
+# TODO: You must configure feeders manually. Use the template below as a starting point, repeat for each feeder.
+#
+# [[feeders]]
+# name = "photon:1"
+# photon_address = 1
+# is_enabled = true
+# pick_xyz = [50, 100, 5]
+# part_name = "R-0805-330R"
+# feed_distance_mm = 4.0
+""")
 
 
 def save_settings(path: Path | str, settings: settingspkg.Settings):

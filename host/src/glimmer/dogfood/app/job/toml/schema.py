@@ -20,9 +20,9 @@ class Schema(
 
 
 class Job(Schema):
-    parts: Sequence[Part] = Field(default_factory=list)
-    feeders: Sequence[Feeder] = Field(default_factory=list)
-    boards: Sequence[Board] = Field(default_factory=list)
+    parts: Sequence[Part] = Field(default_factory=list, exclude_if=lambda v: not v)
+    feeders: Sequence[Feeder] = Field(default_factory=list, exclude_if=lambda v: not v)
+    boards: Sequence[Board] = Field(default_factory=list, exclude_if=lambda v: not v)
 
 
 class Part(Schema):
