@@ -13,16 +13,12 @@ from glimmer.dogfood.app import settings as settingspkg
 
 _job_encoder = jobpkg.toml.create_encoder()
 
-
-def save_job(path: Path | str, job: jobpkg.Job):
-    path = Path(path)
-
-    _job_encoder.encode_to(job, path)
-
-    with path.open("a") as f:
-        f.write("""
+_FEEDERS_BANNER = """\
 #
-# TODO: You must configure feeders manually. Use the template below as a starting point, repeat for each feeder.
+# Imported from openpnp
+#
+# NOTE: You must finish configuring feeders. The importer grabs photon feeder floor positions from openpnp, but it
+# isn't able to determine the part and feed distance. Use the example below to update those and set `is_enabled = True`.
 #
 # [[feeders]]
 # name = "photon:1"
@@ -31,7 +27,19 @@ def save_job(path: Path | str, job: jobpkg.Job):
 # pick_xyz = [50, 100, 5]
 # part_name = "R-0805-330R"
 # feed_distance_mm = 4.0
-""")
+#
+
+"""
+
+
+def save_job(path: Path | str, job: jobpkg.Job):
+    path = Path(path)
+
+    _job_encoder.encode_to(job, path)
+
+    content = path.read_text()
+    content = f"{_FEEDERS_BANNER}\n{content}"
+    path.write_text(content)
 
 
 def save_settings(path: Path | str, settings: settingspkg.Settings):

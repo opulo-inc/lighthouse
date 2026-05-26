@@ -25,7 +25,7 @@ def test_machine():
     pnp = settings.pnp
     assert pnp.park_position == (302.328, 411.916)
     assert pnp.homing_fiducial_position == (218.107, 197.304)
-    assert pnp.discard_position == (0, 0)
+    assert pnp.discard_position == (27.896, 39.282)
     assert pnp.staging_plate_z == -5.0
     assert pnp.workplane_z == 5.7
     assert pnp.pick_dwell_time == 0.2

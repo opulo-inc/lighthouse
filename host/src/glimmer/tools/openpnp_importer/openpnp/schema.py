@@ -76,7 +76,7 @@ class _XMLModel(BaseModel):
     @classmethod
     def from_xml(cls, element: ET.Element) -> Self:
         data = dict(element.attrib)
-        data.update(cls.destructure_xml_children(element))
+        data.update({k.replace("_", "-"): v for k, v in cls.destructure_xml_children(element)})
         return cls.model_validate(data)
 
     @classmethod
@@ -183,12 +183,26 @@ class Head(_XMLModel):
                     pass
 
 
+class PhotonFeederSlot(_XMLModel):
+    address: int
+    location: XYZR | None = None
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        for e in element:
+            match e.tag:
+                case "location":
+                    yield "location", XYZR.from_xml(e)
+                case _:
+                    pass
+
+
 class Machine(_XMLModel):
     heads: Sequence[Head]
     cameras: Sequence[Camera]
     discard_location: XYZR | None = None
-
-    # TODO: Feeder slots at `machine properties entry string:content(PhotonFeeder.FeederSlots)`.
+    photon_feeder_slots: Sequence[PhotonFeederSlot] = ()
 
     @classmethod
     @override
@@ -207,7 +221,20 @@ class Machine(_XMLModel):
                 case "cameras":
                     yield "cameras", [Camera.from_xml(f) for f in e.findall("camera")]
                 case "discard-location":
-                    yield "discard_location", XYZR.from_xml(e)
+                    yield "discard-location", XYZR.from_xml(e)
+                case "properties":
+                    for p in e.findall("entry"):
+                        if (key_e := p.find("string")) is None:
+                            continue
+
+                        match key_e.text:
+                            case "PhotonFeeder.FeederSlots":
+                                yield (
+                                    "photon-feeder-slots",
+                                    [PhotonFeederSlot.from_xml(f) for f in p.findall("object/slots/slot")],
+                                )
+                            case _:
+                                continue
                 case _:
                     pass
 

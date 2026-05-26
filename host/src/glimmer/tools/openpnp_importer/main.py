@@ -84,10 +84,9 @@ Double check these settings:
 - `pnp.workplane_z` should be set to where the nozzle just touches the surface of the datum board, this is typically around 5 mm.
 - `pnp.bottom_camera.focal_plane_z` should be 31.5 mm for v3 and ~5 mm for v4
 
-This importer does NOT import:
-- Feeders, you'll need to add these to job.toml
-- Part nozzle assignments, all parts are assigned to the left nozzle
-- Part rotation in tape, all parts have this set to 0°
+Finalize job.toml:
+- Feeders need to be updated with part, feed distance, and rotation.
+- Parts need to have nozzles assigned (all parts are assigned to the left nozzle by default).
 
 This importer has limited support for:
 - Part and fiducial sizes, as these are not readily available in the OpenPnP configuration.\

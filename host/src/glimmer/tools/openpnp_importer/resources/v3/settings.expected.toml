@@ -55,7 +55,7 @@ sharpness = 0
 [pnp]
 park_position = [0.0, 0.0]
 homing_fiducial_position = [218.198, 187.419]
-discard_position = [0.0, 0.0]
+discard_position = [27.896, 39.282]
 staging_plate_z = -5.0
 workplane_z = 4.5
 pick_dwell_time = 0.2

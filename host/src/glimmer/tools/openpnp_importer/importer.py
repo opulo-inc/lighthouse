@@ -9,7 +9,7 @@ from pathlib import Path
 
 from glimmer import cameraio
 from glimmer.common import logging, resources
-from glimmer.common.geometry import Angle, BBox2, Vec2
+from glimmer.common.geometry import Angle, BBox2, Vec2, Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import Err, Ok, Result, is_err
 from glimmer.dogfood.app import job as jobpkg
@@ -23,7 +23,7 @@ log = logging.named("importer")
 
 
 @dataclass
-class ImportError(ValueError):
+class ImporterError(ValueError):
     message: str
 
 
@@ -39,12 +39,12 @@ class Importer:
             case Ok(cfg):
                 return Ok(cls(cfg))
 
-    def settings(self) -> Result[settingspkg.Settings, ImportError]:
+    def settings(self) -> Result[settingspkg.Settings, ImporterError]:
         return import_settings(self.cfg.machine)
 
-    def job(self) -> Result[jobpkg.Job, ImportError]:
+    def job(self) -> Result[jobpkg.Job, ImporterError]:
         if not self.cfg.jobs:
-            return Err(ImportError("no job files found in configuration"))
+            return Err(ImporterError("no job files found in configuration"))
 
         if len(self.cfg.jobs) > 1:
             log.warn("multiple job files found in configuration, only the first one will be imported")
@@ -61,9 +61,9 @@ def default_settings() -> settingspkg.Settings:
 def import_settings(
     src: opnp.schema.Machine | None,
     dst: settingspkg.Settings | None = None,
-) -> Result[settingspkg.Settings, ImportError]:
+) -> Result[settingspkg.Settings, ImporterError]:
     if src is None:
-        return Err(ImportError("no machine configuration loaded!"))
+        return Err(ImporterError("no machine configuration loaded!"))
 
     if dst is None:
         dst = default_settings()
@@ -126,25 +126,25 @@ def import_settings(
 
 def _extract_settings(src: opnp.schema.Machine | None):
     if not src:
-        return Err(ImportError("no machine configuration loaded!"))
+        return Err(ImporterError("no machine configuration loaded!"))
 
     if len(src.cameras) != 1:
-        return Err(ImportError(f"expected exactly one bottom camera, found {len(src.cameras)}"))
+        return Err(ImporterError(f"expected exactly one bottom camera, found {len(src.cameras)}"))
 
     src_bottom = src.cameras[0]
 
     if len(src.heads) != 1:
-        return Err(ImportError(f"expected exactly one head, found {len(src.heads)}"))
+        return Err(ImporterError(f"expected exactly one head, found {len(src.heads)}"))
 
     src_head = src.heads[0]
 
     if len(src_head.cameras) != 1:
-        return Err(ImportError(f"expected exactly one top camera, found {len(src_head.cameras)}"))
+        return Err(ImporterError(f"expected exactly one top camera, found {len(src_head.cameras)}"))
 
     src_top = src_head.cameras[0]
 
     if len(src_head.nozzles) != 2:
-        return Err(ImportError(f"expected exactly two nozzles, found {len(src_head.nozzles)}"))
+        return Err(ImporterError(f"expected exactly two nozzles, found {len(src_head.nozzles)}"))
 
     src_left, src_right = src_head.nozzles
 
@@ -181,7 +181,7 @@ def _apply_controls(src: opnp.schema.Camera, dst: cameraio.CameraControlValues):
         dst.white_balance_temperature = v
 
 
-def import_job(cfg: opnp.Config, src: opnp.schema.Job) -> Result[jobpkg.Job, ImportError]:
+def import_job(cfg: opnp.Config, src: opnp.schema.Job) -> Result[jobpkg.Job, ImporterError]:
     dst = jobpkg.Job()
 
     if is_err(err := _import_parts(cfg, dst)):
@@ -194,16 +194,24 @@ def import_job(cfg: opnp.Config, src: opnp.schema.Job) -> Result[jobpkg.Job, Imp
             case Ok():
                 pass
 
+    assert cfg.machine is not None
+    for src_feeder_rec in cfg.machine.photon_feeder_slots:
+        match _import_photon_feeder(cfg, src_feeder_rec, dst):
+            case Err(err):
+                log.warn(f"feeder slot {src_feeder_rec.address} could not be imported: {err.message}")
+            case Ok():
+                pass
+
     return Ok(dst)
 
 
-def _import_parts(cfg: opnp.Config, dst_job: jobpkg.Job) -> Result[None, ImportError]:
+def _import_parts(cfg: opnp.Config, dst_job: jobpkg.Job) -> Result[None, ImporterError]:
     for src_part in cfg.parts.values():
         if src_part.package_id is None:
-            return Err(ImportError(f"part {src_part.id} does not have a package"))
+            return Err(ImporterError(f"part {src_part.id} does not have a package"))
 
         if (src_pkg := cfg.packages.get(src_part.package_id)) is None:
-            return Err(ImportError(f"part {src_part.id} references unknown package {src_part.package_id}"))
+            return Err(ImporterError(f"part {src_part.id} references unknown package {src_part.package_id}"))
 
         match src_pkg.body_width, src_pkg.body_height:
             case 0, 0 if src_pkg.pads:
@@ -235,12 +243,12 @@ def _import_board(
     cfg: opnp.Config,
     src_rec: opnp.schema.JobBoard,
     dst_job: jobpkg.Job,
-) -> Result[jobpkg.Board, ImportError]:
+) -> Result[jobpkg.Board, ImporterError]:
     filename = Path(src_rec.file_name)
     name = filename.name.split(".")[0]
 
     if (src := cfg.boards.get(filename.name)) is None:
-        return Err(ImportError(f"board file {filename.name} not found"))
+        return Err(ImporterError(f"board file {filename.name} not found"))
 
     brd = jobpkg.Board(
         job=dst_job,
@@ -272,3 +280,30 @@ def _import_board(
                 )
 
     return Ok(brd)
+
+
+def _import_photon_feeder(
+    cfg: opnp.Config,
+    src_rec: opnp.schema.PhotonFeederSlot,
+    dst_job: jobpkg.Job,
+) -> Result[jobpkg.Feeder, ImporterError]:
+    if (src_loc := src_rec.location) is None:
+        return Err(ImporterError("photon feeder slot is missing location"))
+
+    position = Vec3(src_loc.x, src_loc.y, src_loc.z)
+
+    if position == (0, 0, 0):
+        return Err(ImporterError("photon feeder slot has invalid location (0, 0, 0)"))
+
+    return Ok(
+        jobpkg.Feeder(
+            job=dst_job,
+            type="photon",
+            photon_address=src_rec.address,
+            name=f"photon:{src_rec.address}",
+            pick_position=position,
+            part=None,
+            feed_distance_mm=0,
+            is_enabled=False,
+        )
+    )
