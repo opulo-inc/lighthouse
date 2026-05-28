@@ -18,15 +18,17 @@ _FEEDERS_BANNER = """\
 # Imported from openpnp
 #
 # NOTE: You must finish configuring feeders. The importer grabs photon feeder floor positions from openpnp, but it
-# isn't able to determine the part and feed distance. Use the example below to update those and set `is_enabled = True`.
+# isn't able to determine the part and feed distance, as shown below.
 #
 # [[feeders]]
+# type = "photon"
 # name = "photon:1"
 # photon_address = 1
-# is_enabled = true
-# pick_xyz = [50, 100, 5]
-# part_name = "R-0805-330R"
-# feed_distance_mm = 4.0
+# pick_position = [50, 100, 5]
+# is_enabled = true               # Set to true
+# part = "R-0805-330R"            # Set to a valid part name
+# rotation = 0                    # Set to the part's rotation in the tape
+# feed_distance_mm = 4.0          # Set to the tape pitch
 #
 
 """

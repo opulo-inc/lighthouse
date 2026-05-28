@@ -302,7 +302,7 @@ def _import_photon_feeder(
             photon_address=src_rec.address,
             name=f"photon:{src_rec.address}",
             pick_position=position,
-            part=None,
+            part="todo",
             feed_distance_mm=0,
             is_enabled=False,
         )
