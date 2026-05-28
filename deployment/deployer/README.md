@@ -8,7 +8,19 @@ This file provides instructions on deploying Glimmer to a fresh Raspberry Pi or 
 - An SD with 16GB or more space
 - A host computer (Mac, Linux, or WSL) to prepare the Pi's SD card and run these scripts
 - An SD card reader for the host computer
-- The [Raspberry Pi Imager][imager] installed on the host computer
+
+## Install the Raspberry Pi Imager
+
+You'll need the [Raspberry Pi Imager][imager], at least **version 2**, installed on your host machine.
+
+1. For MacOS and Windows, [download and run the installer](https://www.raspberrypi.com/software/).
+2. For Linux users, you should use the AppImage, open a terminal and do this:
+
+   ```bash
+   wget https://downloads.raspberrypi.com/imager/imager_latest_amd64.AppImage \
+        && chmod +x \
+        && sudo ./imager_latest_amd64.AppImage
+   ```
 
 [imager]: https://www.raspberrypi.com/documentation/computers/getting-started.html#imager-install
 
