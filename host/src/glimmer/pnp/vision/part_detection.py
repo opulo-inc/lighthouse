@@ -288,6 +288,11 @@ def detect_part(
     """
     image.timeline.start()
 
+    # If the part diameter is 0, assume it's unknown and set it to 1/4 of the image width, which will typically
+    # catch most parts without being too large.
+    if part_diameter_mm <= 0:
+        part_diameter_mm = image.camera_pose.px_to_mm(image.height) / 4
+
     part_diameter_px = image.camera_pose.mm_to_px(part_diameter_mm)
 
     part_crop_region = math.ceil((part_diameter_px * crop_size_factor) + crop_padding)
