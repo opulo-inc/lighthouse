@@ -137,13 +137,11 @@ _banner_msg <<-EOF
 	few more times for ssh and for sudo access on the Pi.
 
 	This script may take a few minutes, but should not hang or get stuck unless there is a connection issue.
-
-	NOTE: Output will also be saved to deploy.log in case anything goes wrong.
 EOF
 
 _info_msg "Running installer on the Pi..."
 
-script -q deploy.log ssh -t "${PI_USER}@${PI_HOST}" -- "sudo ~/glimmer/deployment/installer/install.sh"
+ssh -t "${PI_USER}@${PI_HOST}" -- "sudo ~/glimmer/deployment/installer/install.sh"
 
 _success_msg "Installer finished!"
 
