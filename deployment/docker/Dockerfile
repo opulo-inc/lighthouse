@@ -69,4 +69,6 @@ RUN <<EOF
     mise exec -- python3 -c "import glimmer.__about__; print(glimmer.__about__.VERSION)"
     cd ~/glimmer/client
     mise run build
+    cd ~
+    ~/.local/bin/filebrowser version
 EOF
