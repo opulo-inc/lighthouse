@@ -19,13 +19,25 @@ This only needs to be done for a new Pi or SD Card. If you're updating Glimmer, 
 1. Put the SD card into your host computer.
 2. Open the *Raspberry Pi Imager*.
 3. It will ask you which device, select **Raspberry Pi 4**.
-4. It will ask you to pick a storage device, select your SD card.
-5. It will ask for you a hostname, you can keep it as `raspberry` or use something more specific like `glimmer`. Remember this for later.
-6. Continue until it asks you for a username and password. You can leave the username as `pi` to keep things simple. If you change it, remember it for later.
-7. It will ask you for Wi-Fi details. If you're going to use Ethernet, you can leave this blank and click *next* to continue. Otherwise, fill in your Wi-Fi details.
-8. It will ask you to configure SSH access. Make sure *Enable SSH* is on. You can leave the authentication as password authentication, though if you're comfortable with SSH keys you can also do that.
-9. It will ask you to configure Raspberry Pi Connect. You can leave this off.
-10. Start writing the image and grab some tea.
+4. It will ask you which OS, select **Raspberry Pi OS (other)** then **Raspberry Pi OS Lite (64-bit)**.
+5. It will ask you to pick a storage device, select your SD card.
+6. It will ask for you a hostname, you can keep it as `raspberry` or use something more specific like `glimmer`. Remember this for later.
+7. Continue until it asks you for a username and password. You can leave the username as `pi` to keep things simple. If you change it, remember it for later.
+8. It will ask you for Wi-Fi details. If you're going to use Ethernet, you can leave this blank and click *next* to continue. Otherwise, fill in your Wi-Fi details.
+9. It will ask you to configure SSH access. Make sure **Enable SSH** is on. You can leave the authentication as password authentication, though if you're comfortable with SSH keys you can also do that.
+10. It will ask you to configure Raspberry Pi Connect. You can leave this **off**.
+11. Start writing the image and grab some tea.
+
+## Connecting the Pi with the machine
+
+If you haven't already, connect your Raspberry Pi to your machine:
+
+1. Connect both camera USB cables to the Pi's USB ports.
+2. Connect the motherboard's USB cable to the Pi.
+
+Additionally, you might want to consider:
+
+1. If your Pi included heatsinks and/or a fan, it might be a good idea to go ahead and add those.
 
 ## Bring the Pi up
 
