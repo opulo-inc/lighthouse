@@ -64,13 +64,13 @@ Additionally, you might want to consider:
 
 ## Deploy Glimmer
 
-You should have been given an archive (`.zip/.tar.gz`) containing:
+You should have been given a `glimmer-deploy-{version}.tar.gz` archive. Download this onto the host machine, extract it (`tar xzf glimmer-deploy-{version}.tar.gz`), it should contain:
 
 - `README.md` which is this file
 - `deploy.sh` which is the deployment script
 - `glimmer.tar.gz` which is the deployment archive
 
-To deploy to the Pi, run `./deploy.sh` on your host computer. It will handle copying over files and running the installer on the Pi over ssh. It will prompt you for the user's password a few times. Once it's finished, your Pi should restart and begin running Glimmer.
+Then open a terminal and `cd` into where you extracted the archive and run `./deploy.sh`. It will handle copying over files and running the installer on the Pi over ssh. It will prompt you for the user's password a few times. Once it's finished, your Pi should restart and begin running Glimmer.
 
 If anything goes wrong, the script will save all of the output to a `deploy.log` file. Send that over and we'll figure out what went wrong.
 
