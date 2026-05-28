@@ -11,8 +11,7 @@ WorkingDirectory=%h/glimmer/host
 ExecStart=mise run host
 TimeoutStopSec=120
 
-# TODO: Put production Sentry DSN here.
-Environment="GLIMMER_SENTRY_DSN="
+Environment="GLIMMER_SENTRY_DSN=https://0f831869ff8d6b30dcdaec821a05fcd4@o4511396071669760.ingest.us.sentry.io/4511468765052928"
 
 # Configure oomd to avoid killing this until absolutely necessary, as the host may want to persist data.
 ManagedOOMPreference=avoid
