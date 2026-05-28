@@ -40,7 +40,7 @@ def load(root: Path) -> Result[Config]:
     config = Config(root=root)
 
     for path in root.glob("*.xml"):
-        match path.suffixes:
+        match path.suffixes[-2:]:
             case [".xml"] if path.stem == "machine":
                 match schema.load_machine(path):
                     case Ok(machine):
