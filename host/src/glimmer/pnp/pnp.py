@@ -535,6 +535,7 @@ class PickAndPlace:
 
     def measure_nozzle(
         self,
+        nozzle: str,
         starting_position: Vec2Like,
         *,
         light_sensitivity: float = 0.5,
@@ -544,6 +545,7 @@ class PickAndPlace:
 
         def move_fn(x: float, y: float):
             self.move_xy(x, y, safe_z=True)
+            self.move_nozzle_z(nozzle, self.settings.bottom_camera.focal_plane_z)
 
         def capture_fn() -> VisionImage:
             return self.capture_image("bottom")

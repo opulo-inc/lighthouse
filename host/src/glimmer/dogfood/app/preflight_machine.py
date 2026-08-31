@@ -155,11 +155,12 @@ class BottomCameraMachine(bottom_camera.IMachine):
         # HACK: TODO: I'm papering over BottomCameraCalibrator not being flexible enough to handle the new camera calibration
         # procedure, but this works ok for now.
 
-        offset = self.pnp.settings.nozzles["left"].offset
+        offset = self.pnp.settings.nozzles[self.nozzle].offset
         starting_position = starting_position - offset
 
         try:
             result = self.pnp.measure_nozzle(
+                nozzle=self.nozzle,
                 starting_position=starting_position,
                 light_sensitivity=options.light_sensitivity,
             )
@@ -193,7 +194,7 @@ class BottomCameraMachine(bottom_camera.IMachine):
         detector = NozzleDetector(
             light_sensitivity=options.light_sensitivity,
         )
-        robot = BottomCameraCalibrationRobot(pnp=self.pnp, nozzle="left")
+        robot = BottomCameraCalibrationRobot(pnp=self.pnp, nozzle=self.nozzle)
         calibrator = BottomCameraCalibrator(robot=robot, nozzle_detector=detector)
 
         try:
@@ -250,13 +251,14 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
 
     @override
     def move_secondary_nozzle_uncalibrated(self, position: Vec3):
-        self.pnp.move_xy(*position.xy, safe_z=False)
+        self.pnp.move_xy(*position.xy)
         self.pnp.move_nozzle_z(self.nozzle, position.z)
 
     @override
     def measure_secondary_nozzle_position(self, starting_position, options):
         try:
             result = self.pnp.measure_nozzle(
+                nozzle=self.nozzle,
                 starting_position=starting_position.xy,
                 light_sensitivity=options.light_sensitivity,
             )

@@ -126,8 +126,7 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
     @override
     def move(self, x: float, y: float) -> None:
         self.pnp.move_nozzle_xy(nozzle=self.nozzle, x=x, y=y, safe_z=True)
-        if self.z is not None:
-            self.pnp.move_nozzle_z(nozzle=self.nozzle, z=self.z)
+        self.pnp.move_nozzle_z(nozzle=self.nozzle, z=self.pnp.settings.bottom_camera.focal_plane_z)
 
     @override
     def capture_image(self) -> VisionImage:
