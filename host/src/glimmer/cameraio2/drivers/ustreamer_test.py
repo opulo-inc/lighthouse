@@ -111,6 +111,22 @@ def test_early_exit(stub_path: str, wait_for_stub, loglady_capture: Sequence[log
         to.sleep(0.001)
 
 
+def test_snapshot(stub_path: str, wait_for_stub):
+    config = Config(device="/stub/stream", port=1234, ustreamer_path=stub_path)
+    driver = Driver(name="test", config=config)
+
+    result = driver.start_stream()
+    assert is_ok(result)
+
+    wait_for_stub()
+
+    # Take a snapshot
+    snapshot_result = driver.snapshot()
+    assert is_ok(snapshot_result)
+
+    driver.stop_stream()
+
+
 # TODO: This should just be moved to loglady, but it's fine here for now.
 def find_in_loglady(loglady_capture: Sequence[loglady.Record], message: str) -> loglady.Record | None:
     for record in loglady_capture:
