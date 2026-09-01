@@ -14,6 +14,8 @@ import sys
 import time
 from pathlib import Path
 
+from glimmer.cameraio.mjpeg.__main__ import main as mjpeg_main
+
 pid_file = os.environ["USTREAMER_STUB_PID_FILE"]
 if not pid_file:
     print("USTREAMER_STUB_PID_FILE environment variable is not set, exiting with error.")
@@ -28,6 +30,8 @@ try:
         "--device", help="used to control the behavior of this stub without needing env vars or extra args."
     )
     parser.add_argument("--exit", action="store_true", help="Exit immediately instead of running indefinitely.")
+    parser.add_argument("--port", default=8080, type=int)
+    parser.add_argument("--host", default="0.0.0.0")
 
     args, extras = parser.parse_known_args()
 
@@ -40,6 +44,10 @@ try:
         case "/stub/exit-1":
             print("exiting immediately with code 1")
             sys.exit(1)
+        case "/stub/stream":
+            mjpeg_main()
+            sys.exit(0)
+
         case _:
             print("no special behavior configured for device", args.device)
 
