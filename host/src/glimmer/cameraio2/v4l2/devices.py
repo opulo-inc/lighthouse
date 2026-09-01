@@ -37,7 +37,7 @@ class FormatInfo:
 def list_devices() -> list[DeviceInfo]:
     results = []
 
-    device_paths = Path("/dev/v4l/by-path").glob("*")
+    device_paths = sorted(Path("/dev/v4l/by-path").glob("*"))
     seen_targets = set()
 
     for path in device_paths:
