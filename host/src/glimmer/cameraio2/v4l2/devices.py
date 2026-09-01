@@ -31,16 +31,21 @@ class FormatInfo:
     format: str
     width: int
     height: int
-    min_fps: int
-    max_fps: int
+    fps: int
 
 
 def list_devices() -> list[DeviceInfo]:
     results = []
 
     device_paths = Path("/dev/v4l/by-path").glob("*")
+    seen_targets = set()
 
     for path in device_paths:
+        resolved = path.resolve()
+        if resolved in seen_targets:
+            continue
+        seen_targets.add(resolved)
+
         match read_device_info(path):
             case Ok(info):
                 results.append(info)
@@ -61,7 +66,7 @@ def read_device_info(path: Path) -> Result[DeviceInfo, DeviceError]:
             if len(dev.info.inputs) == 0:
                 return Err(DeviceError(str(path), "device has no info"))
 
-            formats = list(_iter_device_formats(dev.info))
+            formats = list(_read_device_formats(dev.info))
             info = DeviceInfo(
                 path=str(path),
                 driver=dev.info.driver,
@@ -75,14 +80,13 @@ def read_device_info(path: Path) -> Result[DeviceInfo, DeviceError]:
         return Err(DeviceError(str(path), err.strerror or "unknown os error"))
 
 
-def _iter_device_formats(dev_info: v4l2.InfoEx) -> Generator[FormatInfo]:
-    for frame in dev_info.frame_sizes:
+def _read_device_formats(dev_info: v4l2.InfoEx) -> Generator[FormatInfo]:
+    for frame in dev_info.frame_types:
         frame_info = FormatInfo(
             width=frame.width,
             height=frame.height,
             format=frame.pixel_format.name,
-            min_fps=int(frame.min_fps),
-            max_fps=int(frame.max_fps),
+            fps=int(frame.max_fps),
         )
         yield frame_info
 
