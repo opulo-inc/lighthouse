@@ -19,7 +19,7 @@ from .stream import MJPEGStream
 LOG = logging.named("main")
 
 
-def _main():
+def main():
     parser = _ustreamer_compat.create_options_parser()
 
     args, _ = parser.parse_known_args()
@@ -55,4 +55,4 @@ def _main():
 
 
 if __name__ == "__main__":
-    _main()
+    main()
