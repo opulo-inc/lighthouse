@@ -4,9 +4,7 @@
 
 from __future__ import annotations
 
-import asyncio
-
-import aiohttp
+import httpx2
 
 from glimmer.cameraio2.model.errors import SnapshotError
 from glimmer.common import canvas2d
@@ -18,15 +16,20 @@ def snapshot(snapshot_url: str) -> Result[canvas2d.ImageBitmap, SnapshotError]:
 
     The URL is expected to return a JPEG image, like `ustreamer`'s `/snapshot` endpoint.
     """
-    status, content = asyncio.run(_async_request(snapshot_url))
+    try:
+        resp = httpx2.get(
+            snapshot_url,
+            follow_redirects=True,
+            timeout=3.0,
+        )
+    except httpx2.TimeoutException:
+        return Err(SnapshotError(f"Request to {snapshot_url} timed out"))
 
-    if status != 200:
-        return Err(SnapshotError(f"Request to {snapshot_url} failed with status {status}"))
+    if resp.status_code != 200:
+        return Err(SnapshotError(f"Request to {snapshot_url} failed with status {resp.status_code}"))
 
-    return Ok(canvas2d.ImageBitmap.load(content))
-
-
-# TODO: Replace aiohttp usage here with niquests so we don't have to do this async silliness
-async def _async_request(url: str) -> tuple[int, bytes]:
-    async with aiohttp.ClientSession() as session, session.get(url) as resp:
-        return resp.status, await resp.read()
+    return Ok(
+        canvas2d.ImageBitmap.load(
+            resp.content,
+        )
+    )
