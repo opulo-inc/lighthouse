@@ -22,7 +22,7 @@ dependencies = [
 name = "glimmer"
 dynamic = ["version"]
 description = ''
-readme = "../README.md"
+readme = {text = "Glimmer Host", content-type = "text/markdown"}
 requires-python = ">=3.14"
 license = "MPL-2.0"
 keywords = []
