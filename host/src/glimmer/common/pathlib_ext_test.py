@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from .pathlib_ext import sanitize_filename, sanitize_path_name
+from .pathlib_ext import safe_join, sanitize_filename, sanitize_path_name
 
 
 @pytest.mark.parametrize(
@@ -39,3 +39,33 @@ def test_sanitize_filename_max_len():
 
 def test_sanitize_path_name():
     assert sanitize_path_name("/oh/my/longcatisloooooooooooooooooo.ng", max_len=14) == Path("/oh/my/longcatislo.ng")
+
+
+@pytest.mark.parametrize(
+    ("root", "child", "result"),
+    [
+        ("/foo/bar", "baz", "/foo/bar/baz"),
+        ("/foo/bar", "./baz", "/foo/bar/baz"),
+        ("/foo/bar/", "baz", "/foo/bar/baz"),
+        ("/foo/bar", "baz/boo", "/foo/bar/baz/boo"),
+        ("/foo/bar", "./baz/boo", "/foo/bar/baz/boo"),
+    ],
+)
+def test_safe_join(root: str, child: str, result: str):
+    assert safe_join(root, child) == Path(result)
+
+
+@pytest.mark.parametrize(
+    ("root", "child", "match"),
+    [
+        ("/foo/bar", "../baz", "traversal"),
+        ("/foo/bar", "/baz", "traversal"),
+        ("/foo/bar", "../../baz", "traversal"),
+        ("/foo/bar", ".", "parent"),
+        ("/foo/bar", "", "parent"),
+        ("/foo/bar", "../bar", "parent"),
+    ],
+)
+def test_safe_join_fail(root: str, child: str, match: str):
+    with pytest.raises(ValueError, match=match):
+        safe_join(root, child)

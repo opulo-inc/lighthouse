@@ -65,3 +65,30 @@ def first_existing(paths: Iterable[Path | str]) -> Path | None:
         if p.exists():
             return p
     return None
+
+
+def safe_join(root: str | Path, child: str | Path):
+    """Joins two path components and ensures that the result is a child path of `root`.
+
+    Returns the resolved path
+    """
+
+    root = Path(root)
+
+    if not root.is_absolute():
+        msg = f"join root must be absolute, got '{root!s}'"
+        raise ValueError(msg)
+
+    root = root.resolve()
+
+    joined = (root / child).resolve()
+
+    if joined == root:
+        msg_0 = f"Joining '{child}' results in parent"
+        raise ValueError(msg_0)
+
+    if not joined.is_relative_to(root):
+        msg = f"Joining '{child}' results in traversal"
+        raise ValueError(msg)
+
+    return joined
