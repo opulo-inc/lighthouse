@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from . import schema
 from .converters import Converter, from_schema, to_schema
-from .storage import Decoder, Encoder, create_decoder, create_encoder
+from .storage import Decoder, Encoder, create_decoder, create_encoder, decoder, encoder
 
 __all__ = [
     "Converter",
@@ -14,6 +14,8 @@ __all__ = [
     "Encoder",
     "create_decoder",
     "create_encoder",
+    "decoder",
+    "encoder",
     "from_schema",
     "schema",
     "to_schema",
