@@ -17,6 +17,7 @@ from glimmer.pnp.placement_pose import PlacementPose
 
 @dataclass(kw_only=True, slots=True)
 class Job:
+    name: str = "default"
     parts: dict[str, Part] = field(default_factory=dict, repr=False)
     feeders: dict[str, Feeder] = field(default_factory=dict, repr=False)
     boards: dict[str, Board] = field(default_factory=dict, repr=False)
@@ -50,7 +51,7 @@ class Job:
 
     @override
     def __repr__(self):
-        return f"{self.__class__.__name__}(parts=[{len(self.parts)}], feeders=[{len(self.feeders)}], boards=[{len(self.boards)}])"
+        return f"{self.__class__.__name__}(name={self.name}, parts=[{len(self.parts)}], feeders=[{len(self.feeders)}], boards=[{len(self.boards)}])"
 
 
 @dataclass(kw_only=True, slots=True)
