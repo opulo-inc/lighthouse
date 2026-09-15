@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Final
+
 from glimmer.dogfood.common import toml
 
 from . import model as m
@@ -11,10 +13,5 @@ from . import model as m
 type Encoder = toml.Encoder[m.Calibration]
 type Decoder = toml.Decoder[m.Calibration]
 
-
-def create_encoder() -> Encoder:
-    return toml.Encoder(converter=toml.DataclassConverter(m.Calibration))
-
-
-def create_decoder() -> Decoder:
-    return toml.Decoder(converter=toml.DataclassConverter(m.Calibration))
+encoder: Final[Encoder] = toml.Encoder(converter=toml.DataclassConverter(m.Calibration))
+decoder: Final[Decoder] = toml.Decoder(converter=toml.DataclassConverter(m.Calibration))

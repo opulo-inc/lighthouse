@@ -13,17 +13,19 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 from glimmer.vision.image import VisionImage
 
-from . import model
+from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import Service
+from .service import IDatastore, Service
 
 REFERENCE_POSITION = Vec3(10, 20, 5)
 INITIAL_OFFSET = Vec3(1, -1, 0)
@@ -44,29 +46,28 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def store() -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer(silent=True) as s:
-        s.save(model.Check())
-        s.save(
-            Calibration(
+def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        check=MemoryStore(m.Check()),
+        calibration=MemoryStore(
+            calpkg.Calibration(
                 bottom_camera_position=REFERENCE_POSITION,
                 secondary_nozzle_offset=INITIAL_OFFSET,
             )
-        )
-    return store
+        ),
+        images=image_saver,
+    )
 
 
 @pytest.fixture
 def service(
     machine: IMachine,
-    store: datastore.Memory,
-    image_saver: managed_images.WriterStub,
+    datastore: IDatastore,
 ) -> Service:
     return Service(
         machine=machine,
-        store=store,
-        image_writer=image_saver,
+        datastore=datastore,
     )
 
 
@@ -86,7 +87,7 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
-    store: datastore.Memory,
+    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -124,8 +125,10 @@ async def test_basic_flow(
     )
 
     # Check saved calibration
-    cal = store.get(Calibration)
-    assert cal.secondary_nozzle_offset == INITIAL_OFFSET, "should've saved the nozzle offset to calibration"
+    with datastore.ro() as ds:
+        cal = ds.calibration.get()
+        assert cal is not None
+        assert cal.secondary_nozzle_offset == INITIAL_OFFSET, "should've saved the nozzle offset to calibration"
 
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
@@ -146,7 +149,7 @@ async def test_basic_flow(
 
 @pytest.mark.asyncio
 async def test_measure_fail_and_manual_flow(
-    store: datastore.Memory,
+    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -187,5 +190,8 @@ async def test_measure_fail_and_manual_flow(
     assert pstub.method(machine.confirm_secondary_nozzle_offset).last_call == pstub.call(check.offset), (
         "should've confirmed the manually confirmed nozzle offset"
     )
-    cal = store.get(Calibration)
-    assert cal.secondary_nozzle_offset == check.offset, "should've saved the nozzle offset to calibration"
+
+    with datastore.ro() as ds:
+        cal = ds.calibration.get()
+        assert cal is not None
+        assert cal.secondary_nozzle_offset == check.offset, "should've saved the nozzle offset to calibration"

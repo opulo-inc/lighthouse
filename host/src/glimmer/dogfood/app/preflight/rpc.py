@@ -11,7 +11,7 @@ from typing import Final, Literal
 
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.datastore import DoesNotExistError, SavedEvent
+from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import (
     boards,
@@ -25,7 +25,7 @@ from . import (
 )
 from . import check as c_m
 from . import model as m
-from .service import Service
+from .service import SavedEvent, Service
 
 
 def create_controllers(
@@ -72,10 +72,9 @@ class Controller:
             notify(Preflight.from_model(self.service.get()))
 
         def handle_saved(event: SavedEvent):
-            if isinstance(event.value, m.Preflight):
-                notify(Preflight.from_model(event.value))
+            notify(Preflight.from_model(event.preflight))
 
-        return self.service.store.on_saved(handle_saved)
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Preflight | None:

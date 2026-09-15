@@ -42,7 +42,7 @@ class Controller:
         def notify_flight():
             notify(Flight.from_autopilot_or_none(ap))
 
-        notify_flight()
+        # notify_flight()
 
         def handle_autopilot_state_changed(_):
             notify_flight()
@@ -51,7 +51,7 @@ class Controller:
             if isinstance(event.value, m.Flight):
                 notify_flight()
 
-        with ap.on_state_changed(handle_autopilot_state_changed), store.on_saved(handle_saved):
+        with ap.on_state_changed(handle_autopilot_state_changed):  # , store.on_saved(handle_saved):
             yield
 
     @rpc.method

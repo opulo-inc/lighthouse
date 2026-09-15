@@ -14,12 +14,14 @@ from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.check import Outcome
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 
-from . import model
+from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import Service
+from .service import IDatastore, Service
 
 REFERENCE_POSITION = Vec3(10, 20, 5)
 INITIAL_OFFSET = Vec3(1, -1, 0)
@@ -33,23 +35,23 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def store() -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer(silent=True) as s:
-        s.save(model.Check())
-        s.save(
+def datastore() -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        check=MemoryStore(m.Check()),
+        calibration=MemoryStore(
             Calibration(
                 nominal_visual_home_position=REFERENCE_POSITION.xy,
                 workplane_z=REFERENCE_POSITION.z,
                 primary_nozzle_offset=INITIAL_OFFSET,
             )
-        )
-    return store
+        ),
+    )
 
 
 @pytest.fixture
-def service(machine: IMachine, store: datastore.Memory) -> Service:
-    return Service(machine=machine, store=store)
+def service(machine: IMachine, datastore: IDatastore) -> Service:
+    return Service(machine=machine, datastore=datastore)
 
 
 @pytest_asyncio.fixture
@@ -68,7 +70,7 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
-    store: datastore.Memory,
+    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -103,7 +105,10 @@ async def test_basic_flow(
     assert check.outcome == Outcome.COMPLETED
 
     # Check calibration
-    calibration = store.get(Calibration)
+    with datastore.ro() as ds:
+        calibration = ds.calibration.get()
+
+    assert calibration is not None
     assert calibration.primary_nozzle_offset == expected_offset
 
     # Check notifications
@@ -114,7 +119,8 @@ async def test_basic_flow(
         "initial",
         "started",
         "moving_to_reference",
-        # NOTE: Pending is notified twice: once after moving to reference, once after adjusting position
+        # NOTE: Pending is notified thrice: once after moving to reference, once before adjusting position, and once after adjusting position
+        "pending",
         "pending",
         "pending",
         "done",

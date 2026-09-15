@@ -4,24 +4,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from contextlib import AbstractContextManager, suppress
+from contextlib import suppress
 from dataclasses import dataclass
-from typing import Final, Protocol
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.datastore import DoesNotExistError
+from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import Service
-
-
-class ChangedNotifier(Protocol):
-    def __call__(self, notify, to_schema: Callable[[m.Check], Check]) -> AbstractContextManager: ...
+from .service import SavedEvent, Service
 
 
 @rpc.controller(prefix="preflight.fiducial")
@@ -29,14 +23,16 @@ class ChangedNotifier(Protocol):
 class Controller:
     service: Service
 
-    # NOTE: This is handled separately from `store` since fiducial.Check items don't typically live at the top level
-    # of the datastore. Instead, they're nested under some other item (e.g. BoardCheck) that represents the overall
-    # state of the board. This is provided by `boards.rpc` when nested under boards.
-    changed_notifier: Final[ChangedNotifier]
-
     @rpc.notifier
     def changed(self, notify):
-        return self.changed_notifier(notify, Check.from_model)
+        with suppress(DoesNotExistError):
+            notify(Check.from_model(self.service.get()))
+
+        def handle_saved(event: SavedEvent):
+            with suppress(DoesNotExistError):
+                notify(Check.from_model(event.check))
+
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Check | None:

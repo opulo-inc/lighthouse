@@ -12,12 +12,12 @@ from loglady import CapturedException
 
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.check import Outcome, check_saved_notifier
+from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.datastore import DoesNotExistError
+from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import Service
+from .service import SavedEvent, Service
 
 
 @rpc.controller(prefix="preflight.mechanical_home")
@@ -27,12 +27,13 @@ class Controller:
 
     @rpc.notifier
     def changed(self, notify):
-        return check_saved_notifier(
-            notify=notify,
-            store=self.service.store,
-            check_type=m.Check,
-            to_schema=Check.from_model,
-        )
+        with suppress(DoesNotExistError):
+            notify(Check.from_model(self.service.get()))
+
+        def handle_saved(event: SavedEvent):
+            notify(Check.from_model(event.check))
+
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Check | None:

@@ -16,14 +16,15 @@ from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import check_saved_notifier
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 from glimmer.vision.image import VisionImage
 
-from . import model
+from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import Service
+from .service import IDatastore, Service
 
 
 @pytest.fixture
@@ -39,45 +40,35 @@ def fiducial(example_job: job.Job) -> job.Fiducial:
 
 
 @pytest.fixture
-def store(fiducial: job.Fiducial) -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer(silent=True) as s:
-        s.save(
-            model.Check(
+def datastore(
+    fiducial: job.Fiducial,
+    image_saver: managed_images.WriterStub,
+) -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        check=MemoryStore(
+            m.Check(
                 fiducial=fiducial,
             )
-        )
-    return store
+        ),
+        images=image_saver,
+    )
 
 
 @pytest.fixture
 def service(
     machine: IMachine,
-    store: datastore.Memory,
-    image_saver: managed_images.WriterStub,
+    datastore: IDatastore,
 ) -> Service:
     return Service(
         machine=machine,
-        store=store,
-        image_writer=image_saver,
+        datastore=datastore,
     )
 
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    def changed_notifier(notify, to_schema):
-        store = service.store
-        return check_saved_notifier(
-            notify=notify,
-            store=store,
-            check_type=model.Check,
-            to_schema=to_schema,
-        )
-
-    controller = Controller(
-        service=service,
-        changed_notifier=changed_notifier,
-    )
+    controller = Controller(service=service)
     async with rpc.create_test_client(controller) as client:
         yield client
 
@@ -220,13 +211,13 @@ async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMa
 
 
 @pytest.fixture
-def confirmed_fiducial(store: datastore.Memory) -> None:
-    with store.writer() as s:
-        check = s.get(model.Check)
+def confirmed_fiducial(datastore: IDatastore) -> None:
+    with datastore.rw() as ds:
+        check = ds.check.get()
         fiducial = check.fiducial
         fiducial.confirmed_position = fiducial.position
-        s.save(
-            model.Check(
+        ds.check.save(
+            m.Check(
                 fiducial=fiducial,
             )
         )

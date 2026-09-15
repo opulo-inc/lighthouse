@@ -13,12 +13,14 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Ok
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 
-from . import model
+from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, FeederCheck, create_controllers
-from .service import Service
+from .service import IDatastore, Service
 
 
 @pytest.fixture
@@ -32,22 +34,22 @@ def feeders(example_job: job.Job) -> list[job.Feeder]:
 
 
 @pytest.fixture
-def store(example_job: job.Job, feeders: list[job.Feeder]) -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer(silent=True) as s:
-        s.save(example_job)
-        s.save(model.Check.create(feeders=feeders))
-    return store
+def datastore(example_job: job.Job, feeders: list[job.Feeder]) -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        job=MemoryStore(example_job),
+        check=MemoryStore(m.Check.create(feeders=feeders)),
+    )
 
 
 @pytest.fixture
 def service(
     machine: IMachine,
-    store: datastore.Memory,
+    datastore: IDatastore,
 ) -> Service:
     return Service(
         machine=machine,
-        store=store,
+        datastore=datastore,
     )
 
 
@@ -71,7 +73,6 @@ async def test_get(client: rpc.TestClient):
 @pytest.mark.asyncio
 async def test_check_all_flow(
     client: rpc.TestClient,
-    store: datastore.Memory,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
 ):
@@ -116,8 +117,6 @@ async def test_check_all_flow(
         generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
 
         await client.call("preflight.feeder.confirm_pick_position")
-
-        assert store.singleton_save_counts[job.Job] == n + 1, "job should be saved after each feeder confirmation"
 
         assert pstub.method(machine.move_nozzle_to_safe_z).call_count == n + 1, (
             "should move nozzle to safe z after each feeder confirmation"

@@ -10,13 +10,16 @@ import pytest
 import pytest_asyncio
 
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.app.calibration.model import Calibration
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 
 from . import mechanical_home
 from . import model as m
 from .machine import Machine, create_machine_stub
 from .rpc import Preflight, create_controllers
-from .service import Service
+from .service import IDatastore, Service
 
 
 @pytest.fixture
@@ -25,25 +28,24 @@ def machine() -> Machine:
 
 
 @pytest.fixture
-def store(example_job) -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer(silent=True) as s:
-        s.save(example_job)
-        s.save(m.Preflight(job=example_job))
-
-    return store
+def datastore(example_job, image_saver: managed_images.WriterStub) -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        job=MemoryStore(example_job),
+        preflight=MemoryStore(m.Preflight(job=example_job)),
+        images=image_saver,
+        calibration=MemoryStore(Calibration()),
+    )
 
 
 @pytest.fixture
 def service(
     machine: Machine,
-    store: datastore.Memory,
-    image_saver: managed_images.WriterStub,
+    datastore: IDatastore,
 ) -> Service:
     return Service(
         machine=machine,
-        store=store,
-        image_writer=image_saver,
+        datastore=datastore,
     )
 
 

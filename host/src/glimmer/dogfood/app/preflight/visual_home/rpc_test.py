@@ -13,17 +13,19 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 from glimmer.vision.image import VisionImage
 
-from . import model
+from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import Service
+from .service import IDatastore, Service
 
 
 @pytest.fixture
@@ -32,24 +34,23 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def store() -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer(silent=True) as s:
-        s.save(model.Check())
-        s.save(Calibration())
-    return store
+def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        check=MemoryStore(m.Check()),
+        calibration=MemoryStore(calpkg.Calibration()),
+        images=image_saver,
+    )
 
 
 @pytest.fixture
 def service(
     machine: IMachine,
-    store: datastore.Memory,
-    image_saver: managed_images.WriterStub,
+    datastore: IDatastore,
 ) -> Service:
     return Service(
         machine=machine,
-        store=store,
-        image_writer=image_saver,
+        datastore=datastore,
     )
 
 
@@ -68,7 +69,6 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
-    store: datastore.Memory,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -128,7 +128,6 @@ def homed_machine(machine: IMachine) -> IMachine:
 
 @pytest.mark.asyncio
 async def test_optional_skip_flow(
-    store: datastore.Memory,
     client: rpc.TestClient,
     homed_machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -149,7 +148,6 @@ async def test_optional_skip_flow(
 
 @pytest.mark.asyncio
 async def test_optional_recheck_flow(
-    store: datastore.Memory,
     client: rpc.TestClient,
     homed_machine: IMachine,
 ):
@@ -184,7 +182,6 @@ async def test_optional_recheck_flow(
 
 @pytest.mark.asyncio
 async def test_measure_fail_and_retry_flow(
-    store: datastore.Memory,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -242,12 +239,16 @@ async def test_measure_fail_and_retry_flow(
 
 @pytest.mark.asyncio
 async def test_measure_and_fail_manual_flow(
-    store: datastore.Memory,
+    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
 ):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
-    store.get(Calibration).nominal_visual_home_position = Vec2(42, 24)
+    with datastore.rw() as ds:
+        cal = ds.calibration.get()
+        assert cal is not None
+        cal.nominal_visual_home_position = Vec2(42, 24)
+        ds.calibration.save(cal)
 
     check = await client.call("preflight.visual_home.start", result_type=Check)
     assert check.state == "started"
@@ -272,14 +273,18 @@ async def test_measure_and_fail_manual_flow(
 
 @pytest.mark.asyncio
 async def test_adjust_position_behavior(
-    store: datastore.Memory,
+    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
 ):
     # Explicit tests for how adjust_position and measure interact, ensuring that the position is restored when a
     # measurement fails and is saved when it succeeds.
-    store.get(Calibration).nominal_visual_home_position = Vec2(42, 24)
+    with datastore.rw() as ds:
+        cal = ds.calibration.get()
+        assert cal is not None
+        cal.nominal_visual_home_position = Vec2(42, 24)
+        ds.calibration.save(cal)
 
     await client.call("preflight.visual_home.start")
 

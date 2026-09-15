@@ -4,36 +4,73 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Final
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Final, Protocol
 
+from glimmer.common.events import Event
 from glimmer.common.geometry import Vec2
+from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.common.datastore import IDatastore
+from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
 from .model import Check, State
 
 
+class IDatastore(Protocol):
+    class RO(Protocol):
+        check: Final[storepkg.singleton.IReader[Check]]
+        calibration: Final[calpkg.IReader]
+
+    class RW(Protocol):
+        check: Final[storepkg.singleton.IWriter[Check]]
+        calibration: Final[calpkg.IWriter]
+        images: Final[managed_images.IWriter]
+
+    @contextmanager
+    def ro(self) -> Generator[RO]: ...
+
+    @contextmanager
+    def rw(self) -> Generator[RW]: ...
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class SavedEvent:
+    check: Check
+
+
 @dataclass(kw_only=True, slots=True, repr=False)
 class Service:
-    store: Final[IDatastore]
-    image_writer: Final[managed_images.IWriter]
+    datastore: Final[IDatastore]
     machine: Final[IMachine]
-
+    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
     on_done: Final[Callable[[], None]] | None = None
 
     def get(self) -> Check:
-        with self.store.reader() as s:
-            return s.get(Check)
+        with self.datastore.ro() as ds:
+            return ds.check.get()
+
+    @contextmanager
+    def _mut(self) -> Generator[tuple[Check, IDatastore.RW, Callable[[], None]]]:
+        with self.datastore.rw() as ds:
+            check = ds.check.get()
+
+            def notify():
+                ds.check.save(check)
+                self.on_saved.emit(SavedEvent(check=check))
+
+            yield check, ds, notify
+
+            notify()
 
     def start(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-            calibration = s.get(Calibration)
+        with self._mut() as (check, ds, _):
+            calibration = ds.calibration.get()
+            # TODO: Better
+            assert calibration is not None
 
             rough_position = calibration.nominal_visual_home_position
             was_previously_homed = self.machine.is_visually_homed()
@@ -42,33 +79,26 @@ class Service:
                 rough_position=rough_position,
                 was_previously_homed=was_previously_homed,
             )
-            s.save(check)
 
             return check
 
     def move_to_initial(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, _, notify):
             initial_position = check.start_moving_to_initial()
-            s.save(check)
+            notify()
 
             self.machine.move_head_uncalibrated(initial_position)
 
             check.finish_moving_to_initial()
-            s.save(check)
-
             return check
 
     def measure(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, ds, notify):
             if check.state == State.STARTED:
-                check = self.move_to_initial()
+                self.move_to_initial()
 
             position = check.start_measuring()
-            s.save(check)
+            notify()
 
             result = self.machine.measure_visual_home_position(
                 starting_position=position,
@@ -76,12 +106,12 @@ class Service:
             )
 
             result = measurement.save_result_image(
-                self.image_writer,
+                ds.images,
                 result,
             )
 
             _, position = check.finish_measuring(result)
-            s.save(check)
+            notify()
 
             # move back to the starting position if needed
             self.machine.move_head_uncalibrated(position)
@@ -89,59 +119,43 @@ class Service:
             return check
 
     def adjust_position(self, position: Vec2) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, _, notify):
             check.adjust_position(position)
-            s.save(check)
+            notify()
 
             self.machine.move_head_uncalibrated(position)
 
             return check
 
     def adjust_options(self, options: measurement.FiducialOptions) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, _, _):
             check.adjust_options(options=options)
-            s.save(check)
-
             return check
 
     def confirm_measured(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, _, _):
             confirmed_position = check.confirm_measured()
 
-            s.save(check)
-
-            self.machine.confirm_visual_home_position(confirmed_position)
-
+        self.machine.confirm_visual_home_position(confirmed_position)
         self._notify_done()
+
         return check
 
     def confirm_manual(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, _, _):
             confirmed_position = check.confirm_manual()
 
-            s.save(check)
-
-            self.machine.confirm_visual_home_position(confirmed_position)
-
+        self.machine.confirm_visual_home_position(confirmed_position)
         self._notify_done()
+
         return check
 
     def skip(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, _, _):
             check.skip()
-            s.save(check)
 
         self._notify_done()
+
         return check
 
     def _notify_done(self):

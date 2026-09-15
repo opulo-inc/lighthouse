@@ -11,12 +11,12 @@ from typing import Final
 
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.check import Outcome, check_saved_notifier
+from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.datastore import DoesNotExistError
+from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import FeederService, Service
+from .service import FeederService, SavedEvent, Service
 
 
 def create_controllers(*, service: Service):
@@ -31,12 +31,13 @@ class Controller:
 
     @rpc.notifier
     def changed(self, notify):
-        return check_saved_notifier(
-            notify=notify,
-            store=self.service.store,
-            check_type=m.Check,
-            to_schema=Check.from_model,
-        )
+        with suppress(DoesNotExistError):
+            notify(Check.from_model(self.service.get()))
+
+        def handle_saved(event: SavedEvent):
+            notify(Check.from_model(event.check))
+
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Check | None:
@@ -81,12 +82,13 @@ class FeederController:
                 return None
             return FeederCheck.from_model(feeder)
 
-        return check_saved_notifier(
-            notify=notify,
-            store=self.feeder_service.store,
-            check_type=m.Check,
-            to_schema=to_schema,
-        )
+        with suppress(DoesNotExistError):
+            notify(to_schema(self.service.get()))
+
+        def handle_saved(event: SavedEvent):
+            notify(to_schema(event.check))
+
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> FeederCheck | None:

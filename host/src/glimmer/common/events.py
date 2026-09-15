@@ -75,10 +75,12 @@ class Emit[**T](Protocol):
     def __call__(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
 
+# TODO: Rename this to emitter
 class IEvent[**T](Listen[T], IListenable[T], Protocol):
     def emit(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
 
+# TODO: Rename this to emitter
 @dataclass(kw_only=True, slots=True, repr=False, frozen=True)
 class Event[**T](IEvent[T]):
     _listeners: ListenerSet[Callback] = field(init=False, default_factory=lambda: ListenerSet())  # noqa: PLW0108 - lambda to avoid circular reference

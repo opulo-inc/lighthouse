@@ -13,12 +13,14 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 
-from . import model
+from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import Service
+from .service import IDatastore, Service
 
 
 @pytest.fixture
@@ -27,16 +29,16 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def store() -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer() as s:
-        s.save(model.Check())
-    return store
+def datastore() -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        check=MemoryStore(m.Check()),
+    )
 
 
 @pytest.fixture
-def service(machine: IMachine, store: datastore.Memory) -> Service:
-    return Service(machine=machine, store=store)
+def service(machine: IMachine, datastore: IDatastore) -> Service:
+    return Service(machine=machine, datastore=datastore)
 
 
 @pytest_asyncio.fixture

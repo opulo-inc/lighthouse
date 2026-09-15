@@ -11,10 +11,9 @@ from typing import Final
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.datastore import SavedEvent
 
 from . import models as m
-from .service import Service
+from .service import SavedEvent, Service
 
 
 @rpc.controller(prefix="job")
@@ -26,22 +25,14 @@ class Controller:
     def changed(self, notify):
         notify(Job.from_model(self.service.get()))
 
-        def handle_saved(event: SavedEvent) -> Job | None:
-            saved = event.value
+        def handle_saved(event: SavedEvent):
+            notify(Job.from_model(event.job))
 
-            if not isinstance(saved, m.Job):
-                return
-
-            notify(Job.from_model(saved))
-
-        return self.service.store.on_saved(handle_saved)
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Job:
-        with self.service.store.reader() as reader:
-            job = reader.get(m.Job)
-
-        return Job.from_model(job)
+        return Job.from_model(self.service.get())
 
     @rpc.method
     def set_board_enabled(self, *, board_name: str, enabled: bool):

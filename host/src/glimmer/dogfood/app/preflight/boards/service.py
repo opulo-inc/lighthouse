@@ -4,32 +4,56 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, override
+from typing import Final, Protocol, override
 
+from glimmer.common.events import Event
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.preflight import fiducial
-from glimmer.dogfood.common import datastore
+from glimmer.dogfood.common import store as storepkg
 
 from .model import BoardCheck, BoardState, Check, State
 
 
+class IDatastore(Protocol):
+    class RO(Protocol):
+        job: Final[storepkg.singleton.IReader[Job]]
+        check: Final[storepkg.singleton.IReader[Check]]
+
+    class RW(Protocol):
+        job: Final[storepkg.singleton.IWriter[Job]]
+        check: Final[storepkg.singleton.IWriter[Check]]
+        images: Final[managed_images.IWriter]
+
+    @contextmanager
+    def ro(self) -> Generator[RO]: ...
+
+    @contextmanager
+    def rw(self) -> Generator[RW]: ...
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class SavedEvent:
+    check: Check
+
+
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[datastore.IDatastore]
-    image_writer: Final[managed_images.IWriter]
+    datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
+    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
     on_done: Final[Callable[[], None]] | None = None
 
     current_board: BoardService = field(init=False)
 
     def __post_init__(self):
         self.current_board = BoardService(
-            store=self.store,
-            image_writer=self.image_writer,
+            datastore=self.datastore,
             machine=self.machine,
+            on_saved=self.on_saved,
         )
 
     @property
@@ -37,32 +61,36 @@ class Service:
         return self.current_board.current_fiducial
 
     def get(self) -> Check:
-        with self.store.reader() as s:
-            return s.get(Check)
+        with self.datastore.ro() as ds:
+            return ds.check.get()
+
+    @contextmanager
+    def _mut(self) -> Generator[Check]:
+        with self.datastore.rw() as ds:
+            check = ds.check.get()
+
+            def notify():
+                ds.check.save(check)
+                self.on_saved.emit(SavedEvent(check=check))
+
+            yield check
+
+            notify()
 
     def start(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as check:
             if check.state == State.INITIAL:
-                check = self.start_checking()
-
-            s.save(check)
-
+                self.start_checking()
             return check
 
     def start_checking(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
+        with self._mut() as check:
             check.start_checking_boards()
-            s.save(check)
             return check
 
     def skip(self):
-        with self.store.writer() as s:
-            check = s.get(Check)
+        with self._mut() as check:
             check.skip()
-            s.save(check)
 
         if self.on_done is not None:
             self.on_done()
@@ -70,10 +98,8 @@ class Service:
         return check
 
     def confirm(self):
-        with self.store.writer() as s:
-            check = s.get(Check)
+        with self._mut() as check:
             check.confirm()
-            s.save(check)
 
         if self.on_done is not None:
             self.on_done()
@@ -83,105 +109,116 @@ class Service:
 
 @dataclass(kw_only=True, slots=True)
 class BoardService:
-    store: Final[datastore.IDatastore]
-    image_writer: Final[managed_images.IWriter]
+    datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
+    on_saved: Final[Event[SavedEvent]]
 
     current_fiducial: fiducial.Service = field(init=False)
 
     def __post_init__(self):
         self.current_fiducial = fiducial.Service(
-            store=_create_fiducial_store(self.store),
-            image_writer=self.image_writer,
+            datastore=_FiducialDatastore(datastore=self.datastore),
             machine=self.machine,
         )
 
     def get(self) -> BoardCheck | None:
-        with self.store.reader() as s:
-            check = s.get(Check)
-            return check.current_board
+        with self.datastore.ro() as ds:
+            return ds.check.get().current_board
+
+    @contextmanager
+    def _mut(self) -> Generator[tuple[BoardCheck, IDatastore.RW, Callable[[], None]]]:
+        with self.datastore.rw() as ds:
+            check = ds.check.get()
+            current_board = check.expect_current_board
+
+            def notify():
+                ds.check.save(check)
+                self.on_saved.emit(SavedEvent(check=check))
+
+            yield current_board, ds, notify
+
+            notify()
 
     def start(self) -> BoardCheck:
-        with self.store.writer() as s:
-            check = s.get(Check)
-            board = check.expect_current_board
-
+        with self._mut() as (board, _, _):
             if board.state == BoardState.INITIAL:
                 return self.start_checking()
 
             return board
 
     def start_checking(self):
-        with self.store.writer() as s:
-            check = s.get(Check)
-            board = check.expect_current_board
-
+        with self._mut() as (board, _, _):
             board.start_checking_fiducials()
-
-            s.save(check)
             return board
 
     def skip(self):
-        with self.store.writer() as s:
-            check = s.get(Check)
-            board = check.expect_current_board
-
+        with self._mut() as (board, _, _):
             board.skip()
-
-            s.save(check)
             return board
 
     def confirm(self):
-        with self.store.writer() as s:
-            job = s.get(Job)
-            check = s.get(Check)
+        with self._mut() as (_, ds, _):
+            job = ds.job.get()
+            check = ds.check.get()
             board = check.expect_current_board
 
             board.confirm()
 
-            s.save(check)
-            s.save(job)
-
+            ds.check.save(check)
+            ds.job.save(job)
             return board
 
 
-def _create_fiducial_store(parent: datastore.IDatastore) -> datastore.Hookable:
-    return datastore.Hookable(
-        parent=parent,
-        hooks=_FiducialStoreHooks(),
-    )
+@dataclass(frozen=True)
+class _FiducialDatastore:
+    datastore: IDatastore
 
+    @dataclass(frozen=True)
+    class RO:
+        check: Final[storepkg.singleton.IReader[fiducial.Check]]
 
-# NOTE: TODO: This is the same idea behind `_check_store` - create a slice of the store so that `fiducial.Service`
-# can operate as if `fiducial.Check` is a top-level model in the datastore, even though it's nested under
-# `preflight.boards.current_board.current_fiducial`. I don't *love* this approach but it works well enough for the
-# time being. An alternative would be to pull the fiducial module into this module, and have fiducial just be a
-# sub-service of boards/board, but it would prevent us from easily re-using fiducial elsewhere (like for feeder setup).
-class _FiducialStoreHooks(datastore.Hooks):
-    @override
-    def get(self, reader, model):
-        if model is not fiducial.Check:
-            return reader.get(model)
+    @dataclass(frozen=True)
+    class RW:
+        check: Final[storepkg.singleton.IWriter[fiducial.Check]]
+        images: Final[managed_images.IWriter]
 
-        check = reader.get(Check)
-        current_board = check.current_board
+    @dataclass(frozen=True)
+    class _FiducialReader(storepkg.singleton.IReader[fiducial.Check]):
+        parent: storepkg.singleton.IReader[Check]
 
-        if current_board is None:
-            raise datastore.DoesNotExistError(fiducial.Check)
+        @override
+        def get(self):
+            if (board := self.parent.get().current_board) is None:
+                raise storepkg.DoesNotExistError(fiducial.Check)
+            if (current_fiducial := board.current_fiducial) is None:
+                raise storepkg.DoesNotExistError(fiducial.Check)
+            return current_fiducial
 
-        current_fiducial = current_board.current_fiducial
-        if current_fiducial is None:
-            raise datastore.DoesNotExistError(fiducial.Check)
+    @dataclass(frozen=True)
+    class _FiducialWriter(_FiducialReader, storepkg.singleton.IWriter[fiducial.Check]):
+        parent: storepkg.singleton.IWriter[Check]
 
-        return current_fiducial
+        @override
+        def save(self, value):
+            check = self.parent.get()
+            self.parent.save(check)
+            return value
 
-    @override
-    def save(self, writer, value, *, details=None):
-        if not isinstance(value, fiducial.Check):
-            return writer.save(value, details=details)
+    @contextmanager
+    def ro(self) -> Generator[RO]:
+        with self.datastore.ro() as ds:
+            yield self.RO(
+                check=self._FiducialReader(
+                    parent=ds.check,
+                )
+            )
 
-        # Re-save the top-level check to trigger all events listening to board/boards/fiducial.
-        check = writer.get(Check)
-        writer.save(check)
-
-        return value
+    @contextmanager
+    def rw(self) -> Generator[RW]:
+        with self.datastore.rw() as ds:
+            yield self.RW(
+                check=self._FiducialWriter(
+                    parent=ds.check,
+                ),
+                images=ds.images,
+            )

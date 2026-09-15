@@ -11,6 +11,7 @@ from typing import Final
 from glimmer.cameraio import CameraIO, ICameraIO
 from glimmer.common import lifespan, logging
 from glimmer.common.background import Scheduler, Schedulers
+from glimmer.common.events import Event
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.common.datastore import SavedEvent
 from glimmer.machineio import IMachineIO
@@ -21,6 +22,11 @@ from . import calibration, feeders, flight, flight_machine, job, preflight, pref
 from .datastore import Datastore
 from .model import AppState, Mode
 from .settings import Settings, load_settings
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class StateSavedEvent:
+    state: AppState
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
@@ -41,9 +47,12 @@ class App:
     flight: flight.Service = field(init=False)
     autopilot: flight.Autopilot = field(init=False)
 
+    on_state_saved: Final[Event[StateSavedEvent]] = field(default_factory=Event)
+
     def __post_init__(self):
-        with self.datastore.writer() as s:
-            s.save(AppState())
+        with self.datastore.rw() as ds:
+            ds.app_state.save(AppState())
+        self._apply_calibration()
 
         self.feeders = feeders.Service.create(
             drivers=(
@@ -54,11 +63,13 @@ class App:
             )
         )
 
-        self.job = job.Service(store=self.datastore)
+        self.job = job.Service(
+            datastore=self.datastore,
+            # TODO: Events
+        )
 
         self.preflight = preflight.Service(
-            store=self.datastore,
-            image_writer=self.datastore.images,
+            datastore=self.datastore,
             machine=preflight_machine.create_machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
@@ -127,13 +138,10 @@ class App:
             )
         )
 
-        default_calibration = calibration.from_pnp(pnp)
-
         datastore = Datastore(
             config_root=settings.config_path,
             state_root=settings.state_path,
             scheduler=schedulers.get("fileio"),
-            default_calibration=default_calibration,
         )
 
         return cls(
@@ -167,24 +175,29 @@ class App:
         self.log.success("shutdown complete")
 
     def _apply_calibration(self):
-        with self.datastore.reader() as s:
-            cal = s.get(calibration.Calibration)
-
-        calibration.to_pnp(cal, self.pnp)
-        self.log.info("applied calibration to pnp")
+        with self.datastore.rw() as ds:
+            match ds.calibration.get_or():
+                case None:
+                    self.log.warning("calibration file does not exist, using default calibration")
+                    cal = calibration.from_pnp(self.pnp)
+                    ds.calibration.save(cal)
+                case cal:
+                    calibration.to_pnp(cal, self.pnp)
+                    self.log.info("applied calibration to pnp")
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
 
-        with self.datastore.writer() as s:
-            appstate = s.get(AppState)
+        with self.datastore.rw() as ds:
+            appstate = ds.app_state.get()
             appstate.mode = new_mode
-            s.save(appstate)
+            ds.app_state.save(appstate)
+            # TODO: notify!
 
     def _setup_events(self):
         def handle_preflight_saved(preflight_: preflight.Preflight):
-            with self.datastore.writer() as s:
-                appstate = s.get(AppState)
+            with self.datastore.rw() as w:
+                appstate = w.app_state.get()
                 mode = appstate.mode
 
                 if mode != Mode.PREFLIGHT:
@@ -209,7 +222,8 @@ class App:
                 case _:
                     pass
 
-        self.datastore.on_saved.add_listener(handle_saved)
+        # TODO: Re-wire events
+        # self.datastore.on_saved.add_listener(handle_saved)
 
     def reload_config(self):
         self.log.info("reloading config...")
@@ -217,15 +231,15 @@ class App:
         self.log.success("done reloading config")
 
     def start_preflight(self) -> preflight.Service:
-        with self.datastore.writer() as s:
+        with self.datastore.rw() as ds:
             # TODO: This is a temporary solution to ensure we don't constantly fill the disk with images from previous
             # runs, but one reporting in in place we should put together a more robust and comprehensive solution for
             # cleaning up images.
             self.datastore.images.clean_all()
 
-            job_ = s.get(job.Job)
+            job_ = ds.job.get()
             preflight_ = preflight.Preflight(job=job_)
-            s.save(preflight_)
+            ds.preflight.save(preflight_)
 
             self._change_mode(Mode.PREFLIGHT)
 
@@ -234,33 +248,26 @@ class App:
         return self.preflight
 
     def _start_flight(self) -> flight.Autopilot:
-        ds = self.datastore
-        ds.finish_flight_report()
+        self.datastore.finish_flight_report()
 
-        with ds.writer() as s:
-            s.save(
-                flight.Flight(
-                    job=s.get(
-                        job.Job,
-                    )
-                )
-            )
+        with self.datastore.rw() as ds:
+            ds.save(flight.Flight(job=ds.job.get()))
 
             self._change_mode(Mode.FLIGHT)
 
-        ds.start_flight_report()
+        self.datastore.start_flight_report()
 
         return self.autopilot
 
     def restart_flight(self):
-        with self.datastore.writer() as s:
-            appstate = s.get(AppState)
+        with self.datastore.rw() as ds:
+            appstate = ds.app_state.get()
 
             if appstate.mode != Mode.FLIGHT:
                 msg = f"cannot restart flight if not in flight (current mode: {appstate.mode})"
                 raise InvalidStateError(msg)
 
-            flight_ = s.get(flight.Flight)
+            flight_ = ds.get(flight.Flight)
             if not flight_.is_done:
                 msg = "cannot restart flight if flight is not done"
                 raise InvalidStateError(msg)
@@ -273,7 +280,7 @@ class App:
 
         # Initialize and confirm all feeders
         with self.datastore.writer() as s:
-            job_ = s.get(job.Job)
+            job_ = s.job.get()
             for feeder in job_.feeders.values():
                 self.feeders.initialize(feeder)
                 feeder.is_initialized = True
@@ -292,14 +299,14 @@ class App:
         return self._start_flight()
 
     def exit_flight(self):
-        with self.datastore.writer() as s:
-            appstate = s.get(AppState)
+        with self.datastore.writer() as w:
+            appstate = w.app_state.get()
 
             if appstate.mode != Mode.FLIGHT:
                 msg = f"cannot exit flight if not in flight mode (current mode: {appstate.mode})"
                 raise InvalidStateError(msg)
 
-            flight_ = s.get(flight.Flight)
+            flight_ = w.get(flight.Flight)
             if flight_.outcome is None:
                 msg = "cannot exit flight if flight is not done"
                 raise InvalidStateError(msg)

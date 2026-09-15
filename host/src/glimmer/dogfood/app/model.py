@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
+from typing import Protocol
 
 
 class Mode(enum.StrEnum):
@@ -17,3 +18,11 @@ class Mode(enum.StrEnum):
 @dataclass
 class AppState:
     mode: Mode = Mode.IDLE
+
+
+class IReader(Protocol):
+    def get(self) -> AppState: ...
+
+
+class IWriter(IReader, Protocol):
+    def save(self, value: AppState) -> AppState: ...

@@ -13,12 +13,14 @@ from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 
-from . import model
+from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import Service
+from .service import IDatastore, Service
 
 
 @pytest.fixture
@@ -45,21 +47,19 @@ def ready_job(example_job: job.Job) -> job.Job:
 
 
 @pytest.fixture
-def store(ready_job: job.Job) -> datastore.Memory:
-    store = datastore.Memory()
-
-    with store.writer(silent=True) as s:
-        s.save(model.Check(job=ready_job))
-        s.save(Calibration())
-
-    return store
+def datastore(ready_job: job.Job) -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        check=MemoryStore(m.Check(job=ready_job)),
+        calibration=MemoryStore(Calibration()),
+    )
 
 
 @pytest.fixture
-def service(machine: IMachine, store: datastore.Memory) -> Service:
+def service(machine: IMachine, datastore: IDatastore) -> Service:
     return Service(
         machine=machine,
-        store=store,
+        datastore=datastore,
     )
 
 

@@ -5,11 +5,13 @@
 from __future__ import annotations
 
 from . import toml
-from .model import Calibration
+from .model import Calibration, IReader, IWriter
 from .pnp import from_pnp, to_pnp
 
 __all__ = [
     "Calibration",
+    "IReader",
+    "IWriter",
     "from_pnp",
     "to_pnp",
     "toml",

@@ -10,24 +10,26 @@ import pytest
 import pytest_asyncio
 
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.common import datastore, rpc
+from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common.store.testing import create_datastore_stub
 
 from . import models as m
 from .rpc import Controller, Job
-from .service import Service
+from .service import IDatastore, Service
 
 
 @pytest.fixture
-def example_job_store(example_job: m.Job) -> datastore.Memory:
-    store = datastore.Memory()
-    with store.writer() as session:
-        session.save(example_job)
-    return store
+def datastore(example_job: m.Job) -> IDatastore:
+    return create_datastore_stub(
+        IDatastore,
+        job=MemoryStore(example_job),
+    )
 
 
 @pytest_asyncio.fixture
-async def client(example_job_store: datastore.Memory) -> AsyncGenerator[rpc.TestClient]:
-    service = Service(store=example_job_store)
+async def client(datastore: IDatastore) -> AsyncGenerator[rpc.TestClient]:
+    service = Service(datastore=datastore)
     controller = Controller(service=service)
     async with rpc.create_test_client(controller) as client:
         yield client

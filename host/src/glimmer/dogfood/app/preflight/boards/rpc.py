@@ -13,39 +13,18 @@ from attr import dataclass
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import fiducial
-from glimmer.dogfood.app.preflight.check import Outcome, check_saved_notifier
+from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.datastore import DoesNotExistError
+from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import BoardService, Service
+from .service import BoardService, SavedEvent, Service
 
 
 def create_controllers(*, service: Service):
     yield Controller(service=service)
     yield BoardController(service=service)
-
-    def fiducial_saved_notifier(notify, to_schema):
-        def to_schema_wrapper(check: m.Check):
-            if (board := check.current_board) is None:
-                return None
-
-            if (fid := board.current_fiducial) is None:
-                return None
-
-            return to_schema(fid)
-
-        return check_saved_notifier(
-            notify=notify,
-            store=service.store,
-            check_type=m.Check,
-            to_schema=to_schema_wrapper,
-        )
-
-    yield fiducial.rpc.Controller(
-        service=service.current_board.current_fiducial,
-        changed_notifier=fiducial_saved_notifier,
-    )
+    yield fiducial.rpc.Controller(service=service.current_board.current_fiducial)
 
 
 @rpc.controller(prefix="preflight.boards")
@@ -55,12 +34,13 @@ class Controller:
 
     @rpc.notifier
     def changed(self, notify):
-        return check_saved_notifier(
-            notify=notify,
-            store=self.service.store,
-            check_type=m.Check,
-            to_schema=Check.from_model,
-        )
+        with suppress(DoesNotExistError):
+            notify(Check.from_model(self.service.get()))
+
+        def handle_saved(event: SavedEvent):
+            notify(Check.from_model(event.check))
+
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> Check | None:
@@ -105,12 +85,13 @@ class BoardController:
                 return None
             return BoardCheck.from_model(board)
 
-        return check_saved_notifier(
-            notify=notify,
-            store=self.board_service.store,
-            check_type=m.Check,
-            to_schema=to_schema,
-        )
+        with suppress(DoesNotExistError):
+            notify(to_schema(self.service.get()))
+
+        def handle_saved(event: SavedEvent):
+            notify(to_schema(event.check))
+
+        return self.service.on_saved(handle_saved)
 
     @rpc.method
     async def get(self) -> BoardCheck | None:

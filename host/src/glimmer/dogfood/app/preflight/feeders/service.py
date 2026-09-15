@@ -4,76 +4,104 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, Protocol
 
+from glimmer.common.events import Event
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.job import Job
-from glimmer.dogfood.common.datastore import IDatastore
+from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
 from .model import Check, FeederCheck
 
 
+class IDatastore(Protocol):
+    class RO(Protocol):
+        job: Final[storepkg.singleton.IReader[Job]]
+        check: Final[storepkg.singleton.IReader[Check]]
+
+    class RW(Protocol):
+        job: Final[storepkg.singleton.IWriter[Job]]
+        check: Final[storepkg.singleton.IWriter[Check]]
+
+    @contextmanager
+    def ro(self) -> Generator[RO]: ...
+
+    @contextmanager
+    def rw(self) -> Generator[RW]: ...
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class SavedEvent:
+    check: Check
+
+
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[IDatastore]
+    datastore: Final[IDatastore]
     machine: Final[IMachine]
+    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
     on_done: Final[Callable[[], None]] | None = None
 
     current_feeder: FeederService = field(init=False)
 
     def __post_init__(self):
         self.current_feeder = FeederService(
-            store=self.store,
+            datastore=self.datastore,
             machine=self.machine,
+            on_saved=self.on_saved,
         )
 
     def get(self) -> Check:
-        with self.store.reader() as s:
-            return s.get(Check)
+        with self.datastore.ro() as ds:
+            return ds.check.get()
+
+    @contextmanager
+    def _mut(self) -> Generator[tuple[Check, IDatastore.RW, Callable[[], None]]]:
+        with self.datastore.rw() as ds:
+            check = ds.check.get()
+
+            def notify():
+                ds.check.save(check)
+                self.on_saved.emit(SavedEvent(check=check))
+
+            yield check, ds, notify
+
+            notify()
 
     def start(self) -> Check:
-        with self.store.writer() as s:
-            job = s.get(Job)
-            check = s.get(Check)
+        with self._mut() as (check, ds, notify):
+            job = ds.job.get()
 
             check.start_checking_presence()
-            s.save(check)
+            notify()
 
             present_feeders = self.machine.initialize_feeders(
                 job.feeders_for_preflight,
             )
 
             check.finish_checking_presence(present_feeders)
-            s.save(check)
 
             return check
 
     def start_checking(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
-
+        with self._mut() as (check, _, _):
             check.start_checking_feeders()
-            s.save(check)
-
             return check
 
     def confirm(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
+        with self._mut() as (check, _, _):
             check.confirm()
-            s.save(check)
 
         self._notify_done()
         return check
 
     def skip(self) -> Check:
-        with self.store.writer() as s:
-            check = s.get(Check)
+        with self._mut() as (check, _, _):
             check.skip()
-            s.save(check)
 
         self._notify_done()
         return check
@@ -85,83 +113,78 @@ class Service:
 
 @dataclass(kw_only=True, slots=True)
 class FeederService:
-    store: Final[IDatastore]
+    datastore: Final[IDatastore]
     machine: Final[IMachine]
+    on_saved: Final[Event[SavedEvent]]
 
     def get(self) -> FeederCheck | None:
-        with self.store.reader() as s:
-            return s.get(Check).current_feeder
+        with self.datastore.ro() as s:
+            return s.check.get().current_feeder
+
+    @contextmanager
+    def _mut(self) -> Generator[tuple[FeederCheck, IDatastore.RW, Callable[[], None]]]:
+        with self.datastore.rw() as ds:
+            check = ds.check.get()
+            current_feeder = check.expect_current_feeder
+
+            def notify():
+                ds.check.save(check)
+                self.on_saved.emit(SavedEvent(check=check))
+
+            yield current_feeder, ds, notify
+
+            notify()
 
     def start(self) -> FeederCheck:
         return self.check_presence()
 
     def check_presence(self) -> FeederCheck:
-        with self.store.writer() as s:
-            check = s.get(Check)
-            feeder = check.expect_current_feeder
-
+        with self._mut() as (feeder, _, notify):
             feeder.start_checking_presence()
-            s.save(check)
+            notify()
 
             result = self.machine.check_feeder_presence(feeder=feeder.feeder)
 
             feeder.finish_checking_presence(result)
-            s.save(check)
-
             return feeder
 
     def check_pick_position(self) -> FeederCheck:
-        with self.store.writer() as s:
-            check = s.get(Check)
-            feeder = check.expect_current_feeder
-
+        with self._mut() as (feeder, _, notify):
             feeder.set_default_pick_position(self.machine.get_default_pick_position())
 
             nozzle, position = feeder.start_moving_to_pick_position()
-
-            s.save(check)
+            notify()
 
             self.machine.move_nozzle(nozzle, position)
 
             feeder.finish_moving_to_pick_position()
-            s.save(check)
-
             return feeder
 
     def adjust_pick_position(self, position: Vec3) -> FeederCheck:
-        with self.store.writer() as s:
-            check = s.get(Check)
-            feeder = check.expect_current_feeder
-
+        with self._mut() as (feeder, _, notify):
             nozzle, position = feeder.adjust_pick_position(position)
-            s.save(check)
+            notify()
 
             self.machine.move_nozzle(nozzle, position)
-
             return feeder
 
     def confirm_pick_position(self) -> FeederCheck:
-        with self.store.writer() as s:
-            job = s.get(Job)
-            check = s.get(Check)
-            feeder = check.expect_current_feeder
+        with self._mut() as (feeder, ds, notify):
+            job = ds.job.get()
 
             feeder.confirm()
 
-            s.save(check)
-            s.save(job)
+            # TODO: Does modifying the job here cause issues because it doesn't trigger an event?
+            # Should services take an "Events" bag so that multiple services can emit on the same
+            # channels?
+            ds.job.save(job)
+            notify()
 
             self.machine.move_nozzle_to_safe_z(feeder.feeder.nozzle)
 
             return feeder
 
     def skip(self) -> FeederCheck:
-        with self.store.writer() as s:
-            check = s.get(Check)
-            feeder = check.expect_current_feeder
-
+        with self._mut() as (feeder, _, _):
             feeder.skip()
-
-            s.save(check)
-
             return feeder

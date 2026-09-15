@@ -4,11 +4,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, Protocol, override
 
+from glimmer.common.events import Event
+from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.common import datastore
+from glimmer.dogfood.app.calibration.model import Calibration
+from glimmer.dogfood.common import store as storepkg
 
 from . import (
     boards,
@@ -20,10 +25,9 @@ from . import (
     secondary_nozzle,
     visual_home,
 )
-from ._check_store import create_check_store
 from .errors import AlreadyStartedError
 from .machine import Machine
-from .model import Preflight
+from .model import IReader, IWriter, Preflight
 
 type CheckService = (
     boards.Service
@@ -37,11 +41,35 @@ type CheckService = (
 )
 
 
+class IDatastore(Protocol):
+    class RO(Protocol):
+        job: Final[jobpkg.models.IReader]
+        calibration: Final[storepkg.singleton.IWriter[Calibration]]
+        preflight: Final[IReader]
+
+    class RW(Protocol):
+        job: Final[jobpkg.models.IWriter]
+        calibration: Final[storepkg.singleton.IWriter[Calibration]]
+        preflight: Final[IWriter]
+        images: Final[managed_images.IWriter]
+
+    @contextmanager
+    def ro(self) -> Generator[RO]: ...
+
+    @contextmanager
+    def rw(self) -> Generator[RW]: ...
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class SavedEvent:
+    preflight: Preflight
+
+
 @dataclass(kw_only=True)
 class Service:
-    store: Final[datastore.IDatastore]
-    image_writer: Final[managed_images.IWriter]
+    datastore: Final[IDatastore]
     machine: Final[Machine]
+    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
 
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
@@ -52,59 +80,75 @@ class Service:
     boards: boards.Service = field(init=False)
     review: review.Service = field(init=False)
 
-    _check_store: datastore.Hookable = field(init=False)
-
     def __post_init__(self):
-        self._check_store = create_check_store(self.store)
-
         self.mechanical_home = mechanical_home.Service(
-            store=self._check_store,
+            datastore=_CheckDatastore[mechanical_home.Check](
+                parent=self.datastore,
+                attr="mechanical_home",
+            ),
             machine=self.machine.mechanical_home,
             on_done=self._handle_step_done,
         )
         self.visual_home = visual_home.Service(
-            store=self._check_store,
-            image_writer=self.image_writer,
+            datastore=_CheckDatastore[visual_home.Check](
+                parent=self.datastore,
+                attr="visual_home",
+            ),
             machine=self.machine.visual_home,
             on_done=self._handle_step_done,
         )
         self.primary_nozzle = primary_nozzle.Service(
-            store=self._check_store,
+            datastore=_CheckDatastore[primary_nozzle.Check](
+                parent=self.datastore,
+                attr="primary_nozzle",
+            ),
             machine=self.machine.primary_nozzle,
             on_done=self._handle_step_done,
         )
         self.bottom_camera = bottom_camera.Service(
-            store=self._check_store,
-            image_writer=self.image_writer,
+            datastore=_CheckDatastore[bottom_camera.Check](
+                parent=self.datastore,
+                attr="bottom_camera",
+            ),
             machine=self.machine.bottom_camera,
             on_done=self._handle_step_done,
         )
         self.secondary_nozzle = secondary_nozzle.Service(
-            store=self._check_store,
-            image_writer=self.image_writer,
+            datastore=_CheckDatastore[secondary_nozzle.Check](
+                parent=self.datastore,
+                attr="secondary_nozzle",
+            ),
             machine=self.machine.secondary_nozzle,
             on_done=self._handle_step_done,
         )
         self.feeders = feeders.Service(
-            store=self._check_store,
+            datastore=_CheckDatastore[feeders.Check](
+                parent=self.datastore,
+                attr="feeders",
+            ),
             machine=self.machine.feeders,
             on_done=self._handle_step_done,
         )
         self.boards = boards.Service(
-            store=self._check_store,
-            image_writer=self.image_writer,
+            datastore=_CheckDatastore[boards.Check](
+                parent=self.datastore,
+                attr="boards",
+            ),
             machine=self.machine.boards,
             on_done=self._handle_step_done,
         )
         self.review = review.Service(
-            store=self._check_store,
+            datastore=_CheckDatastore[review.Check](
+                parent=self.datastore,
+                attr="review",
+            ),
             machine=self.machine.review,
             on_done=self._handle_step_done,
         )
 
     def get(self) -> Preflight:
-        with self.store.reader() as s:
-            return s.get(Preflight)
+        with self.datastore.ro() as ds:
+            return ds.preflight.get()
 
     def _handle_step_done(self):
         self.advance()
@@ -112,7 +156,7 @@ class Service:
     def current_step(self) -> CheckService | None:
         try:
             preflight = self.get()
-        except datastore.DoesNotExistError:
+        except storepkg.DoesNotExistError:
             return None
 
         step = preflight.current_step
@@ -145,9 +189,16 @@ class Service:
             case review.Check():
                 return self.review
 
+    @contextmanager
+    def _mut(self):
+        with self.datastore.rw() as ds:
+            preflight = ds.preflight.get()
+            yield preflight
+            ds.preflight.save(preflight)
+            self.on_saved.emit(SavedEvent(preflight=preflight))
+
     def start(self) -> CheckService:
-        with self.store.writer() as s:
-            preflight = s.get(Preflight)
+        with self._mut() as preflight:
             current_step = preflight.current_step
 
             if not isinstance(current_step, mechanical_home.Check):
@@ -164,11 +215,8 @@ class Service:
         return service
 
     def advance(self) -> CheckService | None:
-        with self.store.writer() as s:
-            preflight = s.get(Preflight)
-
+        with self._mut() as preflight:
             if preflight.try_complete():
-                s.save(preflight)
                 return None
 
             current_step = self.current_step()
@@ -177,12 +225,66 @@ class Service:
                 return None
 
             current_step.start()
-            s.save(preflight)
 
             return current_step
 
     def cancel(self):
-        with self.store.writer() as s:
-            preflight = s.get(Preflight)
+        with self._mut() as preflight:
             preflight.cancel()
-            s.save(preflight)
+
+
+@dataclass(frozen=True)
+class _CheckDatastore[T]:
+    parent: Final[IDatastore]
+    attr: Final[str]
+
+    @dataclass(frozen=True)
+    class RO:
+        job: Final[jobpkg.models.IReader]
+        calibration: Final[storepkg.singleton.IReader[Calibration]]
+        check: Final[storepkg.singleton.IReader[T]]
+
+    @dataclass(frozen=True)
+    class RW:
+        job: Final[jobpkg.models.IWriter]
+        calibration: Final[storepkg.singleton.IWriter[Calibration]]
+        check: Final[storepkg.singleton.IWriter[T]]
+        images: Final[managed_images.IWriter]
+
+    @dataclass(frozen=True)
+    class _CheckReader(storepkg.singleton.IReader[T]):
+        parent: Final[_CheckDatastore]
+        ro: Final[IDatastore.RO]
+
+        @override
+        def get(self) -> T:
+            return getattr(self.ro.preflight.get(), self.parent.attr)
+
+    @dataclass(frozen=True)
+    class _CheckWriter(_CheckReader, storepkg.singleton.IWriter[T]):
+        rw: Final[IDatastore.RW]
+
+        @override
+        def save(self, value: T):
+            preflight = self.rw.preflight.get()
+            setattr(preflight, self.parent.attr, value)
+            self.rw.preflight.save(preflight)
+
+    @contextmanager
+    def ro(self) -> Generator[RO]:
+        with self.parent.ro() as ds:
+            yield self.RO(
+                job=ds.job,
+                calibration=ds.calibration,
+                check=self._CheckReader(parent=self, ro=ds),
+            )
+
+    @contextmanager
+    def rw(self) -> Generator[RW]:
+        with self.parent.rw() as ds:
+            yield self.RW(
+                job=ds.job,
+                calibration=ds.calibration,
+                images=ds.images,
+                check=self._CheckWriter(parent=self, ro=ds, rw=ds),
+            )

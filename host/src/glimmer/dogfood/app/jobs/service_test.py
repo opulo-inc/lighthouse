@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from glimmer.dogfood.common.datastore.errors import DoesNotExistError
+from glimmer.dogfood.common.store import DoesNotExistError
 
 from .service import Service
 from .store import Store

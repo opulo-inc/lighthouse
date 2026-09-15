@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 
 from glimmer.common.geometry import Vec2, Vec3
 
@@ -27,3 +28,11 @@ class Calibration:
             self.nominal_visual_home_position,
             self.workplane_z,
         )
+
+
+class IReader(Protocol):
+    def get(self) -> Calibration | None: ...
+
+
+class IWriter(IReader, Protocol):
+    def save(self, value: Calibration) -> Calibration: ...
