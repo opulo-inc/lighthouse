@@ -7,8 +7,8 @@ from __future__ import annotations
 import pytest
 
 from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
-from glimmer.dogfood.common.store.testing import create_datastore_stub
 
 from . import model as m
 from .machine import Machine, create_machine_stub

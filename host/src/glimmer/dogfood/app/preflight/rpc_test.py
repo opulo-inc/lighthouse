@@ -12,8 +12,8 @@ import pytest_asyncio
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
-from glimmer.dogfood.common.store.testing import create_datastore_stub
 
 from . import mechanical_home
 from . import model as m

@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import App, job, preflight
+from glimmer.dogfood.app import App, preflight
 from glimmer.dogfood.app.preflight import (
     boards,
     bottom_camera,

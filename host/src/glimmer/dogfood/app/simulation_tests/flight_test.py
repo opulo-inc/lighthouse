@@ -80,13 +80,13 @@ class Helper:
 
     @property
     def job(self) -> job.Job:
-        with self.datastore.reader() as s:
-            return s.get(job.Job)
+        with self.datastore.ro() as ds:
+            return ds.job.get()
 
     @property
     def flight(self) -> flight.Flight:
-        with self.datastore.reader() as s:
-            return s.get(flight.Flight)
+        with self.datastore.ro() as ds:
+            return ds.flight.get()
 
     async def start(self):
         return await self.client.call("app.internal_direct_start_flight")

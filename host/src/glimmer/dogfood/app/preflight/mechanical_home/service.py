@@ -16,18 +16,16 @@ from .machine import IMachine
 from .model import Check, State
 
 
-class IDatastore(Protocol):
-    class RO(Protocol):
-        check: Final[storepkg.singleton.IReader[Check]]
+class RO(Protocol):
+    check: Final[storepkg.singleton.IReader[Check]]
 
-    class RW(Protocol):
-        check: Final[storepkg.singleton.IWriter[Check]]
 
-    @contextmanager
-    def ro(self) -> Generator[RO]: ...
+class RW(Protocol):
+    check: Final[storepkg.singleton.IWriter[Check]]
 
-    @contextmanager
-    def rw(self) -> Generator[RW]: ...
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)

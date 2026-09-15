@@ -7,12 +7,12 @@ from __future__ import annotations
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol, override
+from typing import Final, Protocol
 
 from glimmer.common.events import Event
+from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.common import store as storepkg
 
 from . import (
@@ -41,23 +41,21 @@ type CheckService = (
 )
 
 
-class IDatastore(Protocol):
-    class RO(Protocol):
-        job: Final[jobpkg.models.IReader]
-        calibration: Final[storepkg.singleton.IWriter[Calibration]]
-        preflight: Final[IReader]
+class RO(Protocol):
+    job: Final[jobpkg.models.IReader]
+    calibration: Final[calpkg.IReader]
+    preflight: Final[IReader]
 
-    class RW(Protocol):
-        job: Final[jobpkg.models.IWriter]
-        calibration: Final[storepkg.singleton.IWriter[Calibration]]
-        preflight: Final[IWriter]
-        images: Final[managed_images.IWriter]
 
-    @contextmanager
-    def ro(self) -> Generator[RO]: ...
+class RW(Protocol):
+    job: Final[jobpkg.models.IWriter]
+    calibration: Final[calpkg.IWriter]
+    preflight: Final[IWriter]
+    images: Final[managed_images.IWriter]
 
-    @contextmanager
-    def rw(self) -> Generator[RW]: ...
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -81,10 +79,18 @@ class Service:
     review: review.Service = field(init=False)
 
     def __post_init__(self):
+        def create_setter[T](attr: str):
+            def set_and_return(preflight: Preflight, value: T) -> Preflight:
+                setattr(preflight, attr, value)
+                return preflight
+
+            return set_and_return
+
         self.mechanical_home = mechanical_home.Service(
             datastore=_CheckDatastore[mechanical_home.Check](
                 parent=self.datastore,
-                attr="mechanical_home",
+                getter=lambda preflight: preflight.mechanical_home,
+                setter=create_setter("mechanical_home"),
             ),
             machine=self.machine.mechanical_home,
             on_done=self._handle_step_done,
@@ -92,7 +98,8 @@ class Service:
         self.visual_home = visual_home.Service(
             datastore=_CheckDatastore[visual_home.Check](
                 parent=self.datastore,
-                attr="visual_home",
+                getter=lambda preflight: preflight.visual_home,
+                setter=create_setter("visual_home"),
             ),
             machine=self.machine.visual_home,
             on_done=self._handle_step_done,
@@ -100,7 +107,8 @@ class Service:
         self.primary_nozzle = primary_nozzle.Service(
             datastore=_CheckDatastore[primary_nozzle.Check](
                 parent=self.datastore,
-                attr="primary_nozzle",
+                getter=lambda preflight: preflight.primary_nozzle,
+                setter=create_setter("primary_nozzle"),
             ),
             machine=self.machine.primary_nozzle,
             on_done=self._handle_step_done,
@@ -108,7 +116,8 @@ class Service:
         self.bottom_camera = bottom_camera.Service(
             datastore=_CheckDatastore[bottom_camera.Check](
                 parent=self.datastore,
-                attr="bottom_camera",
+                getter=lambda preflight: preflight.bottom_camera,
+                setter=create_setter("bottom_camera"),
             ),
             machine=self.machine.bottom_camera,
             on_done=self._handle_step_done,
@@ -116,7 +125,8 @@ class Service:
         self.secondary_nozzle = secondary_nozzle.Service(
             datastore=_CheckDatastore[secondary_nozzle.Check](
                 parent=self.datastore,
-                attr="secondary_nozzle",
+                getter=lambda preflight: preflight.secondary_nozzle,
+                setter=create_setter("secondary_nozzle"),
             ),
             machine=self.machine.secondary_nozzle,
             on_done=self._handle_step_done,
@@ -124,7 +134,8 @@ class Service:
         self.feeders = feeders.Service(
             datastore=_CheckDatastore[feeders.Check](
                 parent=self.datastore,
-                attr="feeders",
+                getter=lambda preflight: preflight.feeders,
+                setter=create_setter("feeders"),
             ),
             machine=self.machine.feeders,
             on_done=self._handle_step_done,
@@ -132,7 +143,8 @@ class Service:
         self.boards = boards.Service(
             datastore=_CheckDatastore[boards.Check](
                 parent=self.datastore,
-                attr="boards",
+                getter=lambda preflight: preflight.boards,
+                setter=create_setter("boards"),
             ),
             machine=self.machine.boards,
             on_done=self._handle_step_done,
@@ -140,7 +152,8 @@ class Service:
         self.review = review.Service(
             datastore=_CheckDatastore[review.Check](
                 parent=self.datastore,
-                attr="review",
+                getter=lambda preflight: preflight.review,
+                setter=create_setter("review"),
             ),
             machine=self.machine.review,
             on_done=self._handle_step_done,
@@ -234,57 +247,48 @@ class Service:
 
 
 @dataclass(frozen=True)
+class _CheckRO[T]:
+    job: Final[jobpkg.models.IReader]
+    calibration: Final[calpkg.IReader]
+    check: Final[storepkg.singleton.IReader[T]]
+
+
+@dataclass(frozen=True)
+class _CheckRW[T]:
+    job: Final[jobpkg.models.IWriter]
+    calibration: Final[calpkg.IWriter]
+    check: Final[storepkg.singleton.IWriter[T]]
+    images: Final[managed_images.IWriter]
+
+
+@dataclass(frozen=True)
 class _CheckDatastore[T]:
     parent: Final[IDatastore]
-    attr: Final[str]
-
-    @dataclass(frozen=True)
-    class RO:
-        job: Final[jobpkg.models.IReader]
-        calibration: Final[storepkg.singleton.IReader[Calibration]]
-        check: Final[storepkg.singleton.IReader[T]]
-
-    @dataclass(frozen=True)
-    class RW:
-        job: Final[jobpkg.models.IWriter]
-        calibration: Final[storepkg.singleton.IWriter[Calibration]]
-        check: Final[storepkg.singleton.IWriter[T]]
-        images: Final[managed_images.IWriter]
-
-    @dataclass(frozen=True)
-    class _CheckReader(storepkg.singleton.IReader[T]):
-        parent: Final[_CheckDatastore]
-        ro: Final[IDatastore.RO]
-
-        @override
-        def get(self) -> T:
-            return getattr(self.ro.preflight.get(), self.parent.attr)
-
-    @dataclass(frozen=True)
-    class _CheckWriter(_CheckReader, storepkg.singleton.IWriter[T]):
-        rw: Final[IDatastore.RW]
-
-        @override
-        def save(self, value: T):
-            preflight = self.rw.preflight.get()
-            setattr(preflight, self.parent.attr, value)
-            self.rw.preflight.save(preflight)
+    getter: Final[Callable[[Preflight], T]]
+    setter: Final[Callable[[Preflight, T], Preflight]]
 
     @contextmanager
-    def ro(self) -> Generator[RO]:
+    def ro(self) -> Generator[_CheckRO[T]]:
         with self.parent.ro() as ds:
-            yield self.RO(
+            yield _CheckRO(
                 job=ds.job,
                 calibration=ds.calibration,
-                check=self._CheckReader(parent=self, ro=ds),
+                check=storepkg.singleton.ChildReader(
+                    parent=ds.preflight,
+                    to_child=self.getter,
+                ),
             )
 
     @contextmanager
-    def rw(self) -> Generator[RW]:
+    def rw(self) -> Generator[_CheckRW[T]]:
         with self.parent.rw() as ds:
-            yield self.RW(
+            yield _CheckRW(
                 job=ds.job,
                 calibration=ds.calibration,
                 images=ds.images,
-                check=self._CheckWriter(parent=self, ro=ds, rw=ds),
+                check=storepkg.singleton.ChildWriter(
+                    parent=ds.preflight,
+                    to_child=self.getter,
+                    to_parent=self.setter,
+                ),
             )

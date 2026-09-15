@@ -4,29 +4,27 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
 from glimmer.common.events import Event
 from glimmer.common.geometry import Vec3
+from glimmer.dogfood.common import store as storepkg
 
 from .models import IReader, IWriter, Job
 
 
-class IDatastore(Protocol):
-    class RO(Protocol):
-        job: Final[IReader]
+class RO(Protocol):
+    job: Final[IReader]
 
-    class RW(Protocol):
-        job: Final[IWriter]
 
-    @contextmanager
-    def ro(self) -> Generator[RO]: ...
+class RW(Protocol):
+    job: Final[IWriter]
 
-    @contextmanager
-    def rw(self) -> Generator[RW]: ...
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)

@@ -18,20 +18,18 @@ from .machine import IMachine
 from .model import Check
 
 
-class IDatastore(Protocol):
-    class RO(Protocol):
-        check: Final[storepkg.singleton.IReader[Check]]
-        calibration: Final[calpkg.IReader]
+class RO(Protocol):
+    check: Final[storepkg.singleton.IReader[Check]]
+    calibration: Final[calpkg.IReader]
 
-    class RW(Protocol):
-        check: Final[storepkg.singleton.IWriter[Check]]
-        calibration: Final[calpkg.IWriter]
 
-    @contextmanager
-    def ro(self) -> Generator[RO]: ...
+class RW(Protocol):
+    check: Final[storepkg.singleton.IWriter[Check]]
+    calibration: Final[calpkg.IWriter]
 
-    @contextmanager
-    def rw(self) -> Generator[RW]: ...
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -51,7 +49,7 @@ class Service:
             return ds.check.get()
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[Check, IDatastore.RW, Callable[[], None]]]:
+    def _mut(self) -> Generator[tuple[Check, RW, Callable[[], None]]]:
         with self.datastore.rw() as ds:
             check = ds.check.get()
 

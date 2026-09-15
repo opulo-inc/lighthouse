@@ -6,15 +6,16 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
-from typing import Final
+from dataclasses import dataclass, field
+from typing import Final, Protocol
 
+from glimmer.common.events import Event
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError
+from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.job import Job
-from glimmer.dogfood.common.datastore import DoesNotExistError, IDatastore, IWriter
+from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
 from .model import (
@@ -34,34 +35,53 @@ from .model import (
 )
 
 
+class RO(Protocol):
+    job: Final[jobpkg.models.IReader]
+    flight: Final[storepkg.singleton.IReader[Flight]]
+
+
+class RW(Protocol):
+    job: Final[jobpkg.models.IWriter]
+    flight: Final[storepkg.singleton.IWriter[Flight]]
+    images: Final[managed_images.IWriter]
+
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
+
+
+@dataclass(slots=True, frozen=True)
+class SavedEvent:
+    value: Flight
+
+
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[IDatastore]
-    image_writer: Final[managed_images.IWriter]
+    datastore: Final[IDatastore]
     machine: Final[IMachine]
+    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
 
     @contextmanager
-    def _writer(self) -> Generator[tuple[IWriter, Flight]]:
-        with self.store.writer() as writer:
-            flight = writer.get(Flight)
-            yield writer, flight
+    def _writer(self) -> Generator[tuple[Flight, RW]]:
+        with self.datastore.rw() as ds:
+            flight = ds.flight.get()
+            yield flight, ds
 
     @contextmanager
     def _placement_writer(self) -> Generator[_PlacementSession]:
-        with self._writer() as (writer, flight):
+        with self._writer() as (flight, ds):
             placement = flight.expect_current_placement
-
             yield _PlacementSession(
-                writer=writer,
+                rw=ds,
                 placement=placement,
             )
 
     def get(self) -> Flight:
-        with self.store.reader() as s:
-            return s.get(Flight)
+        with self.datastore.ro() as ds:
+            return ds.flight.get()
 
     def peek(self) -> NextAction | None:
-        with suppress(DoesNotExistError):
+        with suppress(storepkg.DoesNotExistError):
             return self.get().next_action
         return None
 
@@ -70,35 +90,35 @@ class Service:
     #
 
     def add_pause_point(self, pause_point: PausePoint):
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             flight.pause_points.add(pause_point)
-            s.save(flight)
+            ds.flight.save(flight)
 
     def remove_pause_point(self, pause_point: PausePoint):
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             flight.pause_points.remove(pause_point)
-            s.save(flight)
+            ds.flight.save(flight)
 
     def set_pause_on_fail(self, *, enabled: bool):
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             flight.pause_points.pause_on_fail = enabled
-            s.save(flight)
+            ds.flight.save(flight)
 
     def set_paused_on(self, paused_on: PausedOn | None):
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             flight.paused_on = paused_on
-            s.save(flight)
+            ds.flight.save(flight)
 
     #
     # Advance
     #
 
     def advance(self) -> Flight:
-        with self._writer() as (s, flight):
-            self._advance_locked(s, flight)
-            return s.save(flight)
+        with self._writer() as (flight, ds):
+            self._advance_locked(flight, ds)
+            return ds.flight.save(flight)
 
-    def _advance_locked(self, writer: IWriter, flight: Flight):
+    def _advance_locked(self, flight: Flight, rw: RW):
         action = flight.next_action
 
         match action.type:
@@ -325,32 +345,36 @@ class Service:
                 detection_options=options,
             )
 
-            result = self._save_align_result_image(result)
+            result = self._save_align_result_image(s.rw.images, result)
 
             operations.finish_machine_aligning(s.flight, result=result)
             s.save()
 
             return s.placement
 
-    def _save_image(self, image: managed_images.ImageOrRef | None) -> managed_images.ImageRef | None:
+    def _save_image(
+        self, writer: managed_images.IWriter, image: managed_images.ImageOrRef | None
+    ) -> managed_images.ImageRef | None:
         if image is None:
             return None
-        return self.image_writer.save(image)
+        return writer.save(image)
 
-    def _save_align_result_image(self, result: MachineAlignResult) -> MachineAlignResult:
+    def _save_align_result_image(
+        self, writer: managed_images.IWriter, result: MachineAlignResult
+    ) -> MachineAlignResult:
         match result:
             case Ok(aligned_part):
                 return Ok(
                     aligned_part.with_image_refs(
-                        self._save_image(aligned_part.original_image),
-                        self._save_image(aligned_part.annotated_image),
+                        self._save_image(writer, aligned_part.original_image),
+                        self._save_image(writer, aligned_part.annotated_image),
                     )
                 )
             case Err(align_error):
                 return Err(
                     align_error.with_image_refs(
-                        self._save_image(align_error.original_image),
-                        self._save_image(align_error.annotated_image),
+                        self._save_image(writer, align_error.original_image),
+                        self._save_image(writer, align_error.annotated_image),
                     )
                 )
             case _:
@@ -435,11 +459,11 @@ class Service:
 
     def cancel(self) -> Flight:
         """Cancel the entire flight, including any in-progress boards or placements."""
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             self.cancel_board()
 
             operations.cancel_flight(flight)
-            s.save(flight)
+            ds.flight.save(flight)
 
             self.machine.park()
 
@@ -447,7 +471,7 @@ class Service:
 
     def cancel_board(self) -> Board | None:
         """Cancels the current board, including any in-progress operations."""
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             board = flight.current_board
 
             if board is None:
@@ -456,12 +480,12 @@ class Service:
             self.cancel_placement()
 
             operations.cancel_board(flight)
-            s.save(flight)
+            ds.flight.save(flight)
 
             return board
 
     def cancel_placement(self) -> Placement | None:
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             placement = flight.current_placement
 
             if placement is None:
@@ -471,17 +495,17 @@ class Service:
                 placement = self.discard()
 
             operations.cancel_or_skip_placement(flight, placement)
-            s.save(flight)
+            ds.flight.save(flight)
 
             return placement
 
     def skip_board(self, board_name: str) -> Board:
         """Skips a board that has not yet started."""
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             board = flight.boards[board_name]
 
             operations.skip_board(flight, board)
-            s.save(flight)
+            ds.flight.save(flight)
 
             return board
 
@@ -491,22 +515,22 @@ class Service:
         placement_name: str,
     ) -> Placement:
         """Skips a placement that has not yet started."""
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             board = flight.boards[board_name]
             placement = board.placements[placement_name]
 
             operations.skip_placement(flight, placement)
-            s.save(flight)
+            ds.flight.save(flight)
 
             return placement
 
     def reset_board(self, board_name: str) -> Board:
         """Resets a board and its placements, allowing them to be redone."""
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             board = flight.boards[board_name]
 
             operations.reset_board(flight, board)
-            s.save(flight)
+            ds.flight.save(flight)
 
             return board
 
@@ -516,12 +540,12 @@ class Service:
         placement_name: str,
     ) -> Placement:
         """Resets a placement that has already been completed, allowing it to be redone."""
-        with self._writer() as (s, flight):
+        with self._writer() as (flight, ds):
             board = flight.boards[board_name]
             placement = board.placements[placement_name]
 
             operations.reset_placement(flight, placement)
-            s.save(flight)
+            ds.flight.save(flight)
 
             return placement
 
@@ -536,19 +560,19 @@ class Service:
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class _PlacementSession:
-    writer: IWriter
+    rw: RW
     placement: Placement
 
     @property
     def flight(self) -> Flight:
-        return self.writer.get(Flight)
+        return self.rw.flight.get()
 
     @property
-    def job(self) -> Job:
-        return self.writer.get(Job)
+    def job(self) -> jobpkg.Job:
+        return self.rw.job.get()
 
     def save(self):
-        self.writer.save(self.flight)
+        self.rw.flight.save(self.flight)
 
     def save_job(self):
-        self.writer.save(self.job)
+        self.rw.job.save(self.job)

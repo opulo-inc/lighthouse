@@ -16,12 +16,12 @@ from glimmer.common.schema import Schema, cached_converter, exception_to_schema
 from glimmer.dogfood.app import feeders, job
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.datastore import DoesNotExistError, SavedEvent
+from glimmer.dogfood.common.store import DoesNotExistError
 from glimmer.pnp.placement_pose import PlacementPose as PNPPlacementPose
 
 from . import autopilot as ap
 from . import model as m
-from .service import Service
+from .service import SavedEvent, Service
 
 
 @rpc.controller(prefix="flight")
@@ -37,21 +37,19 @@ class Controller:
     @contextmanager
     def changed(self, notify):
         ap = self.autopilot
-        store = ap.flight.store
 
         def notify_flight():
             notify(Flight.from_autopilot_or_none(ap))
 
-        # notify_flight()
+        notify_flight()
 
         def handle_autopilot_state_changed(_):
             notify_flight()
 
         def handle_saved(event: SavedEvent):
-            if isinstance(event.value, m.Flight):
-                notify_flight()
+            notify_flight()
 
-        with ap.on_state_changed(handle_autopilot_state_changed):  # , store.on_saved(handle_saved):
+        with ap.on_state_changed(handle_autopilot_state_changed), self.flight.on_saved(handle_saved):
             yield
 
     @rpc.method

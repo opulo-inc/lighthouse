@@ -13,8 +13,8 @@ from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.fiducial import IMachine, create_machine_stub
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
-from glimmer.dogfood.common.store.testing import create_datastore_stub
 
 from . import model as m
 from .rpc import BoardCheck, Check, create_controllers

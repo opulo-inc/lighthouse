@@ -4,33 +4,31 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
 from glimmer.common.events import Event
-from glimmer.dogfood.app.calibration.model import Calibration
+from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
 from .model import Check, ViewableItemAndView, ViewableItemKey
 
 
-class IDatastore(Protocol):
-    class RO(Protocol):
-        check: Final[storepkg.singleton.IReader[Check]]
-        calibration: Final[storepkg.singleton.IReader[Calibration]]
+class RO(Protocol):
+    check: Final[storepkg.singleton.IReader[Check]]
+    calibration: Final[calpkg.IReader]
 
-    class RW(Protocol):
-        check: Final[storepkg.singleton.IWriter[Check]]
-        calibration: Final[storepkg.singleton.IWriter[Calibration]]
 
-    @contextmanager
-    def ro(self) -> Generator[RO]: ...
+class RW(Protocol):
+    check: Final[storepkg.singleton.IWriter[Check]]
+    calibration: Final[calpkg.IWriter]
 
-    @contextmanager
-    def rw(self) -> Generator[RW]: ...
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)

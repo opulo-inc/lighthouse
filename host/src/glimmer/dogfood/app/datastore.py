@@ -19,7 +19,7 @@ from glimmer.common.lifespan import SupportsLifespan
 from glimmer.dogfood.app import model as apppkg
 from glimmer.dogfood.common.store import singleton
 
-from . import calibration, flight_report, job, managed_images, preflight
+from . import calibration, flight, flight_report, job, managed_images, preflight
 
 _job_encoder = job.toml.create_encoder()
 _job_decoder = job.toml.create_decoder()
@@ -29,20 +29,23 @@ _job_decoder = job.toml.create_decoder()
 class Datastore(SupportsLifespan):
     @dataclass(kw_only=True, slots=True, frozen=True)
     class RO:
-        app_state: apppkg.IReader
-        calibration: singleton.IReader[calibration.Calibration]
+        app_state: Final[apppkg.IReader]
+        calibration: Final[calibration.IReader]
+        images: Final[managed_images.IReader]
         # TODO: Rename to current_job
-        job: job.models.IReader
-        preflight: singleton.IReader[preflight.Preflight]
+        job: Final[job.models.IReader]
+        preflight: Final[singleton.IReader[preflight.Preflight]]
+        flight: Final[singleton.IReader[flight.Flight]]
 
     @dataclass(kw_only=True, slots=True, frozen=True)
     class RW:
-        app_state: apppkg.IWriter
-        calibration: singleton.IWriter[calibration.Calibration]
-        images: managed_images.IWriter
+        app_state: Final[apppkg.IWriter]
+        calibration: Final[calibration.IWriter]
+        images: Final[managed_images.IWriter]
         # TODO: Rename to current_job
-        job: job.models.IWriter
-        preflight: singleton.IWriter[preflight.Preflight]
+        job: Final[job.models.IWriter]
+        preflight: Final[singleton.IWriter[preflight.Preflight]]
+        flight: Final[singleton.IWriter[flight.Flight]]
 
     config_root: Final[Path]
     state_root: Final[Path]
@@ -65,6 +68,7 @@ class Datastore(SupportsLifespan):
     _calibration: singleton.FileStore[calibration.Calibration] = field(init=False)
     _current_job: singleton.MemoryStore[job.Job] = field(init=False)
     _preflight: singleton.MemoryStore[preflight.Preflight] = field(init=False)
+    _flight: singleton.MemoryStore[flight.Flight] = field(init=False)
 
     def __post_init__(self):
         self._images = managed_images.Store(
@@ -78,6 +82,7 @@ class Datastore(SupportsLifespan):
         self._app_state = singleton.MemoryStore[apppkg.AppState]()
         self._current_job = singleton.MemoryStore[job.Job]()
         self._preflight = singleton.MemoryStore[preflight.Preflight]()
+        self._flight = singleton.MemoryStore[flight.Flight]()
 
     @property
     def _job_path(self) -> Path:
@@ -139,9 +144,11 @@ class Datastore(SupportsLifespan):
     def ro(self) -> Generator[RO]:
         yield self.RO(
             app_state=self._app_state,
+            images=self._images,
             calibration=self._calibration,
             job=self._current_job,
             preflight=self._preflight,
+            flight=self._flight,
         )
 
     @contextmanager
@@ -154,6 +161,7 @@ class Datastore(SupportsLifespan):
                 job=self._current_job,
                 preflight=self._preflight,
                 images=self._images,
+                flight=self._flight,
             )
 
     def start_flight_report(self):
@@ -165,8 +173,7 @@ class Datastore(SupportsLifespan):
 
             self.flight_report = flight_report.Reporter(
                 destination=dest,
-                store=self,
-                image_reader=self._images,
+                datastore=self,
             )
 
         self.flight_report.start()

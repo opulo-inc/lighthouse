@@ -13,7 +13,7 @@ from glimmer.common import lifespan, logging
 from glimmer.common.background import Scheduler, Schedulers
 from glimmer.common.events import Event
 from glimmer.common.statemachine import InvalidStateError
-from glimmer.dogfood.common.datastore import SavedEvent
+from glimmer.dogfood.common.store.errors import DoesNotExistError
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
@@ -77,8 +77,7 @@ class App:
         )
 
         self.flight = flight.Service(
-            store=self.datastore,
-            image_writer=self.datastore.images,
+            datastore=self.datastore,
             machine=flight_machine.Machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
@@ -176,14 +175,15 @@ class App:
 
     def _apply_calibration(self):
         with self.datastore.rw() as ds:
-            match ds.calibration.get_or():
-                case None:
-                    self.log.warning("calibration file does not exist, using default calibration")
-                    cal = calibration.from_pnp(self.pnp)
-                    ds.calibration.save(cal)
-                case cal:
-                    calibration.to_pnp(cal, self.pnp)
-                    self.log.info("applied calibration to pnp")
+            try:
+                cal = ds.calibration.get()
+            except DoesNotExistError:
+                self.log.warning("calibration file does not exist, using default calibration")
+                cal = calibration.from_pnp(self.pnp)
+                ds.calibration.save(cal)
+
+            calibration.to_pnp(cal, self.pnp)
+            self.log.info("applied calibration to pnp")
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
@@ -195,34 +195,35 @@ class App:
             # TODO: notify!
 
     def _setup_events(self):
-        def handle_preflight_saved(preflight_: preflight.Preflight):
-            with self.datastore.rw() as w:
-                appstate = w.app_state.get()
-                mode = appstate.mode
-
-                if mode != Mode.PREFLIGHT:
-                    return
-
-                match preflight_.outcome:
-                    case preflight.Outcome.COMPLETED:
-                        self.log.info("preflight completed, starting flight...")
-                        self._start_flight()
-                    case preflight.model.Outcome.CANCELLED:
-                        self.log.info("preflight cancelled, returning to idle...")
-                        self._change_mode(Mode.IDLE)
-                    case preflight.model.Outcome.NOT_DONE:
-                        return
-
-        def handle_saved(event: SavedEvent):
-            match event.value:
-                case preflight.Preflight() as value:
-                    handle_preflight_saved(value)
-                case calibration.Calibration() as value:
-                    self._apply_calibration()
-                case _:
-                    pass
-
+        ...
         # TODO: Re-wire events
+        # def handle_preflight_saved(preflight_: preflight.Preflight):
+        #     with self.datastore.rw() as w:
+        #         appstate = w.app_state.get()
+        #         mode = appstate.mode
+
+        #         if mode != Mode.PREFLIGHT:
+        #             return
+
+        #         match preflight_.outcome:
+        #             case preflight.Outcome.COMPLETED:
+        #                 self.log.info("preflight completed, starting flight...")
+        #                 self._start_flight()
+        #             case preflight.model.Outcome.CANCELLED:
+        #                 self.log.info("preflight cancelled, returning to idle...")
+        #                 self._change_mode(Mode.IDLE)
+        #             case preflight.model.Outcome.NOT_DONE:
+        #                 return
+
+        # def handle_saved(event: object):
+        #     match event.value:
+        #         case preflight.Preflight() as value:
+        #             handle_preflight_saved(value)
+        #         case calibration.Calibration() as value:
+        #             self._apply_calibration()
+        #         case _:
+        #             pass
+
         # self.datastore.on_saved.add_listener(handle_saved)
 
     def reload_config(self):
@@ -251,8 +252,8 @@ class App:
         self.datastore.finish_flight_report()
 
         with self.datastore.rw() as ds:
-            ds.save(flight.Flight(job=ds.job.get()))
-
+            # TODO: Move ths into the flight Service.
+            ds.flight.save(flight.Flight(job=ds.job.get()))
             self._change_mode(Mode.FLIGHT)
 
         self.datastore.start_flight_report()
@@ -267,7 +268,7 @@ class App:
                 msg = f"cannot restart flight if not in flight (current mode: {appstate.mode})"
                 raise InvalidStateError(msg)
 
-            flight_ = ds.get(flight.Flight)
+            flight_ = ds.flight.get()
             if not flight_.is_done:
                 msg = "cannot restart flight if flight is not done"
                 raise InvalidStateError(msg)
@@ -279,14 +280,14 @@ class App:
         # app as if preflight had already been run, without actually running a flight.
 
         # Initialize and confirm all feeders
-        with self.datastore.writer() as s:
+        with self.datastore.rw() as s:
             job_ = s.job.get()
             for feeder in job_.feeders.values():
                 self.feeders.initialize(feeder)
                 feeder.is_initialized = True
                 feeder.is_confirmed = True
 
-            s.save(job_)
+            s.job.save(job_)
 
         # Setup pnp state
         self.pnp.set_homed()
@@ -299,14 +300,14 @@ class App:
         return self._start_flight()
 
     def exit_flight(self):
-        with self.datastore.writer() as w:
+        with self.datastore.rw() as w:
             appstate = w.app_state.get()
 
             if appstate.mode != Mode.FLIGHT:
                 msg = f"cannot exit flight if not in flight mode (current mode: {appstate.mode})"
                 raise InvalidStateError(msg)
 
-            flight_ = w.get(flight.Flight)
+            flight_ = w.flight.get()
             if flight_.outcome is None:
                 msg = "cannot exit flight if flight is not done"
                 raise InvalidStateError(msg)

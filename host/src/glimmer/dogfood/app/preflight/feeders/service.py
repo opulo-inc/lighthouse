@@ -11,27 +11,25 @@ from typing import Final, Protocol
 
 from glimmer.common.events import Event
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.job import Job
+from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
 from .model import Check, FeederCheck
 
 
-class IDatastore(Protocol):
-    class RO(Protocol):
-        job: Final[storepkg.singleton.IReader[Job]]
-        check: Final[storepkg.singleton.IReader[Check]]
+class RO(Protocol):
+    job: Final[jobpkg.models.IReader]
+    check: Final[storepkg.singleton.IReader[Check]]
 
-    class RW(Protocol):
-        job: Final[storepkg.singleton.IWriter[Job]]
-        check: Final[storepkg.singleton.IWriter[Check]]
 
-    @contextmanager
-    def ro(self) -> Generator[RO]: ...
+class RW(Protocol):
+    job: Final[jobpkg.models.IWriter]
+    check: Final[storepkg.singleton.IWriter[Check]]
 
-    @contextmanager
-    def rw(self) -> Generator[RW]: ...
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -60,7 +58,7 @@ class Service:
             return ds.check.get()
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[Check, IDatastore.RW, Callable[[], None]]]:
+    def _mut(self) -> Generator[tuple[Check, RW, Callable[[], None]]]:
         with self.datastore.rw() as ds:
             check = ds.check.get()
 
@@ -122,7 +120,7 @@ class FeederService:
             return s.check.get().current_feeder
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[FeederCheck, IDatastore.RW, Callable[[], None]]]:
+    def _mut(self) -> Generator[tuple[FeederCheck, RW, Callable[[], None]]]:
         with self.datastore.rw() as ds:
             check = ds.check.get()
             current_feeder = check.expect_current_feeder

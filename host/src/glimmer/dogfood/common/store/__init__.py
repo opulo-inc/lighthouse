@@ -5,11 +5,13 @@
 from __future__ import annotations
 
 from . import singleton
+from .datastore import IDatastore
 from .errors import DoesNotExistError, Error, InvalidModelError, NotAModelError, NotAValueError
 
 __all__ = [
     "DoesNotExistError",
     "Error",
+    "IDatastore",
     "InvalidModelError",
     "NotAModelError",
     "NotAValueError",

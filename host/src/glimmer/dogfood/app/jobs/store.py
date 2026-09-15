@@ -13,7 +13,7 @@ from typing import Final, Protocol, override
 
 from glimmer.common import logging, pathlib_ext
 from glimmer.dogfood.app import job as jobpkg
-from glimmer.dogfood.common.datastore.errors import DoesNotExistError
+from glimmer.dogfood.common.store import DoesNotExistError
 
 
 class IStore(Protocol):

@@ -10,29 +10,27 @@ from dataclasses import dataclass, field
 from typing import Final, Protocol, override
 
 from glimmer.common.events import Event
+from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.job import Job
 from glimmer.dogfood.app.preflight import fiducial
 from glimmer.dogfood.common import store as storepkg
 
 from .model import BoardCheck, BoardState, Check, State
 
 
-class IDatastore(Protocol):
-    class RO(Protocol):
-        job: Final[storepkg.singleton.IReader[Job]]
-        check: Final[storepkg.singleton.IReader[Check]]
+class RO(Protocol):
+    job: Final[jobpkg.models.IReader]
+    check: Final[storepkg.singleton.IReader[Check]]
 
-    class RW(Protocol):
-        job: Final[storepkg.singleton.IWriter[Job]]
-        check: Final[storepkg.singleton.IWriter[Check]]
-        images: Final[managed_images.IWriter]
 
-    @contextmanager
-    def ro(self) -> Generator[RO]: ...
+class RW(Protocol):
+    job: Final[jobpkg.models.IWriter]
+    check: Final[storepkg.singleton.IWriter[Check]]
+    images: Final[managed_images.IWriter]
 
-    @contextmanager
-    def rw(self) -> Generator[RW]: ...
+
+class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+    pass
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -126,7 +124,7 @@ class BoardService:
             return ds.check.get().current_board
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[BoardCheck, IDatastore.RW, Callable[[], None]]]:
+    def _mut(self) -> Generator[tuple[BoardCheck, RW, Callable[[], None]]]:
         with self.datastore.rw() as ds:
             check = ds.check.get()
             current_board = check.expect_current_board
@@ -174,11 +172,11 @@ class _FiducialDatastore:
     datastore: IDatastore
 
     @dataclass(frozen=True)
-    class RO:
+    class _RO:
         check: Final[storepkg.singleton.IReader[fiducial.Check]]
 
     @dataclass(frozen=True)
-    class RW:
+    class _RW:
         check: Final[storepkg.singleton.IWriter[fiducial.Check]]
         images: Final[managed_images.IWriter]
 
@@ -205,18 +203,18 @@ class _FiducialDatastore:
             return value
 
     @contextmanager
-    def ro(self) -> Generator[RO]:
+    def ro(self) -> Generator[_RO]:
         with self.datastore.ro() as ds:
-            yield self.RO(
+            yield self._RO(
                 check=self._FiducialReader(
                     parent=ds.check,
                 )
             )
 
     @contextmanager
-    def rw(self) -> Generator[RW]:
+    def rw(self) -> Generator[_RW]:
         with self.datastore.rw() as ds:
-            yield self.RW(
+            yield self._RW(
                 check=self._FiducialWriter(
                     parent=ds.check,
                 ),

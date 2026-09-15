@@ -6,13 +6,24 @@ from __future__ import annotations
 
 import dataclasses
 import threading
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, Protocol, cast
+
+
+class IDatastore[RO, RW](Protocol):
+    """Simple base interface for a group of stores, providing read-only and read-write access."""
+
+    @contextmanager
+    def ro(self) -> Generator[RO]: ...
+
+    @contextmanager
+    def rw(self) -> Generator[RW]: ...
 
 
 @dataclass(frozen=True)
-class _DatastoreStubBase:
+class _StubBase:
     _mu: threading.RLock = field(default_factory=threading.RLock, init=False)
 
     @contextmanager
@@ -31,7 +42,7 @@ def create_datastore_stub[DS](cls: type[DS], **kwargs: Any) -> DS:
     DynDatastore = dataclasses.make_dataclass(  # noqa: N806
         cls_name=f"{cls.__name__}Stub",
         fields=kwargs.keys(),
-        bases=(_DatastoreStubBase,),
+        bases=(_StubBase,),
         frozen=True,
         kw_only=True,
         slots=True,

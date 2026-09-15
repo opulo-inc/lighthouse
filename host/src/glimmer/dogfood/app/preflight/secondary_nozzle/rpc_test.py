@@ -18,8 +18,8 @@ from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import rpc
+from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
-from glimmer.dogfood.common.store.testing import create_datastore_stub
 from glimmer.vision.image import VisionImage
 
 from . import model as m
