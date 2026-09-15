@@ -11,7 +11,7 @@ from typing import override
 from glimmer.common import logging
 from glimmer.common.aio.process import Process
 from glimmer.common.aio.runner_thread import RunnerThread
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.threading.promise import Promise
 
 from .errors import StreamingError
@@ -28,7 +28,7 @@ class UstreamerStreamer(ICameraStreamer):
         self.name = name
         self.port = port
         self.config = config
-        self.on_stream_stopped = Event[CapturedException | None]()
+        self.on_stream_stopped = Emitter[CapturedException | None]()
         self._log = logging.named(f"camera:{name}:ustreamer")
 
         self._log_file = Path(f"./{self.name}-ustreamer.log")

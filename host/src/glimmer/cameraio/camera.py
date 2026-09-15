@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import override
 
 from glimmer.common import canvas2d, logging
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .errors import ControlsNotSupportedError, SnapshotNotSupportedError, StreamingNotSupportedError
@@ -26,7 +26,7 @@ from .types import (
 
 class Camera(ICamera):
     name: str
-    on_state_changed: Event[CameraState]
+    on_state_changed: Emitter[CameraState]
 
     def __init__(
         self,

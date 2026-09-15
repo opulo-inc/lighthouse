@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
@@ -67,7 +67,7 @@ class SavedEvent:
 class Service:
     datastore: Final[IDatastore]
     machine: Final[Machine]
-    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
+    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
 
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)

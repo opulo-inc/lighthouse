@@ -12,10 +12,6 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Any, Protocol, override, runtime_checkable
 
-from . import logging
-
-_LOG = logging.named("events")
-
 type Callback[**T] = Callable[T, Any]
 
 
@@ -26,11 +22,11 @@ class Listen[**T](Protocol):
     narrowing interfaces for testing, and stubbing.
     """
 
-    def __call__(self, callback: Callback[T]) -> RemoveListener: ...
+    def __call__(self, callback: Callback[T]) -> ListenerRemover: ...
 
 
 @dataclass(slots=True, repr=False, frozen=True)
-class RemoveListener(AbstractContextManager):
+class ListenerRemover(AbstractContextManager):
     """A callable that removes a listener when called, returned by `Listen` and `IListenable.add_listener()`.
 
     Presented as a small wrapper instead of a bare callable so that it can be used as a context manager to automatically
@@ -60,7 +56,7 @@ class IListenable[**T](Protocol):
 
     @property
     def has_listeners(self) -> bool: ...
-    def add_listener(self, callback: Callback[T]) -> RemoveListener: ...
+    def add_listener(self, callback: Callback[T]) -> ListenerRemover: ...
     def remove_listener(self, callback: Callback[T]) -> None: ...
     def remove_listeners(self) -> None: ...
 
@@ -75,14 +71,12 @@ class Emit[**T](Protocol):
     def __call__(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
 
-# TODO: Rename this to emitter
-class IEvent[**T](Listen[T], IListenable[T], Protocol):
+class IEmitter[**T](Listen[T], IListenable[T], Protocol):
     def emit(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
 
 
-# TODO: Rename this to emitter
 @dataclass(kw_only=True, slots=True, repr=False, frozen=True)
-class Event[**T](IEvent[T]):
+class Emitter[**T](IEmitter[T]):
     _listeners: ListenerSet[Callback] = field(init=False, default_factory=lambda: ListenerSet())  # noqa: PLW0108 - lambda to avoid circular reference
 
     @override
@@ -119,7 +113,7 @@ class Event[**T](IEvent[T]):
             raise ValueError(msg)
 
         self._listeners.add(callback)
-        return RemoveListener(functools.partial(self.remove_listener, callback))
+        return ListenerRemover(functools.partial(self.remove_listener, callback))
 
     __call__ = add_listener
 
@@ -129,7 +123,7 @@ class Event[**T](IEvent[T]):
 
 
 @dataclass(kw_only=True, slots=True, repr=False, frozen=True)
-class OneShotEmitter[**T](Event[T]):
+class OneShotEmitter[**T](Emitter[T]):
     @override
     def emit(self, *args: T.args, **kwargs: T.kwargs):
         super().emit(*args, **kwargs)
@@ -164,7 +158,7 @@ class EmitErrors(ExceptionGroup):
     """An exception group that gathers exceptions raised by event listeners during an `emit()` call."""
 
     @classmethod
-    def flatten(cls, emitter: Event, errs: Iterable[EmitErrors | Exception]) -> EmitErrors:
+    def flatten(cls, emitter: Emitter, errs: Iterable[EmitErrors | Exception]) -> EmitErrors:
         collected = []
 
         for err in errs:

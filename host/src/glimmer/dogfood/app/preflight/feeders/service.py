@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.common import store as storepkg
@@ -41,7 +41,7 @@ class SavedEvent:
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
-    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
+    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
     on_done: Final[Callable[[], None]] | None = None
 
     current_feeder: FeederService = field(init=False)
@@ -113,7 +113,7 @@ class Service:
 class FeederService:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
-    on_saved: Final[Event[SavedEvent]]
+    on_saved: Final[Emitter[SavedEvent]]
 
     def get(self) -> FeederCheck | None:
         with self.datastore.ro() as s:

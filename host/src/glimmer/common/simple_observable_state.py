@@ -7,7 +7,7 @@ from typing import overload
 
 import pydantic
 
-from .events import Event, Listen
+from .events import Emitter, Listen
 from .pydantic_ext import model_replace
 
 type Getter[T] = Callable[[], T]
@@ -24,10 +24,10 @@ class SimpleObservableState[T: pydantic.BaseModel]:
     )
 
     _value: T
-    event: Event[T]
+    event: Emitter[T]
 
     @classmethod
-    def create[S: pydantic.BaseModel](cls, default: S) -> tuple[Getter[S], Setter[S], Updater[S], Event[S]]:
+    def create[S: pydantic.BaseModel](cls, default: S) -> tuple[Getter[S], Setter[S], Updater[S], Emitter[S]]:
         """Convenience constructor that returns a tuple with the getter, setter, updater, and event.
 
         Example:
@@ -43,7 +43,7 @@ class SimpleObservableState[T: pydantic.BaseModel]:
     def __init__(self, default: T):
         super().__init__()
         self._value = default
-        self.event = Event()
+        self.event = Emitter()
 
     @property
     def on_changed(self) -> Listen[T]:

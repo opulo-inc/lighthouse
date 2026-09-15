@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import override
 
 from glimmer.cameraio.types import CapturedException, ICameraStreamer
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 
 
 class ExternalStreamer(ICameraStreamer):
@@ -21,7 +21,7 @@ class ExternalStreamer(ICameraStreamer):
         super().__init__()
         self.name = name
         self.url = url
-        self.on_stream_stopped = Event[CapturedException | None]()
+        self.on_stream_stopped = Emitter[CapturedException | None]()
 
     @override
     def is_streaming(self):

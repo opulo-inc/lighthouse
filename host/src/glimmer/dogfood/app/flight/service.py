@@ -9,7 +9,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError
@@ -59,7 +59,7 @@ class SavedEvent:
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
-    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
+    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
 
     @contextmanager
     def _writer(self) -> Generator[tuple[Flight, RW]]:

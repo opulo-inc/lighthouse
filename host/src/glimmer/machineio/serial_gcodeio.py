@@ -9,7 +9,7 @@ from loglady import CapturedException
 from serial import SerialException
 
 from glimmer.common import logging
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
 
@@ -44,8 +44,8 @@ class SerialGCodeIO(IGCodeIO):
 
         self.state, _, self._update_state, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
 
-        self.on_connected = Event[str]()
-        self.on_disconnected = Event[Exception | None]()
+        self.on_connected = Emitter[str]()
+        self.on_disconnected = Emitter[Exception | None]()
 
     @override
     def send(self, cmd: str) -> Promise[str]:

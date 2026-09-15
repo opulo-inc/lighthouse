@@ -10,7 +10,7 @@ import pydantic
 from loglady import CapturedException
 
 from glimmer.common.canvas2d import IImageBitmap, ImageTransforms
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
 from glimmer.common.pydantic_ext import model_replace
 
@@ -23,7 +23,7 @@ CameraControls = v4l2.Controls
 
 class ICamera(Protocol):
     name: str
-    on_state_changed: Event[CameraState]
+    on_state_changed: Emitter[CameraState]
 
     def state(self) -> CameraState: ...
     def supports_streaming(self) -> bool: ...
@@ -175,7 +175,7 @@ class CameraSettings(pydantic.BaseModel):
 class ICameraStreamer(Protocol):
     """A streamer is responsible for starting and stopping video capture and streaming over HTTP."""
 
-    on_stream_stopped: Event[CapturedException | None]
+    on_stream_stopped: Emitter[CapturedException | None]
 
     def is_streaming(self) -> bool: ...
     def stream_url(self) -> str: ...

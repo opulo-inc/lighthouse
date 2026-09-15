@@ -16,7 +16,7 @@ from typing import Final, Literal, override
 import pyinstrument
 
 from glimmer.common import logging
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.lifespan import SupportsLifespan
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.common.threading.base import BaseThread
@@ -44,8 +44,8 @@ class Worker(SupportsLifespan):
     enable_profiling: Final[bool] = False
 
     state: State = field(init=False, default=State.INITIAL)
-    on_state_changed: Final[Event[State]] = field(default_factory=Event, init=False, repr=False)
-    on_error: Final[Event[BaseException]] = field(default_factory=Event, init=False, repr=False)
+    on_state_changed: Final[Emitter[State]] = field(default_factory=Emitter, init=False, repr=False)
+    on_error: Final[Emitter[BaseException]] = field(default_factory=Emitter, init=False, repr=False)
     error: BaseException | None = field(init=False, default=None)
 
     _thread: BaseThread = field(init=False, repr=False)

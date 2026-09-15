@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Final, Literal, override
 
 from glimmer.common import lifespan, logging
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 
 from .model import LastAction, LastActionType, PauseContext, PausedOn
 from .service import Service
@@ -20,8 +20,8 @@ from .worker import Worker
 class Autopilot(lifespan.SupportsLifespan):
     flight: Final[Service]
 
-    on_state_changed: Final[Event[AutopilotState]] = field(default_factory=Event, init=False, repr=False)
-    on_advanced: Final[Event[LastAction]] = field(default_factory=Event, init=False, repr=False)
+    on_state_changed: Final[Emitter[AutopilotState]] = field(default_factory=Emitter, init=False, repr=False)
+    on_advanced: Final[Emitter[LastAction]] = field(default_factory=Emitter, init=False, repr=False)
 
     log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("autopilot"))
     _worker: Worker = field(init=False, repr=False)

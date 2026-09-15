@@ -11,7 +11,7 @@ from typing import Final
 from glimmer.cameraio import CameraIO, ICameraIO
 from glimmer.common import lifespan, logging
 from glimmer.common.background import Scheduler, Schedulers
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.common.store.errors import DoesNotExistError
 from glimmer.machineio import IMachineIO
@@ -47,7 +47,7 @@ class App:
     flight: flight.Service = field(init=False)
     autopilot: flight.Autopilot = field(init=False)
 
-    on_state_saved: Final[Event[StateSavedEvent]] = field(default_factory=Event)
+    on_state_saved: Final[Emitter[StateSavedEvent]] = field(default_factory=Emitter)
 
     def __post_init__(self):
         with self.datastore.rw() as ds:

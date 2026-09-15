@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol, override
 
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.preflight import fiducial
@@ -42,7 +42,7 @@ class SavedEvent:
 class Service:
     datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
-    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
+    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
     on_done: Final[Callable[[], None]] | None = None
 
     current_board: BoardService = field(init=False)
@@ -109,7 +109,7 @@ class Service:
 class BoardService:
     datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
-    on_saved: Final[Event[SavedEvent]]
+    on_saved: Final[Emitter[SavedEvent]]
 
     current_fiducial: fiducial.Service = field(init=False)
 

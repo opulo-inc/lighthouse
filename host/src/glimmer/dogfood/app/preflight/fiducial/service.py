@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.preflight import measurement
@@ -41,7 +41,7 @@ class SavedEvent:
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
-    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
+    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
 
     def get(self) -> Check:
         with self.datastore.ro() as ds:

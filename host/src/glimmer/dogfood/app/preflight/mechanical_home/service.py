@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
@@ -38,7 +38,7 @@ class Service:
     machine: Final[IMachine]
     datastore: Final[IDatastore]
     on_done: Final[Callable[[], None]] | None = None
-    on_saved: Final[Event[SavedEvent]] = field(default_factory=Event)
+    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
 
     def get(self) -> Check:
         with self.datastore.ro() as ds:

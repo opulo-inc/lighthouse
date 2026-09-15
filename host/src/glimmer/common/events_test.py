@@ -7,7 +7,7 @@ from typing import assert_type
 
 import pytest
 
-from .events import Event
+from .events import Emitter
 
 
 class CallRecorder:
@@ -20,7 +20,7 @@ class CallRecorder:
 
 
 def test_event():
-    event = Event()
+    event = Emitter()
     callback = CallRecorder()
 
     dispose = event(callback)
@@ -34,7 +34,7 @@ def test_event():
 
 
 def test_event_with_args():
-    event = Event[int, str]()
+    event = Emitter[int, str]()
 
     _ = assert_type(event.emit, Callable[[int, str], None])
 
@@ -47,7 +47,7 @@ def test_event_with_args():
 
 
 def test_remove_listener_context():
-    event = Event()
+    event = Emitter()
     callback = CallRecorder()
 
     with event(callback):
@@ -59,7 +59,7 @@ def test_remove_listener_context():
 
 
 def test_remove_listener_context_exception():
-    event = Event()
+    event = Emitter()
     callback = CallRecorder()
 
     with pytest.raises(ValueError, match="test exception"):  # noqa: PT012, SIM117
@@ -73,7 +73,7 @@ def test_remove_listener_context_exception():
 
 
 def test_add_listener_during_callback():
-    event = Event()
+    event = Emitter()
 
     callback2 = CallRecorder()
 
@@ -92,7 +92,7 @@ def test_add_listener_during_callback():
 
 
 def test_remove_listener_during_callback():
-    event = Event()
+    event = Emitter()
 
     callback2 = CallRecorder()
 

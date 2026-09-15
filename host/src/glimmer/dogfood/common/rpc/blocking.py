@@ -16,7 +16,7 @@ from ulid import ULID
 
 from glimmer.common import background, jsonrpc
 from glimmer.common.aio.types import AsyncFunction, is_async_function
-from glimmer.common.events import Event
+from glimmer.common.events import Emitter
 from glimmer.common.time_ext import time_ms
 
 
@@ -30,8 +30,8 @@ class Tracker:
 
     max_completed_len: int = 2
 
-    on_started: Event[Span] = field(init=False, default_factory=Event)
-    on_completed: Event[Span] = field(init=False, default_factory=Event)
+    on_started: Emitter[Span] = field(init=False, default_factory=Emitter)
+    on_completed: Emitter[Span] = field(init=False, default_factory=Emitter)
 
     _pending: dict[ULID, Span] = field(default_factory=dict, init=False)
     _completed: deque[Span] = field(init=False)

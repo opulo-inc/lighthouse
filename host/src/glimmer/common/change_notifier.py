@@ -23,7 +23,7 @@ from typing import Concatenate, Protocol, cast, overload, override, runtime_chec
 from glimmer.common import events, logging
 
 type VoidCallback = events.Callback[[]]
-type RemoveListener = events.RemoveListener
+type RemoveListener = events.ListenerRemover
 
 _log = logging.named("change_notifier")
 
@@ -37,12 +37,12 @@ class SupportsNotifyListeners(Protocol):
 class ChangeNotifier(events.IListenable, SupportsNotifyListeners):
     """A type that can notify listeners of changes."""
 
-    __change_event: events.Event = field(
+    __change_emitter: events.Emitter = field(
         init=False,
         repr=False,
         compare=False,
         hash=False,
-        default_factory=events.Event,
+        default_factory=events.Emitter,
     )
     __trace_notify: bool = field(
         init=False,
@@ -66,24 +66,24 @@ class ChangeNotifier(events.IListenable, SupportsNotifyListeners):
                 show_locals=False,
             )
 
-        self.__change_event.emit()
+        self.__change_emitter.emit()
 
     @property
     @override
     def has_listeners(self) -> bool:
-        return self.__change_event.has_listeners
+        return self.__change_emitter.has_listeners
 
     @override
     def add_listener(self, callback: VoidCallback) -> RemoveListener:
-        return self.__change_event(callback)
+        return self.__change_emitter(callback)
 
     @override
     def remove_listener(self, callback: VoidCallback) -> None:
-        self.__change_event.remove_listener(callback)
+        self.__change_emitter.remove_listener(callback)
 
     @override
     def remove_listeners(self) -> None:
-        self.__change_event.remove_listeners()
+        self.__change_emitter.remove_listeners()
 
 
 def enable_notify_listeners_trace(target: ChangeNotifier):
