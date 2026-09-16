@@ -31,6 +31,7 @@ def machine() -> IMachine:
 
 @pytest.fixture
 def feeders(example_job: job.Job) -> list[job.Feeder]:
+    # TODO: Shouldn't the service be able to do this?
     return list(example_job.feeders_for_preflight)
 
 
@@ -38,7 +39,6 @@ def feeders(example_job: job.Job) -> list[job.Feeder]:
 def datastore(example_job: job.Job, feeders: list[job.Feeder]) -> IDatastore:
     return create_datastore_stub(
         IDatastore,
-        job=MemoryStore(example_job),
         check=MemoryStore(m.Check.create(feeders=feeders)),
     )
 
@@ -47,10 +47,12 @@ def datastore(example_job: job.Job, feeders: list[job.Feeder]) -> IDatastore:
 def service(
     machine: IMachine,
     datastore: IDatastore,
+    job_service: job.Service,
 ) -> Service:
     return Service(
         machine=machine,
         datastore=datastore,
+        job=job_service,
         on_changed=Emitter(),
         on_done=Emitter(),
     )

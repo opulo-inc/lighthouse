@@ -22,13 +22,10 @@ from .model import Check, State
 
 class RO(Protocol):
     check: Final[storepkg.singleton.IReader[Check]]
-    calibration: Final[calpkg.IReader]
 
 
 class RW(Protocol):
     check: Final[storepkg.singleton.IWriter[Check]]
-    calibration: Final[calpkg.IWriter]
-    images: Final[managed_images.IWriter]
 
 
 class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
@@ -39,6 +36,8 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
+    calibration: Final[calpkg.Service]
+    images: Final[managed_images.IWriter]
     on_changed: Final[Emitter[Check]]
     on_done: Final[Emitter[Check]]
 
@@ -60,10 +59,8 @@ class Service:
             notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, ds, _):
-            calibration = ds.calibration.get()
-            # TODO: Better
-            assert calibration is not None
+        with self._mut() as (check, _, _):
+            calibration = self.calibration.get()
 
             rough_position = calibration.nominal_visual_home_position
             was_previously_homed = self.machine.is_visually_homed()
@@ -86,7 +83,7 @@ class Service:
             return check
 
     def measure(self) -> Check:
-        with self._mut() as (check, ds, notify):
+        with self._mut() as (check, _, notify):
             if check.state == State.STARTED:
                 self.move_to_initial()
 
@@ -99,7 +96,7 @@ class Service:
             )
 
             result = measurement.save_result_image(
-                ds.images,
+                self.images,
                 result,
             )
 

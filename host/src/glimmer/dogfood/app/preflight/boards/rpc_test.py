@@ -34,7 +34,7 @@ def datastore(
 ) -> IDatastore:
     return create_datastore_stub(
         IDatastore,
-        job=MemoryStore(example_job),
+        # TODO: Why is this needed? Shouldn't the service do this?
         check=MemoryStore(
             m.Check.create(
                 boards=list(example_job.enabled_boards),
@@ -62,10 +62,11 @@ def confirmed_boards(datastore: IDatastore) -> None:
 
 
 @pytest.fixture
-def service(machine: IMachine, datastore: IDatastore) -> Service:
+def service(machine: IMachine, datastore: IDatastore, job_service: job.Service) -> Service:
     return Service(
         machine=machine,
         datastore=datastore,
+        job=job_service,
         on_changed=Emitter(),
         on_done=Emitter(),
     )

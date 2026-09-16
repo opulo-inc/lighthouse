@@ -19,12 +19,10 @@ from .model import Check, FeederCheck
 
 
 class RO(Protocol):
-    job: Final[jobpkg.models.IReader]
     check: Final[storepkg.singleton.IReader[Check]]
 
 
 class RW(Protocol):
-    job: Final[jobpkg.models.IWriter]
     check: Final[storepkg.singleton.IWriter[Check]]
 
 
@@ -36,6 +34,7 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
+    job: Final[jobpkg.Service]
     on_changed: Final[Emitter[Check]]
     on_done: Final[Emitter[Check]]
 
@@ -45,6 +44,7 @@ class Service:
         self.current_feeder = FeederService(
             datastore=self.datastore,
             machine=self.machine,
+            job=self.job,
             on_changed=self.on_changed,
         )
 
@@ -66,8 +66,8 @@ class Service:
             notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, ds, notify):
-            job = ds.job.get()
+        with self._mut() as (check, _, notify):
+            job = self.job.get()
 
             check.start_checking_presence()
             notify()
@@ -104,6 +104,7 @@ class Service:
 class FeederService:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
+    job: Final[jobpkg.Service]
     on_changed: Final[Emitter[Check]]
 
     def get(self) -> FeederCheck | None:
@@ -158,16 +159,12 @@ class FeederService:
             return feeder
 
     def confirm_pick_position(self) -> FeederCheck:
-        with self._mut() as (feeder, ds, notify):
-            job = ds.job.get()
+        with self._mut() as (feeder, _, notify):
+            job = self.job.get()
 
             feeder.confirm()
 
-            # TODO: Does modifying the job here cause issues because it doesn't trigger an event?
-            # Should services take an "Events" bag so that multiple services can emit on the same
-            # channels?
-            # TODO: IT DOES, USE THE JOB SERVICE INSTEAD
-            ds.job.save(job)
+            self.job.save(job)
             notify()
 
             self.machine.move_nozzle_to_safe_z(feeder.feeder.nozzle)

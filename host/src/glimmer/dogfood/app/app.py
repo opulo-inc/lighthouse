@@ -13,7 +13,6 @@ from glimmer.common import lifespan, logging
 from glimmer.common.background import Scheduler, Schedulers
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError
-from glimmer.dogfood.common.store.errors import DoesNotExistError
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
@@ -38,6 +37,7 @@ class App:
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
     events: Final[Events] = field(default_factory=Events)
+    calibration: calibration.Service = field(init=False)
     job: job.Service = field(init=False)
     feeders: feeders.IService = field(init=False)
     preflight: preflight.Service = field(init=False)
@@ -49,6 +49,11 @@ class App:
     def __post_init__(self):
         with self.datastore.rw() as ds:
             ds.app_state.save(AppState())
+
+        self.calibration = calibration.Service(
+            datastore=self.datastore,
+            on_changed=self.events.calibration_changed,
+        )
         self._apply_calibration()
 
         self.feeders = feeders.Service.create(
@@ -73,6 +78,9 @@ class App:
                 pnp=self.pnp,
                 feeders=self.feeders,
             ),
+            job=self.job,
+            calibration=self.calibration,
+            images=self.datastore.images,
         )
 
         self.flight = flight.Service(
@@ -178,15 +186,11 @@ class App:
         self.log.success("shutdown complete")
 
     def _apply_calibration(self):
-        with self.datastore.rw() as ds:
-            try:
-                cal = ds.calibration.get()
-            except DoesNotExistError:
-                self.log.warning("calibration file does not exist, using default calibration")
-                cal = calibration.from_pnp(self.pnp)
-                ds.calibration.save(cal)
-
-            calibration.to_pnp(cal, self.pnp)
+        if self.calibration.get_or() is None:
+            self.log.warning("no calibration found, using default calibration from pnp")
+            self.calibration.copy_from_pnp(self.pnp)
+        else:
+            self.calibration.apply_to_pnp(self.pnp)
             self.log.info("applied calibration to pnp")
 
     def _change_mode(self, new_mode: Mode):

@@ -12,7 +12,7 @@ import pytest_asyncio
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app.calibration.model import Calibration
+from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
@@ -40,23 +40,24 @@ def datastore() -> IDatastore:
     return create_datastore_stub(
         IDatastore,
         check=MemoryStore(m.Check()),
-        calibration=MemoryStore(
-            Calibration(
-                nominal_visual_home_position=REFERENCE_POSITION.xy,
-                workplane_z=REFERENCE_POSITION.z,
-                primary_nozzle_offset=INITIAL_OFFSET,
-            )
-        ),
     )
 
 
 @pytest.fixture
-def service(machine: IMachine, datastore: IDatastore) -> Service:
+def service(machine: IMachine, datastore: IDatastore, calibration_service: calpkg.Service) -> Service:
+    calibration_service.save(
+        calpkg.Calibration(
+            nominal_visual_home_position=REFERENCE_POSITION.xy,
+            workplane_z=REFERENCE_POSITION.z,
+            primary_nozzle_offset=INITIAL_OFFSET,
+        )
+    )
     return Service(
         machine=machine,
         datastore=datastore,
         on_changed=Emitter(),
         on_done=Emitter(),
+        calibration=calibration_service,
     )
 
 
@@ -80,6 +81,7 @@ async def test_basic_flow(
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
+    calibration_service: calpkg.Service,
 ):
     await client.call("preflight.primary_nozzle.start", result_type=Check)
     check = await client.call("preflight.primary_nozzle.move_to_reference", result_type=Check)
@@ -111,11 +113,8 @@ async def test_basic_flow(
     assert check.outcome == Outcome.COMPLETED
 
     # Check calibration
-    with datastore.ro() as ds:
-        calibration = ds.calibration.get()
-
-    assert calibration is not None
-    assert calibration.primary_nozzle_offset == expected_offset
+    cal = calibration_service.get()
+    assert cal.primary_nozzle_offset == expected_offset
 
     # Check notifications
     notified = list(client.notifications.of_type(type=Check))

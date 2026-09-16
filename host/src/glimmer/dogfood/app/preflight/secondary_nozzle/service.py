@@ -22,12 +22,10 @@ from .model import Check, State
 
 class RO(Protocol):
     check: Final[storepkg.singleton.IReader[Check]]
-    calibration: Final[calpkg.IReader]
 
 
 class RW(Protocol):
     check: Final[storepkg.singleton.IWriter[Check]]
-    calibration: Final[calpkg.IWriter]
     images: Final[managed_images.IWriter]
 
 
@@ -39,6 +37,7 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
+    calibration: Final[calpkg.Service]
     on_changed: Final[Emitter[Check]]
     on_done: Final[Emitter[Check]]
 
@@ -60,11 +59,9 @@ class Service:
             notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, ds, _):
-            cal = ds.calibration.get()
-            assert cal is not None
-
+        with self._mut() as (check, _, _):
             machine = self.machine
+            cal = self.calibration.get()
 
             name = machine.get_secondary_nozzle_name()
             reference = cal.bottom_camera_position
@@ -147,11 +144,9 @@ class Service:
         return check
 
     def _save_offset(self, confirmed_offset: Vec3):
-        with self.datastore.rw() as ds:
-            cal = ds.calibration.get()
-            assert cal is not None
-            cal.secondary_nozzle_offset = confirmed_offset
-            ds.calibration.save(cal)
+        cal = self.calibration.get()
+        cal.secondary_nozzle_offset = confirmed_offset
+        self.calibration.save(cal)
 
         self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
 

@@ -39,7 +39,6 @@ def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
     return create_datastore_stub(
         IDatastore,
         check=MemoryStore(m.Check()),
-        calibration=MemoryStore(calpkg.Calibration()),
         images=image_saver,
     )
 
@@ -48,10 +47,12 @@ def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
 def service(
     machine: IMachine,
     datastore: IDatastore,
+    calibration_service: calpkg.Service,
 ) -> Service:
     return Service(
         machine=machine,
         datastore=datastore,
+        calibration=calibration_service,
         on_changed=Emitter(),
         on_done=Emitter(),
     )
@@ -242,16 +243,14 @@ async def test_measure_fail_and_retry_flow(
 
 @pytest.mark.asyncio
 async def test_measure_and_fail_manual_flow(
-    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
+    calibration_service: calpkg.Service,
 ):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
-    with datastore.rw() as ds:
-        cal = ds.calibration.get()
-        assert cal is not None
-        cal.nominal_visual_home_position = Vec2(42, 24)
-        ds.calibration.save(cal)
+    cal = calibration_service.get()
+    cal.nominal_visual_home_position = Vec2(42, 24)
+    calibration_service.save(cal)
 
     check = await client.call("preflight.visual_home.start", result_type=Check)
     assert check.state == "started"
@@ -276,18 +275,16 @@ async def test_measure_and_fail_manual_flow(
 
 @pytest.mark.asyncio
 async def test_adjust_position_behavior(
-    datastore: IDatastore,
+    calibration_service: calpkg.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
 ):
     # Explicit tests for how adjust_position and measure interact, ensuring that the position is restored when a
     # measurement fails and is saved when it succeeds.
-    with datastore.rw() as ds:
-        cal = ds.calibration.get()
-        assert cal is not None
-        cal.nominal_visual_home_position = Vec2(42, 24)
-        ds.calibration.save(cal)
+    cal = calibration_service.get()
+    cal.nominal_visual_home_position = Vec2(42, 24)
+    calibration_service.save(cal)
 
     await client.call("preflight.visual_home.start")
 

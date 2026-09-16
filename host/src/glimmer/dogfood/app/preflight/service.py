@@ -42,16 +42,11 @@ type CheckService = (
 
 
 class RO(Protocol):
-    job: Final[jobpkg.models.IReader]
-    calibration: Final[calpkg.IReader]
     preflight: Final[IReader]
 
 
 class RW(Protocol):
-    job: Final[jobpkg.models.IWriter]
-    calibration: Final[calpkg.IWriter]
     preflight: Final[IWriter]
-    images: Final[managed_images.IWriter]
 
 
 class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
@@ -62,6 +57,9 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
 class Service:
     datastore: Final[IDatastore]
     machine: Final[Machine]
+    job: Final[jobpkg.Service]
+    calibration: Final[calpkg.Service]
+    images: Final[managed_images.IWriter]
     on_changed: Final[Emitter[Preflight]]
     on_done: Final[Emitter[tuple[Preflight, Outcome]]]
 
@@ -103,6 +101,8 @@ class Service:
             on_changed=Emitter(),
             on_done=Emitter(),
             machine=self.machine.visual_home,
+            calibration=self.calibration,
+            images=self.images,
         )
         self.visual_home.on_done(self._handle_step_done)
 
@@ -115,6 +115,7 @@ class Service:
             on_changed=Emitter(),
             on_done=Emitter(),
             machine=self.machine.primary_nozzle,
+            calibration=self.calibration,
         )
         self.primary_nozzle.on_done(self._handle_step_done)
 
@@ -127,6 +128,7 @@ class Service:
             on_changed=Emitter(),
             on_done=Emitter(),
             machine=self.machine.bottom_camera,
+            calibration=self.calibration,
         )
         self.bottom_camera.on_done(self._handle_step_done)
 
@@ -139,6 +141,7 @@ class Service:
             on_changed=Emitter(),
             on_done=Emitter(),
             machine=self.machine.secondary_nozzle,
+            calibration=self.calibration,
         )
         self.secondary_nozzle.on_done(self._handle_step_done)
 
@@ -151,6 +154,7 @@ class Service:
             on_changed=Emitter(),
             on_done=Emitter(),
             machine=self.machine.feeders,
+            job=self.job,
         )
         self.feeders.on_done(self._handle_step_done)
 
@@ -163,6 +167,7 @@ class Service:
             on_changed=Emitter(),
             on_done=Emitter(),
             machine=self.machine.boards,
+            job=self.job,
         )
         self.boards.on_done(self._handle_step_done)
 
@@ -175,6 +180,7 @@ class Service:
             on_changed=Emitter(),
             on_done=Emitter(),
             machine=self.machine.review,
+            calibration=self.calibration,
         )
         self.review.on_done(self._handle_step_done)
 
@@ -269,17 +275,12 @@ class Service:
 
 @dataclass(frozen=True)
 class _CheckRO[T]:
-    job: Final[jobpkg.models.IReader]
-    calibration: Final[calpkg.IReader]
     check: Final[storepkg.singleton.IReader[T]]
 
 
 @dataclass(frozen=True)
 class _CheckRW[T]:
-    job: Final[jobpkg.models.IWriter]
-    calibration: Final[calpkg.IWriter]
     check: Final[storepkg.singleton.IWriter[T]]
-    images: Final[managed_images.IWriter]
 
 
 @dataclass(frozen=True)
@@ -292,8 +293,6 @@ class _CheckDatastore[T]:
     def ro(self) -> Generator[_CheckRO[T]]:
         with self.parent.ro() as ds:
             yield _CheckRO(
-                job=ds.job,
-                calibration=ds.calibration,
                 check=storepkg.singleton.ChildReader(
                     parent=ds.preflight,
                     to_child=self.getter,
@@ -304,9 +303,6 @@ class _CheckDatastore[T]:
     def rw(self) -> Generator[_CheckRW[T]]:
         with self.parent.rw() as ds:
             yield _CheckRW(
-                job=ds.job,
-                calibration=ds.calibration,
-                images=ds.images,
                 check=storepkg.singleton.ChildWriter(
                     parent=ds.preflight,
                     to_child=self.getter,

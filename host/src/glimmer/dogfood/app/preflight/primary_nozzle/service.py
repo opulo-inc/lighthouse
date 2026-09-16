@@ -20,12 +20,10 @@ from .model import Check
 
 class RO(Protocol):
     check: Final[storepkg.singleton.IReader[Check]]
-    calibration: Final[calpkg.IReader]
 
 
 class RW(Protocol):
     check: Final[storepkg.singleton.IWriter[Check]]
-    calibration: Final[calpkg.IWriter]
 
 
 class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
@@ -36,6 +34,7 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
+    calibration: Final[calpkg.Service]
     on_changed: Final[Emitter[Check]]
     on_done: Final[Emitter[Check]]
 
@@ -59,10 +58,8 @@ class Service:
     def start(self) -> Check:
         machine = self.machine
 
-        with self._mut() as (check, ds, _):
-            calibration = ds.calibration.get()
-            # TODO: Better?
-            assert calibration is not None, "Calibration data must be available"
+        with self._mut() as (check, _, _):
+            calibration = self.calibration.get()
 
             name = machine.get_primary_nozzle_name()
             reference = calibration.primary_nozzle_reference_position
@@ -97,13 +94,15 @@ class Service:
             return check
 
     def confirm(self) -> Check:
-        with self._mut() as (check, ds, _):
-            cal = ds.calibration.get()
-            # TODO: Better?
-            assert cal is not None, "Calibration data must be available"
+        with self._mut() as (check, _, _):
+            # NOTE: TODO: Should we make sure that the get()/modify/save() part
+            # is within a lock to ensure consistency?
+
+            cal = self.calibration.get()
 
             cal.primary_nozzle_offset = check.offset
-            ds.calibration.save(cal)
+            self.calibration.save(cal)
+
             self.machine.confirm_primary_nozzle_offset(check.offset)
 
             check.confirm()

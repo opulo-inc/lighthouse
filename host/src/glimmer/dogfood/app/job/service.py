@@ -44,6 +44,11 @@ class Service:
             ds.job.save(job)
             self.on_changed.emit(job)
 
+    def save(self, job: Job):
+        with self.datastore.rw() as ds:
+            ds.job.save(job)
+            self.on_changed.emit(job)
+
     def set_feeder_enabled(self, *, feeder_name: str, is_enabled: bool):
         with self._mut() as job:
             job.feeders[feeder_name].is_enabled = is_enabled

@@ -42,12 +42,6 @@ def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
     return create_datastore_stub(
         IDatastore,
         check=MemoryStore(m.Check()),
-        calibration=MemoryStore(
-            calpkg.Calibration(
-                bottom_camera_position=INITIAL_POSITION,
-                bottom_camera_pixels_per_mm=INITIAL_PIXELS_PER_MM,
-            )
-        ),
         images=image_saver,
     )
 
@@ -56,10 +50,19 @@ def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
 def service(
     machine: IMachine,
     datastore: IDatastore,
+    calibration_service: calpkg.Service,
 ) -> Service:
+    calibration_service.save(
+        calpkg.Calibration(
+            bottom_camera_position=INITIAL_POSITION,
+            bottom_camera_pixels_per_mm=INITIAL_PIXELS_PER_MM,
+        )
+    )
+
     return Service(
         machine=machine,
         datastore=datastore,
+        calibration=calibration_service,
         on_changed=Emitter(),
         on_done=Emitter(),
     )
@@ -81,7 +84,7 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
-    datastore: IDatastore,
+    calibration_service: calpkg.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -154,8 +157,7 @@ async def test_basic_flow(
     )
 
     # Check saved calibration
-    with datastore.ro() as ds:
-        cal = ds.calibration.get()
+    cal = calibration_service.get()
 
     assert cal is not None
     assert cal.bottom_camera_position == expected_position, "calibration should have the measured position"
@@ -186,7 +188,7 @@ async def test_basic_flow(
 
 @pytest.mark.asyncio
 async def test_manual_flow(
-    datastore: IDatastore,
+    calibration_service: calpkg.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -243,8 +245,7 @@ async def test_manual_flow(
     assert check.outcome == "completed"
 
     # Check saved calibration
-    with datastore.ro() as ds:
-        cal = ds.calibration.get()
+    cal = calibration_service.get()
 
     assert cal is not None
     assert cal.bottom_camera_position == manual_position, "calibration should have the manual position"

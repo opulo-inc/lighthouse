@@ -31,7 +31,7 @@ class Calibration:
 
 
 class IReader(Protocol):
-    def get(self) -> Calibration | None: ...
+    def get(self) -> Calibration: ...
 
 
 class IWriter(IReader, Protocol):

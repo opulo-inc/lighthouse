@@ -19,12 +19,10 @@ from .model import BoardCheck, BoardState, Check, State
 
 
 class RO(Protocol):
-    job: Final[jobpkg.models.IReader]
     check: Final[storepkg.singleton.IReader[Check]]
 
 
 class RW(Protocol):
-    job: Final[jobpkg.models.IWriter]
     check: Final[storepkg.singleton.IWriter[Check]]
     images: Final[managed_images.IWriter]
 
@@ -37,6 +35,7 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
 class Service:
     datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
+    job: Final[jobpkg.Service]
     on_changed: Final[Emitter[Check]]
     on_done: Final[Emitter[Check]]
 
@@ -47,6 +46,7 @@ class Service:
             datastore=self.datastore,
             machine=self.machine,
             on_changed=self.on_changed,
+            job=self.job,
         )
 
     @property
@@ -102,6 +102,7 @@ class Service:
 class BoardService:
     datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
+    job: Final[jobpkg.Service]
     on_changed: Final[Emitter[Check]]
 
     current_fiducial: fiducial.Service = field(init=False)
@@ -151,14 +152,14 @@ class BoardService:
 
     def confirm(self):
         with self._mut() as (_, ds, _):
-            job = ds.job.get()
+            job = self.job.get()
             check = ds.check.get()
             board = check.expect_current_board
 
             board.confirm()
 
             ds.check.save(check)
-            ds.job.save(job)
+            self.job.save(job)
             return board
 
 

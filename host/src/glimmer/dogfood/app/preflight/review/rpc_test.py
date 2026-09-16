@@ -11,8 +11,8 @@ import pytest_asyncio
 
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job
-from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store.datastore import create_datastore_stub
@@ -52,15 +52,15 @@ def datastore(ready_job: job.Job) -> IDatastore:
     return create_datastore_stub(
         IDatastore,
         check=MemoryStore(m.Check(job=ready_job)),
-        calibration=MemoryStore(Calibration()),
     )
 
 
 @pytest.fixture
-def service(machine: IMachine, datastore: IDatastore) -> Service:
+def service(machine: IMachine, datastore: IDatastore, calibration_service: calpkg.Service) -> Service:
     return Service(
         machine=machine,
         datastore=datastore,
+        calibration=calibration_service,
         on_changed=Emitter(),
         on_done=Emitter(),
     )

@@ -10,8 +10,8 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common.events import Emitter
-from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.calibration.model import Calibration
+from glimmer.dogfood.app import calibration as calpkg
+from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
@@ -32,10 +32,8 @@ def machine() -> Machine:
 def datastore(example_job, image_saver: managed_images.WriterStub) -> IDatastore:
     return create_datastore_stub(
         IDatastore,
-        job=MemoryStore(example_job),
         preflight=MemoryStore(m.Preflight(job=example_job)),
         images=image_saver,
-        calibration=MemoryStore(Calibration()),
     )
 
 
@@ -43,12 +41,16 @@ def datastore(example_job, image_saver: managed_images.WriterStub) -> IDatastore
 def service(
     machine: Machine,
     datastore: IDatastore,
+    job_service: job.Service,
+    calibration_service: calpkg.Service,
 ) -> Service:
     return Service(
         machine=machine,
         datastore=datastore,
         on_changed=Emitter(),
         on_done=Emitter(),
+        job=job_service,
+        calibration=calibration_service,
     )
 
 

@@ -51,12 +51,6 @@ def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
     return create_datastore_stub(
         IDatastore,
         check=MemoryStore(m.Check()),
-        calibration=MemoryStore(
-            calpkg.Calibration(
-                bottom_camera_position=REFERENCE_POSITION,
-                secondary_nozzle_offset=INITIAL_OFFSET,
-            )
-        ),
         images=image_saver,
     )
 
@@ -65,12 +59,20 @@ def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
 def service(
     machine: IMachine,
     datastore: IDatastore,
+    calibration_service: calpkg.Service,
 ) -> Service:
+    calibration_service.save(
+        calpkg.Calibration(
+            bottom_camera_position=REFERENCE_POSITION,
+            secondary_nozzle_offset=INITIAL_OFFSET,
+        )
+    )
     return Service(
         machine=machine,
         datastore=datastore,
         on_changed=Emitter(),
         on_done=Emitter(),
+        calibration=calibration_service,
     )
 
 
@@ -90,10 +92,10 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
-    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
+    calibration_service: calpkg.Service,
 ):
     # Runs through the typical workflow where secondary nozzle adjustment is required and just requires a single,
     # successful measurement to finish
@@ -128,10 +130,8 @@ async def test_basic_flow(
     )
 
     # Check saved calibration
-    with datastore.ro() as ds:
-        cal = ds.calibration.get()
-        assert cal is not None
-        assert cal.secondary_nozzle_offset == INITIAL_OFFSET, "should've saved the nozzle offset to calibration"
+    cal = calibration_service.get()
+    assert cal.secondary_nozzle_offset == INITIAL_OFFSET, "should've saved the nozzle offset to calibration"
 
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
@@ -152,10 +152,10 @@ async def test_basic_flow(
 
 @pytest.mark.asyncio
 async def test_measure_fail_and_manual_flow(
-    datastore: IDatastore,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
+    calibration_service: calpkg.Service,
 ):
     # Runs through a workflow where the measurement fails and the operator has to confirm manually
     check = await client.call("preflight.secondary_nozzle.start", result_type=Check)
@@ -194,7 +194,6 @@ async def test_measure_fail_and_manual_flow(
         "should've confirmed the manually confirmed nozzle offset"
     )
 
-    with datastore.ro() as ds:
-        cal = ds.calibration.get()
-        assert cal is not None
-        assert cal.secondary_nozzle_offset == check.offset, "should've saved the nozzle offset to calibration"
+    cal = calibration_service.get()
+    assert cal is not None
+    assert cal.secondary_nozzle_offset == check.offset, "should've saved the nozzle offset to calibration"
