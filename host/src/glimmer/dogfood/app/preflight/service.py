@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Any, Final, Protocol
 
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app import calibration as calpkg
@@ -27,7 +27,7 @@ from . import (
 )
 from .errors import AlreadyStartedError
 from .machine import Machine
-from .model import IReader, IWriter, Preflight
+from .model import IReader, IWriter, Outcome, Preflight
 
 type CheckService = (
     boards.Service
@@ -58,16 +58,12 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
     pass
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class SavedEvent:
-    preflight: Preflight
-
-
 @dataclass(kw_only=True)
 class Service:
     datastore: Final[IDatastore]
     machine: Final[Machine]
-    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
+    on_changed: Final[Emitter[Preflight]]
+    on_done: Final[Emitter[tuple[Preflight, Outcome]]]
 
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
@@ -92,78 +88,101 @@ class Service:
                 getter=lambda preflight: preflight.mechanical_home,
                 setter=create_setter("mechanical_home"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.mechanical_home,
-            on_done=self._handle_step_done,
         )
+        self.mechanical_home.on_done(self._handle_step_done)
+
         self.visual_home = visual_home.Service(
             datastore=_CheckDatastore[visual_home.Check](
                 parent=self.datastore,
                 getter=lambda preflight: preflight.visual_home,
                 setter=create_setter("visual_home"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.visual_home,
-            on_done=self._handle_step_done,
         )
+        self.visual_home.on_done(self._handle_step_done)
+
         self.primary_nozzle = primary_nozzle.Service(
             datastore=_CheckDatastore[primary_nozzle.Check](
                 parent=self.datastore,
                 getter=lambda preflight: preflight.primary_nozzle,
                 setter=create_setter("primary_nozzle"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.primary_nozzle,
-            on_done=self._handle_step_done,
         )
+        self.primary_nozzle.on_done(self._handle_step_done)
+
         self.bottom_camera = bottom_camera.Service(
             datastore=_CheckDatastore[bottom_camera.Check](
                 parent=self.datastore,
                 getter=lambda preflight: preflight.bottom_camera,
                 setter=create_setter("bottom_camera"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.bottom_camera,
-            on_done=self._handle_step_done,
         )
+        self.bottom_camera.on_done(self._handle_step_done)
+
         self.secondary_nozzle = secondary_nozzle.Service(
             datastore=_CheckDatastore[secondary_nozzle.Check](
                 parent=self.datastore,
                 getter=lambda preflight: preflight.secondary_nozzle,
                 setter=create_setter("secondary_nozzle"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.secondary_nozzle,
-            on_done=self._handle_step_done,
         )
+        self.secondary_nozzle.on_done(self._handle_step_done)
+
         self.feeders = feeders.Service(
             datastore=_CheckDatastore[feeders.Check](
                 parent=self.datastore,
                 getter=lambda preflight: preflight.feeders,
                 setter=create_setter("feeders"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.feeders,
-            on_done=self._handle_step_done,
         )
+        self.feeders.on_done(self._handle_step_done)
+
         self.boards = boards.Service(
             datastore=_CheckDatastore[boards.Check](
                 parent=self.datastore,
                 getter=lambda preflight: preflight.boards,
                 setter=create_setter("boards"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.boards,
-            on_done=self._handle_step_done,
         )
+        self.boards.on_done(self._handle_step_done)
+
         self.review = review.Service(
             datastore=_CheckDatastore[review.Check](
                 parent=self.datastore,
                 getter=lambda preflight: preflight.review,
                 setter=create_setter("review"),
             ),
+            on_changed=Emitter(),
+            on_done=Emitter(),
             machine=self.machine.review,
-            on_done=self._handle_step_done,
         )
+        self.review.on_done(self._handle_step_done)
 
     def get(self) -> Preflight:
         with self.datastore.ro() as ds:
             return ds.preflight.get()
 
-    def _handle_step_done(self):
+    def _handle_step_done(self, check: Any):
         self.advance()
 
     def current_step(self) -> CheckService | None:
@@ -208,7 +227,7 @@ class Service:
             preflight = ds.preflight.get()
             yield preflight
             ds.preflight.save(preflight)
-            self.on_saved.emit(SavedEvent(preflight=preflight))
+            self.on_changed.emit(preflight)
 
     def start(self) -> CheckService:
         with self._mut() as preflight:
@@ -230,6 +249,7 @@ class Service:
     def advance(self) -> CheckService | None:
         with self._mut() as preflight:
             if preflight.try_complete():
+                self.on_done.emit((preflight, preflight.outcome))
                 return None
 
             current_step = self.current_step()
@@ -244,6 +264,7 @@ class Service:
     def cancel(self):
         with self._mut() as preflight:
             preflight.cancel()
+        self.on_done.emit((preflight, preflight.outcome))
 
 
 @dataclass(frozen=True)

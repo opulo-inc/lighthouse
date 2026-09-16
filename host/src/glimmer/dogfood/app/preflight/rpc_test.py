@@ -9,6 +9,7 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.common import rpc
@@ -46,6 +47,8 @@ def service(
     return Service(
         machine=machine,
         datastore=datastore,
+        on_changed=Emitter(),
+        on_done=Emitter(),
     )
 
 

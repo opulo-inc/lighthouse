@@ -33,17 +33,12 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
     pass
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class SavedEvent:
-    check: Check
-
-
 @dataclass(kw_only=True, slots=True)
 class Service:
     datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
-    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
-    on_done: Final[Callable[[], None]] | None = None
+    on_changed: Final[Emitter[Check]]
+    on_done: Final[Emitter[Check]]
 
     current_board: BoardService = field(init=False)
 
@@ -51,7 +46,7 @@ class Service:
         self.current_board = BoardService(
             datastore=self.datastore,
             machine=self.machine,
-            on_saved=self.on_saved,
+            on_changed=self.on_changed,
         )
 
     @property
@@ -69,7 +64,7 @@ class Service:
 
             def notify():
                 ds.check.save(check)
-                self.on_saved.emit(SavedEvent(check=check))
+                self.on_changed.emit(check)
 
             yield check
 
@@ -90,8 +85,7 @@ class Service:
         with self._mut() as check:
             check.skip()
 
-        if self.on_done is not None:
-            self.on_done()
+        self.on_done.emit(check)
 
         return check
 
@@ -99,8 +93,7 @@ class Service:
         with self._mut() as check:
             check.confirm()
 
-        if self.on_done is not None:
-            self.on_done()
+        self.on_done.emit(check)
 
         return check
 
@@ -109,7 +102,7 @@ class Service:
 class BoardService:
     datastore: Final[IDatastore]
     machine: Final[fiducial.IMachine]
-    on_saved: Final[Emitter[SavedEvent]]
+    on_changed: Final[Emitter[Check]]
 
     current_fiducial: fiducial.Service = field(init=False)
 
@@ -117,6 +110,8 @@ class BoardService:
         self.current_fiducial = fiducial.Service(
             datastore=_FiducialDatastore(datastore=self.datastore),
             machine=self.machine,
+            on_changed=Emitter(),
+            on_done=Emitter(),
         )
 
     def get(self) -> BoardCheck | None:
@@ -131,7 +126,7 @@ class BoardService:
 
             def notify():
                 ds.check.save(check)
-                self.on_saved.emit(SavedEvent(check=check))
+                self.on_changed.emit(check)
 
             yield current_board, ds, notify
 

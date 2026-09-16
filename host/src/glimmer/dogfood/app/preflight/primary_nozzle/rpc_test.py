@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.calibration.model import Calibration
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
@@ -51,7 +52,12 @@ def datastore() -> IDatastore:
 
 @pytest.fixture
 def service(machine: IMachine, datastore: IDatastore) -> Service:
-    return Service(machine=machine, datastore=datastore)
+    return Service(
+        machine=machine,
+        datastore=datastore,
+        on_changed=Emitter(),
+        on_done=Emitter(),
+    )
 
 
 @pytest_asyncio.fixture

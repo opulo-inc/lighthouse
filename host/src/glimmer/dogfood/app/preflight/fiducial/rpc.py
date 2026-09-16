@@ -15,7 +15,7 @@ from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import SavedEvent, Service
+from .service import Service
 
 
 @rpc.controller(prefix="preflight.fiducial")
@@ -28,11 +28,11 @@ class Controller:
         with suppress(DoesNotExistError):
             notify(Check.from_model(self.service.get()))
 
-        def handle_saved(event: SavedEvent):
+        def handle_changed(check: m.Check):
             with suppress(DoesNotExistError):
-                notify(Check.from_model(event.check))
+                notify(Check.from_model(check))
 
-        return self.service.on_saved(handle_saved)
+        return self.service.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Check | None:

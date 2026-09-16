@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final, Protocol
 
 from glimmer.common.events import Emitter
@@ -50,16 +50,11 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
     pass
 
 
-@dataclass(slots=True, frozen=True)
-class SavedEvent:
-    value: Flight
-
-
 @dataclass(kw_only=True, slots=True)
 class Service:
     datastore: Final[IDatastore]
     machine: Final[IMachine]
-    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
+    on_changed: Final[Emitter[Flight]]
 
     @contextmanager
     def _writer(self) -> Generator[tuple[Flight, RW]]:

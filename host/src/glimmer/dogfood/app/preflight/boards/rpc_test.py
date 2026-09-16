@@ -9,6 +9,7 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.fiducial import IMachine, create_machine_stub
@@ -65,6 +66,8 @@ def service(machine: IMachine, datastore: IDatastore) -> Service:
     return Service(
         machine=machine,
         datastore=datastore,
+        on_changed=Emitter(),
+        on_done=Emitter(),
     )
 
 

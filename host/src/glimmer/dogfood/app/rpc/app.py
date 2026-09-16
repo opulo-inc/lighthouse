@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.dogfood.app import App, AppState
-from glimmer.dogfood.app.app import StateSavedEvent
 from glimmer.dogfood.common import rpc
 
 
@@ -27,10 +26,10 @@ class AppController:
         with self.app.datastore.ro() as ds:
             notify(ds.app_state.get())
 
-        def handle_saved(event: StateSavedEvent):
-            notify(event.state)
+        def handle_changed(state: AppState):
+            notify(state)
 
-        return self.app.on_state_saved(handle_saved)
+        return self.app.on_state_changed(handle_changed)
 
     @rpc.method
     def reload_config(self) -> None:

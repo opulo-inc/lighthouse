@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
+from glimmer.common.events import Emitter
 from glimmer.common.result import Ok
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
@@ -50,6 +51,8 @@ def service(
     return Service(
         machine=machine,
         datastore=datastore,
+        on_changed=Emitter(),
+        on_done=Emitter(),
     )
 
 

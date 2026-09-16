@@ -19,9 +19,8 @@ from .worker import Worker
 @dataclass(kw_only=True, slots=True, repr=False)
 class Autopilot(lifespan.SupportsLifespan):
     flight: Final[Service]
-
-    on_state_changed: Final[Emitter[AutopilotState]] = field(default_factory=Emitter, init=False, repr=False)
-    on_advanced: Final[Emitter[LastAction]] = field(default_factory=Emitter, init=False, repr=False)
+    on_state_changed: Final[Emitter[AutopilotState]] = field(repr=False)
+    on_advanced: Final[Emitter[LastAction]] = field(repr=False)
 
     log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("autopilot"))
     _worker: Worker = field(init=False, repr=False)

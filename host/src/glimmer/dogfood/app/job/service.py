@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final, Protocol
 
 from glimmer.common.events import Emitter
@@ -27,15 +27,10 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
     pass
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class SavedEvent:
-    job: Job
-
-
 @dataclass(kw_only=True)
 class Service:
     datastore: Final[IDatastore]
-    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
+    on_changed: Final[Emitter[Job]]
 
     def get(self) -> Job:
         with self.datastore.ro() as ds:
@@ -47,7 +42,7 @@ class Service:
             job = ds.job.get()
             yield job
             ds.job.save(job)
-            self.on_saved.emit(SavedEvent(job=job))
+            self.on_changed.emit(job)
 
     def set_feeder_enabled(self, *, feeder_name: str, is_enabled: bool):
         with self._mut() as job:

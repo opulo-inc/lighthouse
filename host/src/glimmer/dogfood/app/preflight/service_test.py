@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
@@ -38,6 +39,8 @@ def service(
     return Service(
         machine=machine,
         datastore=datastore,
+        on_changed=Emitter(),
+        on_done=Emitter(),
     )
 
 

@@ -16,7 +16,7 @@ from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import FeederService, SavedEvent, Service
+from .service import FeederService, Service
 
 
 def create_controllers(*, service: Service):
@@ -34,10 +34,10 @@ class Controller:
         with suppress(DoesNotExistError):
             notify(Check.from_model(self.service.get()))
 
-        def handle_saved(event: SavedEvent):
-            notify(Check.from_model(event.check))
+        def handle_changed(check: m.Check):
+            notify(Check.from_model(check))
 
-        return self.service.on_saved(handle_saved)
+        return self.service.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Check | None:
@@ -85,10 +85,10 @@ class FeederController:
         with suppress(DoesNotExistError):
             notify(to_schema(self.service.get()))
 
-        def handle_saved(event: SavedEvent):
-            notify(to_schema(event.check))
+        def handle_changed(check: m.Check):
+            notify(to_schema(check))
 
-        return self.service.on_saved(handle_saved)
+        return self.service.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> FeederCheck | None:

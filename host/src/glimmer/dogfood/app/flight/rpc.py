@@ -21,7 +21,7 @@ from glimmer.pnp.placement_pose import PlacementPose as PNPPlacementPose
 
 from . import autopilot as ap
 from . import model as m
-from .service import SavedEvent, Service
+from .service import Service
 
 
 @rpc.controller(prefix="flight")
@@ -46,10 +46,10 @@ class Controller:
         def handle_autopilot_state_changed(_):
             notify_flight()
 
-        def handle_saved(event: SavedEvent):
+        def handle_saved(_):
             notify_flight()
 
-        with ap.on_state_changed(handle_autopilot_state_changed), self.flight.on_saved(handle_saved):
+        with ap.on_state_changed(handle_autopilot_state_changed), self.flight.on_changed(handle_saved):
             yield
 
     @rpc.method

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Final, Protocol
 
 from glimmer.common.events import Emitter
@@ -28,17 +28,12 @@ class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
     pass
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class SavedEvent:
-    check: Check
-
-
 @dataclass(kw_only=True, slots=True)
 class Service:
     machine: Final[IMachine]
     datastore: Final[IDatastore]
-    on_done: Final[Callable[[], None]] | None = None
-    on_saved: Final[Emitter[SavedEvent]] = field(default_factory=Emitter)
+    on_changed: Final[Emitter[Check]]
+    on_done: Final[Emitter[Check]]
 
     def get(self) -> Check:
         with self.datastore.ro() as ds:
@@ -51,7 +46,7 @@ class Service:
 
             def notify():
                 ds.check.save(check)
-                self.on_saved.emit(SavedEvent(check=check))
+                self.on_changed.emit(check)
 
             yield check, notify
 
@@ -98,8 +93,7 @@ class Service:
         with self._mut() as (check, _):
             check.confirm()
 
-        if self.on_done:
-            self.on_done()
+        self.on_done.emit(check)
 
         return check
 
@@ -107,7 +101,6 @@ class Service:
         with self._mut() as (check, _):
             check.skip()
 
-        if self.on_done:
-            self.on_done()
+        self.on_done.emit(check)
 
         return check

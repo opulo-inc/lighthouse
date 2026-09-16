@@ -9,6 +9,7 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store.datastore import create_datastore_stub
@@ -29,7 +30,10 @@ def datastore(example_job: m.Job) -> IDatastore:
 
 @pytest_asyncio.fixture
 async def client(datastore: IDatastore) -> AsyncGenerator[rpc.TestClient]:
-    service = Service(datastore=datastore)
+    service = Service(
+        datastore=datastore,
+        on_changed=Emitter(),
+    )
     controller = Controller(service=service)
     async with rpc.create_test_client(controller) as client:
         yield client

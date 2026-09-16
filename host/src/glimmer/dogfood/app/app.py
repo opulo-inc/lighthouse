@@ -20,13 +20,9 @@ from glimmer.pnp import PickAndPlace
 
 from . import calibration, feeders, flight, flight_machine, job, preflight, preflight_machine
 from .datastore import Datastore
+from .events import Events
 from .model import AppState, Mode
 from .settings import Settings, load_settings
-
-
-@dataclass(kw_only=True, slots=True, frozen=True)
-class StateSavedEvent:
-    state: AppState
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
@@ -41,13 +37,14 @@ class App:
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
+    events: Final[Events] = field(default_factory=Events)
     job: job.Service = field(init=False)
     feeders: feeders.IService = field(init=False)
     preflight: preflight.Service = field(init=False)
     flight: flight.Service = field(init=False)
     autopilot: flight.Autopilot = field(init=False)
 
-    on_state_saved: Final[Emitter[StateSavedEvent]] = field(default_factory=Emitter)
+    on_state_changed: Final[Emitter[AppState]] = field(default_factory=Emitter)
 
     def __post_init__(self):
         with self.datastore.rw() as ds:
@@ -65,11 +62,13 @@ class App:
 
         self.job = job.Service(
             datastore=self.datastore,
-            # TODO: Events
+            on_changed=self.events.job_changed,
         )
 
         self.preflight = preflight.Service(
             datastore=self.datastore,
+            on_changed=self.events.preflight_changed,
+            on_done=self.events.preflight_done,
             machine=preflight_machine.create_machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
@@ -78,13 +77,18 @@ class App:
 
         self.flight = flight.Service(
             datastore=self.datastore,
+            on_changed=self.events.flight_changed,
             machine=flight_machine.Machine(
                 pnp=self.pnp,
                 feeders=self.feeders,
             ),
         )
 
-        self.autopilot = flight.Autopilot(flight=self.flight)
+        self.autopilot = flight.Autopilot(
+            flight=self.flight,
+            on_state_changed=self.events.autopilot_state_changed,
+            on_advanced=self.events.autopilot_advanced,
+        )
 
     @classmethod
     def create(cls):

@@ -13,7 +13,7 @@ from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
 from . import models as m
-from .service import SavedEvent, Service
+from .service import Service
 
 
 @rpc.controller(prefix="job")
@@ -25,10 +25,10 @@ class Controller:
     def changed(self, notify):
         notify(Job.from_model(self.service.get()))
 
-        def handle_saved(event: SavedEvent):
-            notify(Job.from_model(event.job))
+        def handle_changed(job: m.Job):
+            notify(Job.from_model(job))
 
-        return self.service.on_saved(handle_saved)
+        return self.service.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Job:

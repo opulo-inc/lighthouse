@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
@@ -51,6 +52,8 @@ def service(
     return Service(
         machine=machine,
         datastore=datastore,
+        on_changed=Emitter(),
+        on_done=Emitter(),
     )
 
 

@@ -25,7 +25,7 @@ from . import (
 )
 from . import check as c_m
 from . import model as m
-from .service import SavedEvent, Service
+from .service import Service
 
 
 def create_controllers(
@@ -71,10 +71,10 @@ class Controller:
         with suppress(DoesNotExistError):
             notify(Preflight.from_model(self.service.get()))
 
-        def handle_saved(event: SavedEvent):
-            notify(Preflight.from_model(event.preflight))
+        def handle_changed(preflight: m.Preflight):
+            notify(Preflight.from_model(preflight))
 
-        return self.service.on_saved(handle_saved)
+        return self.service.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Preflight | None:
