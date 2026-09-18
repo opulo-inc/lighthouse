@@ -13,9 +13,8 @@ from glimmer.common import lifespan
 from glimmer.dogfood.app import calibration, flight, job, managed_images
 from glimmer.dogfood.app.flight import BoardState, LastActionType, PlacementState, Service
 from glimmer.dogfood.common import store as storepkg
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 
-from .reporter import IDatastore, Reporter
+from .reporter import Reporter
 from .schema import BoardUpdated, Entry, FlightUpdated, PlacementUpdated
 
 
@@ -37,34 +36,44 @@ def image_store(tmp_path) -> managed_images.Store:
 
 
 @pytest.fixture
-def datastore(example_job: job.Job, image_store: managed_images.Store) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        job=storepkg.singleton.MemoryStore(example_job),
-        calibration=storepkg.singleton.MemoryStore(calibration.Calibration()),
-        flight=storepkg.singleton.MemoryStore(flight.Flight(job=example_job)),
+def flight_service(
+    example_job: job.Job,
+    job_service: job.Service,
+    flight_machine: flight.IMachine,
+    image_store: managed_images.Store,
+) -> flight.Service:
+    return flight.Service(
+        store=storepkg.singleton.MemoryStore(flight.Flight(job=example_job)),
+        job=job_service,
+        machine=flight_machine,
         images=image_store,
     )
 
 
 @pytest.fixture
-def flight_service(
-    datastore: IDatastore,
-    flight_machine: flight.IMachine,
-) -> flight.Service:
-    return flight.Service(
-        datastore=datastore,
-        machine=flight_machine,
-    )
-
-
-def test_basic(datastore: IDatastore, flight_service: Service, tmp_path: Path):
+def reporter(
+    tmp_path: Path,
+    flight_service: Service,
+    image_store: managed_images.Store,
+    job_service: job.Service,
+    calibration_service: calibration.Service,
+) -> Reporter:
     dest = tmp_path / "report.zip"
-    reporter = Reporter(
+    return Reporter(
         destination=dest,
-        datastore=datastore,
+        calibration=calibration_service,
+        job=job_service,
+        flight=flight_service,
+        images=image_store,
     )
 
+
+def test_basic(
+    reporter: Reporter,
+    flight_service: Service,
+):
+    dest = reporter.destination
+    assert isinstance(dest, Path)
     assert dest.exists(), "should have created the archive file at initialization"
 
     with lifespan.enter(reporter):
@@ -114,13 +123,9 @@ def test_basic(datastore: IDatastore, flight_service: Service, tmp_path: Path):
     assert entry.value.state == PlacementState.NOT_STARTED
 
 
-def test_images(datastore: IDatastore, flight_service: Service, image_store: managed_images.Store, tmp_path: Path):
-    dest = tmp_path / "report.zip"
-    reporter = Reporter(
-        destination=dest,
-        datastore=datastore,
-    )
-
+def test_images(reporter: Reporter, flight_service: Service):
+    dest = reporter.destination
+    assert isinstance(dest, Path)
     assert dest.exists(), "should have created the archive file at initialization"
 
     with lifespan.enter(reporter):
