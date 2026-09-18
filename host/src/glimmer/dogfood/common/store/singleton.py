@@ -104,13 +104,13 @@ class ChildReader[A, B](IReader[B]):
 
 
 @dataclass(repr=False, kw_only=True, slots=True, frozen=True)
-class ChildWriter[A, B](ChildReader[A, B], IWriter[B]):
+class ChildStore[A, B](ChildReader[A, B], IWriter[B]):
     parent: IWriter[A]
-    to_parent: Final[Callable[[A, B], A]]
+    to_parent: Final[Callable[[A, B], None]]
 
     @override
     def save(self, value: B) -> B:
         parent = self.parent.get()
-        parent = self.to_parent(parent, value)
-        parent = self.parent.save(parent)
-        return self.to_child(parent)
+        self.to_parent(parent, value)
+        self.parent.save(parent)
+        return self.get()

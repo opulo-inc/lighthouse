@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final, Protocol
@@ -84,20 +83,20 @@ class Service:
             self.advance()
 
         self.mechanical_home = mechanical_home.Service(
-            store=_CheckStore[mechanical_home.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.mechanical_home,
-                setter=lambda preflight, check: setattr(preflight, "mechanical_home", check),
+                to_child=lambda preflight: preflight.mechanical_home,
+                to_parent=lambda preflight, check: setattr(preflight, "mechanical_home", check),
             ),
             machine=self.machine.mechanical_home,
         )
         self.mechanical_home.on_done(_handle_step_done)
 
         self.visual_home = visual_home.Service(
-            store=_CheckStore[visual_home.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.visual_home,
-                setter=lambda preflight, check: setattr(preflight, "visual_home", check),
+                to_child=lambda preflight: preflight.visual_home,
+                to_parent=lambda preflight, check: setattr(preflight, "visual_home", check),
             ),
             machine=self.machine.visual_home,
             calibration=self.calibration,
@@ -106,10 +105,10 @@ class Service:
         self.visual_home.on_done(_handle_step_done)
 
         self.primary_nozzle = primary_nozzle.Service(
-            store=_CheckStore[primary_nozzle.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.primary_nozzle,
-                setter=lambda preflight, check: setattr(preflight, "primary_nozzle", check),
+                to_child=lambda preflight: preflight.primary_nozzle,
+                to_parent=lambda preflight, check: setattr(preflight, "primary_nozzle", check),
             ),
             machine=self.machine.primary_nozzle,
             calibration=self.calibration,
@@ -117,10 +116,10 @@ class Service:
         self.primary_nozzle.on_done(_handle_step_done)
 
         self.bottom_camera = bottom_camera.Service(
-            store=_CheckStore[bottom_camera.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.bottom_camera,
-                setter=lambda preflight, check: setattr(preflight, "bottom_camera", check),
+                to_child=lambda preflight: preflight.bottom_camera,
+                to_parent=lambda preflight, check: setattr(preflight, "bottom_camera", check),
             ),
             machine=self.machine.bottom_camera,
             calibration=self.calibration,
@@ -129,10 +128,10 @@ class Service:
         self.bottom_camera.on_done(_handle_step_done)
 
         self.secondary_nozzle = secondary_nozzle.Service(
-            store=_CheckStore[secondary_nozzle.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.secondary_nozzle,
-                setter=lambda preflight, check: setattr(preflight, "secondary_nozzle", check),
+                to_child=lambda preflight: preflight.secondary_nozzle,
+                to_parent=lambda preflight, check: setattr(preflight, "secondary_nozzle", check),
             ),
             machine=self.machine.secondary_nozzle,
             calibration=self.calibration,
@@ -141,10 +140,10 @@ class Service:
         self.secondary_nozzle.on_done(_handle_step_done)
 
         self.feeders = feeders.Service(
-            store=_CheckStore[feeders.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.feeders,
-                setter=lambda preflight, check: setattr(preflight, "feeders", check),
+                to_child=lambda preflight: preflight.feeders,
+                to_parent=lambda preflight, check: setattr(preflight, "feeders", check),
             ),
             machine=self.machine.feeders,
             job=self.job,
@@ -152,10 +151,10 @@ class Service:
         self.feeders.on_done(_handle_step_done)
 
         self.boards = boards.Service(
-            store=_CheckStore[boards.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.boards,
-                setter=lambda preflight, check: setattr(preflight, "boards", check),
+                to_child=lambda preflight: preflight.boards,
+                to_parent=lambda preflight, check: setattr(preflight, "boards", check),
             ),
             machine=self.machine.boards,
             images=self.images,
@@ -164,10 +163,10 @@ class Service:
         self.boards.on_done(_handle_step_done)
 
         self.review = review.Service(
-            store=_CheckStore[review.Check](
+            store=store.singleton.ChildStore(
                 parent=self.store,
-                getter=lambda preflight: preflight.review,
-                setter=lambda preflight, check: setattr(preflight, "review", check),
+                to_child=lambda preflight: preflight.review,
+                to_parent=lambda preflight, check: setattr(preflight, "review", check),
             ),
             machine=self.machine.review,
             calibration=self.calibration,
@@ -256,20 +255,3 @@ class Service:
         with self._mut() as preflight:
             preflight.cancel()
         self.on_done.emit(preflight, preflight.outcome)
-
-
-# TODO: Use a generic helper in common.store?
-@dataclass(frozen=True)
-class _CheckStore[T]:
-    parent: Final[IStore]
-    getter: Final[Callable[[Preflight], T]]
-    setter: Final[Callable[[Preflight, T], None]]
-
-    def get(self) -> T:
-        return self.getter(self.parent.get())
-
-    def save(self, value: T) -> T:
-        parent = self.parent.get()
-        self.setter(parent, value)
-        self.parent.save(parent)
-        return self.get()
