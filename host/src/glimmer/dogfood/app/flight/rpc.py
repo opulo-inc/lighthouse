@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 
@@ -21,7 +21,7 @@ from glimmer.pnp.placement_pose import PlacementPose as PNPPlacementPose
 
 from . import autopilot as ap
 from . import model as m
-from .service import Service
+from .service import IReadOnlyService, Service
 
 
 @rpc.controller(prefix="flight")
@@ -29,42 +29,67 @@ from .service import Service
 class Controller:
     autopilot: ap.Autopilot
 
-    @property
-    def flight(self) -> Service:
-        return self.autopilot.flight
+    @contextmanager
+    def _svc(self) -> Generator[Service]:
+        with self.autopilot.flight() as svc:
+            yield svc
+
+    @contextmanager
+    def _svc_ro(self) -> Generator[IReadOnlyService]:
+        with self.autopilot.flight_ro() as svc:
+            yield svc
+
+    def _get_both(
+        self,
+        *,
+        flight: m.Flight | None = None,
+        ap_state: ap.AutopilotState | None = None,
+    ):
+        if ap_state is None:
+            ap_state = self.autopilot.state
+
+        if flight is None:
+            with self._svc_ro() as svc, suppress(DoesNotExistError):
+                flight = svc.get()
+
+        return flight, ap_state
 
     @rpc.notifier
     @contextmanager
     def changed(self, notify):
         ap = self.autopilot
 
-        def notify_flight():
-            notify(Flight.from_autopilot_or_none(ap))
+        def handle(*, flight: m.Flight | None = None, ap_state: ap.AutopilotState | None = None):
+            flight, ap_state = self._get_both(flight=flight, ap_state=ap_state)
+            notify(Flight.from_model(flight, autopilot_state=ap.state))
 
-        notify_flight()
+        def handle_autopilot_state_changed(state):
+            handle(ap_state=state)
 
-        def handle_autopilot_state_changed(_):
-            notify_flight()
+        def handle_flight_changed(flight):
+            handle(flight=flight)
 
-        def handle_saved(_):
-            notify_flight()
+        with self._svc_ro() as svc:
+            on_changed = svc.on_changed
 
-        with ap.on_state_changed(handle_autopilot_state_changed), self.flight.on_changed(handle_saved):
+        with ap.on_state_changed(handle_autopilot_state_changed), on_changed(handle_flight_changed):
             yield
 
     @rpc.method
     async def get(self) -> Flight | None:
-        return Flight.from_autopilot_or_none(self.autopilot)
+        flight, ap_state = self._get_both()
+        return Flight.from_model(flight, autopilot_state=ap_state)
 
     @rpc.method
     async def get_placement(self, *, board_name: str, placement_name: str) -> Placement | None:
-        board = self.flight.get().boards.get(board_name)
-        if board is None:
-            return None
+        with self._svc_ro() as svc:
+            board = svc.get().boards.get(board_name)
+            if board is None:
+                return None
 
-        placement = board.placements.get(placement_name)
-        if placement is None:
-            return None
+            placement = board.placements.get(placement_name)
+            if placement is None:
+                return None
 
         return Placement.from_model(placement)
 
@@ -86,7 +111,8 @@ class Controller:
         *,
         pause_point: m.PausePoint,
     ):
-        self.flight.add_pause_point(pause_point)
+        with self._svc() as svc:
+            svc.add_pause_point(pause_point)
 
     @rpc.method
     def remove_pause_point(
@@ -94,11 +120,13 @@ class Controller:
         *,
         pause_point: m.PausePoint,
     ):
-        self.flight.remove_pause_point(pause_point)
+        with self._svc() as svc:
+            svc.remove_pause_point(pause_point)
 
     @rpc.method
     def set_pause_on_fail(self, *, enabled: bool):
-        self.flight.set_pause_on_fail(enabled=enabled)
+        with self._svc() as svc:
+            svc.set_pause_on_fail(enabled=enabled)
 
     #
     # Operator actions
@@ -106,48 +134,56 @@ class Controller:
 
     @rpc.method
     def advance(self) -> LastAction | None:
-        flight = self.flight.advance()
+        with self._svc() as svc:
+            flight = svc.advance()
         return LastAction.from_model(flight.last_action)
 
     @rpc.method
-    def cancel(self) -> Flight:
-        self.flight.cancel()
-        return Flight.from_autopilot(self.autopilot)
+    def cancel(self) -> Flight | None:
+        with self._svc() as svc:
+            flight = svc.cancel()
+        return Flight.from_model(flight, self.autopilot.state)
 
     @rpc.method
     def cancel_board(self) -> Board | None:
-        board = self.flight.cancel_board()
+        with self._svc() as svc:
+            board = svc.cancel_board()
         return Board.from_model(board) if board else None
 
     @rpc.method
     def cancel_placement(self) -> Placement | None:
-        placement = self.flight.cancel_placement()
+        with self._svc() as svc:
+            placement = svc.cancel_placement()
         return Placement.from_model(placement) if placement else None
 
     @rpc.method
     def skip_board(self, *, board_name: str) -> Board:
-        board = self.flight.skip_board(board_name=board_name)
+        with self._svc() as svc:
+            board = svc.skip_board(board_name=board_name)
         return Board.from_model(board)
 
     @rpc.method
     def skip_placement(self, *, board_name: str, placement_name: str) -> Placement:
-        placement = self.flight.skip_placement(
-            board_name=board_name,
-            placement_name=placement_name,
-        )
+        with self._svc() as svc:
+            placement = svc.skip_placement(
+                board_name=board_name,
+                placement_name=placement_name,
+            )
         return Placement.from_model(placement)
 
     @rpc.method
     def reset_board(self, *, board_name: str) -> Board:
-        board = self.flight.reset_board(board_name=board_name)
+        with self._svc() as svc:
+            board = svc.reset_board(board_name=board_name)
         return Board.from_model(board)
 
     @rpc.method
     def reset_placement(self, *, board_name: str, placement_name: str) -> Placement:
-        placement = self.flight.reset_placement(
-            board_name=board_name,
-            placement_name=placement_name,
-        )
+        with self._svc() as svc:
+            placement = svc.reset_placement(
+                board_name=board_name,
+                placement_name=placement_name,
+            )
         return Placement.from_model(placement)
 
     #
@@ -160,22 +196,26 @@ class Controller:
 
     @rpc.method
     def retry_feed(self) -> Placement:
-        placement = self.flight.retry_feed()
+        with self._svc() as svc:
+            placement = svc.retry_feed()
         return Placement.from_model(placement)
 
     @rpc.method
     def takeover_feed(self) -> Placement:
-        placement = self.flight.takeover_feed()
+        with self._svc() as svc:
+            placement = svc.takeover_feed()
         return Placement.from_model(placement)
 
     @rpc.method
     def confirm_fed(self) -> Placement:
-        placement = self.flight.confirm_fed()
+        with self._svc() as svc:
+            placement = svc.confirm_fed()
         return Placement.from_model(placement)
 
     @rpc.method
     def abandon_feed(self) -> Placement:
-        placement = self.flight.abandon_feed()
+        with self._svc() as svc:
+            placement = svc.abandon_feed()
         return Placement.from_model(placement)
 
     #
@@ -184,47 +224,56 @@ class Controller:
 
     @rpc.method
     def retry_pick(self) -> Placement:
-        placement = self.flight.retry_pick()
+        with self._svc() as svc:
+            placement = svc.retry_pick()
         return Placement.from_model(placement)
 
     @rpc.method
     def takeover_pick(self) -> Placement:
-        placement = self.flight.takeover_pick()
+        with self._svc() as svc:
+            placement = svc.takeover_pick()
         return Placement.from_model(placement)
 
     @rpc.method
     def confirm_picked(self) -> Placement:
-        placement = self.flight.confirm_picked()
+        with self._svc() as svc:
+            placement = svc.confirm_picked()
         return Placement.from_model(placement)
 
     @rpc.method
     def abandon_pick(self) -> Placement:
-        placement = self.flight.abandon_pick()
+        with self._svc() as svc:
+            placement = svc.abandon_pick()
         return Placement.from_model(placement)
 
     @rpc.method
     def adjust_pick_position(self, *, position: Vec3) -> Placement:
-        placement = self.flight.adjust_pick_position(position=position)
+        with self._svc() as svc:
+            placement = svc.adjust_pick_position(position=position)
         return Placement.from_model(placement)
 
     @rpc.method
     def move_to_initial_pick_position(self) -> Placement:
-        placement = self.flight.move_to_initial_pick_position()
+        with self._svc() as svc:
+            placement = svc.move_to_initial_pick_position()
         return Placement.from_model(placement)
 
     @rpc.method
     def enable_vacuum(self) -> Placement:
-        placement = self.flight.enable_vacuum()
+        with self._svc() as svc:
+            placement = svc.enable_vacuum()
         return Placement.from_model(placement)
 
     @rpc.method
     def disable_vacuum(self) -> Placement:
-        placement = self.flight.disable_vacuum()
+        with self._svc() as svc:
+            placement = svc.disable_vacuum()
         return Placement.from_model(placement)
 
     @rpc.method
     def discard(self) -> Placement:
-        placement = self.flight.discard()
+        with self._svc() as svc:
+            placement = svc.discard()
         return Placement.from_model(placement)
 
     #
@@ -233,35 +282,41 @@ class Controller:
 
     @rpc.method
     def retry_align(self) -> Placement:
-        placement = self.flight.retry_align()
+        with self._svc() as svc:
+            placement = svc.retry_align()
         return Placement.from_model(placement)
 
     @rpc.method
     def takeover_align(self) -> Placement:
-        placement = self.flight.takeover_align()
+        with self._svc() as svc:
+            placement = svc.takeover_align()
         return Placement.from_model(placement)
 
     @rpc.method
     def confirm_aligned(self) -> Placement:
-        placement = self.flight.confirm_aligned()
+        with self._svc() as svc:
+            placement = svc.confirm_aligned()
         return Placement.from_model(placement)
 
     @rpc.method
     def abandon_align(self) -> Placement:
-        placement = self.flight.abandon_align()
+        with self._svc() as svc:
+            placement = svc.abandon_align()
         return Placement.from_model(placement)
 
     @rpc.method
     def adjust_detection_options(self, *, options: DetectionOptions) -> Placement:
-        placement = self.flight.adjust_detection_options(options=options.to_model())
+        with self._svc() as svc:
+            placement = svc.adjust_detection_options(options=options.to_model())
         return Placement.from_model(placement)
 
     @rpc.method
     def adjust_part_pose(self, *, offset: Vec2, rotation: Angle) -> Placement:
-        placement = self.flight.adjust_part_pose(
-            offset=offset,
-            rotation=rotation,
-        )
+        with self._svc() as svc:
+            placement = svc.adjust_part_pose(
+                offset=offset,
+                rotation=rotation,
+            )
         return Placement.from_model(placement)
 
 
@@ -304,20 +359,15 @@ class Flight(Schema, frozen=True):
     completed_placements: int
 
     @classmethod
-    def from_autopilot_or_none(cls, autopilot: ap.Autopilot) -> Flight | None:
-        with suppress(DoesNotExistError):
-            return cls.from_autopilot(autopilot)
-        return None
-
-    @classmethod
-    def from_autopilot(cls, autopilot: ap.Autopilot):
-        flight = autopilot.flight.get()
+    def from_model(cls, flight: m.Flight | None, autopilot_state: ap.AutopilotState):
+        if flight is None:
+            return None
 
         current_board = flight.current_board
         current_placement = flight.current_placement
 
         return cls(
-            autopilot_state=autopilot.state,
+            autopilot_state=autopilot_state,
             state=flight.state,
             outcome=flight.outcome,
             timespan=Timespan.from_model(flight.timespan),

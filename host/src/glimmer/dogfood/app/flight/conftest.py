@@ -4,19 +4,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pytest
 
 from glimmer.dogfood.app import calibration, job, managed_images
 from glimmer.dogfood.common import store as storepkg
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 
 from .machine import IMachine
 from .machine_stub import MachineStubber
 from .model import Board, Flight, LastActionType, Outcome, Placement
 from .model.last_action import LastAction, LastActionComparable
-from .service import IDatastore, Service
+from .service import IStore, Service
 
 
 @pytest.fixture
@@ -30,26 +29,23 @@ def machine(machine_stubber: MachineStubber) -> IMachine:
 
 
 @pytest.fixture
-def datastore(example_job: job.Job, image_saver: managed_images.WriterStub) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        job=storepkg.singleton.MemoryStore(example_job),
-        calibration=storepkg.singleton.MemoryStore(calibration.Calibration()),
-        flight=storepkg.singleton.MemoryStore(Flight(job=example_job)),
-        images=image_saver,
-    )
-
-
-@pytest.fixture
 def image_saver() -> managed_images.WriterStub:
     return managed_images.WriterStub()
 
 
 @pytest.fixture
-def service(datastore: IDatastore, machine: IMachine) -> Service:
+def service(
+    example_job: job.Job,
+    job_service: job.Service,
+    image_saver: managed_images.WriterStub,
+    machine: IMachine,
+) -> Service:
     return Service(
-        datastore=datastore,
+        store=storepkg.singleton.MemoryStore(Flight(job=example_job)),
+        job=job_service,
+        # calibration=storepkg.singleton.MemoryStore(calibration.Calibration()),
         machine=machine,
+        images=image_saver,
     )
 
 
@@ -58,24 +54,25 @@ class Helper:
     service: Service
     machine_stubber: MachineStubber
 
+    job_changed_count: int = field(init=False, default=0)
+
+    def __post_init__(self):
+        def handle_job_saved(_):
+            self.job_changed_count += 1
+
+        self.service.job.on_changed(handle_job_saved)
+
     @property
     def machine(self) -> IMachine:
         return self.machine_stubber.machine
 
     @property
-    def datastore(self) -> IDatastore:
-        return self.service.datastore
+    def store(self) -> IStore:
+        return self.service.store
 
     @property
     def job(self) -> job.Job:
-        with self.datastore.ro() as ds:
-            return ds.job.get()
-
-    @property
-    def job_save_count(self) -> int:
-        # TODO
-        return 0
-        # return self.store.singleton_save_counts[job.Job]
+        return self.service.job.get()
 
     @property
     def flight(self) -> Flight:

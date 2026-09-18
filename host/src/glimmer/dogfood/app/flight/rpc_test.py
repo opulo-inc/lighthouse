@@ -10,10 +10,10 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import lifespan
-from glimmer.common.events import Emitter
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import is_err
 from glimmer.common.timeout import Timeout
+from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -34,9 +34,8 @@ def setup_time_stub(time_stub):
 @pytest.fixture
 def autopilot(service: Service) -> Generator[Autopilot]:
     autopilot = Autopilot(
-        flight=service,
-        on_state_changed=Emitter(),
-        on_advanced=Emitter(),
+        flight=service_context.create_passthrough(service),
+        flight_ro=service_context.create_passthrough(service),
     )
 
     with lifespan.enter(autopilot):

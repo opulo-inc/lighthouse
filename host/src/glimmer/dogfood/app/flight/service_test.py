@@ -318,7 +318,7 @@ class TestPickTakeover:
         placement = service.adjust_pick_position(adjusted_position)
 
         assert placement.pick_position == adjusted_position, "should have updated pick position"
-        assert h.job_save_count == 0, "should not save the job until the new pick position is confirmed"
+        assert h.job_changed_count == 0, "should not save the job until the new pick position is confirmed"
 
         placement = service.confirm_picked()
 
@@ -328,7 +328,7 @@ class TestPickTakeover:
         assert placement.pick_position == adjusted_position, "should have the adjusted pick position"
 
         assert h.photon1.pick_position == adjusted_position, "should have updated the pick position"
-        assert h.job_save_count == 1, "should have saved the job after confirming adjusted pick position"
+        assert h.job_changed_count == 1, "should have saved the job after confirming adjusted pick position"
 
     def test_ok_then_adjust_then_retry(self, h: Helper, service: Service):
         # Expectation: After takeover, the operator can adjust the pick position, and then retry automatic picking,
@@ -698,7 +698,7 @@ class TestAlignTakeover:
 
         assert part.light_sensitivity == 3.14, "should have saved the updated detection options to the job part"
         assert part.size == (42, 42)
-        assert h.job_save_count == 1, "should have saved the job after updating detection options"
+        assert h.job_changed_count == 1, "should have saved the job after updating detection options"
 
     def test_ok_then_adjust_options_then_retry_err(self, h: Helper, service: Service):
         # Expectation: After takeover, adjusted detection options are not saved if retrying automatic alignment fails.

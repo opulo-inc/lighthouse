@@ -9,18 +9,24 @@ from typing import Final, Literal, override
 
 from glimmer.common import lifespan, logging
 from glimmer.common.events import Emitter
+from glimmer.dogfood.app.service_context import IServiceContext
 
 from .model import LastAction, LastActionType, PauseContext, PausedOn
-from .service import Service
+from .service import IReadOnlyService, Service
 from .worker import State as AutopilotState
 from .worker import Worker
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
 class Autopilot(lifespan.SupportsLifespan):
-    flight: Final[Service]
-    on_state_changed: Final[Emitter[AutopilotState]] = field(repr=False)
-    on_advanced: Final[Emitter[LastAction]] = field(repr=False)
+    # NOTE: Autopilot is not like most services in the app, since it explicitly needs to access the flight service
+    # from another thread (the worker thread), as such, it's given a service context so that concurrent access to
+    # the flight service is avoided.
+    flight: Final[IServiceContext[Service]]
+    flight_ro: Final[IServiceContext[IReadOnlyService]]
+
+    on_state_changed: Final[Emitter[AutopilotState]] = field(repr=False, default_factory=Emitter)
+    on_advanced: Final[Emitter[LastAction]] = field(repr=False, default_factory=Emitter)
 
     log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("autopilot"))
     _worker: Worker = field(init=False, repr=False)
@@ -32,7 +38,7 @@ class Autopilot(lifespan.SupportsLifespan):
         # TODO: Consider having worker state changes update a `autopilot_state` field in the flight via the flight
         # service, so that changes are automatically propagated through the existing flight state management without
         # needing to separately listen to the autopilot's state changes.
-        self._worker.on_state_changed.add_listener(self.on_state_changed.emit)
+        self._worker.on_state_changed(self.on_state_changed.emit)
 
     @property
     def state(self) -> AutopilotState:
@@ -40,7 +46,8 @@ class Autopilot(lifespan.SupportsLifespan):
 
     @property
     def paused_on(self) -> PausedOn | None:
-        return self.flight.get().paused_on
+        with self.flight_ro() as flight:
+            return flight.get().paused_on
 
     @override
     def lifespan(self):
@@ -51,46 +58,53 @@ class Autopilot(lifespan.SupportsLifespan):
         self._worker.pause(wait=wait)
 
     def resume(self):
-        self.flight.set_paused_on(None)
+        with self.flight() as flight:
+            flight.set_paused_on(None)
         self._worker.resume()
 
     def _worker_loop(self) -> None:
-        self.log.debug("advancing...")
+        log = self.log
+        worker = self._worker
 
-        flight = self.flight.advance()
-        result = flight.last_action
+        log.debug("acquiring flight service context...")
 
-        if result is None:
-            self.log.warn("advance() returned None, assuming flight is done")
-            self._worker.pause()
-            return
+        with self.flight() as svc:
+            log.debug("advancing...")
 
-        self.log.info(f"advanced: {result.description}")
+            flight = svc.advance()
+            result = flight.last_action
 
-        self.advance_result = result
-        self.on_advanced.emit(result)
+            if result is None:
+                log.warn("advance() returned None, assuming flight is done")
+                worker.pause()
+                return
 
-        if result.type == LastActionType.DONE:
-            self.log.success("flight is done, pausing autopilot...")
-            self._worker.pause()
-            return
+            log.info(f"advanced: {result.description}")
 
-        if result.board is None or result.placement is None:
-            return
+            self.advance_result = result
+            self.on_advanced.emit(result)
 
-        placement = flight.boards[result.board].placements[result.placement]
-        context = PauseContext(
-            last_action=result,
-            placement=placement,
-        )
+            if result.type == LastActionType.DONE:
+                log.success("flight is done, pausing autopilot...")
+                worker.pause()
+                return
 
-        paused_on = flight.pause_points.match(context)
+            if result.board is None or result.placement is None:
+                return
 
-        if paused_on is None:
-            return
+            placement = flight.boards[result.board].placements[result.placement]
+            context = PauseContext(
+                last_action=result,
+                placement=placement,
+            )
 
-        self.log.info("pause point hit, pausing autopilot...", pp=paused_on)
+            paused_on = flight.pause_points.match(context)
 
-        self.flight.set_paused_on(paused_on)
+            if paused_on is None:
+                return
+
+            log.info("pause point hit, pausing autopilot...", pp=paused_on)
+
+            svc.set_paused_on(paused_on)
 
         self._worker.pause()

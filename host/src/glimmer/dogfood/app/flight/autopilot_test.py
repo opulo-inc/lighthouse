@@ -11,6 +11,7 @@ import pytest
 from glimmer.common import lifespan
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.timeout import Timeout
+from glimmer.dogfood.app import service_context
 
 from .autopilot import Autopilot, AutopilotState
 from .conftest import Helper
@@ -22,7 +23,10 @@ from .service import Service
 
 @pytest.fixture
 def autopilot(service: Service) -> Autopilot:
-    return Autopilot(flight=service)
+    return Autopilot(
+        flight=service_context.create_passthrough(service),
+        flight_ro=service_context.create_passthrough(service),
+    )
 
 
 def wait_state(autopilot: Autopilot, *states: AutopilotState):
@@ -60,7 +64,7 @@ def test_basics(autopilot: Autopilot, h: Helper):
     assert next(emitted_iter) == (LastActionType.FINISHED_BOARD, "ring-light")
     assert next(emitted_iter) == LastActionType.FINISHED_FLIGHT
 
-    assert autopilot.flight.get().state == "done", "flight should be done"
+    assert h.flight.state == "done", "flight should be done"
 
 
 def test_pause_resume(autopilot: Autopilot):
@@ -132,7 +136,7 @@ def test_pause_on_failure(autopilot: Autopilot, h: Helper):
         assert pp.placement.name == "D1", "should have paused on the first placement"
         assert pp.placement.state == PlacementState.FEED_FAILED, "should have paused on feed failure"
 
-        current = autopilot.flight.get().current_placement
+        current = h.flight.current_placement
         assert current is not None, "should have a current placement"
         assert current.job.name == "D1", "should be paused on placement D1"
         assert current.state == PlacementState.FEED_FAILED, "placement D1 should be in FEED_FAILED state"
@@ -149,9 +153,9 @@ def test_pause_on_failure(autopilot: Autopilot, h: Helper):
         assert h.d1.outcome == PlacementOutcome.FAILED, "should have cancelled D1, since it was resumed after failing"
 
 
-def test_pause_on_placement(autopilot: Autopilot):
+def test_pause_on_placement(autopilot: Autopilot, h: Helper):
     with lifespan.enter(autopilot):
-        autopilot.flight.add_pause_point(PausePoint(placement="R1", type=PausePointType.PICKED))
+        h.service.add_pause_point(PausePoint(placement="R1", type=PausePointType.PICKED))
         autopilot.resume()
 
         wait_state(autopilot, AutopilotState.PAUSED)
@@ -160,7 +164,7 @@ def test_pause_on_placement(autopilot: Autopilot):
         assert pp is not None
         assert pp.placement.name == "R1", "should have paused on placement R1"
 
-        current = autopilot.flight.get().current_placement
+        current = h.flight.current_placement
         assert current is not None, "should have a current placement"
         assert current.job.name == "R1", "should be paused on placement R1"
         assert current.state == PlacementState.PICKED, "placement R1 should be in PICKED state"
