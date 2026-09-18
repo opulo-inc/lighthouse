@@ -13,57 +13,65 @@ from loglady import CapturedException
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import Service
+from .service import IReadOnlyService, Service
 
 
 @rpc.controller(prefix="preflight.mechanical_home")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    service: Final[Service]
+    ctx: Final[IServiceContext[Service]]
+    ro_ctx: Final[IServiceContext[IReadOnlyService]]
 
     @rpc.notifier
     def changed(self, notify):
-        with suppress(DoesNotExistError):
-            notify(Check.from_model(self.service.get()))
+        with self.ro_ctx() as svc:
+            with suppress(DoesNotExistError):
+                notify(Check.from_model(svc.get()))
 
-        def handle_changed(check: m.Check):
-            notify(Check.from_model(check))
+            def handle_changed(check: m.Check):
+                notify(Check.from_model(check))
 
-        return self.service.on_changed(handle_changed)
+            return svc.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Check | None:
-        with suppress(DoesNotExistError):
-            return Check.from_model(self.service.get())
+        with self.ro_ctx() as svc, suppress(DoesNotExistError):
+            return Check.from_model(svc.get())
         return None
 
     @rpc.method
     def start(self) -> Check:
-        check = self.service.start()
+        with self.ctx() as svc:
+            check = svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def prepare(self) -> Check:
-        check = self.service.prepare()
+        with self.ctx() as svc:
+            check = svc.prepare()
         return Check.from_model(check)
 
     @rpc.method
     def home(self) -> Check:
-        check = self.service.home()
+        with self.ctx() as svc:
+            check = svc.home()
         return Check.from_model(check)
 
     @rpc.method
     def confirm(self) -> Check:
-        check = self.service.confirm()
+        with self.ctx() as svc:
+            check = svc.confirm()
         return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        check = self.service.skip()
+        with self.ctx() as svc:
+            check = svc.skip()
         return Check.from_model(check)
 
 

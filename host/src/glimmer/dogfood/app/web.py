@@ -14,7 +14,7 @@ def setup(app: App, server: web.Server):
     log = server.log
 
     server.app.add_routes(
-        managed_images.web.Handlers(images=app.datastore.images).routes(),
+        managed_images.web.Handlers(images=app.datastores.images).routes(),
     )
 
     log.debug("web setup, available routes: ")

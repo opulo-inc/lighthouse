@@ -9,18 +9,16 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.common.events import Emitter
 from glimmer.dogfood.app import calibration as calpkg
-from glimmer.dogfood.app import job, managed_images
+from glimmer.dogfood.app import job, managed_images, service_context
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
-from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common import store as storepkg
 
 from . import mechanical_home
 from . import model as m
 from .machine import Machine, create_machine_stub
 from .rpc import Preflight, create_controllers
-from .service import IDatastore, Service
+from .service import Service
 
 
 @pytest.fixture
@@ -29,34 +27,30 @@ def machine() -> Machine:
 
 
 @pytest.fixture
-def datastore(example_job, image_saver: managed_images.WriterStub) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        preflight=MemoryStore(m.Preflight(job=example_job)),
-        images=image_saver,
-    )
-
-
-@pytest.fixture
 def service(
+    example_job: job.Job,
     machine: Machine,
-    datastore: IDatastore,
     job_service: job.Service,
     calibration_service: calpkg.Service,
+    image_saver: managed_images.WriterStub,
 ) -> Service:
     return Service(
+        store=storepkg.singleton.MemoryStore(m.Preflight(job=example_job)),
         machine=machine,
-        datastore=datastore,
-        on_changed=Emitter(),
-        on_done=Emitter(),
         job=job_service,
         calibration=calibration_service,
+        images=image_saver,
     )
 
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(create_controllers(service=service)) as client:
+    async with rpc.create_test_client(
+        create_controllers(
+            ctx=service_context.create_passthrough(service),
+            ro_ctx=service_context.create_passthrough(service),
+        )
+    ) as client:
         yield client
 
 

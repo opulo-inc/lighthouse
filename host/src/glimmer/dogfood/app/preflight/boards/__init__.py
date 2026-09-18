@@ -6,13 +6,15 @@ from __future__ import annotations
 
 from . import rpc
 from .model import BoardCheck, BoardState, Check, State
-from .service import BoardService, Service
+from .service import BoardService, IReadOnlyBoardService, IReadOnlyService, Service
 
 __all__ = [
     "BoardCheck",
     "BoardService",
     "BoardState",
     "Check",
+    "IReadOnlyBoardService",
+    "IReadOnlyService",
     "Service",
     "State",
     "rpc",

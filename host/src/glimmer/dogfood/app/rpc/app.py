@@ -18,13 +18,11 @@ class AppController:
 
     @rpc.method
     async def get(self) -> AppState:
-        with self.app.datastore.ro() as ds:
-            return ds.app_state.get()
+        return self.app.get_state()
 
     @rpc.notifier
     def changed(self, notify):
-        with self.app.datastore.ro() as ds:
-            notify(ds.app_state.get())
+        notify(self.app.get_state())
 
         def handle_changed(state: AppState):
             notify(state)

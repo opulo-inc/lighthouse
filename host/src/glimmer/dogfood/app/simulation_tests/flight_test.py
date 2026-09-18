@@ -76,7 +76,7 @@ class Helper:
 
     @property
     def datastore(self):
-        return self.context.app.datastore
+        return self.context.app.datastores
 
     @property
     def job(self) -> job.Job:

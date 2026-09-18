@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Final, Literal, Protocol, override
+from typing import Final, Literal, override
 
 from glimmer.common.geometry import Angle
 from glimmer.common.geometry.vec2 import Vec2
@@ -298,15 +298,3 @@ class Placement:
         if (part := self.resolved_part) is None:
             return None
         return part.nozzle
-
-
-class IReader(Protocol):
-    """Reader for getting the current job"""
-
-    def get(self) -> Job: ...
-
-
-class IWriter(IReader, Protocol):
-    """Writer for modifying the current job"""
-
-    def save(self, value: Job) -> Job: ...

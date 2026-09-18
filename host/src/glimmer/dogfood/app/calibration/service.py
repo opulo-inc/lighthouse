@@ -4,48 +4,37 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Final, Protocol
+from dataclasses import dataclass, field
+from typing import Final
 
 from glimmer.common.events import Emitter
-from glimmer.dogfood.common import store as storepkg
+from glimmer.dogfood.common import store
 from glimmer.pnp import PickAndPlace
 
-from .model import Calibration, IReader, IWriter
+from .model import Calibration
 from .pnp import from_pnp, to_pnp
 
-
-class RO(Protocol):
-    calibration: Final[IReader]
-
-
-class RW(Protocol):
-    calibration: Final[IWriter]
-
-
-class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
-    pass
+type IStore = store.singleton.IStore[Calibration]
 
 
 @dataclass(kw_only=True)
 class Service:
-    datastore: Final[IDatastore]
-    on_changed: Final[Emitter[Calibration]]
+    store: Final[IStore]
+
+    on_changed: Final[Emitter[Calibration]] = field(default_factory=Emitter)
 
     def get(self) -> Calibration:
-        with self.datastore.ro() as ds:
-            return ds.calibration.get()
+        return self.store.get()
 
     def get_or(self) -> Calibration | None:
         try:
             return self.get()
-        except storepkg.DoesNotExistError:
+        except store.DoesNotExistError:
             return None
 
     def save(self, calibration: Calibration):
-        with self.datastore.rw() as ds:
-            ds.calibration.save(calibration)
-            self.on_changed.emit(calibration)
+        self.store.save(calibration)
+        self.on_changed.emit(calibration)
 
     def copy_from_pnp(self, pnp: PickAndPlace) -> Calibration:
         cal = from_pnp(pnp)

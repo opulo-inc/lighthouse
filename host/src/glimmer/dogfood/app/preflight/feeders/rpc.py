@@ -4,127 +4,153 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from contextlib import suppress
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import FeederService, Service
+from .service import FeederService, IReadOnlyFeederService, IReadOnlyService, Service
 
 
-def create_controllers(*, service: Service):
-    yield Controller(service=service)
-    yield FeederController(service=service)
+def create_controllers(
+    *,
+    ctx: IServiceContext[Service],
+    ro_ctx: IServiceContext[IReadOnlyService],
+):
+    yield Controller(ctx=ctx, ro_ctx=ro_ctx)
+    yield FeederController(ctx=ctx, ro_ctx=ro_ctx)
 
 
 @rpc.controller(prefix="preflight.feeders")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    service: Final[Service]
+    ctx: Final[IServiceContext[Service]]
+    ro_ctx: Final[IServiceContext[IReadOnlyService]]
 
     @rpc.notifier
     def changed(self, notify):
-        with suppress(DoesNotExistError):
-            notify(Check.from_model(self.service.get()))
+        with self.ro_ctx() as svc:
+            with suppress(DoesNotExistError):
+                notify(Check.from_model(svc.get()))
 
-        def handle_changed(check: m.Check):
-            notify(Check.from_model(check))
+            def handle_changed(check: m.Check):
+                notify(Check.from_model(check))
 
-        return self.service.on_changed(handle_changed)
+            return svc.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Check | None:
-        with suppress(DoesNotExistError):
-            return Check.from_model(self.service.get())
+        with self.ro_ctx() as svc, suppress(DoesNotExistError):
+            return Check.from_model(svc.get())
         return None
 
     @rpc.method
     def start(self) -> Check:
-        check = self.service.start()
+        with self.ctx() as svc:
+            check = svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def start_checking(self) -> Check:
-        check = self.service.start_checking()
+        with self.ctx() as svc:
+            check = svc.start_checking()
         return Check.from_model(check)
 
     @rpc.method
     def confirm(self) -> Check:
-        check = self.service.confirm()
+        with self.ctx() as svc:
+            check = svc.confirm()
         return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        check = self.service.skip()
+        with self.ctx() as svc:
+            check = svc.skip()
         return Check.from_model(check)
 
 
 @rpc.controller(prefix="preflight.feeder")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class FeederController:
-    service: Final[Service]
-
-    @property
-    def feeder_service(self) -> FeederService:
-        return self.service.current_feeder
+    ctx: Final[IServiceContext[Service]]
+    ro_ctx: Final[IServiceContext[IReadOnlyService]]
 
     @rpc.notifier
     def changed(self, notify):
-        def to_schema(check: m.Check):
-            if (feeder := check.current_feeder) is None:
-                return None
-            return FeederCheck.from_model(feeder)
+        with self.ro_ctx() as svc:
 
-        with suppress(DoesNotExistError):
-            notify(to_schema(self.service.get()))
+            def to_schema(check: m.Check):
+                if (feeder := check.current_feeder) is None:
+                    return None
+                return FeederCheck.from_model(feeder)
 
-        def handle_changed(check: m.Check):
-            notify(to_schema(check))
+            with suppress(DoesNotExistError):
+                notify(to_schema(svc.get()))
 
-        return self.service.on_changed(handle_changed)
+            def handle_changed(check: m.Check):
+                notify(to_schema(check))
+
+            return svc.on_changed(handle_changed)
+
+    @contextmanager
+    def _feeder_ro_svc(self) -> Generator[IReadOnlyFeederService]:
+        with self.ro_ctx() as svc:
+            yield svc.current_feeder
+
+    @contextmanager
+    def _feeder_svc(self) -> Generator[FeederService]:
+        with self.ctx() as svc:
+            yield svc.current_feeder
 
     @rpc.method
     async def get(self) -> FeederCheck | None:
-        with suppress(DoesNotExistError):
-            if (feeder := self.feeder_service.get()) is None:
+        with self._feeder_ro_svc() as svc, suppress(DoesNotExistError):
+            if (feeder := svc.get()) is None:
                 return None
             return FeederCheck.from_model(feeder)
 
     @rpc.method
     def start(self) -> FeederCheck:
-        feeder = self.feeder_service.start()
+        with self._feeder_svc() as svc:
+            feeder = svc.start()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def check_presence(self) -> FeederCheck:
-        feeder = self.feeder_service.check_presence()
+        with self._feeder_svc() as svc:
+            feeder = svc.check_presence()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def check_pick_position(self) -> FeederCheck:
-        feeder = self.feeder_service.check_pick_position()
+        with self._feeder_svc() as svc:
+            feeder = svc.check_pick_position()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def adjust_pick_position(self, position: Vec3) -> FeederCheck:
-        feeder = self.feeder_service.adjust_pick_position(position)
+        with self._feeder_svc() as svc:
+            feeder = svc.adjust_pick_position(position)
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def confirm_pick_position(self) -> FeederCheck:
-        feeder = self.feeder_service.confirm_pick_position()
+        with self._feeder_svc() as svc:
+            feeder = svc.confirm_pick_position()
         return FeederCheck.from_model(feeder)
 
     @rpc.method
     def skip(self) -> FeederCheck:
-        feeder = self.feeder_service.skip()
+        with self._feeder_svc() as svc:
+            feeder = svc.skip()
         return FeederCheck.from_model(feeder)
 
 

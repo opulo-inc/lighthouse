@@ -4,16 +4,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final, Protocol
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Emitter, Listen
 from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.common import store as storepkg
+from glimmer.dogfood.common import store
 
 from . import (
     boards,
@@ -27,7 +27,7 @@ from . import (
 )
 from .errors import AlreadyStartedError
 from .machine import Machine
-from .model import IReader, IWriter, Outcome, Preflight
+from .model import Outcome, Preflight
 
 type CheckService = (
     boards.Service
@@ -41,27 +41,34 @@ type CheckService = (
 )
 
 
-class RO(Protocol):
-    preflight: Final[IReader]
+type IStore = store.singleton.IStore[Preflight]
 
 
-class RW(Protocol):
-    preflight: Final[IWriter]
+class IReadOnlyService(Protocol):
+    on_changed: Final[Listen[Preflight]]
 
+    def get(self) -> Preflight: ...
 
-class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
-    pass
+    mechanical_home: Final[mechanical_home.IReadOnlyService]
+    visual_home: Final[visual_home.IReadOnlyService]
+    primary_nozzle: Final[primary_nozzle.IReadOnlyService]
+    bottom_camera: Final[bottom_camera.IReadOnlyService]
+    secondary_nozzle: Final[secondary_nozzle.IReadOnlyService]
+    feeders: Final[feeders.IReadOnlyService]
+    boards: Final[boards.IReadOnlyService]
+    review: Final[review.IReadOnlyService]
 
 
 @dataclass(kw_only=True)
 class Service:
-    datastore: Final[IDatastore]
+    store: Final[IStore]
     machine: Final[Machine]
     job: Final[jobpkg.Service]
     calibration: Final[calpkg.Service]
     images: Final[managed_images.IWriter]
-    on_changed: Final[Emitter[Preflight]]
-    on_done: Final[Emitter[tuple[Preflight, Outcome]]]
+
+    on_changed: Final[Emitter[Preflight]] = field(default_factory=Emitter)
+    on_done: Final[Emitter[Preflight, Outcome]] = field(default_factory=Emitter)
 
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
@@ -73,128 +80,107 @@ class Service:
     review: review.Service = field(init=False)
 
     def __post_init__(self):
-        def create_setter[T](attr: str):
-            def set_and_return(preflight: Preflight, value: T) -> Preflight:
-                setattr(preflight, attr, value)
-                return preflight
-
-            return set_and_return
+        def _handle_step_done(check: Any):
+            self.advance()
 
         self.mechanical_home = mechanical_home.Service(
-            datastore=_CheckDatastore[mechanical_home.Check](
-                parent=self.datastore,
+            store=_CheckStore[mechanical_home.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.mechanical_home,
-                setter=create_setter("mechanical_home"),
+                setter=lambda preflight, check: setattr(preflight, "mechanical_home", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.mechanical_home,
         )
-        self.mechanical_home.on_done(self._handle_step_done)
+        self.mechanical_home.on_done(_handle_step_done)
 
         self.visual_home = visual_home.Service(
-            datastore=_CheckDatastore[visual_home.Check](
-                parent=self.datastore,
+            store=_CheckStore[visual_home.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.visual_home,
-                setter=create_setter("visual_home"),
+                setter=lambda preflight, check: setattr(preflight, "visual_home", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.visual_home,
             calibration=self.calibration,
             images=self.images,
         )
-        self.visual_home.on_done(self._handle_step_done)
+        self.visual_home.on_done(_handle_step_done)
 
         self.primary_nozzle = primary_nozzle.Service(
-            datastore=_CheckDatastore[primary_nozzle.Check](
-                parent=self.datastore,
+            store=_CheckStore[primary_nozzle.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.primary_nozzle,
-                setter=create_setter("primary_nozzle"),
+                setter=lambda preflight, check: setattr(preflight, "primary_nozzle", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.primary_nozzle,
             calibration=self.calibration,
         )
-        self.primary_nozzle.on_done(self._handle_step_done)
+        self.primary_nozzle.on_done(_handle_step_done)
 
         self.bottom_camera = bottom_camera.Service(
-            datastore=_CheckDatastore[bottom_camera.Check](
-                parent=self.datastore,
+            store=_CheckStore[bottom_camera.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.bottom_camera,
-                setter=create_setter("bottom_camera"),
+                setter=lambda preflight, check: setattr(preflight, "bottom_camera", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.bottom_camera,
             calibration=self.calibration,
+            images=self.images,
         )
-        self.bottom_camera.on_done(self._handle_step_done)
+        self.bottom_camera.on_done(_handle_step_done)
 
         self.secondary_nozzle = secondary_nozzle.Service(
-            datastore=_CheckDatastore[secondary_nozzle.Check](
-                parent=self.datastore,
+            store=_CheckStore[secondary_nozzle.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.secondary_nozzle,
-                setter=create_setter("secondary_nozzle"),
+                setter=lambda preflight, check: setattr(preflight, "secondary_nozzle", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.secondary_nozzle,
             calibration=self.calibration,
+            images=self.images,
         )
-        self.secondary_nozzle.on_done(self._handle_step_done)
+        self.secondary_nozzle.on_done(_handle_step_done)
 
         self.feeders = feeders.Service(
-            datastore=_CheckDatastore[feeders.Check](
-                parent=self.datastore,
+            store=_CheckStore[feeders.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.feeders,
-                setter=create_setter("feeders"),
+                setter=lambda preflight, check: setattr(preflight, "feeders", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.feeders,
             job=self.job,
         )
-        self.feeders.on_done(self._handle_step_done)
+        self.feeders.on_done(_handle_step_done)
 
         self.boards = boards.Service(
-            datastore=_CheckDatastore[boards.Check](
-                parent=self.datastore,
+            store=_CheckStore[boards.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.boards,
-                setter=create_setter("boards"),
+                setter=lambda preflight, check: setattr(preflight, "boards", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.boards,
+            images=self.images,
             job=self.job,
         )
-        self.boards.on_done(self._handle_step_done)
+        self.boards.on_done(_handle_step_done)
 
         self.review = review.Service(
-            datastore=_CheckDatastore[review.Check](
-                parent=self.datastore,
+            store=_CheckStore[review.Check](
+                parent=self.store,
                 getter=lambda preflight: preflight.review,
-                setter=create_setter("review"),
+                setter=lambda preflight, check: setattr(preflight, "review", check),
             ),
-            on_changed=Emitter(),
-            on_done=Emitter(),
             machine=self.machine.review,
             calibration=self.calibration,
         )
-        self.review.on_done(self._handle_step_done)
+        self.review.on_done(_handle_step_done)
 
     def get(self) -> Preflight:
-        with self.datastore.ro() as ds:
-            return ds.preflight.get()
-
-    def _handle_step_done(self, check: Any):
-        self.advance()
+        return self.store.get()
 
     def current_step(self) -> CheckService | None:
         try:
             preflight = self.get()
-        except storepkg.DoesNotExistError:
+        except store.DoesNotExistError:
             return None
 
         step = preflight.current_step
@@ -229,11 +215,10 @@ class Service:
 
     @contextmanager
     def _mut(self):
-        with self.datastore.rw() as ds:
-            preflight = ds.preflight.get()
-            yield preflight
-            ds.preflight.save(preflight)
-            self.on_changed.emit(preflight)
+        preflight = self.get()
+        yield preflight
+        self.store.save(preflight)
+        self.on_changed.emit(preflight)
 
     def start(self) -> CheckService:
         with self._mut() as preflight:
@@ -255,7 +240,7 @@ class Service:
     def advance(self) -> CheckService | None:
         with self._mut() as preflight:
             if preflight.try_complete():
-                self.on_done.emit((preflight, preflight.outcome))
+                self.on_done.emit(preflight, preflight.outcome)
                 return None
 
             current_step = self.current_step()
@@ -270,42 +255,21 @@ class Service:
     def cancel(self):
         with self._mut() as preflight:
             preflight.cancel()
-        self.on_done.emit((preflight, preflight.outcome))
+        self.on_done.emit(preflight, preflight.outcome)
 
 
+# TODO: Use a generic helper in common.store?
 @dataclass(frozen=True)
-class _CheckRO[T]:
-    check: Final[storepkg.singleton.IReader[T]]
-
-
-@dataclass(frozen=True)
-class _CheckRW[T]:
-    check: Final[storepkg.singleton.IWriter[T]]
-
-
-@dataclass(frozen=True)
-class _CheckDatastore[T]:
-    parent: Final[IDatastore]
+class _CheckStore[T]:
+    parent: Final[IStore]
     getter: Final[Callable[[Preflight], T]]
-    setter: Final[Callable[[Preflight, T], Preflight]]
+    setter: Final[Callable[[Preflight, T], None]]
 
-    @contextmanager
-    def ro(self) -> Generator[_CheckRO[T]]:
-        with self.parent.ro() as ds:
-            yield _CheckRO(
-                check=storepkg.singleton.ChildReader(
-                    parent=ds.preflight,
-                    to_child=self.getter,
-                ),
-            )
+    def get(self) -> T:
+        return self.getter(self.parent.get())
 
-    @contextmanager
-    def rw(self) -> Generator[_CheckRW[T]]:
-        with self.parent.rw() as ds:
-            yield _CheckRW(
-                check=storepkg.singleton.ChildWriter(
-                    parent=ds.preflight,
-                    to_child=self.getter,
-                    to_parent=self.setter,
-                ),
-            )
+    def save(self, value: T) -> T:
+        parent = self.parent.get()
+        self.setter(parent, value)
+        self.parent.save(parent)
+        return self.get()

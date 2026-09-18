@@ -7,9 +7,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Literal
 
 from glimmer.common.schema import Schema
+from glimmer.dogfood.app.service_context import IServiceContext, create_child
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
@@ -25,65 +26,78 @@ from . import (
 )
 from . import check as c_m
 from . import model as m
-from .service import Service
+from .service import IReadOnlyService, Service
 
 
 def create_controllers(
     *,
-    service: Service,
+    ctx: IServiceContext[Service],
+    ro_ctx: IServiceContext[IReadOnlyService],
 ):
     yield Controller(
-        service=service,
+        ctx=ctx,
+        ro_ctx=ro_ctx,
     )
     yield mechanical_home.rpc.Controller(
-        service=service.mechanical_home,
+        ctx=create_child(ctx, lambda svc: svc.mechanical_home),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.mechanical_home),
     )
     yield visual_home.rpc.Controller(
-        service=service.visual_home,
+        ctx=create_child(ctx, lambda svc: svc.visual_home),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.visual_home),
     )
     yield primary_nozzle.rpc.Controller(
-        service=service.primary_nozzle,
+        ctx=create_child(ctx, lambda svc: svc.primary_nozzle),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.primary_nozzle),
     )
     yield bottom_camera.rpc.Controller(
-        service=service.bottom_camera,
+        ctx=create_child(ctx, lambda svc: svc.bottom_camera),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.bottom_camera),
     )
     yield secondary_nozzle.rpc.Controller(
-        service=service.secondary_nozzle,
+        ctx=create_child(ctx, lambda svc: svc.secondary_nozzle),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.secondary_nozzle),
     )
     yield from feeders.rpc.create_controllers(
-        service=service.feeders,
+        ctx=create_child(ctx, lambda svc: svc.feeders),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.feeders),
     )
     yield from boards.rpc.create_controllers(
-        service=service.boards,
+        ctx=create_child(ctx, lambda svc: svc.boards),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.boards),
     )
     yield review.rpc.Controller(
-        service=service.review,
+        ctx=create_child(ctx, lambda svc: svc.review),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.review),
     )
 
 
 @rpc.controller(prefix="preflight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    service: Final[Service]
+    ctx: IServiceContext[Service]
+    ro_ctx: IServiceContext[IReadOnlyService]
 
     @rpc.notifier
     def changed(self, notify):
-        with suppress(DoesNotExistError):
-            notify(Preflight.from_model(self.service.get()))
+        with self.ro_ctx() as svc:
+            with suppress(DoesNotExistError):
+                notify(Preflight.from_model(svc.get()))
 
-        def handle_changed(preflight: m.Preflight):
-            notify(Preflight.from_model(preflight))
+            def handle_changed(preflight: m.Preflight):
+                notify(Preflight.from_model(preflight))
 
-        return self.service.on_changed(handle_changed)
+            return svc.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Preflight | None:
-        with suppress(DoesNotExistError):
-            return Preflight.from_model(self.service.get())
+        with self.ro_ctx() as svc, suppress(DoesNotExistError):
+            return Preflight.from_model(svc.get())
 
     @rpc.method
     def cancel(self) -> None:
-        self.service.cancel()
+        with self.ctx() as svc:
+            svc.cancel()
 
 
 class Preflight(Schema, frozen=True):

@@ -21,20 +21,19 @@ from glimmer.dogfood.common import store as storepkg
 from . import schema
 from ._storage import Destination, FileSource, Storage
 
-
-class RO(Protocol):
-    calibration: Final[calpkg.IReader]
-    job: Final[jobpkg.models.IReader]
-    images: Final[managed_images.IReader]
-    flight: Final[storepkg.singleton.IReader[flightpkg.Flight]]
-
-
-class RW(Protocol):
-    images: Final[managed_images.IWriter]
+# class RO(Protocol):
+#     calibration: Final[calpkg.IReader]
+#     job: Final[jobpkg.models.IReader]
+#     images: Final[managed_images.IReader]
+#     flight: Final[storepkg.singleton.IReader[flightpkg.Flight]]
 
 
-class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
-    pass
+# class RW(Protocol):
+#     images: Final[managed_images.IWriter]
+
+
+# class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+#     pass
 
 
 @dataclass(kw_only=True, slots=True)

@@ -6,13 +6,14 @@ from __future__ import annotations
 
 from . import rpc, toml
 from .models import Board, Feeder, Fiducial, Job, Part, Placement
-from .service import IDatastore, Service
+from .service import IReadOnlyService, IStore, Service
 
 __all__ = [
     "Board",
     "Feeder",
     "Fiducial",
-    "IDatastore",
+    "IReadOnlyService",
+    "IStore",
     "Job",
     "Part",
     "Placement",

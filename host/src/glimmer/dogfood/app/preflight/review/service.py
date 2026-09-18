@@ -5,62 +5,57 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Emitter, Listen
 from glimmer.dogfood.app import calibration as calpkg
-from glimmer.dogfood.common import store as storepkg
+from glimmer.dogfood.common import store
 
 from .machine import IMachine
 from .model import Check, ViewableItemAndView, ViewableItemKey
 
-
-class RO(Protocol):
-    check: Final[storepkg.singleton.IReader[Check]]
+type IStore = store.singleton.IStore[Check]
 
 
-class RW(Protocol):
-    check: Final[storepkg.singleton.IWriter[Check]]
+class IReadOnlyService(Protocol):
+    on_changed: Final[Listen[Check]]
 
-
-class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
-    pass
+    def get(self) -> Check: ...
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    datastore: Final[IDatastore]
+    store: Final[IStore]
     machine: Final[IMachine]
     calibration: Final[calpkg.Service]
-    on_changed: Final[Emitter[Check]]
-    on_done: Final[Emitter[Check]]
+
+    on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
+    on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
 
     def get(self) -> Check:
-        with self.datastore.ro() as ds:
-            return ds.check.get()
+        return self.store.get()
 
     @contextmanager
     def _mut(self):
-        with self.datastore.rw() as ds:
-            check = ds.check.get()
+        check = self.get()
 
-            def notify() -> None:
-                ds.check.save(check)
-                self.on_changed.emit(check)
+        def notify() -> None:
+            self.store.save(check)
+            self.on_changed.emit(check)
 
-            yield check, ds, notify
+        yield check, notify
 
-            notify()
+        notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, _, _):
+        with self._mut() as (check, _):
             calibration = self.calibration.get()
             check.start(calibration=calibration)
             return check
 
     def move_to_park(self) -> Check:
-        with self._mut() as (check, _, notify):
+        with self._mut() as (check, notify):
             check.stop_viewing()
             notify()
 
@@ -69,7 +64,7 @@ class Service:
             return check
 
     def view_item(self, key: ViewableItemAndView | ViewableItemKey) -> Check:
-        with self._mut() as (check, _, notify):
+        with self._mut() as (check, notify):
             _, view, position = check.start_viewing(key)
             notify()
 
@@ -91,7 +86,7 @@ class Service:
             return check
 
     def confirm(self) -> Check:
-        with self._mut() as (check, _, _):
+        with self._mut() as (check, _):
             if check.is_viewing:
                 self.move_to_park()
 

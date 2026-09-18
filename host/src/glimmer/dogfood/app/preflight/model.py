@@ -7,7 +7,7 @@ from __future__ import annotations
 import enum
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Final
 
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.job.models import Job
@@ -121,11 +121,3 @@ class Preflight:
             Outcome.NOT_DONE,
             Outcome.CANCELLED,
         )
-
-
-class IReader(Protocol):
-    def get(self) -> Preflight: ...
-
-
-class IWriter(IReader, Protocol):
-    def save(self, value: Preflight) -> Preflight: ...

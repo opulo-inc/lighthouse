@@ -9,17 +9,15 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.common.events import Emitter
-from glimmer.dogfood.app import job, managed_images
+from glimmer.dogfood.app import job, managed_images, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.fiducial import IMachine, create_machine_stub
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
 
 from . import model as m
 from .rpc import BoardCheck, Check, create_controllers
-from .service import IDatastore, Service
+from .service import Service
 
 
 @pytest.fixture
@@ -28,53 +26,33 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def datastore(
+def service(
+    machine: IMachine,
     example_job: job.Job,
+    job_service: job.Service,
     image_saver: managed_images.WriterStub,
-) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        # TODO: Why is this needed? Shouldn't the service do this?
-        check=MemoryStore(
+) -> Service:
+    return Service(
+        machine=machine,
+        store=MemoryStore(
+            # TODO: Why is this needed? Shouldn't the service do this?
             m.Check.create(
                 boards=list(example_job.enabled_boards),
             )
         ),
-        images=image_saver,
-    )
-
-
-@pytest.fixture
-def confirmed_boards(datastore: IDatastore) -> None:
-    with datastore.rw() as ds:
-        boards = [board_check.board for board_check in ds.check.get().boards]
-
-        for board in boards:
-            for fiducial in board.fiducials.values():
-                fiducial.confirmed_position = fiducial.position
-
-            board.pose = board.calculate_pose()
-            board.is_pose_confirmed = True
-
-            assert board.is_ready_for_flight is True
-
-        ds.check.save(m.Check.create(boards=boards))
-
-
-@pytest.fixture
-def service(machine: IMachine, datastore: IDatastore, job_service: job.Service) -> Service:
-    return Service(
-        machine=machine,
-        datastore=datastore,
         job=job_service,
-        on_changed=Emitter(),
-        on_done=Emitter(),
+        images=image_saver,
     )
 
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(create_controllers(service=service)) as client:
+    async with rpc.create_test_client(
+        create_controllers(
+            ctx=service_context.create_passthrough(service),
+            ro_ctx=service_context.create_passthrough(service),
+        )
+    ) as client:
         yield client
 
 
@@ -116,6 +94,7 @@ async def test_check_all_flow(
         fiducial_names = [fiducial.name for fiducial in board.fiducials]
 
         for fiducial_name in fiducial_names:
+            print(f"on fiducial {fiducial_name}")
             board = await client.call("preflight.board.get", result_type=BoardCheck)
             assert board.current_fiducial == fiducial_name
 
@@ -155,6 +134,23 @@ async def test_check_all_flow(
     generated_output.save_numbered(check.state, check)
 
 
+@pytest.fixture
+def confirmed_boards(service: Service) -> None:
+    check = service.get()
+    boards = [board_check.board for board_check in check.boards]
+
+    for board in boards:
+        for fiducial in board.fiducials.values():
+            fiducial.confirmed_position = fiducial.position
+
+        board.pose = board.calculate_pose()
+        board.is_pose_confirmed = True
+
+        assert board.is_ready_for_flight is True
+
+    service.save(m.Check.create(boards=boards))
+
+
 @pytest.mark.asyncio
 async def test_skip_all_flow(
     confirmed_boards,
@@ -181,7 +177,6 @@ async def test_skip_all_flow(
 async def test_optional_skip_individual_flow(
     confirmed_boards,
     client: rpc.TestClient,
-    datastore: IDatastore,
     generated_output: GeneratedOutputFixture,
 ):
     check = await client.call("preflight.boards.start", result_type=Check)

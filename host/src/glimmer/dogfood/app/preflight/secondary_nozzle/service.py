@@ -6,60 +6,55 @@ from __future__ import annotations
 
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.common import store as storepkg
+from glimmer.dogfood.common import store
 
 from .machine import IMachine
 from .model import Check, State
 
-
-class RO(Protocol):
-    check: Final[storepkg.singleton.IReader[Check]]
+type IStore = store.singleton.IStore[Check]
 
 
-class RW(Protocol):
-    check: Final[storepkg.singleton.IWriter[Check]]
-    images: Final[managed_images.IWriter]
+class IReadOnlyService(Protocol):
+    on_changed: Final[Listen[Check]]
 
-
-class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
-    pass
+    def get(self) -> Check: ...
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    datastore: Final[IDatastore]
+    store: Final[IStore]
     machine: Final[IMachine]
     calibration: Final[calpkg.Service]
-    on_changed: Final[Emitter[Check]]
-    on_done: Final[Emitter[Check]]
+    images: Final[managed_images.IWriter]
+
+    on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
+    on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
 
     def get(self) -> Check:
-        with self.datastore.ro() as ds:
-            return ds.check.get()
+        return self.store.get()
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[Check, RW, Callable[[], None]]]:
-        with self.datastore.rw() as ds:
-            check = ds.check.get()
+    def _mut(self) -> Generator[tuple[Check, Callable[[], None]]]:
+        check = self.get()
 
-            def notify():
-                ds.check.save(check)
-                self.on_changed.emit(check)
+        def notify():
+            self.store.save(check)
+            self.on_changed.emit(check)
 
-            yield check, ds, notify
+        yield check, notify
 
-            notify()
+        notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, _, _):
+        with self._mut() as (check, _):
             machine = self.machine
             cal = self.calibration.get()
 
@@ -76,7 +71,7 @@ class Service:
             return check
 
     def move_to_reference(self) -> Check:
-        with self._mut() as (check, _, notify):
+        with self._mut() as (check, notify):
             reference_position = check.start_moving_to_reference()
             notify()
 
@@ -88,7 +83,7 @@ class Service:
             return check
 
     def measure(self) -> Check:
-        with self._mut() as (check, ds, notify):
+        with self._mut() as (check, notify):
             if check.state == State.STARTED:
                 self.move_to_reference()
 
@@ -101,7 +96,7 @@ class Service:
             )
 
             result = measurement.save_result_image(
-                ds.images,
+                self.images,
                 result,
             )
 
@@ -114,7 +109,7 @@ class Service:
         return check
 
     def adjust_position(self, position: Vec2 | Vec3) -> Check:
-        with self._mut() as (check, _, notify):
+        with self._mut() as (check, notify):
             position = check.adjust_position(position)
             notify()
 
@@ -123,12 +118,12 @@ class Service:
             return check
 
     def adjust_options(self, options: measurement.NozzleOptions) -> Check:
-        with self._mut() as (check, _, _):
+        with self._mut() as (check, _):
             check.adjust_options(options=options)
             return check
 
     def confirm_measured(self) -> Check:
-        with self._mut() as (check, _, _):
+        with self._mut() as (check, _):
             confirmed_offset = check.confirm_measured()
             self._save_offset(confirmed_offset)
 
@@ -136,7 +131,7 @@ class Service:
         return check
 
     def confirm_manual(self) -> Check:
-        with self._mut() as (check, _, _):
+        with self._mut() as (check, _):
             confirmed_offset = check.confirm_manual()
             self._save_offset(confirmed_offset)
 
@@ -151,7 +146,7 @@ class Service:
         self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
 
     def skip(self) -> Check:
-        with self._mut() as (check, _, _):
+        with self._mut() as (check, _):
             check.skip()
 
         self.on_done.emit(check)

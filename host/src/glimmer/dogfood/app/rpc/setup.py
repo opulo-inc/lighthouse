@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
-from glimmer.dogfood.app import App, flight, job, preflight
+from contextlib import contextmanager
+
+from glimmer.dogfood.app import App, flight, job, preflight, service_context
 from glimmer.dogfood.common import rpc
 
 from . import app as app_rpc
@@ -23,17 +25,24 @@ def setup(app: App, rpc: rpc.Service):
     )
 
     rpc.register(
-        job.rpc.Controller(service=app.job),
+        job.rpc.Controller(
+            ctx=service_context.create_child(app.context, lambda services: services.job),
+            ro_ctx=service_context.create_child(app.readonly_context, lambda services: services.job),
+        ),
     )
 
-    for controller in preflight.rpc.create_controllers(service=app.preflight):
+    for controller in preflight.rpc.create_controllers(
+        ctx=service_context.create_child(app.context, lambda services: services.preflight),
+        ro_ctx=service_context.create_child(app.readonly_context, lambda services: services.preflight),
+    ):
         rpc.register(controller)
 
-    rpc.register(
-        flight.rpc.Controller(
-            autopilot=app.autopilot,
-        )
-    )
+    # TODO
+    # rpc.register(
+    #     flight.rpc.Controller(
+    #         autopilot=app.autopilot,
+    #     )
+    # )
 
     log.debug("rpc setup, methods: ")
     for k in sorted(rpc.core.routes.keys()):

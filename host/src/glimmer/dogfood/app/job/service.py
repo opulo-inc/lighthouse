@@ -5,49 +5,41 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from glimmer.common.events import Emitter
+from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.common import store as storepkg
+from glimmer.dogfood.common import store
 
-from .models import IReader, IWriter, Job
+from .models import Job
 
-
-class RO(Protocol):
-    job: Final[IReader]
+type IStore = store.singleton.IStore[Job]
 
 
-class RW(Protocol):
-    job: Final[IWriter]
+class IReadOnlyService(Protocol):
+    on_changed: Final[Listen[Job]]
 
-
-class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
-    pass
+    def get(self) -> Job: ...
 
 
 @dataclass(kw_only=True)
 class Service:
-    datastore: Final[IDatastore]
-    on_changed: Final[Emitter[Job]]
+    store: Final[IStore]
+    on_changed: Final[Emitter[Job]] = field(default_factory=Emitter)
 
     def get(self) -> Job:
-        with self.datastore.ro() as ds:
-            return ds.job.get()
+        return self.store.get()
 
     @contextmanager
     def _mut(self):
-        with self.datastore.rw() as ds:
-            job = ds.job.get()
-            yield job
-            ds.job.save(job)
-            self.on_changed.emit(job)
+        job = self.get()
+        yield job
+        self.save(job)
 
     def save(self, job: Job):
-        with self.datastore.rw() as ds:
-            ds.job.save(job)
-            self.on_changed.emit(job)
+        self.store.save(job)
+        self.on_changed.emit(job)
 
     def set_feeder_enabled(self, *, feeder_name: str, is_enabled: bool):
         with self._mut() as job:

@@ -4,9 +4,12 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Final
+from typing import Final, Protocol
 
 from glimmer.cameraio import CameraIO, ICameraIO
 from glimmer.common import lifespan, logging
@@ -18,10 +21,25 @@ from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
 from . import calibration, feeders, flight, flight_machine, job, preflight, preflight_machine
-from .datastore import Datastore
+from .datastore import Datastores
 from .events import Events
 from .model import AppState, Mode
 from .settings import Settings, load_settings
+
+
+@dataclass(kw_only=True, repr=False, slots=True, frozen=True)
+class Services:
+    calibration: Final[calibration.Service]
+    job: Final[job.Service]
+    feeders: Final[feeders.IService]
+    preflight: Final[preflight.Service]
+    flight: Final[flight.Service]
+    autopilot: Final[flight.Autopilot]
+
+
+class ReadOnlyServices(Protocol):
+    job: Final[job.IReadOnlyService]
+    preflight: Final[preflight.IReadOnlyService]
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
@@ -31,32 +49,42 @@ class App:
     machineio: Final[IMachineIO]
     cameraio: Final[ICameraIO]
     pnp: Final[PickAndPlace]
-    datastore: Final[Datastore]
+    datastores: Final[Datastores]
     schedulers: Final[Schedulers]
 
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
     events: Final[Events] = field(default_factory=Events)
-    calibration: calibration.Service = field(init=False)
-    job: job.Service = field(init=False)
-    feeders: feeders.IService = field(init=False)
-    preflight: preflight.Service = field(init=False)
-    flight: flight.Service = field(init=False)
-    autopilot: flight.Autopilot = field(init=False)
 
     on_state_changed: Final[Emitter[AppState]] = field(default_factory=Emitter)
 
-    def __post_init__(self):
-        with self.datastore.rw() as ds:
-            ds.app_state.save(AppState())
+    _services: Services = field(init=False, repr=False)
 
-        self.calibration = calibration.Service(
-            datastore=self.datastore,
+    _op_lock: Final[threading.RLock] = field(init=False, default_factory=threading.RLock, repr=False)
+
+    @contextmanager
+    def context(self) -> Generator[Services]:
+        with self._op_lock, self.datastores.lock:
+            yield self._services
+
+    @contextmanager
+    def readonly_context(self) -> Generator[ReadOnlyServices]:
+        yield self._services
+
+    def __post_init__(self):
+        self.datastores.app_state.save(AppState())
+
+        cal = calibration.Service(
+            store=self.datastores.calibration,
             on_changed=self.events.calibration_changed,
         )
-        self._apply_calibration()
 
-        self.feeders = feeders.Service.create(
+        current_job = job.Service(
+            store=self.datastores.current_job,
+            on_changed=self.events.job_changed,
+        )
+
+        feeders_ = feeders.Service.create(
             drivers=(
                 feeders.DogtreatDriver(),
                 feeders.PhotonDriver(
@@ -65,38 +93,45 @@ class App:
             )
         )
 
-        self.job = job.Service(
-            datastore=self.datastore,
-            on_changed=self.events.job_changed,
-        )
-
-        self.preflight = preflight.Service(
-            datastore=self.datastore,
+        preflight_ = preflight.Service(
+            store=self.datastores.preflight,
             on_changed=self.events.preflight_changed,
             on_done=self.events.preflight_done,
             machine=preflight_machine.create_machine(
                 pnp=self.pnp,
-                feeders=self.feeders,
+                feeders=feeders_,
             ),
-            job=self.job,
-            calibration=self.calibration,
-            images=self.datastore.images,
+            job=current_job,
+            calibration=cal,
+            images=self.datastores.images,
         )
 
-        self.flight = flight.Service(
-            datastore=self.datastore,
-            on_changed=self.events.flight_changed,
-            machine=flight_machine.Machine(
-                pnp=self.pnp,
-                feeders=self.feeders,
-            ),
-        )
+        # flight_ = flight.Service(
+        #     store=self.datastores.flight,
+        #     on_changed=self.events.flight_changed,
+        #     machine=flight_machine.Machine(
+        #         pnp=self.pnp,
+        #         feeders=self._services.feeders,
+        #     ),
+        # )
+        flight_ = None
 
-        self.autopilot = flight.Autopilot(
-            flight=self.flight,
+        autopilot_ = flight.Autopilot(
+            flight=flight_,
             on_state_changed=self.events.autopilot_state_changed,
             on_advanced=self.events.autopilot_advanced,
         )
+
+        self._services = Services(
+            calibration=cal,
+            job=current_job,
+            feeders=feeders_,
+            preflight=preflight_,
+            flight=flight_,
+            autopilot=autopilot_,
+        )
+
+        self._apply_calibration()
 
     @classmethod
     def create(cls):
@@ -149,7 +184,7 @@ class App:
             )
         )
 
-        datastore = Datastore(
+        datastores = Datastores(
             config_root=settings.config_path,
             state_root=settings.state_path,
             scheduler=schedulers.get("fileio"),
@@ -160,9 +195,12 @@ class App:
             machineio=machineio,
             cameraio=cameraio,
             pnp=pnp,
-            datastore=datastore,
+            datastores=datastores,
             schedulers=schedulers,
         )
+
+    def get_state(self) -> AppState:
+        return self.datastores.app_state.get()
 
     def lifespan(self):
         self.log.info("starting...")
@@ -171,8 +209,8 @@ class App:
             stack.enter(self.schedulers)
             stack.enter(lifespan.StartupShutdown(self.machineio))
             stack.enter(lifespan.StartupShutdown(self.cameraio))
-            stack.enter(self.datastore)
-            stack.enter(self.autopilot)
+            stack.enter(self.datastores)
+            stack.enter(self._services.autopilot)
 
             self.log.success("startup complete")
 
@@ -186,42 +224,41 @@ class App:
         self.log.success("shutdown complete")
 
     def _apply_calibration(self):
-        if self.calibration.get_or() is None:
+        if self._services.calibration.get_or() is None:
             self.log.warning("no calibration found, using default calibration from pnp")
-            self.calibration.copy_from_pnp(self.pnp)
+            self._services.calibration.copy_from_pnp(self.pnp)
         else:
-            self.calibration.apply_to_pnp(self.pnp)
+            self._services.calibration.apply_to_pnp(self.pnp)
             self.log.info("applied calibration to pnp")
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
 
-        with self.datastore.rw() as ds:
-            appstate = ds.app_state.get()
-            appstate.mode = new_mode
-            ds.app_state.save(appstate)
-            # TODO: notify!
+        appstate = self.datastores.app_state.get()
+        appstate.mode = new_mode
+        self.datastores.app_state.save(appstate)
+        self.on_state_changed.emit(appstate)
 
     def _setup_events(self):
-        ...
-        # TODO: Re-wire events
-        # def handle_preflight_saved(preflight_: preflight.Preflight):
-        #     with self.datastore.rw() as w:
-        #         appstate = w.app_state.get()
-        #         mode = appstate.mode
+        def handle_preflight_done(preflight_: preflight.Preflight, outcome: preflight.Outcome):
+            self.log.info("preflight done")
 
-        #         if mode != Mode.PREFLIGHT:
-        #             return
+            if self.get_state().mode != Mode.PREFLIGHT:
+                self.log.warning("preflight done but not in PREFLIGHT mode")
+                return
 
-        #         match preflight_.outcome:
-        #             case preflight.Outcome.COMPLETED:
-        #                 self.log.info("preflight completed, starting flight...")
-        #                 self._start_flight()
-        #             case preflight.model.Outcome.CANCELLED:
-        #                 self.log.info("preflight cancelled, returning to idle...")
-        #                 self._change_mode(Mode.IDLE)
-        #             case preflight.model.Outcome.NOT_DONE:
-        #                 return
+            match outcome:
+                case preflight.Outcome.COMPLETED:
+                    self.log.info("preflight completed, starting flight...")
+                    self._start_flight()
+                case preflight.model.Outcome.CANCELLED:
+                    self.log.info("preflight cancelled, returning to idle...")
+                    self._change_mode(Mode.IDLE)
+                case preflight.model.Outcome.NOT_DONE:
+                    self.log.warning("preflight unexpectedly wasn't done?")
+                    return
+
+        self._services.preflight.on_done(handle_preflight_done)
 
         # def handle_saved(event: object):
         #     match event.value:
@@ -236,40 +273,40 @@ class App:
 
     def reload_config(self):
         self.log.info("reloading config...")
-        self.datastore.reload()
+        self.datastores.reload()
         self.log.success("done reloading config")
 
-    def start_preflight(self) -> preflight.Service:
-        with self.datastore.rw() as ds:
+    def start_preflight(self):
+        with self.context() as svcs:
             # TODO: This is a temporary solution to ensure we don't constantly fill the disk with images from previous
             # runs, but one reporting in in place we should put together a more robust and comprehensive solution for
             # cleaning up images.
-            self.datastore.images.clean_all()
+            self.datastores.images.clean_all()
 
-            job_ = ds.job.get()
+            job_ = svcs.job.get()
             preflight_ = preflight.Preflight(job=job_)
-            ds.preflight.save(preflight_)
+
+            # TODO: Put this logic into preflight itself
+            svcs.preflight.store.save(preflight_)
 
             self._change_mode(Mode.PREFLIGHT)
 
-        self.preflight.start()
+            svcs.preflight.start()
 
-        return self.preflight
+    def _start_flight(self):
+        self.datastores.finish_flight_report()
 
-    def _start_flight(self) -> flight.Autopilot:
-        self.datastore.finish_flight_report()
+        self._change_mode(Mode.FLIGHT)
 
-        with self.datastore.rw() as ds:
-            # TODO: Move ths into the flight Service.
-            ds.flight.save(flight.Flight(job=ds.job.get()))
-            self._change_mode(Mode.FLIGHT)
+        # with self.datastores.rw() as ds:
+        #     # TODO: Move ths into the flight Service.
+        #     ds.flight.save(flight.Flight(job=ds.job.get()))
+        #     self._change_mode(Mode.FLIGHT)
 
-        self.datastore.start_flight_report()
-
-        return self.autopilot
+        # self.datastores.start_flight_report()
 
     def restart_flight(self):
-        with self.datastore.rw() as ds:
+        with self.datastores.rw() as ds:
             appstate = ds.app_state.get()
 
             if appstate.mode != Mode.FLIGHT:
@@ -288,7 +325,7 @@ class App:
         # app as if preflight had already been run, without actually running a flight.
 
         # Initialize and confirm all feeders
-        with self.datastore.rw() as s:
+        with self.datastores.rw() as s:
             job_ = s.job.get()
             for feeder in job_.feeders.values():
                 self.feeders.initialize(feeder)
@@ -308,7 +345,7 @@ class App:
         return self._start_flight()
 
     def exit_flight(self):
-        with self.datastore.rw() as w:
+        with self.datastores.rw() as w:
             appstate = w.app_state.get()
 
             if appstate.mode != Mode.FLIGHT:
@@ -322,6 +359,6 @@ class App:
 
         self.log.info("exiting flight, returning to idle...")
 
-        self.datastore.finish_flight_report()
+        self.datastores.finish_flight_report()
 
         self._change_mode(Mode.IDLE)

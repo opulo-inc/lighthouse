@@ -16,11 +16,9 @@ import pydantic
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.events import Emitter
 from glimmer.common.pathlib_ext import sanitize_filename, sanitize_path_name
 from glimmer.dogfood.app import calibration as calpkg
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
-from glimmer.dogfood.common.store.singleton import MemoryStore
+from glimmer.dogfood.common import store as storepkg
 
 from . import job
 
@@ -95,20 +93,12 @@ def example_job() -> job.Job:
 @pytest.fixture
 def job_service(example_job: job.Job) -> job.Service:
     return job.Service(
-        datastore=create_datastore_stub(
-            job.IDatastore,
-            job=MemoryStore(example_job),
-        ),
-        on_changed=Emitter(),
+        store=storepkg.singleton.MemoryStore(example_job),
     )
 
 
 @pytest.fixture
 def calibration_service() -> calpkg.Service:
     return calpkg.Service(
-        datastore=create_datastore_stub(
-            calpkg.IDatastore,
-            calibration=MemoryStore(calpkg.Calibration()),
-        ),
-        on_changed=Emitter(),
+        store=storepkg.singleton.MemoryStore(calpkg.Calibration()),
     )

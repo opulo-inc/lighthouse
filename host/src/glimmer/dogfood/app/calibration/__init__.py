@@ -5,15 +5,13 @@
 from __future__ import annotations
 
 from . import toml
-from .model import Calibration, IReader, IWriter
+from .model import Calibration
 from .pnp import from_pnp, to_pnp
-from .service import IDatastore, Service
+from .service import IStore, Service
 
 __all__ = [
     "Calibration",
-    "IDatastore",
-    "IReader",
-    "IWriter",
+    "IStore",
     "Service",
     "from_pnp",
     "to_pnp",

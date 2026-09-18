@@ -9,19 +9,17 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import calibration as calpkg
-from glimmer.dogfood.app import job
+from glimmer.dogfood.app import job, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
 
 from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import IDatastore, Service
+from .service import Service
 
 
 @pytest.fixture
@@ -47,28 +45,21 @@ def ready_job(example_job: job.Job) -> job.Job:
     return example_job
 
 
-@pytest.fixture
-def datastore(ready_job: job.Job) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        check=MemoryStore(m.Check(job=ready_job)),
-    )
-
-
-@pytest.fixture
-def service(machine: IMachine, datastore: IDatastore, calibration_service: calpkg.Service) -> Service:
-    return Service(
-        machine=machine,
-        datastore=datastore,
-        calibration=calibration_service,
-        on_changed=Emitter(),
-        on_done=Emitter(),
-    )
-
-
 @pytest_asyncio.fixture
-async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(service=service)
+async def client(
+    machine: IMachine, calibration_service: calpkg.Service, ready_job: job.Job
+) -> AsyncGenerator[rpc.TestClient]:
+    service = Service(
+        machine=machine,
+        store=MemoryStore(m.Check(job=ready_job)),
+        calibration=calibration_service,
+    )
+
+    controller = Controller(
+        ctx=service_context.create_passthrough(service),
+        ro_ctx=service_context.create_passthrough(service),
+    )
+
     async with rpc.create_test_client(controller) as client:
         yield client
 

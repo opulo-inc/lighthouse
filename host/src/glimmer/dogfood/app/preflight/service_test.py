@@ -6,15 +6,13 @@ from __future__ import annotations
 
 import pytest
 
-from glimmer.common.events import Emitter
 from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job, managed_images
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
 
 from . import model as m
 from .machine import Machine, create_machine_stub
-from .service import IDatastore, Service
+from .service import IStore, Service
 
 
 @pytest.fixture
@@ -23,29 +21,24 @@ def machine() -> Machine:
 
 
 @pytest.fixture
-def datastore(example_job, image_saver: managed_images.WriterStub) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        job=MemoryStore(example_job),
-        preflight=MemoryStore(m.Preflight(job=example_job)),
-        images=image_saver,
-    )
+def store(example_job) -> IStore:
+    return MemoryStore(m.Preflight(job=example_job))
 
 
 @pytest.fixture
 def service(
     machine: Machine,
-    datastore: IDatastore,
+    store: IStore,
     job_service: job.Service,
     calibration_service: calpkg.Service,
+    image_saver: managed_images.WriterStub,
 ) -> Service:
     return Service(
         machine=machine,
-        datastore=datastore,
-        on_changed=Emitter(),
-        on_done=Emitter(),
+        store=store,
         job=job_service,
         calibration=calibration_service,
+        images=image_saver,
     )
 
 

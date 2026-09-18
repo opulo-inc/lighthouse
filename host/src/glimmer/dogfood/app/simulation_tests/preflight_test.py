@@ -199,7 +199,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     feeder_names = [feeder.name for feeder in result.feeders]
 
     def get_job_feeder(name: str):
-        with app.datastore.ro() as s:
+        with app.context() as s:
             job_ = s.job.get()
             return job_.feeders[name]
 

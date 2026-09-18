@@ -10,18 +10,16 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.events import Emitter
 from glimmer.common.result import Ok
-from glimmer.dogfood.app import job
+from glimmer.dogfood.app import job, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
 
 from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, FeederCheck, create_controllers
-from .service import IDatastore, Service
+from .service import Service
 
 
 @pytest.fixture
@@ -36,31 +34,26 @@ def feeders(example_job: job.Job) -> list[job.Feeder]:
 
 
 @pytest.fixture
-def datastore(example_job: job.Job, feeders: list[job.Feeder]) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        check=MemoryStore(m.Check.create(feeders=feeders)),
-    )
-
-
-@pytest.fixture
 def service(
     machine: IMachine,
-    datastore: IDatastore,
+    feeders: list[job.Feeder],
     job_service: job.Service,
 ) -> Service:
     return Service(
         machine=machine,
-        datastore=datastore,
+        store=MemoryStore(m.Check.create(feeders=feeders)),
         job=job_service,
-        on_changed=Emitter(),
-        on_done=Emitter(),
     )
 
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(create_controllers(service=service)) as client:
+    async with rpc.create_test_client(
+        create_controllers(
+            ctx=service_context.create_passthrough(service),
+            ro_ctx=service_context.create_passthrough(service),
+        )
+    ) as client:
         yield client
 
 

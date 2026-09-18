@@ -12,87 +12,101 @@ from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import Service
+from .service import IReadOnlyService, Service
 
 
 @rpc.controller(prefix="preflight.bottom_camera")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    service: Final[Service]
+    ctx: Final[IServiceContext[Service]]
+    ro_ctx: Final[IServiceContext[IReadOnlyService]]
 
     @rpc.notifier
     def changed(self, notify):
-        with suppress(DoesNotExistError):
-            notify(Check.from_model(self.service.get()))
+        with self.ro_ctx() as svc:
+            with suppress(DoesNotExistError):
+                notify(Check.from_model(svc.get()))
 
-        def handle_changed(check: m.Check):
-            notify(Check.from_model(check))
+            def handle_changed(check: m.Check):
+                notify(Check.from_model(check))
 
-        return self.service.on_changed(handle_changed)
+            return svc.on_changed(handle_changed)
 
     @rpc.method
     async def get(self) -> Check | None:
-        with suppress(DoesNotExistError):
-            return Check.from_model(self.service.get())
+        with self.ro_ctx() as svc, suppress(DoesNotExistError):
+            return Check.from_model(svc.get())
         return None
 
     @rpc.method
     def start(self) -> Check:
-        check = self.service.start()
+        with self.ctx() as svc:
+            check = svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def move_to_initial(self) -> Check:
-        check = self.service.move_to_initial()
+        with self.ctx() as svc:
+            check = svc.move_to_initial()
         return Check.from_model(check)
 
     @rpc.method
     def measure_position(self) -> Check:
-        check = self.service.measure_position()
+        with self.ctx() as svc:
+            check = svc.measure_position()
         return Check.from_model(check)
 
     @rpc.method
     def adjust_position(self, *, position: Vec3) -> Check:
-        check = self.service.adjust_position(position)
+        with self.ctx() as svc:
+            check = svc.adjust_position(position)
         return Check.from_model(check)
 
     @rpc.method
     def adjust_options(self, *, options: measurement.NozzleOptions) -> Check:
-        check = self.service.adjust_options(options)
+        with self.ctx() as svc:
+            check = svc.adjust_options(options)
         return Check.from_model(check)
 
     @rpc.method
     def confirm_measured_position(self) -> Check:
-        check = self.service.confirm_measured_position()
+        with self.ctx() as svc:
+            check = svc.confirm_measured_position()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_manual_position(self) -> Check:
-        check = self.service.confirm_manual_position()
+        with self.ctx() as svc:
+            check = svc.confirm_manual_position()
         return Check.from_model(check)
 
     @rpc.method
     def measure_pixels_per_mm(self) -> Check:
-        check = self.service.measure_pixels_per_mm()
+        with self.ctx() as svc:
+            check = svc.measure_pixels_per_mm()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_measured_pixels_per_mm(self) -> Check:
-        check = self.service.confirm_measured_pixels_per_mm()
+        with self.ctx() as svc:
+            check = svc.confirm_measured_pixels_per_mm()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_manual_pixels_per_mm(self) -> Check:
-        check = self.service.confirm_manual_pixels_per_mm()
+        with self.ctx() as svc:
+            check = svc.confirm_manual_pixels_per_mm()
         return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        check = self.service.skip()
+        with self.ctx() as svc:
+            check = svc.skip()
         return Check.from_model(check)
 
 

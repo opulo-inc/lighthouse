@@ -10,22 +10,20 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.events import Emitter
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
-from glimmer.dogfood.app import job, managed_images
+from glimmer.dogfood.app import job, managed_images, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
 from glimmer.vision.image import VisionImage
 
 from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import IDatastore, Service
+from .service import Service
 
 
 @pytest.fixture
@@ -41,37 +39,27 @@ def fiducial(example_job: job.Job) -> job.Fiducial:
 
 
 @pytest.fixture
-def datastore(
+def service(
     fiducial: job.Fiducial,
+    machine: IMachine,
     image_saver: managed_images.WriterStub,
-) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        check=MemoryStore(
-            m.Check(
-                fiducial=fiducial,
-            )
-        ),
+) -> Service:
+    return Service(
+        machine=machine,
+        store=MemoryStore(m.Check(fiducial=fiducial)),
         images=image_saver,
     )
 
 
-@pytest.fixture
-def service(
-    machine: IMachine,
-    datastore: IDatastore,
-) -> Service:
-    return Service(
-        machine=machine,
-        datastore=datastore,
-        on_changed=Emitter(),
-        on_done=Emitter(),
+@pytest_asyncio.fixture
+async def client(
+    service: Service,
+) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(
+        ctx=service_context.create_passthrough(service),
+        ro_ctx=service_context.create_passthrough(service),
     )
 
-
-@pytest_asyncio.fixture
-async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(service=service)
     async with rpc.create_test_client(controller) as client:
         yield client
 
@@ -214,16 +202,11 @@ async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMa
 
 
 @pytest.fixture
-def confirmed_fiducial(datastore: IDatastore) -> None:
-    with datastore.rw() as ds:
-        check = ds.check.get()
-        fiducial = check.fiducial
-        fiducial.confirmed_position = fiducial.position
-        ds.check.save(
-            m.Check(
-                fiducial=fiducial,
-            )
-        )
+def confirmed_fiducial(service: Service) -> None:
+    check = service.get()
+    fiducial = check.fiducial
+    fiducial.confirmed_position = fiducial.position
+    service.store.save(check)
 
 
 @pytest.mark.asyncio

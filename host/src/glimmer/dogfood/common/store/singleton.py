@@ -34,6 +34,9 @@ class _MissingType:
     pass
 
 
+class IStore[T](IWriter[T], Protocol): ...
+
+
 _MISSING = _MissingType()
 
 

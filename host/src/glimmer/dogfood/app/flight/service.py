@@ -34,20 +34,19 @@ from .model import (
     operations,
 )
 
-
-class RO(Protocol):
-    job: Final[jobpkg.models.IReader]
-    flight: Final[storepkg.singleton.IReader[Flight]]
-
-
-class RW(Protocol):
-    job: Final[jobpkg.models.IWriter]
-    flight: Final[storepkg.singleton.IWriter[Flight]]
-    images: Final[managed_images.IWriter]
+# class RO(Protocol):
+#     job: Final[jobpkg.models.IReader]
+#     flight: Final[storepkg.singleton.IReader[Flight]]
 
 
-class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
-    pass
+# class RW(Protocol):
+#     job: Final[jobpkg.models.IWriter]
+#     flight: Final[storepkg.singleton.IWriter[Flight]]
+#     images: Final[managed_images.IWriter]
+
+
+# class IDatastore(storepkg.IDatastore[RO, RW], Protocol):
+#     pass
 
 
 @dataclass(kw_only=True, slots=True)

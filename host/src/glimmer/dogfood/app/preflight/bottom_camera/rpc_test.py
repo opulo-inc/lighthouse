@@ -10,23 +10,21 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app import calibration as calpkg
-from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import managed_images, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.datastore import create_datastore_stub
 from glimmer.dogfood.common.store.singleton import MemoryStore
 from glimmer.vision.image import VisionImage
 
 from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
-from .service import IDatastore, Service
+from .service import Service
 
 INITIAL_POSITION = Vec3(10, 20, 5)
 INITIAL_PIXELS_PER_MM = 42
@@ -37,40 +35,31 @@ def machine() -> IMachine:
     return create_machine_stub()
 
 
-@pytest.fixture
-def datastore(image_saver: managed_images.WriterStub) -> IDatastore:
-    return create_datastore_stub(
-        IDatastore,
-        check=MemoryStore(m.Check()),
-        images=image_saver,
-    )
-
-
-@pytest.fixture
-def service(
+@pytest_asyncio.fixture
+async def client(
     machine: IMachine,
-    datastore: IDatastore,
     calibration_service: calpkg.Service,
-) -> Service:
+    image_saver: managed_images.WriterStub,
+) -> AsyncGenerator[rpc.TestClient]:
     calibration_service.save(
         calpkg.Calibration(
             bottom_camera_position=INITIAL_POSITION,
             bottom_camera_pixels_per_mm=INITIAL_PIXELS_PER_MM,
-        )
+        ),
     )
 
-    return Service(
+    service = Service(
         machine=machine,
-        datastore=datastore,
+        store=MemoryStore(m.Check()),
         calibration=calibration_service,
-        on_changed=Emitter(),
-        on_done=Emitter(),
+        images=image_saver,
     )
 
+    controller = Controller(
+        ctx=service_context.create_passthrough(service),
+        ro_ctx=service_context.create_passthrough(service),
+    )
 
-@pytest_asyncio.fixture
-async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(service=service)
     async with rpc.create_test_client(controller) as client:
         yield client
 
