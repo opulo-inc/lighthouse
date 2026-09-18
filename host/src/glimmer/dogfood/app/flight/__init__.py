@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from . import rpc
-from .autopilot import Autopilot
+from .autopilot import Autopilot, AutopilotState
 from .machine import IMachine
 from .machine_stub import MachineStubber
 from .model import (
@@ -59,6 +59,7 @@ __all__ = [
     "AlignedBy",
     "AlignedPart",
     "Autopilot",
+    "AutopilotState",
     "Board",
     "BoardOutcome",
     "BoardState",
