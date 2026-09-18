@@ -7,12 +7,13 @@ from __future__ import annotations
 from . import rpc
 from .machine import IMachine, create_machine_stub
 from .model import Check
-from .service import IReadOnlyService, Service
+from .service import IReadOnlyService, IStore, Service
 
 __all__ = [
     "Check",
     "IMachine",
     "IReadOnlyService",
+    "IStore",
     "Service",
     "create_machine_stub",
     "rpc",

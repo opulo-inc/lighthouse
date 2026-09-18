@@ -94,23 +94,18 @@ class FileStore[T](IWriter[T]):
 
 
 @dataclass(repr=False, kw_only=True, slots=True, frozen=True)
-class ChildReader[A, B](IReader[B]):
-    parent: IReader[A]
+class ChildStore[A, B](IWriter[B]):
+    parent: IStore[A]
     to_child: Final[Callable[[A], B]]
+    to_parent: Final[Callable[[A, B], None]]
 
     @override
     def get(self) -> B:
         return self.to_child(self.parent.get())
-
-
-@dataclass(repr=False, kw_only=True, slots=True, frozen=True)
-class ChildStore[A, B](ChildReader[A, B], IWriter[B]):
-    parent: IWriter[A]
-    to_parent: Final[Callable[[A, B], None]]
 
     @override
     def save(self, value: B) -> B:
         parent = self.parent.get()
         self.to_parent(parent, value)
         self.parent.save(parent)
-        return self.get()
+        return value

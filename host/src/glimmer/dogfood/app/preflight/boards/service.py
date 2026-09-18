@@ -106,7 +106,7 @@ class BoardService:
 
     def __post_init__(self):
         self.current_fiducial = fiducial.Service(
-            store=_FiducialDatastore(store=self.parent.store),
+            store=_create_fiducial_store(self.parent.store),
             machine=self.parent.machine,
             images=self.parent.images,
         )
@@ -157,18 +157,23 @@ class BoardService:
         return board
 
 
-# TODO: Use a common.store-level helper for this?
-@dataclass(frozen=True)
-class _FiducialDatastore:
-    store: IStore
-
-    def get(self) -> fiducial.Check:
-        if (board := self.store.get().current_board) is None:
+def _create_fiducial_store(parent: IStore):
+    def to_child(check: Check) -> fiducial.Check:
+        if (board := check.current_board) is None:
             raise store.DoesNotExistError(fiducial.Check)
         if (current_fiducial := board.current_fiducial) is None:
             raise store.DoesNotExistError(fiducial.Check)
         return current_fiducial
 
-    def save(self, value: fiducial.Check) -> fiducial.Check:
-        self.store.save(self.store.get())
-        return value
+    def to_parent(check: Check, child: fiducial.Check):
+        if (board := check.current_board) is None:
+            raise store.DoesNotExistError(fiducial.Check)
+        if child not in board.fiducials:
+            msg = "fiducial is not part of the current board"
+            raise store.DoesNotExistError(msg)
+
+    return store.singleton.ChildStore(
+        parent=parent,
+        to_child=to_child,
+        to_parent=to_parent,
+    )
