@@ -168,7 +168,6 @@ class Service:
     def _save_pixels_per_mm(self, pixels_per_mm: float):
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
 
-        # TODO: Should this hold a rw lock while doing get-modify-save?
         cal = self.calibration.get()
         cal.bottom_camera_pixels_per_mm = pixels_per_mm
         self.calibration.save(cal)
