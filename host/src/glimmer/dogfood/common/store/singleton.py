@@ -14,7 +14,7 @@ from glimmer.common import io_ext
 from .errors import DoesNotExistError
 
 
-class IReader[T](Protocol):
+class IStore[T](Protocol):
     def get(self) -> T:
         """Get a singleton instance from the datastore.
 
@@ -23,8 +23,6 @@ class IReader[T](Protocol):
         """
         ...
 
-
-class IWriter[T](IReader[T], Protocol):
     def save(self, value: T) -> T:
         """Saves the given instance to the store."""
         ...
@@ -34,14 +32,11 @@ class _MissingType:
     pass
 
 
-class IStore[T](IWriter[T], Protocol): ...
-
-
 _MISSING = _MissingType()
 
 
 @dataclass(repr=False, slots=True)
-class MemoryStore[T](IWriter[T]):
+class MemoryStore[T](IStore[T]):
     initial_value: InitVar[T | _MissingType] = field(default=_MISSING)
     _value: T | _MissingType = field(init=False)
 
@@ -71,7 +66,7 @@ class DecodeFrom[T](Protocol):
 
 
 @dataclass(repr=False, kw_only=True, slots=True)
-class FileStore[T](IWriter[T]):
+class FileStore[T](IStore[T]):
     path: Path
     encode_to: Final[EncodeTo]
     decode_from: Final[DecodeFrom]
@@ -94,7 +89,7 @@ class FileStore[T](IWriter[T]):
 
 
 @dataclass(repr=False, kw_only=True, slots=True, frozen=True)
-class ChildStore[A, B](IWriter[B]):
+class ChildStore[A, B](IStore[B]):
     parent: IStore[A]
     to_child: Final[Callable[[A], B]]
     to_parent: Final[Callable[[A, B], None]]
