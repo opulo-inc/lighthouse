@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from glimmer.dogfood.app import calibration, job, managed_images
+from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine

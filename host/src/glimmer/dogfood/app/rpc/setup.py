@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-
 from glimmer.dogfood.app import App, flight, job, preflight, service_context
 from glimmer.dogfood.common import rpc
 
