@@ -48,6 +48,7 @@ class Service:
 
     def __post_init__(self):
         self.current_board = BoardService(parent=self)
+        self.current_board.on_done(self._handle_board_done)
 
     @property
     def current_fiducial(self) -> fiducial.Service:
@@ -82,6 +83,10 @@ class Service:
             check.start_checking_boards()
             return check
 
+    def _handle_board_done(self, board: BoardCheck):
+        with self._mut() as (check):
+            check.handle_board_done(board)
+
     def skip(self):
         with self._mut() as check:
             check.skip()
@@ -102,7 +107,10 @@ class Service:
 @dataclass(kw_only=True, slots=True)
 class BoardService:
     parent: Final[Service]
+
     current_fiducial: fiducial.Service = field(init=False)
+
+    on_done: Final[Emitter[BoardCheck]] = field(default_factory=Emitter)
 
     def __post_init__(self):
         self.current_fiducial = fiducial.Service(
@@ -110,6 +118,7 @@ class BoardService:
             machine=self.parent.machine,
             images=self.parent.images,
         )
+        self.current_fiducial.on_done(self._handle_fiducial_done)
 
     def get(self) -> BoardCheck | None:
         return self.parent.get().current_board
@@ -139,9 +148,14 @@ class BoardService:
             board.start_checking_fiducials()
             return board
 
+    def _handle_fiducial_done(self, fiducial_: fiducial.Check):
+        with self._mut() as (board, _):
+            board.handle_fiducial_done(fiducial_)
+
     def skip(self):
         with self._mut() as (board, _):
             board.skip()
+            self.on_done.emit(board)
             return board
 
     def confirm(self):
@@ -150,6 +164,7 @@ class BoardService:
         board = check.expect_current_board
 
         board.confirm()
+        self.on_done.emit(board)
 
         self.parent.save(check)
         self.parent.job.save(job)

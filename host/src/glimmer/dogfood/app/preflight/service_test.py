@@ -12,7 +12,7 @@ from glimmer.dogfood.common.store.singleton import MemoryStore
 
 from . import model as m
 from .machine import Machine, create_machine_stub
-from .service import IStore, Service
+from .service import Service
 
 
 @pytest.fixture
@@ -21,25 +21,21 @@ def machine() -> Machine:
 
 
 @pytest.fixture
-def store(example_job) -> IStore:
-    return MemoryStore(m.Preflight(job=example_job))
-
-
-@pytest.fixture
 def service(
     machine: Machine,
-    store: IStore,
     job_service: job.Service,
     calibration_service: calpkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
-    return Service(
+    svc = Service(
         machine=machine,
-        store=store,
+        store=MemoryStore(),
         job=job_service,
         calibration=calibration_service,
         images=image_saver,
     )
+    svc.setup()
+    return svc
 
 
 def test_basics(service: Service):

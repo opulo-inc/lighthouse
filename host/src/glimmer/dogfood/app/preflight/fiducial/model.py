@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
@@ -53,7 +52,6 @@ class Check(check.Check):
     NAME: ClassVar[str] = "fiducial"
 
     fiducial: Final[Fiducial]
-    on_done: Callable[[Check], None] | None = field(repr=False, default=None)
 
     initial_position: Vec2 = field(init=False, default_factory=Vec2.zero)
     position: Vec2 = field(init=False, default_factory=Vec2.zero)
@@ -163,7 +161,6 @@ class Check(check.Check):
     def _confirm(self):
         self.fiducial.confirmed_position = self.position
         self.outcome = check.Outcome.COMPLETED
-        self._notify_done()
         return self.position
 
     def skip(self):
@@ -173,8 +170,3 @@ class Check(check.Check):
             (self.is_optional, "must be optional"),
         )
         self.outcome = check.Outcome.SKIPPED
-        self._notify_done()
-
-    def _notify_done(self):
-        if self.on_done:
-            self.on_done(self)

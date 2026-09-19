@@ -28,19 +28,20 @@ def machine() -> Machine:
 
 @pytest.fixture
 def service(
-    example_job: job.Job,
     machine: Machine,
     job_service: job.Service,
     calibration_service: calpkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
-    return Service(
-        store=storepkg.singleton.MemoryStore(m.Preflight(job=example_job)),
+    svc = Service(
+        store=storepkg.singleton.MemoryStore(),
         machine=machine,
         job=job_service,
         calibration=calibration_service,
         images=image_saver,
     )
+    svc.setup()
+    return svc
 
 
 @pytest_asyncio.fixture

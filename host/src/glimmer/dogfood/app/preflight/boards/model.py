@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
@@ -38,9 +38,6 @@ class Check(check.Check):
     is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
-        for board in self.boards:
-            board._on_done = self._handle_board_done  # pyright: ignore[reportPrivateUsage]
-
         if self.is_ready_for_flight:
             self.state = State.READY
             self.is_optional = True
@@ -99,7 +96,7 @@ class Check(check.Check):
         if current_board.state == BoardState.INITIAL:
             current_board.start_checking_fiducials()
 
-    def _handle_board_done(self, board: BoardCheck):
+    def handle_board_done(self, board: BoardCheck):
         self.advance()
 
     def finish_checking_boards(self):
@@ -149,13 +146,10 @@ class BoardCheck(check.Check):
     calculated_pose: BoardPose | None = field(init=False, default=None)
     is_optional: bool = field(init=False, default=False)
 
-    _on_done: Callable[[BoardCheck], None] | None = field(init=False, default=None, repr=False)
-
     def __post_init__(self):
         self.fiducials = [
             fiducial.Check(
                 fiducial=fiducial_,
-                on_done=self._handle_fiducial_done,
             )
             for fiducial_ in self.board.fiducials_for_preflight
         ]
@@ -216,7 +210,7 @@ class BoardCheck(check.Check):
         assert self.current_fiducial is not None
         self.current_fiducial.start()
 
-    def _handle_fiducial_done(self, fiducial_: fiducial.Check):
+    def handle_fiducial_done(self, fiducial_: fiducial.Check):
         if self.state == BoardState.CHECKING_FIDUCIALS:
             if self.is_all_fiducials_done:
                 self.finish_checking_fiducials()
@@ -251,7 +245,6 @@ class BoardCheck(check.Check):
         self.board.is_pose_confirmed = True
 
         self.outcome = check.Outcome.COMPLETED
-        self._notify_done()
 
     def skip(self):
         self.state = self.state.transition(
@@ -263,8 +256,3 @@ class BoardCheck(check.Check):
         self.board.is_pose_confirmed = True
 
         self.outcome = check.Outcome.SKIPPED
-        self._notify_done()
-
-    def _notify_done(self):
-        if self._on_done:
-            self._on_done(self)

@@ -43,9 +43,6 @@ class Check(check.Check):
     is_optional: bool = field(init=False, default=False)
 
     def __post_init__(self):
-        for feeder in self.feeders:
-            feeder._on_done = self._handle_feeder_done  # pyright: ignore[reportPrivateUsage]
-
         if self.is_ready_for_flight:
             self.state = State.READY
 
@@ -110,7 +107,7 @@ class Check(check.Check):
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
 
-    def _handle_feeder_done(self, feeder: FeederCheck):
+    def handle_feeder_done(self, feeder: FeederCheck):
         if self.state == State.CHECKING_FEEDERS and self.is_all_feeders_done:
             self.finish_checking_feeders()
 
@@ -245,7 +242,6 @@ class FeederCheck(check.Check):
         self.feeder.is_confirmed = True
 
         self.outcome = check.Outcome.COMPLETED
-        self._notify_done()
 
     def skip(self):
         self.state = self.state.transition(
@@ -266,8 +262,3 @@ class FeederCheck(check.Check):
         self.feeder.is_confirmed = True
 
         self.outcome = check.Outcome.SKIPPED
-        self._notify_done()
-
-    def _notify_done(self):
-        if self._on_done:
-            self._on_done(self)

@@ -35,7 +35,7 @@ def service(
     return Service(
         machine=machine,
         store=MemoryStore(
-            # TODO: Why is this needed? Shouldn't the service do this?
+            # TODO: This is a little odd, as typically the parent Preflight service handles initialization.
             m.Check.create(
                 boards=list(example_job.enabled_boards),
             )

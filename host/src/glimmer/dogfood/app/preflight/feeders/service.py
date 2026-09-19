@@ -44,6 +44,7 @@ class Service:
 
     def __post_init__(self):
         self.current_feeder = FeederService(parent=self)
+        self.current_feeder.on_done(self._handle_feeder_done)
 
     def get(self) -> Check:
         return self.store.get()
@@ -59,6 +60,10 @@ class Service:
         yield check, notify
 
         notify()
+
+    def _handle_feeder_done(self, feeder: FeederCheck) -> None:
+        with self._mut() as (check, _):
+            check.handle_feeder_done(feeder)
 
     def start(self) -> Check:
         with self._mut() as (check, notify):
@@ -98,6 +103,8 @@ class Service:
 @dataclass(kw_only=True, slots=True)
 class FeederService:
     parent: Final[Service]
+
+    on_done: Final[Emitter[FeederCheck]] = field(default_factory=Emitter)
 
     def get(self) -> FeederCheck | None:
         return self.parent.get().current_feeder
@@ -153,6 +160,7 @@ class FeederService:
             job = self.parent.job.get()
 
             feeder.confirm()
+            self.on_done.emit(feeder)
 
             self.parent.job.save(job)
             notify()
@@ -164,4 +172,5 @@ class FeederService:
     def skip(self) -> FeederCheck:
         with self._mut() as (feeder, _):
             feeder.skip()
+            self.on_done.emit(feeder)
             return feeder

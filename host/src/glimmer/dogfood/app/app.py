@@ -315,11 +315,7 @@ class App:
             # cleaning up images.
             svcs.images.clean_all()
 
-            job_ = svcs.job.get()
-            preflight_ = preflight.Preflight(job=job_)
-
-            # TODO: Put this logic into preflight itself
-            svcs.preflight.store.save(preflight_)
+            svcs.preflight.setup()
 
             self._change_mode(Mode.PREFLIGHT)
 

@@ -219,6 +219,12 @@ class Service:
         self.store.save(preflight)
         self.on_changed.emit(preflight)
 
+    def setup(self):
+        job = self.job.get()
+        preflight = Preflight(job=job)
+        self.store.save(preflight)
+        self.on_changed.emit(preflight)
+
     def start(self) -> CheckService:
         with self._mut() as preflight:
             current_step = preflight.current_step
