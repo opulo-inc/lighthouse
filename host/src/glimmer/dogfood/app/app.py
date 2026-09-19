@@ -65,13 +65,10 @@ class App:
     pnp: Final[PickAndPlace]
     schedulers: Final[Schedulers]
 
+    on_state_changed: Final[Emitter[AppState]] = field(init=False, repr=False, default_factory=Emitter)
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
-    on_state_changed: Final[Emitter[AppState]] = field(default_factory=Emitter)
-
-    _app_state_store: Final[storepkg.singleton.IStore[AppState]] = field(
-        init=False, repr=False, default_factory=lambda: storepkg.singleton.MemoryStore(AppState())
-    )
+    _state: AppState = field(init=False, repr=False, default_factory=AppState)
     _services: Services = field(init=False, repr=False)
     _op_lock: Final[threading.RLock] = field(init=False, default_factory=threading.RLock, repr=False)
 
@@ -85,80 +82,81 @@ class App:
         yield self._services
 
     def __post_init__(self):
-        self._app_state_store.save(AppState())
+        with self._op_lock:
+            self._state = AppState()
 
-        images = managed_images.Store(
-            root_path=self.settings.state_path / "images",
-        )
+            images = managed_images.Store(
+                root_path=self.settings.state_path / "images",
+            )
 
-        cal = calibration.Service(
-            # TODO: Move this into a helper.
-            store=storepkg.singleton.FileStore[calibration.Calibration](
-                path=self.settings.state_path / "calibration.toml",
-                encode_to=calibration.toml.encoder.encode_to,
-                decode_from=calibration.toml.decoder.decode_from,
-            ),
-        )
-
-        current_job = job.Service(
-            store=storepkg.singleton.MemoryStore(job.Job()),
-        )
-
-        feeders_ = feeders.Service.create(
-            drivers=(
-                feeders.DogtreatDriver(),
-                feeders.PhotonDriver(
-                    photonio=self.machineio.photonio(),
+            cal = calibration.Service(
+                # TODO: Move this into a helper.
+                store=storepkg.singleton.FileStore[calibration.Calibration](
+                    path=self.settings.state_path / "calibration.toml",
+                    encode_to=calibration.toml.encoder.encode_to,
+                    decode_from=calibration.toml.decoder.decode_from,
                 ),
             )
-        )
 
-        preflight_ = preflight.Service(
-            store=storepkg.singleton.MemoryStore(),
-            machine=preflight_machine.create_machine(
-                pnp=self.pnp,
+            current_job = job.Service(
+                store=storepkg.singleton.MemoryStore(job.Job()),
+            )
+
+            feeders_ = feeders.Service.create(
+                drivers=(
+                    feeders.DogtreatDriver(),
+                    feeders.PhotonDriver(
+                        photonio=self.machineio.photonio(),
+                    ),
+                )
+            )
+
+            preflight_ = preflight.Service(
+                store=storepkg.singleton.MemoryStore(),
+                machine=preflight_machine.create_machine(
+                    pnp=self.pnp,
+                    feeders=feeders_,
+                ),
+                job=current_job,
+                calibration=cal,
+                images=images,
+            )
+
+            flight_ = flight.Service(
+                store=storepkg.singleton.MemoryStore(),
+                machine=flight_machine.Machine(
+                    pnp=self.pnp,
+                    feeders=feeders_,
+                ),
+                job=current_job,
+                images=images,
+            )
+
+            autopilot_ = flight.Autopilot(
+                flight=service_context.create_child(self.context, lambda svcs: svcs.flight),
+                flight_ro=service_context.create_child(self.readonly_context, lambda svcs: svcs.flight),
+            )
+
+            flight_report_ = flight_report.Service(
+                root=self.settings.state_path / "flight_reports",
+                calibration=cal,
+                job=current_job,
+                images=images,
+                flight=flight_,
+            )
+
+            self._services = Services(
+                images=images,
+                calibration=cal,
+                job=current_job,
                 feeders=feeders_,
-            ),
-            job=current_job,
-            calibration=cal,
-            images=images,
-        )
+                preflight=preflight_,
+                flight=flight_,
+                autopilot=autopilot_,
+                flight_report=flight_report_,
+            )
 
-        flight_ = flight.Service(
-            store=storepkg.singleton.MemoryStore(),
-            machine=flight_machine.Machine(
-                pnp=self.pnp,
-                feeders=feeders_,
-            ),
-            job=current_job,
-            images=images,
-        )
-
-        autopilot_ = flight.Autopilot(
-            flight=service_context.create_child(self.context, lambda svcs: svcs.flight),
-            flight_ro=service_context.create_child(self.readonly_context, lambda svcs: svcs.flight),
-        )
-
-        flight_report_ = flight_report.Service(
-            root=self.settings.state_path / "flight_reports",
-            calibration=cal,
-            job=current_job,
-            images=images,
-            flight=flight_,
-        )
-
-        self._services = Services(
-            images=images,
-            calibration=cal,
-            job=current_job,
-            feeders=feeders_,
-            preflight=preflight_,
-            flight=flight_,
-            autopilot=autopilot_,
-            flight_report=flight_report_,
-        )
-
-        self._apply_calibration()
+            self._apply_calibration()
 
     @classmethod
     def create(cls):
@@ -220,10 +218,10 @@ class App:
         )
 
     def get_state(self) -> AppState:
-        return self._app_state_store.get()
+        return self._state
 
     def _set_state(self, state: AppState):
-        self._app_state_store.save(state)
+        self._state = state
         self.on_state_changed.emit(state)
 
     def lifespan(self):
