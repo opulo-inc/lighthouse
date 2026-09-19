@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 from .reporter import Reporter
+from .service import Service
 
 __all__ = [
     "Reporter",
+    "Service",
 ]

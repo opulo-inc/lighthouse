@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -75,18 +76,19 @@ class Helper:
         return self.simulator.lumen.right_nozzle
 
     @property
-    def datastore(self):
-        return self.context.app.datastores
-
-    @property
     def job(self) -> job.Job:
-        with self.datastore.ro() as ds:
-            return ds.job.get()
+        with self.context.app.readonly_context() as svcs:
+            return svcs.job.get()
 
     @property
     def flight(self) -> flight.Flight:
-        with self.datastore.ro() as ds:
-            return ds.flight.get()
+        with self.context.app.context() as svcs:
+            return svcs.flight.get()
+
+    @property
+    def last_flight_report(self) -> Path | None:
+        with self.context.app.context() as svcs:
+            return svcs.flight_report.last_report
 
     async def start(self):
         return await self.client.call("app.internal_direct_start_flight")
@@ -234,7 +236,7 @@ async def test_step_by_step(h: Helper, client: rpc.TestClient):
 
     # Check that the flight report was created. We don't do any further checks here since it's tested elsewhere, this
     # is mostly just making sure the code in app and datastore are doing the right thing.
-    report = h.datastore.last_flight_report
+    report = h.last_flight_report
     assert report is not None, "a flight report should have been created"
     assert report.exists(), "flight report file should exist"
 

@@ -51,7 +51,7 @@ from .model import (
     TakeoverState,
     TargetPartPose,
 )
-from .service import Service
+from .service import IReadOnlyService, Service
 
 __all__ = [
     "AlignError",
@@ -70,6 +70,7 @@ __all__ = [
     "Flight",
     "Flight",
     "IMachine",
+    "IReadOnlyService",
     "LastAction",
     "LastActionType",
     "MachineAlignError",

@@ -37,12 +37,12 @@ def setup(app: App, rpc: rpc.Service):
     ):
         rpc.register(controller)
 
-    # TODO
-    # rpc.register(
-    #     flight.rpc.Controller(
-    #         autopilot=app.autopilot,
-    #     )
-    # )
+    rpc.register(
+        flight.rpc.Controller(
+            # TODO: Unyunk this
+            autopilot=app._services.autopilot,
+        )
+    )
 
     log.debug("rpc setup, methods: ")
     for k in sorted(rpc.core.routes.keys()):
