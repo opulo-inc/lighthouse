@@ -1,5 +1,5 @@
 {
-  "autopilot_state": "running",
+  "autopilot_state": "pausing",
   "state": "done",
   "outcome": "partially_completed",
   "timespan": {

@@ -88,7 +88,7 @@
   "current_board_state": null,
   "current_placement": null,
   "pause_points": [],
-  "pause_on_fail": true,
+  "pause_on_fail": false,
   "paused_on": null,
   "total_placements": 3,
   "completed_placements": 0
