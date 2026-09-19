@@ -89,6 +89,9 @@ class Autopilot(lifespan.SupportsLifespan):
                 worker.pause()
                 return
 
+            # TODO: This logic for matching pause points should be moved into the flight service, if not the majority
+            # of the logic here.
+
             if result.board is None or result.placement is None:
                 return
 
