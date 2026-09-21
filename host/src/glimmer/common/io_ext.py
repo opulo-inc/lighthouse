@@ -54,3 +54,13 @@ def create_writer[T](destination: WriterDestination[T], *, mode: str) -> Generat
         case _:
             msg = f"Expected str, Path, or IO, got {type(destination)}"
             raise TypeError(msg)
+
+
+def friendly_name(value: Reader | Writer | ReaderSource | WriterDestination) -> str:
+    match value:
+        case str() | Path():
+            return str(value)
+        case _ if (name := getattr(value, "name", None)) is not None:
+            return name
+        case _:
+            return f"{value!s}"

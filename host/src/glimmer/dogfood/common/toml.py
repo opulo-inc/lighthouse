@@ -73,7 +73,7 @@ class Encoder[T]:
         with io_ext.create_writer(dest, mode="w") as fh:
             tomlkit.dump(destructured, cast(IO, fh))
 
-        _log.success(f"saved '{dest}'")
+        _log.success(f"saved '{io_ext.friendly_name(dest)}'")
 
 
 @dataclass(repr=False, slots=True)
@@ -90,6 +90,6 @@ class Decoder[T]:
 
         restructured = self.converter.restructure(data.unwrap())
 
-        _log.info(f"loaded `{source}`")
+        _log.info(f"loaded '{io_ext.friendly_name(source)}'")
 
         return restructured
