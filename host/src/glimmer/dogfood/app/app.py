@@ -318,8 +318,7 @@ class App:
         with self.context() as svcs:
             svcs.flight_report.finish()
 
-            # TODO: Move this into the flight Service.
-            svcs.flight.store.save(flight.Flight(job=self._services.job.get()))
+            svcs.flight.setup()
 
             svcs.flight_report.start()
 

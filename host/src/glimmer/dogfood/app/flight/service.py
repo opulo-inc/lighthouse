@@ -77,6 +77,13 @@ class Service:
 
             notify()
 
+    def setup(self):
+        with self.lock():
+            job = self.job.get()
+            flight = Flight(job=job)
+            self.store.save(flight)
+            self.on_changed.emit(flight)
+
     def get(self) -> Flight:
         return self.store.get()
 
