@@ -17,7 +17,6 @@ from glimmer.common.background import Scheduler, Schedulers
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import flight_report
-from glimmer.dogfood.common import store as storepkg
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO
 from glimmer.pnp import PickAndPlace
@@ -88,27 +87,21 @@ class App:
         with self._op_lock:
             self._state = AppState()
 
+            self.settings.state_path.mkdir(parents=True, exist_ok=True)
+            self.settings.config_path.mkdir(parents=True, exist_ok=True)
+
             images = managed_images.Store(
                 root_path=self.settings.state_path / "images",
             )
 
-            cal = calibration.Service(
-                # TODO: Move this into a helper.
-                store=storepkg.singleton.FileStore[calibration.Calibration](
-                    path=self.settings.state_path / "calibration.toml",
-                    encode_to=calibration.toml.encoder.encode_to,
-                    decode_from=calibration.toml.decoder.decode_from,
-                ),
+            cal = calibration.Service.create_with_state_path(
+                self.settings.state_path,
             )
 
-            jobs_ = jobs.Service(
-                store=jobs.Store(
-                    config_root=self.settings.config_path,
-                )
-            )
+            jobs_ = jobs.Service.create_with_config_path(self.settings.config_path)
 
-            current_job = job.Service(
-                store=storepkg.singleton.MemoryStore(job.Job()),
+            current_job = job.Service.create_with_initial_job(
+                job=job.Job(),
                 persistence=jobs_,
             )
 
@@ -122,7 +115,6 @@ class App:
             )
 
             preflight_ = preflight.Service(
-                store=storepkg.singleton.MemoryStore(),
                 machine=preflight_machine.create_machine(
                     pnp=self.pnp,
                     feeders=feeders_,
@@ -133,7 +125,6 @@ class App:
             )
 
             flight_ = flight.Service(
-                store=storepkg.singleton.MemoryStore(),
                 machine=flight_machine.Machine(
                     pnp=self.pnp,
                     feeders=feeders_,
@@ -256,10 +247,11 @@ class App:
 
     def _apply_calibration(self):
         with self.context() as svcs:
-            if svcs.calibration.apply_to_pnp(self.pnp) is not None:
-                self.log.success("applied calibration to pnp")
-            else:
-                self.log.warning("no calibration found, using defaults")
+            match svcs.calibration.apply(self.pnp):
+                case calibration.ApplyOutcome.LOADED:
+                    self.log.success("applied calibration to pnp")
+                case calibration.ApplyOutcome.DEFAULT:
+                    self.log.warning("no calibration found, using defaults")
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")

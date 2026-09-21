@@ -12,7 +12,6 @@ import pytest
 from glimmer.common import lifespan
 from glimmer.dogfood.app import calibration, flight, job, managed_images
 from glimmer.dogfood.app.flight import BoardState, LastActionType, PlacementState, Service
-from glimmer.dogfood.common import store as storepkg
 
 from .reporter import Reporter
 from .schema import BoardUpdated, Entry, FlightUpdated, PlacementUpdated
@@ -37,13 +36,11 @@ def image_store(tmp_path) -> managed_images.Store:
 
 @pytest.fixture
 def flight_service(
-    example_job: job.Job,
     job_service: job.Service,
     flight_machine: flight.IMachine,
     image_store: managed_images.Store,
 ) -> flight.Service:
     return flight.Service(
-        store=storepkg.singleton.MemoryStore(flight.Flight(job=example_job)),
         job=job_service,
         machine=flight_machine,
         images=image_store,

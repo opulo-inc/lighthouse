@@ -8,7 +8,6 @@ import pytest
 
 from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job, managed_images
-from glimmer.dogfood.common.store.singleton import MemoryStore
 
 from . import model as m
 from .machine import Machine, create_machine_stub
@@ -29,7 +28,6 @@ def service(
 ) -> Service:
     svc = Service(
         machine=machine,
-        store=MemoryStore(),
         job=job_service,
         calibration=calibration_service,
         images=image_saver,

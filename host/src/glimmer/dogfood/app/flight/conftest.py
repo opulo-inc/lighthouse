@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 import pytest
 
 from glimmer.dogfood.app import job, managed_images
-from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
 from .machine_stub import MachineStubber
@@ -35,15 +34,12 @@ def image_saver() -> managed_images.WriterStub:
 
 @pytest.fixture
 def service(
-    example_job: job.Job,
     job_service: job.Service,
     image_saver: managed_images.WriterStub,
     machine: IMachine,
 ) -> Service:
     return Service(
-        store=storepkg.singleton.MemoryStore(Flight(job=example_job)),
         job=job_service,
-        # calibration=storepkg.singleton.MemoryStore(calibration.Calibration()),
         machine=machine,
         images=image_saver,
     )

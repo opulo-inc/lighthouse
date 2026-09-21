@@ -60,11 +60,11 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True)
 class Service:
-    store: Final[IStore]
     machine: Final[Machine]
     job: Final[jobpkg.Service]
     calibration: Final[calpkg.Service]
     images: Final[managed_images.IWriter]
+    store: Final[IStore] = field(repr=False, default_factory=store.singleton.MemoryStore)
 
     on_changed: Final[Emitter[Preflight]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Preflight, Outcome]] = field(default_factory=Emitter)

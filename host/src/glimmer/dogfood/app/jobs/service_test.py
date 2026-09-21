@@ -16,7 +16,7 @@ from .store import Store
 
 @pytest.fixture
 def service(tmp_path: Path) -> Service:
-    return Service(store=Store(config_root=tmp_path))
+    return Service(store=Store(config_path=tmp_path))
 
 
 def test_basics(service: Service, tmp_path: Path):

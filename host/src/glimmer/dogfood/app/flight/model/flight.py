@@ -54,6 +54,10 @@ class Flight:
         # Calculate this ahead of time to avoid repeated calculations later.
         self.total_placements = sum(len(board.placements) for board in self.boards.values())
 
+    @classmethod
+    def create_empty(cls):
+        return cls(job=job.Job())
+
     @property
     def completed_placements(self) -> int:
         return sum(

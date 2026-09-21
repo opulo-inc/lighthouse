@@ -7,12 +7,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Final, Protocol
 
 from glimmer.common import logging
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.common import store as storepkg
+
+from .store import Store
 
 type IStore = storepkg.collection.IStore[jobpkg.Job, str]
 
@@ -30,6 +33,10 @@ class Service:
     on_list_changed: Final[Emitter[Sequence[str]]] = field(default_factory=Emitter)
 
     log: Final[logging.Logger] = field(init=False, repr=False, default=logging.named("jobs.service"))
+
+    @classmethod
+    def create_with_config_path(cls, config_path: Path):
+        return cls(store=Store(config_path=config_path))
 
     def _notify_list_changed(self):
         self.on_list_changed.emit(list(self.store.list_ids()))

@@ -6,14 +6,12 @@ from __future__ import annotations
 
 from . import toml
 from .model import Calibration
-from .pnp import from_pnp, to_pnp
-from .service import IStore, Service
+from .service import ApplyOutcome, IStore, Service
 
 __all__ = [
+    "ApplyOutcome",
     "Calibration",
     "IStore",
     "Service",
-    "from_pnp",
-    "to_pnp",
     "toml",
 ]

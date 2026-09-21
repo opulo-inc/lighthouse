@@ -24,7 +24,7 @@ class IReadOnlyService(Protocol):
     def get(self) -> Job: ...
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class Service:
     """Current job service.
 
@@ -35,10 +35,14 @@ class Service:
     Typically, `persistence` is provided by `jobs.Service`.
     """
 
-    store: Final[IStore]
-    persistence: Final[IPersistence] = field(default_factory=NullPersistence)
+    store: Final[IStore] = field(repr=False, default_factory=lambda: store.singleton.MemoryStore(Job(name="default")))
+    persistence: Final[IPersistence] = field(repr=False, default_factory=NullPersistence)
 
     on_changed: Final[Emitter[Job]] = field(repr=False, default_factory=Emitter)
+
+    @classmethod
+    def create_with_initial_job(cls, job: Job, **kwargs) -> Service:
+        return cls(store=store.singleton.MemoryStore(job), **kwargs)
 
     def load(self, name: str) -> Job:
         job = self.persistence.load(name)

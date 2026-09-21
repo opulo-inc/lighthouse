@@ -46,15 +46,18 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[IStore]
     job: Final[jobpkg.Service]
     images: Final[managed_images.IWriter]
     machine: Final[IMachine]
+    store: Final[IStore] = field(repr=False, default_factory=storepkg.singleton.MemoryStore)
 
     on_changed: Final[Emitter[Flight]] = field(default_factory=Emitter, repr=False)
 
     # NOTE: Flight uses an explicit lock since autopilot will concurrently modify its state.
     _lock: threading.RLock = field(init=False, repr=False, default_factory=threading.RLock)
+
+    def __post_init__(self):
+        self.store.save(Flight(job=self.job.get()))
 
     @contextmanager
     def lock(self):
