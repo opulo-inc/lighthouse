@@ -14,6 +14,7 @@ from pytest_aiohttp import AiohttpClient
 from ulid import ULID
 
 from glimmer.common import canvas2d
+from glimmer.dogfood.app import service_context
 
 from .store import Store
 from .web import Handlers
@@ -27,7 +28,7 @@ def store(tmp_path: Path):
 
 @pytest_asyncio.fixture
 async def client(store: Store, aiohttp_client: AiohttpClient) -> TestClient:
-    handlers = Handlers(images=store)
+    handlers = Handlers(ctx=service_context.create_passthrough(store))
     app = web.Application()
     app.add_routes(handlers.routes())
     client = await aiohttp_client(app)

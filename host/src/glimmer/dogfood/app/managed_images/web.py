@@ -12,12 +12,14 @@ from dataclasses import dataclass
 
 from aiohttp import web
 
+from glimmer.dogfood.app.service_context import IServiceContext
+
 from .model import IReader
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class Handlers:
-    images: IReader
+    ctx: IServiceContext[IReader]
 
     def routes(self) -> web.RouteTableDef:
         routes = web.RouteTableDef()
@@ -29,7 +31,8 @@ class Handlers:
         ulid = request.match_info["ulid"]
 
         try:
-            ref = self.images.ref(ulid)
+            with self.ctx() as svc:
+                ref = svc.ref(ulid)
         except KeyError as err:
             raise web.HTTPNotFound(text=f"Image {ulid} not found") from err
         except ValueError as err:
@@ -50,5 +53,6 @@ class Handlers:
         )
 
     async def list_images(self, request: web.Request) -> web.Response:
-        data = [str(ref.ulid) for ref in self.images.list()]
+        with self.ctx() as svc:
+            data = [str(ref.ulid) for ref in svc.list()]
         return web.json_response(data)
