@@ -29,7 +29,7 @@ class MemoryStore(IStore):
     """Jobs store that doesn't persist to disk, used for testing."""
 
     _store: Final[storepkg.collection.MemoryStore[jobpkg.Job, str]] = field(
-        init=False, repr=False, default_factory=storepkg.collection.MemoryStore
+        init=False, repr=False, default_factory=storepkg.collection.MemoryStore[jobpkg.Job, str]
     )
 
     @override
