@@ -85,8 +85,13 @@ class GeneratedOutputFixture:
 
 
 @pytest.fixture
-def example_job() -> job.Job:
-    return job.toml.create_decoder().decode_from(resources.path("configs/ring-light-two/jobs/job.toml"))
+def example_job_path() -> Path:
+    return resources.path("configs/ring-light-two/jobs/job.toml")
+
+
+@pytest.fixture
+def example_job(example_job_path) -> job.Job:
+    return job.toml.create_decoder().decode_from(example_job_path)
 
 
 @pytest.fixture

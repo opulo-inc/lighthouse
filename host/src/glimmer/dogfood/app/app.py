@@ -101,7 +101,7 @@ class App:
                 self.settings.state_path,
             )
 
-            jobs_ = jobs.Service.create_with_config_path(self.settings.config_path)
+            jobs_ = jobs.Service.create_with_file_store(self.settings.config_path)
 
             current_job = job.Service.create_with_initial_job(
                 job=job.Job(),

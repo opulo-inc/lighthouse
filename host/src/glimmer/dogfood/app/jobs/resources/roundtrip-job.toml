@@ -1,0 +1,40 @@
+[[parts]]
+name = "R-0805-330R"
+thickness = 2.0
+size = [2.0, 3.0]
+nozzle = "left"
+light_sensitivity = 1.0
+use_visual_align = true
+rotation_in_tape = 90.0
+
+[[feeders]]
+name = "photon:1"
+is_enabled = true
+part = "R-0805-330R"
+pick_position = [50.0, 100.0, 5.0]
+rotation = 0.0
+feed_distance_mm = 4
+type = "photon"
+photon_address = 1
+
+[[boards]]
+name = "ring-light"
+is_enabled = true
+position = [100.0, 100.0]
+rotation = 90.0
+
+[[boards.fiducials]]
+name = "FID1"
+position = [15.0, 31.0]
+is_enabled = true
+light_sensitivity = 2.0
+diameter = 1.0
+
+[[boards.placements]]
+name = "C1"
+value = "100nF"
+position = [15.0, 35.0]
+rotation = -90.0
+package = "C_0805_2012Metric"
+part = "C-0805-100N"
+is_enabled = true

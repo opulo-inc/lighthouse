@@ -57,6 +57,16 @@ class Controller:
         with self.ctx() as svc:
             svc.duplicate(name, new_name)
 
+    @rpc.method
+    def import_toml(self, name: str, src: str):
+        with self.ctx() as svc:
+            svc.import_toml(name, src)
+
+    @rpc.method
+    def export_toml(self, name: str) -> str:
+        with self.ctx() as svc:
+            return svc.export_toml(name)
+
 
 class JobList(Schema, frozen=True):
     items: Sequence[str]

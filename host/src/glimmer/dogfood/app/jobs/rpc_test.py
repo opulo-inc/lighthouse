@@ -8,11 +8,12 @@ from collections.abc import AsyncGenerator
 
 import pytest
 import pytest_asyncio
+import tomlkit
 
+from glimmer.common import resources
 from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.collection import MemoryStore
 
 from .rpc import Controller, JobList
 from .service import Service
@@ -20,9 +21,7 @@ from .service import Service
 
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[rpc.TestClient]:
-    service = Service(
-        store=MemoryStore(),
-    )
+    service = Service.create_with_memory_store()
     controller = Controller(
         ctx=service_context.create_passthrough(service),
         ro_ctx=service_context.create_passthrough(service),
@@ -33,7 +32,7 @@ async def client() -> AsyncGenerator[rpc.TestClient]:
 
 
 @pytest.mark.asyncio
-async def test_basics(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+async def test_basics(client: rpc.TestClient):
     resp = await client.call("jobs.list", result_type=JobList)
     assert resp.items == []
 
@@ -56,3 +55,14 @@ async def test_basics(client: rpc.TestClient, generated_output: GeneratedOutputF
 
     resp = await client.call("jobs.list", result_type=JobList)
     assert resp.items == ["duplicated-job"]
+
+
+@pytest.mark.asyncio
+async def test_import_export_toml(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
+    example_job_toml = resources.read_text("roundtrip-job.toml")
+    await client.call("jobs.import_toml", dict(name="imported-job", src=example_job_toml))
+
+    assert (await client.call("jobs.list", result_type=JobList)).items == ["imported-job"]
+
+    exported_toml = await client.call("jobs.export_toml", dict(name="imported-job"))
+    assert tomlkit.loads(exported_toml).unwrap() == tomlkit.loads(example_job_toml).unwrap()

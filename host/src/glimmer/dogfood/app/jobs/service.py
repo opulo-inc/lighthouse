@@ -13,11 +13,8 @@ from typing import Final, Protocol
 from glimmer.common import logging
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job as jobpkg
-from glimmer.dogfood.common import store as storepkg
 
-from .store import Store
-
-type IStore = storepkg.collection.IStore[jobpkg.Job, str]
+from .store import FileStore, IStore, MemoryStore
 
 
 class IReadOnlyService(Protocol):
@@ -35,14 +32,18 @@ class Service:
     log: Final[logging.Logger] = field(init=False, repr=False, default=logging.named("jobs.service"))
 
     @classmethod
-    def create_with_config_path(cls, config_path: Path):
-        return cls(store=Store(config_path=config_path))
+    def create_with_memory_store(cls):
+        return cls(store=MemoryStore())
+
+    @classmethod
+    def create_with_file_store(cls, config_path: Path):
+        return cls(store=FileStore(config_path=config_path))
 
     def _notify_list_changed(self):
-        self.on_list_changed.emit(list(self.store.list_ids()))
+        self.on_list_changed.emit(list(self.store.list()))
 
     def list(self) -> Sequence[str]:
-        return list(self.store.list_ids())
+        return list(self.store.list())
 
     def create(self, name: str) -> jobpkg.Job:
         job = self.save(jobpkg.Job(name=name))
@@ -50,12 +51,12 @@ class Service:
         return job
 
     def save(self, job: jobpkg.Job) -> jobpkg.Job:
-        self.store.save(job.name, job)
+        self.store.save(job)
         self.log.success(f"saved '{job.name}'")
         return job
 
     def load(self, name: str) -> jobpkg.Job:
-        return self.store.get(name)
+        return self.store.load(name)
 
     def delete(self, name: str):
         self.store.delete(name)
@@ -63,10 +64,10 @@ class Service:
         self._notify_list_changed()
 
     def rename(self, name: str, new_name: str):
-        job = self.store.get(name)
+        job = self.store.load(name)
         job.name = new_name
 
-        self.store.save(job.name, job)
+        self.store.save(job)
         self.store.delete(name)
 
         self.log.success(f"renamed '{name}' to '{new_name}'")
@@ -76,13 +77,20 @@ class Service:
         return job
 
     def duplicate(self, name: str, new_name: str):
-        job = self.store.get(name)
+        job = self.store.load(name)
         job = deepcopy(job)
         job.name = new_name
 
-        self.store.save(job.name, job)
+        self.store.save(job)
 
         self.log.success(f"duplicated '{name}' to '{new_name}'")
         self._notify_list_changed()
 
         return job
+
+    def export_toml(self, name: str) -> str:
+        return self.store.export_toml(name)
+
+    def import_toml(self, name: str, src: str):
+        self.store.import_toml(name, src)
+        self._notify_list_changed()
