@@ -49,7 +49,9 @@ class Service:
     job: Final[jobpkg.Service]
     images: Final[managed_images.IWriter]
     machine: Final[IMachine]
-    store: Final[IStore] = field(repr=False, default_factory=storepkg.singleton.MemoryStore)
+    store: Final[IStore] = field(
+        repr=False, default_factory=lambda: storepkg.singleton.MemoryStore[Flight](Flight.create_empty())
+    )
 
     on_changed: Final[Emitter[Flight]] = field(default_factory=Emitter, repr=False)
 

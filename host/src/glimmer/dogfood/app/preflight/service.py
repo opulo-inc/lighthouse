@@ -64,7 +64,7 @@ class Service:
     job: Final[jobpkg.Service]
     calibration: Final[calpkg.Service]
     images: Final[managed_images.IWriter]
-    store: Final[IStore] = field(repr=False, default_factory=store.singleton.MemoryStore)
+    store: Final[IStore] = field(repr=False, default_factory=store.singleton.MemoryStore[Preflight])
 
     on_changed: Final[Emitter[Preflight]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Preflight, Outcome]] = field(default_factory=Emitter)

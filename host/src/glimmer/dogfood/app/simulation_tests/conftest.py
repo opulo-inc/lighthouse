@@ -68,7 +68,7 @@ def create_context(
             state_path=tmp_path / "state",
         )
 
-        app = app_pkg.App.create_with_services(
+        app = app_pkg.App(
             settings=settings,
             machineio=machineio,
             cameraio=CameraIOShell(simulator_=simulator),

@@ -13,7 +13,7 @@ from typing import Final, Protocol
 
 from glimmer.cameraio import CameraIO, ICameraIO
 from glimmer.common import lifespan, logging
-from glimmer.common.background import Scheduler, Schedulers
+from glimmer.common.background import Schedulers
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import flight_report
@@ -65,7 +65,10 @@ class App:
     machineio: Final[IMachineIO]
     cameraio: Final[ICameraIO]
     pnp: Final[PickAndPlace]
-    schedulers: Final[Schedulers]
+
+    # TODO: NOTE: Schedulers are currently unused, they previously were used to put file saving operations into the
+    # background. It might be useful to re-visit that.
+    schedulers: Final[Schedulers] = field(init=False, repr=False, default_factory=Schedulers)
 
     on_state_changed: Final[Emitter[AppState]] = field(init=False, repr=False, default_factory=Emitter)
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
@@ -185,35 +188,11 @@ class App:
             settings=settings.pnp,
         )
 
-        return cls.create_with_services(
-            settings=settings,
-            machineio=machineio,
-            cameraio=cameraio,
-            pnp=pnp,
-        )
-
-    @classmethod
-    def create_with_services(
-        cls,
-        settings: Settings,
-        machineio: IMachineIO,
-        cameraio: ICameraIO,
-        pnp: PickAndPlace,
-    ):
-        schedulers = Schedulers()
-        schedulers.add(
-            Scheduler(
-                name="fileio",
-                concurrency=1,
-            )
-        )
-
         return cls(
             settings=settings,
             machineio=machineio,
             cameraio=cameraio,
             pnp=pnp,
-            schedulers=schedulers,
         )
 
     def get_state(self) -> AppState:
@@ -255,7 +234,6 @@ class App:
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
-
         appstate = self.get_state()
         appstate.mode = new_mode
         self._set_state(appstate)
