@@ -11,7 +11,7 @@ from typing import Protocol, overload, override
 from .errors import DoesNotExistError
 
 
-class IReader[T, I: Hashable = str](Protocol):
+class IStore[T, I: Hashable = str](Protocol):
     def list(self) -> Iterable[T]: ...
 
     def list_ids(self) -> Iterable[I]: ...
@@ -34,17 +34,11 @@ class IReader[T, I: Hashable = str](Protocol):
         except DoesNotExistError:
             return default
 
-
-class IWriter[T, I: Hashable = str](Protocol):
     def save(self, id: I, value: T) -> T:
         """Saves the given item to the store."""
         ...
 
     def delete(self, id: I) -> None: ...
-
-
-class IStore[T, I: Hashable = str](IReader[T, I], IWriter[T, I], Protocol):
-    pass
 
 
 @dataclass(repr=False, kw_only=True, slots=True)

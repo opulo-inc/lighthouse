@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Final
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.schema import Schema
@@ -19,8 +20,8 @@ from .service import IReadOnlyService, Service
 @rpc.controller(prefix="job")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: IServiceContext[Service]
-    ro_ctx: IServiceContext[IReadOnlyService]
+    ctx: Final[IServiceContext[Service]]
+    ro_ctx: Final[IServiceContext[IReadOnlyService]]
 
     @rpc.notifier
     def changed(self, notify):

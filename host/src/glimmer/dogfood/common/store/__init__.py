@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
-from . import singleton
+from . import collection, singleton
 from .errors import DoesNotExistError, Error
 
 __all__ = [
     "DoesNotExistError",
     "Error",
+    "collection",
     "singleton",
 ]

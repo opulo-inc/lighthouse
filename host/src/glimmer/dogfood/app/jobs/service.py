@@ -4,51 +4,67 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Final
+from collections.abc import Sequence
+from copy import deepcopy
+from dataclasses import dataclass, field
+from typing import Final, Protocol
 
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job as jobpkg
+from glimmer.dogfood.common import store as storepkg
 
-from .store import IStore
+type IStore = storepkg.collection.IStore[jobpkg.Job, str]
+
+
+class IReadOnlyService(Protocol):
+    on_list_changed: Final[Emitter[Sequence[str]]]
+
+    def list(self) -> Sequence[str]: ...
 
 
 @dataclass(kw_only=True)
 class Service:
     store: Final[IStore]
 
-    def list(self):
-        with self.store.reader() as reader:
-            return reader.list()
+    on_list_changed: Final[Emitter[Sequence[str]]] = field(default_factory=Emitter)
+
+    def _notify_list_changed(self):
+        self.on_list_changed.emit(list(self.store.list_ids()))
+
+    def list(self) -> Sequence[str]:
+        return list(self.store.list_ids())
 
     def create(self, name: str) -> jobpkg.Job:
-        return self.save(jobpkg.Job(name=name))
+        job = self.save(jobpkg.Job(name=name))
+        self._notify_list_changed()
+        return job
 
     def save(self, job: jobpkg.Job) -> jobpkg.Job:
-        with self.store.writer() as writer:
-            writer.save(job)
+        self.store.save(job.name, job)
         return job
 
     def load(self, name: str) -> jobpkg.Job:
-        with self.store.reader() as reader:
-            return reader.get(name)
+        return self.store.get(name)
 
     def delete(self, name: str):
-        with self.store.writer() as writer:
-            writer.delete(name)
+        self.store.delete(name)
+        self._notify_list_changed()
 
     def rename(self, name: str, new_name: str):
-        with self.store.writer() as writer:
-            job = writer.get(name)
-            job.name = new_name
-            writer.save(job)
-            writer.delete(name)
+        job = self.store.get(name)
+        job.name = new_name
+        self.store.save(job.name, job)
+        self.store.delete(name)
+        self._notify_list_changed()
 
         return job
 
     def duplicate(self, name: str, new_name: str):
-        with self.store.writer() as writer:
-            job = writer.get(name)
-            job.name = new_name
-            writer.save(job)
+        job = self.store.get(name)
+        job = deepcopy(job)
+        job.name = new_name
+
+        self.store.save(job.name, job)
+        self._notify_list_changed()
 
         return job
