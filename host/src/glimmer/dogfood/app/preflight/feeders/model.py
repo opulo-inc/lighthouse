@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
@@ -166,7 +166,6 @@ class FeederCheck(check.Check):
 
     feeder: Final[Feeder]
     state: FeederState = field(init=False, default=FeederState.INITIAL)
-    _on_done: Callable[[FeederCheck], None] | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
         if self.is_optional:
