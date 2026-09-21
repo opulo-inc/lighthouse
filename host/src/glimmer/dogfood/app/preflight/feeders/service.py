@@ -162,7 +162,7 @@ class FeederService:
             feeder.confirm()
             self.on_done.emit(feeder)
 
-            self.parent.job.save(job)
+            self.parent.job.update(job)
             notify()
 
             self.parent.machine.move_nozzle_to_safe_z(feeder.feeder.nozzle)

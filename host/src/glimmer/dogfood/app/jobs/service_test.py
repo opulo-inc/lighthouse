@@ -16,15 +16,17 @@ from .store import Store
 
 @pytest.fixture
 def service(tmp_path: Path) -> Service:
-    return Service(store=Store(root=tmp_path))
+    return Service(store=Store(config_root=tmp_path))
 
 
 def test_basics(service: Service, tmp_path: Path):
+    jobs_path = tmp_path / "jobs"
+
     # Create a job
     job1 = service.create("job1")
     assert job1.name == "job1"
 
-    assert (tmp_path / "job1.toml").exists()
+    assert (jobs_path / "job1.toml").exists()
 
     # Load the job
     job1 = service.load("job1")
@@ -34,21 +36,21 @@ def test_basics(service: Service, tmp_path: Path):
     job2 = service.rename("job1", "job2")
     assert job2.name == "job2"
 
-    assert not (tmp_path / "job1.toml").exists()
-    assert (tmp_path / "job2.toml").exists()
+    assert not (jobs_path / "job1.toml").exists()
+    assert (jobs_path / "job2.toml").exists()
 
     # Duplicate the job
     job3 = service.duplicate("job2", "job3")
     assert job3.name == "job3"
 
-    assert (tmp_path / "job3.toml").exists()
+    assert (jobs_path / "job3.toml").exists()
 
     # Delete the jobs
     service.delete("job2")
     service.delete("job3")
 
-    assert not (tmp_path / "job2.toml").exists()
-    assert not (tmp_path / "job3.toml").exists()
+    assert not (jobs_path / "job2.toml").exists()
+    assert not (jobs_path / "job3.toml").exists()
 
     # Delete a job that doesn't exist, shouldn't raise an error.
     service.delete("job1")

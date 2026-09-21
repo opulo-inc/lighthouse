@@ -13,6 +13,7 @@ from glimmer.common.geometry import Vec3
 from glimmer.dogfood.common import store
 
 from .models import Job
+from .persistence import IPersistence, NullPersistence
 
 type IStore = store.singleton.IStore[Job]
 
@@ -25,8 +26,31 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True)
 class Service:
+    """Current job service.
+
+    Jobs are persisted to disk, but to avoid thrashing the disk with frequent writes and wasting cycles encoding data,
+    this services uses a separate in memory `store` and `persistence`. This means that changes are first made in
+    memory and only saved to disk when explicitly requested.
+
+    Typically, `persistence` is provided by `jobs.Service`.
+    """
+
     store: Final[IStore]
-    on_changed: Final[Emitter[Job]] = field(default_factory=Emitter)
+    persistence: Final[IPersistence] = field(default_factory=NullPersistence)
+
+    on_changed: Final[Emitter[Job]] = field(repr=False, default_factory=Emitter)
+
+    def load(self, name: str) -> Job:
+        job = self.persistence.load(name)
+        self.update(job)
+        return job
+
+    def reload(self) -> Job:
+        name = self.get().name
+        return self.load(name)
+
+    def save(self):
+        self.persistence.save(self.get())
 
     def get(self) -> Job:
         return self.store.get()
@@ -35,9 +59,9 @@ class Service:
     def _mut(self):
         job = self.get()
         yield job
-        self.save(job)
+        self.update(job)
 
-    def save(self, job: Job):
+    def update(self, job: Job):
         self.store.save(job)
         self.on_changed.emit(job)
 

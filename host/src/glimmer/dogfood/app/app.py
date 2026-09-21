@@ -28,6 +28,7 @@ from . import (
     flight,
     flight_machine,
     job,
+    jobs,
     managed_images,
     preflight,
     preflight_machine,
@@ -40,6 +41,7 @@ from .settings import Settings, load_settings
 class Services:
     images: Final[managed_images.Store]
     calibration: Final[calibration.Service]
+    jobs: Final[jobs.Service]
     job: Final[job.Service]
     feeders: Final[feeders.IService]
     preflight: Final[preflight.Service]
@@ -50,6 +52,7 @@ class Services:
 
 class ReadOnlyServices(Protocol):
     images: Final[managed_images.IReader]
+    jobs: Final[jobs.IReadOnlyService]
     job: Final[job.IReadOnlyService]
     preflight: Final[preflight.IReadOnlyService]
     flight: Final[flight.IReadOnlyService]
@@ -98,8 +101,15 @@ class App:
                 ),
             )
 
+            jobs_ = jobs.Service(
+                store=jobs.Store(
+                    config_root=self.settings.config_path,
+                )
+            )
+
             current_job = job.Service(
                 store=storepkg.singleton.MemoryStore(job.Job()),
+                persistence=jobs_,
             )
 
             feeders_ = feeders.Service.create(
@@ -148,14 +158,13 @@ class App:
                 images=images,
                 calibration=cal,
                 job=current_job,
+                jobs=jobs_,
                 feeders=feeders_,
                 preflight=preflight_,
                 flight=flight_,
                 autopilot=autopilot_,
                 flight_report=flight_report_,
             )
-
-            self._apply_calibration()
 
     @classmethod
     def create(cls):
@@ -233,28 +242,24 @@ class App:
             stack.enter(self._services.images)
             stack.enter(self._services.autopilot)
             stack.enter(self._services.flight_report)
-
-            self.log.success("startup complete")
+            stack.enter(self._job_persistence)
 
             self._apply_calibration()
             self._setup_events()
-            self._load_initial_job()
 
+            self.log.success("startup complete")
             yield
-
-            # TODO: Ensure current_job is saved!!!
 
             self.log.info("shutting down...")
 
         self.log.success("shutdown complete")
 
     def _apply_calibration(self):
-        if self._services.calibration.get_or() is None:
-            self.log.warning("no calibration found, using default calibration from pnp")
-            self._services.calibration.copy_from_pnp(self.pnp)
-        else:
-            self._services.calibration.apply_to_pnp(self.pnp)
-            self.log.info("applied calibration to pnp")
+        with self.context() as svcs:
+            if svcs.calibration.apply_to_pnp(self.pnp) is not None:
+                self.log.success("applied calibration to pnp")
+            else:
+                self.log.warning("no calibration found, using defaults")
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
@@ -275,36 +280,33 @@ class App:
                 case preflight.Outcome.COMPLETED:
                     self.log.info("preflight completed, starting flight...")
                     self._start_flight()
-                case preflight.model.Outcome.CANCELLED:
+                case preflight.Outcome.CANCELLED:
                     self.log.info("preflight cancelled, returning to idle...")
                     self._change_mode(Mode.IDLE)
-                case preflight.model.Outcome.NOT_DONE:
+                case preflight.Outcome.NOT_DONE:
                     self.log.warning("preflight unexpectedly wasn't done?")
                     return
 
         self._services.preflight.on_done(handle_preflight_done)
 
-    def _load_initial_job(self):
-        # TODO: Move this into jobs/current_job service.
+    def _job_persistence(self):
+        self.log.info("loading default job...")
 
-        job_path = self.settings.config_path / "job.toml"
-        if not job_path.exists():
-            self.log.warning(f"job file '{job_path}' does not exist, using empty job")
-            job_path.write_text("")
+        with self.context() as svcs:
+            svcs.job.load("job")
 
-        # TODO: This should probably use a Result type.
-        try:
-            job_ = job.toml.decoder.decode_from(job_path)
-        except Exception:
-            self.log.exception(f"failed to load job from '{job_path}'")
-            return
+        yield
 
-        self._services.job.save(job_)
+        with self.context() as svcs:
+            job = svcs.job.get()
+            self.log.info(f"saving job '{job.name}' before exiting...")
+            svcs.job.save()
 
     def reload_config(self):
         self.log.info("reloading config / calibration...")
-        self._apply_calibration()
-        self._load_initial_job()
+        with self.context() as svcs:
+            self._apply_calibration()
+            svcs.job.reload()
         self.log.success("done reloading config")
 
     def start_preflight(self):
@@ -355,7 +357,7 @@ class App:
             feeder.is_initialized = True
             feeder.is_confirmed = True
 
-        self._services.job.save(job_)
+        self._services.job.update(job_)
 
         # Setup pnp state
         self.pnp.set_homed()

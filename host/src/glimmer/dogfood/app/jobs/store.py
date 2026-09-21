@@ -17,7 +17,7 @@ from glimmer.dogfood.common import store as storepkg
 class Store(storepkg.collection.IStore[jobpkg.Job, str]):
     """Job store that saves and loads jobs from disk."""
 
-    root: Final[Path]
+    config_root: Final[Path]
 
     _log: logging.Logger = field(
         init=False,
@@ -25,8 +25,15 @@ class Store(storepkg.collection.IStore[jobpkg.Job, str]):
         default_factory=lambda: logging.named("jobs.store"),
     )
 
+    def __post_init__(self):
+        self.jobs_root.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def jobs_root(self) -> Path:
+        return self.config_root / "jobs"
+
     def path_to(self, name: str) -> Path:
-        return pathlib_ext.safe_join(self.root, name).with_suffix(".toml")
+        return pathlib_ext.safe_join(self.jobs_root, name).with_suffix(".toml")
 
     @override
     def list(self):
@@ -36,7 +43,7 @@ class Store(storepkg.collection.IStore[jobpkg.Job, str]):
 
     @override
     def list_ids(self):
-        return [p.stem for p in self.root.glob("*.toml")]
+        return [p.stem for p in self.jobs_root.glob("*.toml")]
 
     @override
     def get(self, id):

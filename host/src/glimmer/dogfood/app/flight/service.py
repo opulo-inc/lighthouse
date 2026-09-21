@@ -563,4 +563,4 @@ class _PlacementMut:
         self.svc.on_changed.emit(flight)
 
     def save_job(self):
-        self.svc.job.save(self.job)
+        self.svc.job.update(self.job)

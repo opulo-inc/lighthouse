@@ -4,10 +4,11 @@
 
 from __future__ import annotations
 
-from .service import Service
+from .service import IReadOnlyService, Service
 from .store import Store
 
 __all__ = [
+    "IReadOnlyService",
     "Service",
     "Store",
 ]

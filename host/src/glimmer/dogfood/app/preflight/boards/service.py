@@ -167,7 +167,7 @@ class BoardService:
         self.on_done.emit(board)
 
         self.parent.save(check)
-        self.parent.job.save(job)
+        self.parent.job.update(job)
 
         return board
 

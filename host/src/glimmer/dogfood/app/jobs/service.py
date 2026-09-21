@@ -9,6 +9,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
+from glimmer.common import logging
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.common import store as storepkg
@@ -28,6 +29,8 @@ class Service:
 
     on_list_changed: Final[Emitter[Sequence[str]]] = field(default_factory=Emitter)
 
+    log: Final[logging.Logger] = field(init=False, repr=False, default=logging.named("jobs.service"))
+
     def _notify_list_changed(self):
         self.on_list_changed.emit(list(self.store.list_ids()))
 
@@ -41,6 +44,7 @@ class Service:
 
     def save(self, job: jobpkg.Job) -> jobpkg.Job:
         self.store.save(job.name, job)
+        self.log.success(f"saved '{job.name}'")
         return job
 
     def load(self, name: str) -> jobpkg.Job:
@@ -48,13 +52,18 @@ class Service:
 
     def delete(self, name: str):
         self.store.delete(name)
+        self.log.info(f"deleted '{name}'")
         self._notify_list_changed()
 
     def rename(self, name: str, new_name: str):
         job = self.store.get(name)
         job.name = new_name
+
         self.store.save(job.name, job)
         self.store.delete(name)
+
+        self.log.success(f"renamed '{name}' to '{new_name}'")
+
         self._notify_list_changed()
 
         return job
@@ -65,6 +74,8 @@ class Service:
         job.name = new_name
 
         self.store.save(job.name, job)
+
+        self.log.success(f"duplicated '{name}' to '{new_name}'")
         self._notify_list_changed()
 
         return job

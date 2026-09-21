@@ -39,6 +39,16 @@ class Controller:
             return Job.from_model(svc.get())
 
     @rpc.method
+    def load(self, name: str):
+        with self.ctx() as svc:
+            return Job.from_model(svc.load(name))
+
+    @rpc.method
+    def save(self) -> None:
+        with self.ctx() as svc:
+            return svc.save()
+
+    @rpc.method
     def set_board_enabled(self, *, board_name: str, enabled: bool):
         with self.ctx() as svc:
             svc.set_board_enabled(
