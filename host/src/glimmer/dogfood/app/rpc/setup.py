@@ -37,8 +37,10 @@ def setup(app: App, rpc: rpc.Service):
 
     rpc.register(
         flight.rpc.Controller(
-            # TODO: Unyunk this
-            autopilot=app._services.autopilot,
+            ctx=service_context.create_child(app.context, lambda services: services.flight),
+            ro_ctx=service_context.create_child(app.readonly_context, lambda services: services.flight),
+            ap_ctx=service_context.create_child(app.context, lambda services: services.autopilot),
+            ro_ap_ctx=service_context.create_child(app.readonly_context, lambda services: services.autopilot),
         )
     )
 

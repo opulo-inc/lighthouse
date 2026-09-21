@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
@@ -50,19 +51,28 @@ class Service:
     images: Final[managed_images.IWriter]
     machine: Final[IMachine]
 
-    on_changed: Final[Emitter[Flight]] = field(default_factory=Emitter)
+    on_changed: Final[Emitter[Flight]] = field(default_factory=Emitter, repr=False)
+
+    # NOTE: Flight uses an explicit lock since autopilot will concurrently modify its state.
+    _lock: threading.RLock = field(init=False, repr=False, default_factory=threading.RLock)
+
+    @contextmanager
+    def lock(self):
+        with self._lock:
+            yield self
 
     @contextmanager
     def _mut(self) -> Generator[tuple[Flight, Callable[[], None]]]:
-        flight = self.store.get()
+        with self.lock():
+            flight = self.store.get()
 
-        def notify():
-            self.store.save(flight)
-            self.on_changed.emit(flight)
+            def notify():
+                self.store.save(flight)
+                self.on_changed.emit(flight)
 
-        yield flight, notify
+            yield flight, notify
 
-        notify()
+            notify()
 
     def get(self) -> Flight:
         return self.store.get()

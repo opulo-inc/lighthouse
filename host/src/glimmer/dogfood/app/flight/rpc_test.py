@@ -33,18 +33,21 @@ def setup_time_stub(time_stub):
 
 @pytest.fixture
 def autopilot(service: Service) -> Generator[Autopilot]:
-    autopilot = Autopilot(
-        flight=service_context.create_passthrough(service),
-        flight_ro=service_context.create_passthrough(service),
-    )
+    autopilot = Autopilot(flight=service)
 
     with lifespan.enter(autopilot):
         yield autopilot
 
 
 @pytest_asyncio.fixture
-async def client(autopilot: Autopilot) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(autopilot=autopilot)
+async def client(service: Service, autopilot: Autopilot) -> AsyncGenerator[rpc.TestClient]:
+    controller = Controller(
+        ctx=service_context.create_passthrough(service),
+        ro_ctx=service_context.create_passthrough(service),
+        ap_ctx=service_context.create_passthrough(autopilot),
+        ro_ap_ctx=service_context.create_passthrough(autopilot),
+    )
+
     async with rpc.create_test_client(controller) as client:
         yield client
 

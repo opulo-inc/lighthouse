@@ -31,7 +31,6 @@ from . import (
     managed_images,
     preflight,
     preflight_machine,
-    service_context,
 )
 from .model import AppState, Mode
 from .settings import Settings, load_settings
@@ -54,6 +53,7 @@ class ReadOnlyServices(Protocol):
     job: Final[job.IReadOnlyService]
     preflight: Final[preflight.IReadOnlyService]
     flight: Final[flight.IReadOnlyService]
+    autopilot: Final[flight.IReadOnlyAutopilot]
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
@@ -133,8 +133,7 @@ class App:
             )
 
             autopilot_ = flight.Autopilot(
-                flight=service_context.create_child(self.context, lambda svcs: svcs.flight),
-                flight_ro=service_context.create_child(self.readonly_context, lambda svcs: svcs.flight),
+                flight=flight_,
             )
 
             flight_report_ = flight_report.Service(

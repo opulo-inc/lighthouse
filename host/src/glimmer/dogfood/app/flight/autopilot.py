@@ -5,39 +5,38 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Final, Literal, override
+from typing import Final, Literal, Protocol, override
 
 from glimmer.common import lifespan, logging
 from glimmer.common.events import Emitter
-from glimmer.dogfood.app.service_context import IServiceContext
 
 from .model import LastAction, LastActionType, PauseContext, PausedOn
-from .service import IReadOnlyService, Service
+from .service import Service
 from .worker import State as AutopilotState
 from .worker import Worker
 
 
+class IReadOnlyAutopilot(Protocol):
+    @property
+    def state(self) -> AutopilotState: ...
+
+    on_advanced: Final[Emitter[LastAction]]
+    on_state_changed: Final[Emitter[AutopilotState]]
+
+
 @dataclass(kw_only=True, slots=True, repr=False)
 class Autopilot(lifespan.SupportsLifespan):
-    # NOTE: Autopilot is not like most services in the app, since it explicitly needs to access the flight service
-    # from another thread (the worker thread), as such, it's given a service context so that concurrent access to
-    # the flight service is avoided.
-    flight: Final[IServiceContext[Service]]
-    flight_ro: Final[IServiceContext[IReadOnlyService]]
+    flight: Final[Service]
 
-    on_state_changed: Final[Emitter[AutopilotState]] = field(repr=False, default_factory=Emitter)
     on_advanced: Final[Emitter[LastAction]] = field(repr=False, default_factory=Emitter)
+    on_state_changed: Final[Emitter[AutopilotState]] = field(repr=False, default_factory=Emitter)
 
-    log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("autopilot"))
     _worker: Worker = field(init=False, repr=False)
 
+    log: logging.Logger = field(init=False, repr=False, default_factory=lambda: logging.named("autopilot"))
+
     def __post_init__(self) -> None:
-        self._worker = Worker(
-            loop=self._worker_loop,
-        )
-        # TODO: Consider having worker state changes update a `autopilot_state` field in the flight via the flight
-        # service, so that changes are automatically propagated through the existing flight state management without
-        # needing to separately listen to the autopilot's state changes.
+        self._worker = Worker(loop=self._worker_loop)
         self._worker.on_state_changed(self.on_state_changed.emit)
 
     @property
@@ -46,8 +45,7 @@ class Autopilot(lifespan.SupportsLifespan):
 
     @property
     def paused_on(self) -> PausedOn | None:
-        with self.flight_ro() as flight:
-            return flight.get().paused_on
+        return self.flight.get().paused_on
 
     @override
     def lifespan(self):
@@ -58,8 +56,7 @@ class Autopilot(lifespan.SupportsLifespan):
         self._worker.pause(wait=wait)
 
     def resume(self):
-        with self.flight() as flight:
-            flight.set_paused_on(None)
+        self.flight.set_paused_on(None)
         self._worker.resume()
 
     def _worker_loop(self) -> None:
@@ -68,7 +65,7 @@ class Autopilot(lifespan.SupportsLifespan):
 
         log.debug("acquiring flight service context...")
 
-        with self.flight() as svc:
+        with self.flight.lock() as svc:
             log.debug("advancing...")
 
             flight = svc.advance()

@@ -11,7 +11,6 @@ import pytest
 from glimmer.common import lifespan
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app import service_context
 
 from .autopilot import Autopilot, AutopilotState
 from .conftest import Helper
@@ -24,8 +23,7 @@ from .service import Service
 @pytest.fixture
 def autopilot(service: Service) -> Autopilot:
     return Autopilot(
-        flight=service_context.create_passthrough(service),
-        flight_ro=service_context.create_passthrough(service),
+        flight=service,
     )
 
 
