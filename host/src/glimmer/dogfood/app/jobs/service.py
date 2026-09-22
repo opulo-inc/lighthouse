@@ -65,6 +65,11 @@ class Service:
 
     def rename(self, name: str, new_name: str):
         job = self.store.load(name)
+
+        if name == new_name:
+            self.log.info(f"new name '{new_name}' is same as old name, skipping rename")
+            return job
+
         job.name = new_name
 
         self.store.save(job)
