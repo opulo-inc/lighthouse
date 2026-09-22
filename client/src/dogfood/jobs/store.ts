@@ -27,6 +27,9 @@ export const actions = {
     async duplicate(name: string, new_name: string) {
         return await mutate("duplicate", { name, new_name });
     },
+    async importToml(name: string, src: string) {
+        return await mutate("import_toml", { name, src });
+    },
     async exportToml(name: string): Promise<string> {
         return await mutate<string>("export_toml", { name });
     },

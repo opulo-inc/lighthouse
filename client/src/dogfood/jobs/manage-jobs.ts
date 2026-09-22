@@ -4,12 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { showOpenFilePicker } from "@glimmer/common/dom/file-picker";
+import { downloadText } from "@glimmer/common/download";
 import { watch } from "@glimmer/common/yrsa";
 import { ButtonClickEvent, GlimmerElement, confirm, prompt } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
 
-import { downloadText } from "@glimmer/common/download";
 import { actions as jobActions } from "../job/store";
 import { actions, store } from "./store";
 
@@ -35,7 +36,12 @@ export class DfManageJobs extends GlimmerElement {
     }
 
     private _handleImportClick = async () => {
-        console.log("import clicked");
+        const files = await showOpenFilePicker({ accept: ".toml" });
+        for (const file of files) {
+            console.log(file);
+            const text = await file.text();
+            await actions.importToml(file.name, text);
+        }
     };
 
     private _renderJobsTable(items: string[]) {
