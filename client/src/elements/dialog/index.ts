@@ -7,3 +7,4 @@
 export { confirm } from "./confirm";
 export { GlDialog } from "./dialog";
 export { DialogCloseEvent, DialogDismissEvent, DialogSubmitEvent, type DismissReason } from "./dialog.events";
+export { prompt } from "./prompt";

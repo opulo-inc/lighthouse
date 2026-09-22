@@ -7,9 +7,12 @@
 import { fillerTextLong } from "@glimmer/common/testing/filler";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
+import "../field";
+import "../text-input";
 import { confirm } from "./confirm";
 import "./dialog";
 import { type DialogSubmitEvent } from "./dialog.events";
+import { prompt } from "./prompt";
 
 export default {
     default: {
@@ -43,6 +46,26 @@ export default {
                                 }),
                             )}>
                         Dismissable
+                    </gl-button>
+
+                    <h3>Prompt</h3>
+                    <gl-button
+                        @click=${async () =>
+                            console.log(
+                                "prompt result",
+                                await prompt(html`
+                                    <gl-field label="Say something">
+                                        <gl-text-input
+                                            name="something"
+                                            placeholder="Type something here"
+                                            required></gl-text-input>
+                                    </gl-field>
+                                    <gl-field label="Optional">
+                                        <gl-text-input name="optional"></gl-text-input>
+                                    </gl-field>
+                                `),
+                            )}>
+                        Basic
                     </gl-button>
 
                     <h3>Behavior</h3>
