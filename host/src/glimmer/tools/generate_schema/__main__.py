@@ -6,6 +6,7 @@ from ulid import ULID
 
 import glimmer.dogfood.app.flight.rpc
 import glimmer.dogfood.app.job.rpc
+import glimmer.dogfood.app.jobs.rpc
 import glimmer.dogfood.app.preflight.boards.rpc
 import glimmer.dogfood.app.preflight.bottom_camera.rpc
 import glimmer.dogfood.app.preflight.feeders.rpc
@@ -33,6 +34,7 @@ log = logging.named("converter")
 SCHEMA = [
     glimmer.dogfood.app.flight.rpc.Flight,
     glimmer.dogfood.app.job.rpc.Job,
+    glimmer.dogfood.app.jobs.rpc.JobList,
     glimmer.dogfood.app.preflight.rpc.Preflight,
     glimmer.dogfood.app.preflight.boards.rpc.Check,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
