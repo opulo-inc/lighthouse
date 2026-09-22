@@ -12,7 +12,9 @@ from typing import Final, Protocol
 
 from glimmer.common import logging
 from glimmer.common.events import Emitter
+from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import job as jobpkg
+from glimmer.dogfood.app.job import pos_importer
 
 from .store import FileStore, IStore, MemoryStore
 
@@ -99,3 +101,12 @@ class Service:
     def import_toml(self, name: str, src: str):
         self.store.import_toml(name, src)
         self._notify_list_changed()
+
+    def import_pos(self, name: str, src: str):
+        match pos_importer.import_from_str(name, src):
+            case Ok(job):
+                self.store.save(job)
+                self._notify_list_changed()
+                return Ok(job)
+            case Err() as err:
+                return err

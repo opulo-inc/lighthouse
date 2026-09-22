@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.common.result import unwrap
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
@@ -66,6 +67,11 @@ class Controller:
     def export_toml(self, name: str) -> str:
         with self.ctx() as svc:
             return svc.export_toml(name)
+
+    @rpc.method
+    def import_pos(self, name: str, src: str):
+        with self.ctx() as svc:
+            unwrap(svc.import_pos(name, src))
 
 
 class JobList(Schema, frozen=True):
