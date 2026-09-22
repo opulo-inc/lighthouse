@@ -50,13 +50,13 @@ def parse_request(request: str | Request) -> Request | ErrResponse:
             try:
                 return Request.decode(encoded)
             except RPCError as err:
-                create_err_response(err)
+                return create_err_response(err)
 
     return ErrResponse(
         id=None,
         error=Error(
             code=ErrorCode.INTERNAL_ERROR,
-            message=f"Unexpected type passed to parse_request, got {type(request)!r}",
+            message=f"Unexpected type passed to parse_request, got {type(request)!r} expected str or Request",
         ),
     )
 
