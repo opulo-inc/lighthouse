@@ -6,7 +6,7 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/fiducial/model.py:19 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/fiducial/model.py:18 */
 export type State =
     | 'initial'
     | 'started'

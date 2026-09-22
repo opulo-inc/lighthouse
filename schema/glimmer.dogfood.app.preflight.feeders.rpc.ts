@@ -20,7 +20,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:129 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:157 */
 export interface Check {
     state: State;
     current_feeder: string | null;
@@ -33,7 +33,7 @@ export interface Check {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:154 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:182 */
 export interface FeederCheck {
     state: FeederState;
     name: string;

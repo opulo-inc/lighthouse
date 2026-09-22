@@ -6,13 +6,13 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/model.py:17 */
+/** Defined in host/src/glimmer/dogfood/app/model.py:18 */
 export interface AppState {
     mode: Mode;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/model.py:11 */
+/** Defined in host/src/glimmer/dogfood/app/model.py:12 */
 export type Mode =
     | 'idle'
     | 'preflight'

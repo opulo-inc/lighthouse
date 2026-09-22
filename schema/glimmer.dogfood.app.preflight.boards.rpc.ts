@@ -44,7 +44,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:144 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:151 */
 export interface Check {
     state: State;
     current_board: string | null;
@@ -56,7 +56,7 @@ export interface Check {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:169 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:176 */
 export interface BoardCheckWithoutFiducials {
     name: string;
     position: Vec2;
@@ -72,7 +72,7 @@ export interface BoardCheckWithoutFiducials {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:202 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:209 */
 export interface BoardCheck {
     name: string;
     position: Vec2;

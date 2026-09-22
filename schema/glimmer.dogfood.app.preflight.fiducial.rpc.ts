@@ -36,7 +36,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/fiducial/rpc.py:88 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/fiducial/rpc.py:96 */
 export interface Check {
     name: string;
     board_name: string;

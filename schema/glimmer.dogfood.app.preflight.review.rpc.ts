@@ -38,7 +38,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:63 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:71 */
 export interface Check {
     job: Job;
     state: State;
