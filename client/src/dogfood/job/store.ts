@@ -21,6 +21,14 @@ export const actions = {
         return await query<Job>("get");
     },
 
+    async load(name: string) {
+        return await mutate<Job>("load", { name });
+    },
+
+    async save() {
+        return await mutate<Job>("save");
+    },
+
     async setBoardEnabled(board_name: string, enabled: boolean) {
         return await mutate("set_board_enabled", { board_name, enabled });
     },
