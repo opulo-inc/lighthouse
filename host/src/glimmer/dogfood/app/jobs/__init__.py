@@ -4,9 +4,11 @@
 
 from __future__ import annotations
 
+from . import rpc
 from .service import IReadOnlyService, Service
 
 __all__ = [
     "IReadOnlyService",
     "Service",
+    "rpc",
 ]

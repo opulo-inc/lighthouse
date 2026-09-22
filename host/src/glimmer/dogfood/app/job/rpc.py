@@ -39,7 +39,7 @@ class Controller:
             return Job.from_model(svc.get())
 
     @rpc.method
-    def load(self, name: str):
+    def load(self, name: str) -> Job:
         with self.ctx() as svc:
             return Job.from_model(svc.load(name))
 
