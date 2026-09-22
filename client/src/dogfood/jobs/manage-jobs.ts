@@ -11,6 +11,7 @@ import { ButtonClickEvent, GlimmerElement, confirm, prompt } from "@glimmer/elem
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
 
+import { Path } from "@glimmer/common/path";
 import { actions as jobActions } from "../job/store";
 import { actions, store } from "./store";
 
@@ -27,7 +28,7 @@ export class DfManageJobs extends GlimmerElement {
         return html`<gl-tab-group>
             <gl-workbench-header>
                 <span slot="title">Jobs</span>
-                <gl-button slot="actions" variant="danger" icon="list_alt_check" @click=${this._handleImportClick}>
+                <gl-button slot="actions" variant="primary" icon="upload_file" @click=${this._handleImportClick}>
                     Import
                 </gl-button>
             </gl-workbench-header>
@@ -36,11 +37,22 @@ export class DfManageJobs extends GlimmerElement {
     }
 
     private _handleImportClick = async () => {
-        const files = await showOpenFilePicker({ accept: ".toml" });
+        const files = await showOpenFilePicker({ accept: ".toml,.pos" });
         for (const file of files) {
-            console.log(file);
+            const path = new Path(file.name);
+            const name = path.stem;
             const text = await file.text();
-            await actions.importToml(file.name, text);
+
+            switch (path.suffix) {
+                case ".toml":
+                    await actions.importToml(name, text);
+                    break;
+                case ".pos":
+                    await actions.importPos(name, text);
+                    break;
+                default:
+                    console.error("Unsupported file type:", path.name);
+            }
         }
     };
 

@@ -33,4 +33,7 @@ export const actions = {
     async exportToml(name: string): Promise<string> {
         return await mutate<string>("export_toml", { name });
     },
+    async importPos(name: string, src: string) {
+        return await mutate("import_pos", { name, src });
+    },
 };
