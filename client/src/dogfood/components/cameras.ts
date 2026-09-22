@@ -11,6 +11,7 @@ import { attribute, booleanAttribute, dotProperty, element, html, nothing, ref }
 import type { Result } from "@glimmer/schema/glimmer.common.result";
 import { cameraioStore, type CameraName, type CameraState, CameraURLs } from "@glimmer/stores/cameraio";
 
+import { downloadURL } from "@glimmer/common/download";
 import { resolveImageUrl } from "../stores/images";
 import "./camera-stream";
 import styles from "./cameras.styles";
@@ -200,12 +201,7 @@ export class DfCameras extends GlimmerElement {
 
         const href = resolveImageUrl(imageUrl).href;
 
-        const anchor = document.createElement("a");
-        anchor.href = href;
-        anchor.download = `${selected}.jpg`;
-        anchor.target = "_blank";
-        anchor.type = "image/jpeg";
-        anchor.click();
+        downloadURL(href, `${selected}.jpg`);
     }
 
     private _handleInteractionOverlayClick(e: MouseEvent) {
