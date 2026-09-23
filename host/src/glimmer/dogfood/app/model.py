@@ -6,23 +6,18 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from typing import Protocol
+
+from glimmer.common.statemachine import StateEnum
 
 
-class Mode(enum.StrEnum):
-    IDLE = "idle"
-    PREFLIGHT = "preflight"
-    FLIGHT = "flight"
+class Mode(StateEnum):
+    INITIALIZING = enum.auto()
+    MANAGE_JOBS = enum.auto()
+    EDIT_JOB = enum.auto()
+    PREFLIGHT = enum.auto()
+    FLIGHT = enum.auto()
 
 
 @dataclass
 class AppState:
-    mode: Mode = Mode.IDLE
-
-
-class IReader(Protocol):
-    def get(self) -> AppState: ...
-
-
-class IWriter(IReader, Protocol):
-    def save(self, value: AppState) -> AppState: ...
+    mode: Mode = Mode.INITIALIZING

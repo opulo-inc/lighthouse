@@ -85,6 +85,8 @@ def create_context(
 
             app_rpc.setup(app, rpc_)
 
+            app.load_job("job")
+
             async with rpc.create_http_test_client(web_, rpc_) as client:
                 yield Context(
                     config_path=config_path,

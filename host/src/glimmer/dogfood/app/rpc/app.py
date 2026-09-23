@@ -34,6 +34,14 @@ class AppController:
         self.app.reload_config()
 
     @rpc.method
+    def manage_jobs(self) -> None:
+        self.app.manage_jobs()
+
+    @rpc.method
+    def load_job(self, name: str) -> None:
+        self.app.load_job(name)
+
+    @rpc.method
     def start_preflight(self) -> None:
         self.app.start_preflight()
 

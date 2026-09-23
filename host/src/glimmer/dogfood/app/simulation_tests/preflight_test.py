@@ -28,7 +28,7 @@ from glimmer.simulator import Simulator
 @pytest.mark.asyncio
 async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
     result = await client.call("app.get", result_type=AppState)
-    assert result.mode == "idle", "app should start in idle mode"
+    assert result.mode == "edit_job", "app should start in edit job mode"
 
     await client.call("app.start_preflight")
 
@@ -316,7 +316,7 @@ async def test_optional_homing_flow(client: rpc.TestClient, pnp: PickAndPlace, s
 
     # App should now be back in idle after cancel
     result = await client.call("app.get", result_type=AppState)
-    assert result.mode == "idle", "app should be idle after cancelling preflight"
+    assert result.mode == "edit_job", "app should be idle after cancelling preflight"
 
 
 @pytest.mark.asyncio

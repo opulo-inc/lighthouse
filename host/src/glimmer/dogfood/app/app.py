@@ -216,8 +216,10 @@ class App:
 
             self._apply_calibration()
             self._setup_events()
+            self._change_mode(Mode.MANAGE_JOBS)
 
             self.log.success("startup complete")
+
             yield
 
             self.log.info("shutting down...")
@@ -251,8 +253,8 @@ class App:
                     self.log.info("preflight completed, starting flight...")
                     self._start_flight()
                 case preflight.Outcome.CANCELLED:
-                    self.log.info("preflight cancelled, returning to idle...")
-                    self._change_mode(Mode.IDLE)
+                    self.log.info("preflight cancelled, returning to edit job...")
+                    self._change_mode(Mode.EDIT_JOB)
                 case preflight.Outcome.NOT_DONE:
                     self.log.warning("preflight unexpectedly wasn't done?")
                     return
@@ -260,27 +262,37 @@ class App:
         self._services.preflight.on_done(handle_preflight_done)
 
     def _job_persistence(self):
-        self.log.info("loading default job...")
-
-        with self.context() as svcs:
-            svcs.job.load("job")
-
         yield
-
         with self.context() as svcs:
             job = svcs.job.get()
             self.log.info(f"saving job '{job.name}' before exiting...")
             svcs.job.save()
 
     def reload_config(self):
-        self.log.info("reloading config / calibration...")
+        self.log.info("reloading config / calibration / job...")
         with self.context() as svcs:
             self._apply_calibration()
             svcs.job.reload()
         self.log.success("done reloading config")
 
+    def manage_jobs(self):
+        """Saves the current job and move the app back to manage jobs mode."""
+        self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_JOBS)
+        with self.context() as svcs:
+            svcs.job.save()
+        self._change_mode(Mode.MANAGE_JOBS)
+
+    def load_job(self, name: str):
+        """Loads a job and moves the app into edit mode."""
+        self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_JOBS)
+        with self.context() as svcs:
+            svcs.job.load(name)
+        self._change_mode(Mode.EDIT_JOB)
+
     def start_preflight(self):
         with self.context() as svcs:
+            self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.PREFLIGHT)
+
             # TODO: This is a temporary solution to ensure we don't constantly fill the disk with images from previous
             # runs, but one reporting in in place we should put together a more robust and comprehensive solution for
             # cleaning up images.
@@ -294,6 +306,7 @@ class App:
 
     def _start_flight(self):
         with self.context() as svcs:
+            self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.PREFLIGHT, Mode.FLIGHT)
             svcs.flight_report.finish()
 
             svcs.flight.setup()
@@ -304,9 +317,7 @@ class App:
 
     def restart_flight(self):
         with self.context() as svcs:
-            if (mode := self.get_state().mode) != Mode.FLIGHT:
-                msg = f"cannot restart flight if not in flight (current mode: {mode})"
-                raise InvalidStateError(msg)
+            self.get_state().mode.assert_in(Mode.FLIGHT)
 
             flight_ = svcs.flight.get()
             if not flight_.is_done:
@@ -340,11 +351,7 @@ class App:
 
     def exit_flight(self):
         with self.context() as svcs:
-            appstate = self.get_state()
-
-            if appstate.mode != Mode.FLIGHT:
-                msg = f"cannot exit flight if not in flight mode (current mode: {appstate.mode})"
-                raise InvalidStateError(msg)
+            self.get_state().mode.assert_in(Mode.FLIGHT)
 
             flight_ = svcs.flight.get()
             if flight_.outcome is None:
@@ -355,6 +362,6 @@ class App:
 
             svcs.flight_report.finish()
 
-            self.log.info("report saved, returning to idle...")
+            self.log.info("report saved, returning to edit job...")
 
-            self._change_mode(Mode.IDLE)
+            self._change_mode(Mode.EDIT_JOB)
