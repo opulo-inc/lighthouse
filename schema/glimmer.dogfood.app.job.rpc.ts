@@ -16,7 +16,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:120 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:115 */
 export interface Part {
     name: string;
     thickness: number;
@@ -28,7 +28,7 @@ export interface Part {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:106 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:101 */
 export interface Job {
     parts: Part[];
     feeders: Feeder[];
@@ -36,7 +36,7 @@ export interface Job {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:142 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:137 */
 export interface Feeder {
     name: string;
     part: string | null;
@@ -56,7 +56,7 @@ export interface Feeder {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:180 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:175 */
 export interface Board {
     name: string;
     is_enabled: boolean;
@@ -68,7 +68,7 @@ export interface Board {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:202 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:197 */
 export interface Fiducial {
     board_name: string;
     name: string;
@@ -80,7 +80,7 @@ export interface Fiducial {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:224 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:219 */
 export interface Placement {
     board_name: string;
     name: string;

@@ -6,7 +6,7 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/jobs/rpc.py:71 */
+/** Defined in host/src/glimmer/dogfood/app/jobs/rpc.py:77 */
 export interface JobList {
     items: string[];
 }
