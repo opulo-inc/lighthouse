@@ -15,8 +15,9 @@ import { connectionStatus, createWebSocket } from "@glimmer/rpc";
 import appStyles from "./app.styles";
 import "./flight";
 import "./job";
+import "./jobs";
 import "./preflight";
-import { store, type App } from "./stores/app";
+import { store, type Mode } from "./stores/app";
 
 @element
 export class GlDogfoodApp extends GlimmerElement {
@@ -26,7 +27,7 @@ export class GlDogfoodApp extends GlimmerElement {
     connected: boolean = false;
 
     @watch(store.leaves.mode)
-    accessor _mode!: App["mode"];
+    accessor _mode!: Mode;
 
     @watch(connectionStatus)
     accessor _connectionStatus!: ReconnectingWebSocketStatus;
@@ -73,7 +74,11 @@ export class GlDogfoodApp extends GlimmerElement {
         const mode = this._mode;
 
         switch (mode) {
-            case "idle":
+            case "initializing":
+                return html`<div>Initializing...</div>`;
+            case "manage_jobs":
+                return html`<df-manage-jobs></df-manage-jobs>`;
+            case "edit_job":
                 return html`<df-setup-job></df-setup-job>`;
             case "preflight":
                 return html`<df-preflight></df-preflight>`;

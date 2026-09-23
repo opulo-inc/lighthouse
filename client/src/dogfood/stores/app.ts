@@ -6,22 +6,28 @@
 
 import { create } from "@glimmer/rpc/controller";
 
-export type App = {
-    mode: "idle" | "flight" | "preflight";
-};
+import { type AppState, type Mode } from "@glimmer/schema/glimmer.dogfood.app.model";
 
-const { store, query, mutate } = create<App>("app", {
-    mode: "idle",
+export type { AppState, Mode };
+
+const { store, query, mutate } = create<AppState>("app", {
+    mode: "initializing",
 });
 
 export { store };
 
 export const actions = {
     async get() {
-        return await query<App>("get");
+        return await query<AppState>("get");
     },
     async reloadConfig() {
         return await mutate("reload_config");
+    },
+    async manageJobs() {
+        return await mutate("manage_jobs");
+    },
+    async loadJob(name: string) {
+        return await mutate("load_job", { name });
     },
     async startPreflight() {
         return await mutate("start_preflight");

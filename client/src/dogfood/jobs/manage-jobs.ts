@@ -12,7 +12,7 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
 
 import { Path } from "@glimmer/common/path";
-import { actions as jobActions } from "../job/store";
+import { actions as appActions } from "../stores/app";
 import { actions, store } from "./store";
 
 @element
@@ -28,6 +28,9 @@ export class DfManageJobs extends GlimmerElement {
         return html`<gl-tab-group>
             <gl-workbench-header>
                 <span slot="title">Jobs</span>
+                <gl-button slot="actions" variant="accent" quiet icon="refresh" @click=${this._handleReloadConfigClick}>
+                    Reload Config
+                </gl-button>
                 <gl-button slot="actions" variant="primary" icon="upload_file" @click=${this._handleImportClick}>
                     Import
                 </gl-button>
@@ -35,6 +38,10 @@ export class DfManageJobs extends GlimmerElement {
             <gl-stack grow="1" padding="3" spacing="5"> ${this._renderJobsTable(_items)} </gl-stack>
         </gl-tab-group>`;
     }
+
+    private _handleReloadConfigClick = async () => {
+        await appActions.reloadConfig();
+    };
 
     private _handleImportClick = async () => {
         const files = await showOpenFilePicker({ accept: ".toml,.pos" });
@@ -122,7 +129,7 @@ export class DfManageJobs extends GlimmerElement {
         if (!jobName) return;
         switch (action) {
             case "job.load":
-                await jobActions.load(jobName);
+                await appActions.loadJob(jobName);
                 break;
             case "job.delete":
                 if (

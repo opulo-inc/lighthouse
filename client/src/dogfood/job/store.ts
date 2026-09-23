@@ -21,10 +21,6 @@ export const actions = {
         return await query<Job>("get");
     },
 
-    async load(name: string) {
-        return await mutate<Job>("load", { name });
-    },
-
     async save() {
         return await mutate<Job>("save");
     },

@@ -42,11 +42,11 @@ export class DfSetupJob extends GlimmerElement {
                     <gl-tabnav-item value="feeders" icon="measuring_tape">Feeders</gl-tabnav-item>
                     <gl-tabnav-item value="parts" icon="memory">Parts</gl-tabnav-item>
                 </gl-tabnav>
+                <gl-button slot="actions" variant="primary" icon="files" @click=${this._handleManageJobsClick}>
+                    Manage Jobs
+                </gl-button>
                 <gl-button slot="actions" variant="danger" icon="list_alt_check" @click=${this._handleStartFlightClick}>
                     Start Flight
-                </gl-button>
-                <gl-button slot="actions" variant="primary" icon="refresh" @click=${this._handleReloadConfigClick}>
-                    Reload Config
                 </gl-button>
                 <gl-button
                     slot="actions"
@@ -67,9 +67,8 @@ export class DfSetupJob extends GlimmerElement {
             </gl-tab-panel>
         </gl-tab-group>`;
     }
-
-    private _handleReloadConfigClick = async () => {
-        await appActions.reloadConfig();
+    private _handleManageJobsClick = async () => {
+        await appActions.manageJobs();
     };
 
     private _handleStartPreflightClick = async () => {
