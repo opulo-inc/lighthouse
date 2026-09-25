@@ -10,7 +10,7 @@ from typing import Protocol, override
 from glimmer.cameraio.cameraio import ICameraIO
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Err, Ok, Result
-from glimmer.machineio import GCodeIOError, LumenMachineIO
+from glimmer.machineio import GCodeIOError, IMachineIO, LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
 from .model import ApplyActions, FullSettings
@@ -35,7 +35,7 @@ def create_applier_stub() -> IApplier:
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Applier(IApplier):
     cameraio: ICameraIO
-    machineio: LumenMachineIO
+    machineio: IMachineIO
     pnp: PickAndPlace
 
     @override
@@ -43,8 +43,7 @@ class Applier(IApplier):
         errs = []
 
         if actions.restart_machineio:
-            self.machineio.settings = settings.machineio
-            self.machineio.motion().settings = settings.machineio.motion
+            self._apply_machineio_settings(settings)
 
             try:
                 self.machineio.connect(port=settings.machineio.port)
@@ -53,8 +52,7 @@ class Applier(IApplier):
                 errs.append(err)
 
         elif actions.update_machineio:
-            self.machineio.settings = settings.machineio
-            self.machineio.motion().settings = settings.machineio.motion
+            self._apply_machineio_settings(settings)
 
             try:
                 self.machineio.motion().reset()
@@ -72,3 +70,8 @@ class Applier(IApplier):
         if errs:
             return Err(ExceptionGroup("Errors occurred while applying settings", errs))
         return Ok(None)
+
+    def _apply_machineio_settings(self, settings: FullSettings):
+        if isinstance(self.machineio, LumenMachineIO):
+            self.machineio.settings = settings.machineio
+            self.machineio.motion().settings = settings.machineio.motion

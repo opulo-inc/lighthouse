@@ -84,6 +84,7 @@ class LumenMachineIO(IMachineIO):
         if self._gcodeio.connected():
             self._gcodeio.disconnect()
 
+    @override
     def connect(self, port: str | None = None):
         if port is None:
             port = self._find_serial_port()

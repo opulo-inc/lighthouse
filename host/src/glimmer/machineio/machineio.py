@@ -32,6 +32,7 @@ class IMachineIO(Protocol):
 
     def startup(self): ...
     def shutdown(self): ...
+    def connect(self, port: str | None = None): ...
 
 
 @dataclass(kw_only=True)
@@ -68,4 +69,8 @@ class MachineIOStub(IMachineIO):
 
     @override
     def shutdown(self):
+        pass
+
+    @override
+    def connect(self, port: str | None = None):
         pass

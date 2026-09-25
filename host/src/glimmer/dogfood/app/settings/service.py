@@ -51,6 +51,10 @@ class Service:
         full, apply_result = self.save(simplified)
         return self.apply_full(full, apply_result)
 
+    def reload_and_apply(self) -> Result[None, ExceptionGroup]:
+        full = self.get_full()
+        return self.apply_full(full, ApplyActions.all())
+
     # Legacy full settings methods
 
     def load_full(self) -> FullSettings | None:
@@ -68,5 +72,5 @@ class Service:
         self.on_changed.emit(settings)
         return settings
 
-    def apply_full(self, full: FullSettings, actions: ApplyActions) -> Result[None, ExceptionGroup]:
-        return self.applier(full, actions)
+    def apply_full(self, full: FullSettings, actions: ApplyActions | None = None) -> Result[None, ExceptionGroup]:
+        return self.applier(full, actions or ApplyActions.all())

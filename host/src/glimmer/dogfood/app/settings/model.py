@@ -221,3 +221,12 @@ class ApplyActions:
     update_machineio: bool
     update_cameraio: bool
     update_pnp: bool
+
+    @classmethod
+    def all(cls):
+        return cls(
+            restart_machineio=True,
+            update_machineio=True,
+            update_cameraio=True,
+            update_pnp=True,
+        )
