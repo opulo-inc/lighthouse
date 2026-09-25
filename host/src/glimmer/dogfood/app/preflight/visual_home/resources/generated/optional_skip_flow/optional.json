@@ -1,13 +1,13 @@
 {
   "state": "started",
   "initial_position": [
-    0.0,
-    0.0
+    12.0,
+    13.0
   ],
   "measured_position": null,
   "position": [
-    0.0,
-    0.0
+    12.0,
+    13.0
   ],
   "options": {
     "light_sensitivity": 0.5,
