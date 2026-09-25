@@ -18,8 +18,6 @@ import type { Outcome } from './glimmer.dogfood.app.preflight.check';
 import type { State } from './glimmer.dogfood.app.preflight.review.model';
 import type { View } from './glimmer.dogfood.app.preflight.review.model';
 import type { ViewableItemKey } from './glimmer.dogfood.app.preflight.review.model';
-import type { SimplifiedSettings } from './glimmer.dogfood.app.settings.model';
-import type { LightRGBA } from './glimmer.machineio.motion_controller';
 
 export type {
     Angle,
@@ -35,20 +33,29 @@ export type {
     State,
     View,
     ViewableItemKey,
-    SimplifiedSettings,
-    LightRGBA,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:71 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:72 */
 export interface Check {
     job: Job;
     state: State;
     current_view: View | null;
     current_key: ViewableItemKey | null;
     current_item: "visual_home" | "bottom_camera" | Feeder | Fiducial | Placement | null;
-    settings: SimplifiedSettings;
+    settings: CalibrationSettings;
     is_done: boolean;
     outcome: Outcome;
+}
+
+
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:111 */
+export interface CalibrationSettings {
+    nominal_homing_fiducial_position: Vec2;
+    bottom_camera_position: Vec2;
+    bottom_camera_pixels_per_mm: number;
+    left_nozzle_offset: Vec2;
+    right_nozzle_offset: Vec2;
+    workplane_z: number;
 }
 
