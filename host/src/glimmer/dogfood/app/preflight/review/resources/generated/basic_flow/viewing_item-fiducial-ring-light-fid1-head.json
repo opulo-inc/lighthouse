@@ -249,32 +249,15 @@
     ]
   },
   "settings": {
-    "serial_port": null,
-    "axes_limits_low": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "axes_limits_high": [
-      433.0,
-      487.0,
-      63.0
-    ],
-    "velocity_mm_s": 130.0,
-    "acceleration_mm_s2": 3000.0,
-    "safe_z": 31.5,
-    "park_position": [
+    "nominal_homing_fiducial_position": [
       218.0,
-      400.0
+      187.0
     ],
-    "discard_position": [
-      0.0,
-      0.0
+    "bottom_camera_position": [
+      218.25,
+      141.4
     ],
-    "staging_plate_z": -5.0,
-    "workplane_z": 5.0,
-    "pick_dwell_time": 0.2,
-    "place_dwell_time": 0.2,
+    "bottom_camera_pixels_per_mm": 30.95,
     "left_nozzle_offset": [
       -23.117,
       -70.35
@@ -283,52 +266,7 @@
       23.117,
       -70.35
     ],
-    "nominal_homing_fiducial_position": [
-      218.0,
-      187.0
-    ],
-    "top_camera_device": null,
-    "top_camera_rotation": 0.0,
-    "top_camera_flip_horizontal": false,
-    "top_camera_flip_vertical": false,
-    "top_camera_exposure": null,
-    "top_camera_gain": null,
-    "top_camera_gamma": null,
-    "top_camera_brightness": null,
-    "top_camera_contrast": null,
-    "top_camera_saturation": null,
-    "top_camera_pixels_per_mm": 76.8,
-    "top_camera_settle_time": 0.5,
-    "top_camera_focal_z": 31.5,
-    "top_camera_light": [
-      255,
-      255,
-      255,
-      255
-    ],
-    "bottom_camera_device": null,
-    "bottom_camera_rotation": 0.0,
-    "bottom_camera_flip_horizontal": false,
-    "bottom_camera_flip_vertical": false,
-    "bottom_camera_exposure": null,
-    "bottom_camera_gain": null,
-    "bottom_camera_gamma": null,
-    "bottom_camera_brightness": null,
-    "bottom_camera_contrast": null,
-    "bottom_camera_saturation": null,
-    "bottom_camera_pixels_per_mm": 30.95,
-    "bottom_camera_settle_time": 0.5,
-    "bottom_camera_focal_z": 31.5,
-    "bottom_camera_position": [
-      218.25,
-      141.4
-    ],
-    "bottom_camera_light": [
-      255,
-      255,
-      255,
-      255
-    ]
+    "workplane_z": 5.0
   },
   "is_done": false,
   "outcome": "not_done"

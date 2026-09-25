@@ -8,6 +8,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import job
 from glimmer.dogfood.app.preflight.check import Outcome
@@ -76,7 +77,7 @@ class Check(Schema, frozen=True):
     current_item: (
         Literal["visual_home"] | Literal["bottom_camera"] | job.rpc.Feeder | job.rpc.Fiducial | job.rpc.Placement | None
     )
-    settings: SimplifiedSettings
+    settings: CalibrationSettings
     is_done: bool
     outcome: Outcome
 
@@ -101,7 +102,27 @@ class Check(Schema, frozen=True):
             current_view=review.current_view,
             current_key=review.current_key,
             current_item=current_item,
-            settings=review.settings,
+            settings=CalibrationSettings.from_model(review.settings),
             is_done=review.is_done,
             outcome=review.outcome,
+        )
+
+
+class CalibrationSettings(Schema, frozen=True):
+    nominal_homing_fiducial_position: Vec2 = Vec2()
+    bottom_camera_position: Vec2 = Vec2()
+    bottom_camera_pixels_per_mm: float = 0
+    left_nozzle_offset: Vec2 = Vec2()
+    right_nozzle_offset: Vec2 = Vec2()
+    workplane_z: float = 0
+
+    @classmethod
+    def from_model(cls, settings: SimplifiedSettings):
+        return cls(
+            nominal_homing_fiducial_position=settings.nominal_homing_fiducial_position,
+            bottom_camera_position=settings.bottom_camera_position,
+            bottom_camera_pixels_per_mm=settings.bottom_camera_pixels_per_mm,
+            left_nozzle_offset=settings.left_nozzle_offset,
+            right_nozzle_offset=settings.right_nozzle_offset,
+            workplane_z=settings.workplane_z,
         )

@@ -119,21 +119,21 @@ class Check(check.Check):
                 return ("placement", placement.board.name, placement.name, view)
 
     def item_position(self, item: ViewableItem) -> Vec3 | None:
-        cal = self.settings
+        settings = self.settings
         match item:
             case "visual_home":
-                return Vec3(cal.nominal_homing_fiducial_position, cal.workplane_z)
+                return Vec3(settings.nominal_homing_fiducial_position, settings.workplane_z)
             case "bottom_camera":
-                return Vec3(cal.bottom_camera_position, cal.bottom_camera_focal_z)
+                return Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z)
             case Feeder() as feeder:
                 return feeder.pick_position
             case Fiducial() as fiducial:
                 xy = fiducial.confirmed_position or fiducial.pose.world_position
-                z = cal.workplane_z
+                z = settings.workplane_z
                 return Vec3(xy, z)
             case Placement() as placement:
                 xy = placement.pose.world_position
-                z = cal.workplane_z + PLACEMENT_Z_CLEARANCE
+                z = settings.workplane_z + PLACEMENT_Z_CLEARANCE
                 return Vec3(xy, z)
 
     def stop_viewing(self):
