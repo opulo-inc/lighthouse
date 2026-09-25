@@ -11,7 +11,7 @@ import time
 import sentry_sdk
 import sentry_sdk.logger
 
-from glimmer.common import app_paths, lifespan, logging
+from glimmer.common import lifespan, logging
 from glimmer.common.system_info import system_info
 from glimmer.dogfood.common import rpc, web
 
@@ -40,14 +40,6 @@ def main():
 
     sysinfo = system_info()
     log.debug("system information:", **dataclasses.asdict(sysinfo))
-    log.debug(
-        "paths:",
-        readonly_data=app_paths.readonly_data(),
-        config=app_paths.config(),
-        state=app_paths.state(),
-        cache=app_paths.cache(),
-        runtime=app_paths.runtime(),
-    )
     logging.flush()
 
     sentry_sdk.logger.info(
@@ -57,7 +49,7 @@ def main():
 
     log.info("creating app...")
 
-    app_ = app.App.create()
+    app_ = app.App()
 
     # TODO: Does it make sense to make this an optional part of App? Kinda like a plugin?
     log.info("creating web and rpc server...")

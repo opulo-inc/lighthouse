@@ -5,24 +5,22 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import InitVar, dataclass, field
 from typing import Final, Protocol
 
-from glimmer.cameraio import CameraIO, ICameraIO
+from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO
 from glimmer.common import lifespan, logging
-from glimmer.common.background import Schedulers
+from glimmer.common.app_paths import AppPaths
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import flight_report
 from glimmer.machineio import IMachineIO
-from glimmer.machineio.lumen_machineio import LumenMachineIO
+from glimmer.machineio.lumen_machineio import LumenMachineIO, LumenMachineIOSettings
 from glimmer.pnp import PickAndPlace
 
 from . import (
-    calibration,
     feeders,
     flight,
     flight_machine,
@@ -31,15 +29,15 @@ from . import (
     managed_images,
     preflight,
     preflight_machine,
+    settings,
 )
 from .model import AppState, Mode
-from .settings import Settings, load_settings
 
 
 @dataclass(kw_only=True, repr=False, slots=True, frozen=True)
 class Services:
+    settings: Final[settings.Service]
     images: Final[managed_images.Store]
-    calibration: Final[calibration.Service]
     jobs: Final[jobs.Service]
     job: Final[job.Service]
     feeders: Final[feeders.IService]
@@ -60,15 +58,20 @@ class ReadOnlyServices(Protocol):
 
 @dataclass(kw_only=True, repr=False, slots=True)
 class App:
-    settings: Final[Settings]
+    app_paths: Final[AppPaths] = field(
+        default_factory=lambda: AppPaths.create_default(
+            "glimmer",
+            "beta",
+        )
+    )
+    machineio_creator: InitVar[Callable[[LumenMachineIOSettings], IMachineIO]] = field(
+        default=lambda s: LumenMachineIO(settings=s)
+    )
+    cameraio_creator: InitVar[Callable[[CameraIOSettings], ICameraIO]] = field(default=lambda s: CameraIO(settings=s))
 
-    machineio: Final[IMachineIO]
-    cameraio: Final[ICameraIO]
-    pnp: Final[PickAndPlace]
-
-    # TODO: NOTE: Schedulers are currently unused, they previously were used to put file saving operations into the
-    # background. It might be useful to re-visit that.
-    schedulers: Final[Schedulers] = field(init=False, repr=False, default_factory=Schedulers)
+    machineio: IMachineIO = field(init=False)
+    cameraio: ICameraIO = field(init=False)
+    pnp: PickAndPlace = field(init=False)
 
     on_state_changed: Final[Emitter[AppState]] = field(init=False, repr=False, default_factory=Emitter)
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
@@ -77,31 +80,45 @@ class App:
     _services: Services = field(init=False, repr=False)
     _op_lock: Final[threading.RLock] = field(init=False, default_factory=threading.RLock, repr=False)
 
-    @contextmanager
-    def context(self) -> Generator[Services]:
+    def __post_init__(
+        self,
+        machineio_creator: Callable[[LumenMachineIOSettings], IMachineIO],
+        cameraio_creator,
+    ):
+        self.log.debug(
+            "initializing app",
+            config_path=self.app_paths.config,
+            state_path=self.app_paths.state,
+        )
+        self.log.info("creating app services...")
+
         with self._op_lock:
-            yield self._services
+            self.log.info("loading settings...")
+            settings_ = settings.Service(
+                path=self.app_paths.state / "settings.toml",
+            )
+            loaded_settings = settings_.get_full()
 
-    @contextmanager
-    def readonly_context(self) -> Generator[ReadOnlyServices]:
-        yield self._services
+            self.log.info("creating low-level services: machineio, cameraio, and pnp...")
+            self.machineio = machineio_creator(loaded_settings.machineio)
+            self.cameraio = cameraio_creator(loaded_settings.cameraio)
+            self.pnp = PickAndPlace(
+                motion=self.machineio.motion(),
+                cameraio=self.cameraio,
+                settings=loaded_settings.pnp,
+            )
+            settings_.applier = settings.Applier(
+                cameraio=self.cameraio,
+                machineio=self.machineio,
+                pnp=self.pnp,
+            )
 
-    def __post_init__(self):
-        with self._op_lock:
-            self._state = AppState()
-
-            self.settings.state_path.mkdir(parents=True, exist_ok=True)
-            self.settings.config_path.mkdir(parents=True, exist_ok=True)
-
+            self.log.info("creating high-level services...")
             images = managed_images.Store(
-                root_path=self.settings.state_path / "images",
+                root_path=self.app_paths.state / "images",
             )
 
-            cal = calibration.Service.create_with_state_path(
-                self.settings.state_path,
-            )
-
-            jobs_ = jobs.Service.create_with_file_store(self.settings.config_path)
+            jobs_ = jobs.Service.create_with_file_store(self.app_paths.config)
 
             current_job = job.Service.create_with_initial_job(
                 job=job.Job(),
@@ -118,12 +135,12 @@ class App:
             )
 
             preflight_ = preflight.Service(
+                settings=settings_,
                 machine=preflight_machine.create_machine(
                     pnp=self.pnp,
                     feeders=feeders_,
                 ),
                 job=current_job,
-                calibration=cal,
                 images=images,
             )
 
@@ -141,16 +158,16 @@ class App:
             )
 
             flight_report_ = flight_report.Service(
-                root=self.settings.state_path / "flight_reports",
-                calibration=cal,
+                root=self.app_paths.state / "flight_reports",
+                settings=settings_,
                 job=current_job,
                 images=images,
                 flight=flight_,
             )
 
             self._services = Services(
+                settings=settings_,
                 images=images,
-                calibration=cal,
                 job=current_job,
                 jobs=jobs_,
                 feeders=feeders_,
@@ -160,40 +177,16 @@ class App:
                 flight_report=flight_report_,
             )
 
-    @classmethod
-    def create(cls):
-        return cls.create_with_settings_file()
+        self.log.success("created all services, ready to start")
 
-    @classmethod
-    def create_with_settings_file(
-        cls,
-        settings_file: Path | None = None,
-    ):
-        settings = load_settings(settings_file)
-        return cls.create_with_settings(settings=settings)
+    @contextmanager
+    def context(self) -> Generator[Services]:
+        with self._op_lock:
+            yield self._services
 
-    @classmethod
-    def create_with_settings(
-        cls,
-        settings: Settings,
-    ):
-        log = logging.named("app.create")
-        log.info("creating services...")
-
-        machineio = LumenMachineIO(settings=settings.machineio)
-        cameraio = CameraIO(settings=settings.cameraio)
-        pnp = PickAndPlace(
-            motion=machineio.motion(),
-            cameraio=cameraio,
-            settings=settings.pnp,
-        )
-
-        return cls(
-            settings=settings,
-            machineio=machineio,
-            cameraio=cameraio,
-            pnp=pnp,
-        )
+    @contextmanager
+    def readonly_context(self) -> Generator[ReadOnlyServices]:
+        yield self._services
 
     def get_state(self) -> AppState:
         return self._state
@@ -206,7 +199,6 @@ class App:
         self.log.info("starting...")
 
         with lifespan.Stack() as stack:
-            stack.enter(self.schedulers)
             stack.enter(lifespan.StartupShutdown(self.machineio))
             stack.enter(lifespan.StartupShutdown(self.cameraio))
             stack.enter(self._services.images)
@@ -214,7 +206,6 @@ class App:
             stack.enter(self._services.flight_report)
             stack.enter(self._job_persistence)
 
-            self._apply_calibration()
             self._setup_events()
             self._change_mode(Mode.MANAGE_JOBS)
 
@@ -225,14 +216,6 @@ class App:
             self.log.info("shutting down...")
 
         self.log.success("shutdown complete")
-
-    def _apply_calibration(self):
-        with self.context() as svcs:
-            match svcs.calibration.apply(self.pnp):
-                case calibration.ApplyOutcome.LOADED:
-                    self.log.success("applied calibration to pnp")
-                case calibration.ApplyOutcome.DEFAULT:
-                    self.log.warning("no calibration found, using defaults")
 
     def _change_mode(self, new_mode: Mode):
         self.log.info(f"changing mode to {new_mode}...")
@@ -269,11 +252,11 @@ class App:
             svcs.job.save()
 
     def reload_config(self):
-        self.log.info("reloading config / calibration / job...")
+        self.log.info("reloading settings & job...")
         with self.context() as svcs:
-            self._apply_calibration()
+            svcs.settings.reload_and_apply()
             svcs.job.reload()
-        self.log.success("done reloading config")
+        self.log.success("done reloading")
 
     def manage_jobs(self):
         """Saves the current job and move the app back to manage jobs mode."""
