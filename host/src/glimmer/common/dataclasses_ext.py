@@ -7,14 +7,15 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Generator, Mapping, Sequence
 from dataclasses import (
     _MISSING_TYPE,  # pyright: ignore[reportPrivateUsage]
     MISSING,
     Field,
+    dataclass,
     fields,
 )
-from typing import Any, ClassVar, Protocol, runtime_checkable
+from typing import Any, ClassVar, Protocol, override, runtime_checkable
 
 # typedefs and aliases for dataclass stuff, since the standard library does not provide them and typeshed's are hidden.
 
@@ -59,3 +60,89 @@ def reset_fields(obj: DataclassInstance, *, exclude: Sequence[str] | None = None
             continue
 
         setattr(obj, field.name, default)
+
+
+def changes[T: DataclassInstance](
+    a: T,
+    b: T,
+    *,
+    include: Sequence[str] | None = None,
+    exclude: Sequence[str] | None = None,
+) -> ChangeSet:
+    """Compares two dataclass instances of the same type and returns a `ChangeSet` containing the differences."""
+    return ChangeSet(changes={change.name: change for change in iter_changes(a, b, include=include, exclude=exclude)})
+
+
+def iter_changes[T: DataclassInstance](
+    a: T,
+    b: T,
+    *,
+    include: Sequence[str] | None = None,
+    exclude: Sequence[str] | None = None,
+) -> Generator[Change]:
+    """Yields the changed fields between two dataclass instances of the same type."""
+
+    include_set = set(include or ())
+    exclude_set = set(exclude or ())
+
+    for field in fields(a):
+        if include_set and field.name not in include_set:
+            continue
+        if field.name in exclude_set:
+            continue
+
+        a_value = getattr(a, field.name)
+        b_value = getattr(b, field.name)
+        if a_value != b_value:
+            yield Change(field=field, old=a_value, new=b_value)
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ChangeSet:
+    changes: Mapping[str, Change]
+
+    def any(self, *fields: str) -> bool:
+        return any(field in self.changes for field in fields)
+
+    def all(self, *fields: str) -> bool:
+        return all(field in self.changes for field in fields)
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.changes
+
+    def __getitem__(self, key: str) -> Change:
+        return self.changes[key]
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Change:
+    field: Field
+    old: Any
+    new: Any
+
+    @property
+    def name(self) -> str:
+        return self.field.name
+
+    @override
+    def __str__(self):
+        return f"{self.name}: {self.old} -> {self.new}"
+
+    @override
+    def __eq__(self, other: Any) -> bool:
+        match other:
+            case Change(field=self.field, old=self.old, new=self.new):
+                return True
+            case Change():
+                return False
+            case (self.old, self.new):
+                return True
+            case (_, _):
+                return False
+            case _:
+                msg = f"Cannot compare Change with {type(other)!r}"
+                raise ValueError(msg)
+
+    @override
+    def __hash__(self) -> int:
+        return hash((self.field, self.old, self.new))
