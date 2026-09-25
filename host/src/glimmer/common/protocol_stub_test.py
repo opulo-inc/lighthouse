@@ -74,3 +74,19 @@ def test_method():
     assert m_b.was_called
     assert m_b.call_count == 1
     assert m_b.last_call == (("a",), dict(kwarg1="b"))
+
+
+def test_callable():
+
+    @runtime_checkable
+    class CallableProtocol(Protocol):
+        def __call__(self, arg1: str) -> str: ...
+
+    stub = protocol_stub.create(CallableProtocol)
+
+    with pytest.raises(protocol_stub.StubNotImplementedError):
+        stub("test")
+
+    # Now set a return value and ensure it works
+    protocol_stub.method(stub).return_value = "success"
+    assert stub("test") == "success"

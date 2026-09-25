@@ -55,9 +55,12 @@ def create[T](protocol: type[T]) -> T:
     # Set defaults for all callable protocol members to raise StubNotImplemented, causing early exceptions instead of
     # returning a new MagicMock and continuing in an unknown state.
     for member in callable_members:
-        getattr(stub, member).side_effect = StubNotImplementedError(
-            f"No return_value or side_effect for {protocol.__qualname__}.{member}"
-        )
+        msg = f"No return_value or side_effect for {protocol.__qualname__}.__call__"
+
+        if member == "__call__":
+            stub.side_effect = StubNotImplementedError(msg)
+        else:
+            getattr(stub, member).side_effect = StubNotImplementedError(msg)
 
     return cast(T, stub)
 
