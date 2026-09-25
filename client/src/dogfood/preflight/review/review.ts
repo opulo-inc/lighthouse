@@ -16,7 +16,7 @@ import { baseStepStyles } from "../components/step-layout";
 
 import type {
     Board,
-    Calibration,
+    CalibrationSettings,
     Check,
     Feeder,
     Fiducial,
@@ -56,8 +56,8 @@ export class PfReview extends GlimmerElement {
     @watch(store.leaves.current_view)
     accessor _currentView!: View | null;
 
-    @watch(store.leaves.calibration)
-    accessor _calibration!: Calibration;
+    @watch(store.leaves.settings)
+    accessor _settings!: CalibrationSettings;
 
     @watch(isBusy)
     accessor _isBusy!: boolean;
@@ -119,10 +119,10 @@ export class PfReview extends GlimmerElement {
         const {
             _buttons: buttons,
             _job: { boards, feeders },
-            _calibration,
+            _settings,
         } = this;
 
-        const calibrationTable = this._renderCalibrationTable(_calibration);
+        const calibrationTable = this._renderCalibrationTable(_settings);
         const feedersTable = this._renderFeedersTable(feeders);
         const boardsTable = this._renderBoardsTable(boards);
 
@@ -141,12 +141,13 @@ export class PfReview extends GlimmerElement {
 
     private _renderCalibrationTable({
         workplane_z,
-        nominal_visual_home_position: [vx, vy],
-        primary_nozzle_offset: [px, py, pz],
-        secondary_nozzle_offset: [sx, sy, sz],
-        bottom_camera_position: [bx, by, bz],
+        nominal_homing_fiducial_position: [vx, vy],
+        left_nozzle_offset: [px, py],
+        right_nozzle_offset: [sx, sy],
+        bottom_camera_focal_z: bz,
+        bottom_camera_position: [bx, by],
         bottom_camera_pixels_per_mm: pxmm,
-    }: Calibration) {
+    }: CalibrationSettings) {
         return html`<div class="table-scroll-x">
             <table class="feeders is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
@@ -189,7 +190,7 @@ export class PfReview extends GlimmerElement {
                     </tr>
                     <tr>
                         <td class="grow" colspan="2">Left nozzle</td>
-                        <td align="right">${Formatters.mm(px)}, ${Formatters.mm(py)}, ${Formatters.mm(pz)} mm</td>
+                        <td align="right">${Formatters.mm(px)}, ${Formatters.mm(py)} mm</td>
                         <td align="right">
                             <gl-button
                                 name="moveNozzle"
@@ -203,7 +204,7 @@ export class PfReview extends GlimmerElement {
                     </tr>
                     <tr>
                         <td class="grow" colspan="2">Right nozzle</td>
-                        <td align="right">${Formatters.mm(sx)}, ${Formatters.mm(sy)}, ${Formatters.mm(sz)}</td>
+                        <td align="right">${Formatters.mm(sx)}, ${Formatters.mm(sy)}</td>
                         <td align="right">
                             <gl-button
                                 name="moveNozzle"

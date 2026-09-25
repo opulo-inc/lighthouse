@@ -18,12 +18,13 @@ const { store, mutate, isBusy } = create<Check>("preflight.review", {
     current_key: null,
     current_item: null,
     current_view: null,
-    calibration: {
-        nominal_visual_home_position: [0, 0],
-        bottom_camera_position: [0, 0, 0],
+    settings: {
+        nominal_homing_fiducial_position: [0, 0],
+        bottom_camera_position: [0, 0],
         bottom_camera_pixels_per_mm: 0,
-        primary_nozzle_offset: [0, 0, 0],
-        secondary_nozzle_offset: [0, 0, 0],
+        bottom_camera_focal_z: 0,
+        left_nozzle_offset: [0, 0],
+        right_nozzle_offset: [0, 0],
         workplane_z: 0,
     },
     is_done: false,
