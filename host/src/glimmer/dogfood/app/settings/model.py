@@ -1,0 +1,223 @@
+# Copyright (c) 2026 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from glimmer.cameraio.cameraio import CameraIOSettings
+from glimmer.common import dataclasses_ext
+from glimmer.common.geometry import BBox3, Vec2, Vec3
+from glimmer.machineio.lumen_machineio import LumenMachineIOSettings
+from glimmer.machineio.motion_controller import LightRGBA
+from glimmer.pnp.types import PickAndPlaceSettings
+
+
+# TODO: HACK: This is mostly a temporary solution to handle all of the settings of the low-level IO classes since
+# they're quite disparate. SimplifiedSettings is what the user sees. Eventually, it probably makes sense drop settings
+# from these low-level IO classes.
+@dataclass(kw_only=True, slots=True)
+class FullSettings:
+    cameraio: CameraIOSettings = field(default_factory=CameraIOSettings)
+    pnp: PickAndPlaceSettings = field(default_factory=PickAndPlaceSettings)
+    machineio: LumenMachineIOSettings = field(default_factory=LumenMachineIOSettings)
+
+
+# TODO: Defaults for each machine version
+
+
+@dataclass(kw_only=True, slots=True)
+class SimplifiedSettings:
+    # Machine & pnp configuration
+    serial_port: str | None = None
+    axes_limits_low: Vec3
+    axes_limits_high: Vec3
+    velocity_mm_s: float
+    acceleration_mm_s2: float
+    safe_z: float
+    park_position: Vec2
+    discard_position: Vec2
+    staging_plate_z: float
+    workplane_z: float
+    pick_dwell_time: float
+    place_dwell_time: float
+    left_nozzle_offset: Vec2
+    right_nozzle_offset: Vec2
+    # NOTE: The measured visual home position is not included here, as it's a transient value that is only valid during
+    # the current session. The remainder the values should be (mostly) consistent across sessions, and are in fact
+    # derived from the nominal visual home position. If this is changed, it invalidates all other calibration values!
+    nominal_homing_fiducial_position: Vec2
+
+    # Camera configuration
+    top_camera_device: str | None = None
+    top_camera_rotation: float
+    top_camera_flip_horizontal: bool
+    top_camera_flip_vertical: bool
+    top_camera_exposure: int | None = None
+    top_camera_gain: int | None = None
+    top_camera_gamma: int | None = None
+    top_camera_brightness: int | None = None
+    top_camera_contrast: int | None = None
+    top_camera_saturation: int | None = None
+    top_camera_pixels_per_mm: float
+    top_camera_settle_time: float
+    top_camera_focal_z: float
+    top_camera_light: LightRGBA
+
+    bottom_camera_device: str | None = None
+    bottom_camera_rotation: float
+    bottom_camera_flip_horizontal: bool
+    bottom_camera_flip_vertical: bool
+    bottom_camera_exposure: int | None = None
+    bottom_camera_gain: int | None = None
+    bottom_camera_gamma: int | None = None
+    bottom_camera_brightness: int | None = None
+    bottom_camera_contrast: int | None = None
+    bottom_camera_saturation: int | None = None
+    bottom_camera_pixels_per_mm: float
+    bottom_camera_settle_time: float
+    bottom_camera_focal_z: float
+    bottom_camera_position: Vec2
+    bottom_camera_light: LightRGBA
+
+    @classmethod
+    def create_default(cls) -> SimplifiedSettings:
+        return cls.create_from_settings(FullSettings())
+
+    @classmethod
+    def create_from_settings(cls, settings: FullSettings) -> SimplifiedSettings:
+        return cls(
+            serial_port=settings.machineio.port,
+            axes_limits_low=settings.machineio.motion.axes_limits[0],
+            axes_limits_high=settings.machineio.motion.axes_limits[1],
+            velocity_mm_s=settings.machineio.motion.velocity_mm_s,
+            acceleration_mm_s2=settings.machineio.motion.acceleration_mm_s2,
+            safe_z=settings.machineio.motion.safe_z,
+            park_position=settings.pnp.park_position,
+            discard_position=settings.pnp.discard_position,
+            staging_plate_z=settings.pnp.staging_plate_z,
+            workplane_z=settings.pnp.workplane_z,
+            pick_dwell_time=settings.pnp.pick_dwell_time,
+            place_dwell_time=settings.pnp.place_dwell_time,
+            nominal_homing_fiducial_position=settings.pnp.homing_fiducial_position,
+            left_nozzle_offset=settings.pnp.nozzles["left"].offset,
+            right_nozzle_offset=settings.pnp.nozzles["right"].offset,
+            top_camera_device=settings.cameraio.top.config.device,
+            top_camera_rotation=settings.cameraio.top.transforms.rotate,
+            top_camera_flip_horizontal=settings.cameraio.top.transforms.flip_horizontal,
+            top_camera_flip_vertical=settings.cameraio.top.transforms.flip_vertical,
+            top_camera_exposure=settings.cameraio.top.controls.exposure_time,
+            top_camera_gain=settings.cameraio.top.controls.gain,
+            top_camera_gamma=settings.cameraio.top.controls.gamma,
+            top_camera_brightness=settings.cameraio.top.controls.brightness,
+            top_camera_contrast=settings.cameraio.top.controls.contrast,
+            top_camera_saturation=settings.cameraio.top.controls.saturation,
+            top_camera_pixels_per_mm=settings.pnp.top_camera.pixels_per_mm,
+            top_camera_settle_time=settings.pnp.top_camera.settle_time,
+            top_camera_focal_z=settings.pnp.top_camera.focal_plane_z,
+            top_camera_light=settings.machineio.motion.default_top_light,
+            bottom_camera_device=settings.cameraio.bottom.config.device,
+            bottom_camera_rotation=settings.cameraio.bottom.transforms.rotate,
+            bottom_camera_flip_horizontal=settings.cameraio.bottom.transforms.flip_horizontal,
+            bottom_camera_flip_vertical=settings.cameraio.bottom.transforms.flip_vertical,
+            bottom_camera_exposure=settings.cameraio.bottom.controls.exposure_time,
+            bottom_camera_gain=settings.cameraio.bottom.controls.gain,
+            bottom_camera_gamma=settings.cameraio.bottom.controls.gamma,
+            bottom_camera_brightness=settings.cameraio.bottom.controls.brightness,
+            bottom_camera_contrast=settings.cameraio.bottom.controls.contrast,
+            bottom_camera_saturation=settings.cameraio.bottom.controls.saturation,
+            bottom_camera_pixels_per_mm=settings.pnp.bottom_camera.pixels_per_mm,
+            bottom_camera_settle_time=settings.pnp.bottom_camera.settle_time,
+            bottom_camera_focal_z=settings.pnp.bottom_camera.focal_plane_z,
+            bottom_camera_light=settings.machineio.motion.default_bottom_light,
+            bottom_camera_position=settings.pnp.bottom_camera.position,
+        )
+
+    def apply(self, settings: FullSettings):
+
+        # Compare changes to determine next actions.
+        changes = dataclasses_ext.changes(SimplifiedSettings.create_from_settings(settings), self)
+
+        result = ApplyActions(
+            restart_machineio=changes.any("serial_port"),
+            update_machineio=changes.any("bottom_camera_light", "top_camera_light"),
+            update_cameraio=changes.any(
+                "top_camera_device",
+                "bottom_camera_device",
+                "top_camera_camera_rotation",
+                "top_camera_flip_horizontal",
+                "top_camera_flip_vertical",
+                "top_camera_exposure_time",
+                "top_camera_gain",
+                "top_camera_gamma",
+                "top_camera_brightness",
+                "top_camera_contrast",
+                "top_camera_saturation",
+                "bottom_camera_camera_rotation",
+                "bottom_camera_flip_horizontal",
+                "bottom_camera_flip_vertical",
+                "bottom_camera_exposure_time",
+                "bottom_camera_gain",
+                "bottom_camera_gamma",
+                "bottom_camera_brightness",
+                "bottom_camera_contrast",
+                "bottom_camera_saturation",
+            ),
+            # For now, always require a PnP update.
+            update_pnp=True,
+        )
+
+        settings.machineio.port = self.serial_port
+        settings.machineio.motion.axes_limits = BBox3(self.axes_limits_low, self.axes_limits_high)
+        settings.machineio.motion.velocity_mm_s = self.velocity_mm_s
+        settings.machineio.motion.acceleration_mm_s2 = self.acceleration_mm_s2
+        settings.machineio.motion.safe_z = self.safe_z
+        settings.pnp.park_position = self.park_position
+        settings.pnp.discard_position = self.discard_position
+        settings.pnp.staging_plate_z = self.staging_plate_z
+        settings.pnp.workplane_z = self.workplane_z
+        settings.pnp.pick_dwell_time = self.pick_dwell_time
+        settings.pnp.place_dwell_time = self.place_dwell_time
+        settings.pnp.homing_fiducial_position = self.nominal_homing_fiducial_position
+        settings.pnp.nozzles["left"].offset = self.left_nozzle_offset
+        settings.pnp.nozzles["right"].offset = self.right_nozzle_offset
+        settings.cameraio.top.config.device = self.top_camera_device
+        settings.cameraio.top.transforms.rotate = self.top_camera_rotation
+        settings.cameraio.top.transforms.flip_horizontal = self.top_camera_flip_horizontal
+        settings.cameraio.top.transforms.flip_vertical = self.top_camera_flip_vertical
+        settings.cameraio.top.controls.exposure_time = self.top_camera_exposure
+        settings.cameraio.top.controls.gain = self.top_camera_gain
+        settings.cameraio.top.controls.gamma = self.top_camera_gamma
+        settings.cameraio.top.controls.brightness = self.top_camera_brightness
+        settings.cameraio.top.controls.contrast = self.top_camera_contrast
+        settings.cameraio.top.controls.saturation = self.top_camera_saturation
+        settings.pnp.top_camera.pixels_per_mm = self.top_camera_pixels_per_mm
+        settings.pnp.top_camera.settle_time = self.top_camera_settle_time
+        settings.pnp.top_camera.focal_plane_z = self.top_camera_focal_z
+        settings.machineio.motion.default_top_light = self.top_camera_light
+        settings.cameraio.bottom.config.device = self.bottom_camera_device
+        settings.cameraio.bottom.transforms.rotate = self.bottom_camera_rotation
+        settings.cameraio.bottom.transforms.flip_horizontal = self.bottom_camera_flip_horizontal
+        settings.cameraio.bottom.transforms.flip_vertical = self.bottom_camera_flip_vertical
+        settings.cameraio.bottom.controls.exposure_time = self.bottom_camera_exposure
+        settings.cameraio.bottom.controls.gain = self.bottom_camera_gain
+        settings.cameraio.bottom.controls.gamma = self.bottom_camera_gamma
+        settings.cameraio.bottom.controls.brightness = self.bottom_camera_brightness
+        settings.cameraio.bottom.controls.contrast = self.bottom_camera_contrast
+        settings.cameraio.bottom.controls.saturation = self.bottom_camera_saturation
+        settings.pnp.bottom_camera.pixels_per_mm = self.bottom_camera_pixels_per_mm
+        settings.pnp.bottom_camera.settle_time = self.bottom_camera_settle_time
+        settings.pnp.bottom_camera.focal_plane_z = self.bottom_camera_focal_z
+        settings.machineio.motion.default_bottom_light = self.bottom_camera_light
+        settings.pnp.bottom_camera.position = self.bottom_camera_position
+
+        return result
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class ApplyActions:
+    restart_machineio: bool
+    update_machineio: bool
+    update_cameraio: bool
+    update_pnp: bool
