@@ -39,7 +39,7 @@ class Importer:
             case Ok(cfg):
                 return Ok(cls(cfg))
 
-    def settings(self) -> Result[settingspkg.Settings, ImporterError]:
+    def settings(self) -> Result[settingspkg.FullSettings, ImporterError]:
         return import_settings(self.cfg.machine)
 
     def job(self) -> Result[jobpkg.Job, ImporterError]:
@@ -54,14 +54,14 @@ class Importer:
         return import_job(self.cfg, src)
 
 
-def default_settings() -> settingspkg.Settings:
-    return settingspkg.load_settings(resources.path("default-settings.toml"))
+def default_settings() -> settingspkg.FullSettings:
+    return settingspkg.toml.decoder.decode_from(resources.path("default-settings.toml"))
 
 
 def import_settings(
     src: opnp.schema.Machine | None,
-    dst: settingspkg.Settings | None = None,
-) -> Result[settingspkg.Settings, ImporterError]:
+    dst: settingspkg.FullSettings | None = None,
+) -> Result[settingspkg.FullSettings, ImporterError]:
     if src is None:
         return Err(ImporterError("no machine configuration loaded!"))
 

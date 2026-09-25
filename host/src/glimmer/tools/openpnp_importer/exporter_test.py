@@ -18,7 +18,7 @@ def test_export_settings_roundtrip(tmp_path):
     assert path.exists()
     assert path.is_file()
 
-    loaded = settingspkg.load_settings(path)
+    loaded = settingspkg.toml.decoder.decode_from(path)
 
     # Compare individual parts since app's settings contain some extra bits.
     assert loaded.machineio == default.machineio

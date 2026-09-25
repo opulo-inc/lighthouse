@@ -42,16 +42,16 @@ def save_job(path: Path | str, job: jobpkg.Job):
     path.write_text(content)
 
 
-def save_settings(path: Path | str, settings: settingspkg.Settings):
+def save_settings(path: Path | str, settings: settingspkg.FullSettings):
     with Path(path).open("w") as f:
         f.write(_settings_to_toml(settings))
 
 
-def _settings_to_toml(settings: settingspkg.Settings) -> str:
+def _settings_to_toml(settings: settingspkg.FullSettings) -> str:
     return tomlkit.dumps(_settings_to_dict(settings))
 
 
-def _settings_to_dict(settings: settingspkg.Settings):
+def _settings_to_dict(settings: settingspkg.FullSettings):
     # TODO: Eventually App's settings module should be able to handle serializing its own settings, but for the time being
     # this works well enough.
     camera_exclude = {
