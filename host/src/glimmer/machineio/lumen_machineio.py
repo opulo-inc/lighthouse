@@ -45,7 +45,11 @@ class LumenMachineIO(IMachineIO):
         self._i2cio = MarlinI2CIO(self._gcodeio)
         self._rs485io = MarlinRS485IO(self._gcodeio)
         self._photonio = PhotonIO(self._rs485io)
-        self._motion = LumenMotionController(gcodeio=self._gcodeio, i2cio=self._i2cio)
+        self._motion = LumenMotionController(
+            gcodeio=self._gcodeio,
+            i2cio=self._i2cio,
+            settings=self.settings.motion,
+        )
 
     @override
     def gcodeio(self) -> SerialGCodeIO:
@@ -69,19 +73,26 @@ class LumenMachineIO(IMachineIO):
 
     @override
     def startup(self, port: str | None = None):
-        if port is None:
-            port = self._find_serial_port()
-
-        if port:
-            try:
-                self._gcodeio.connect_to_port(port)
-            except GCodeIOError as err:
-                self._log.error("failed to connect to serial port during startup", err=err)
+        try:
+            self.connect(port)
+        except GCodeIOError as err:
+            self._log.error("failed to connect to serial port during startup", err=err)
+            # Error is swallowed here.
 
     @override
     def shutdown(self):
         if self._gcodeio.connected():
             self._gcodeio.disconnect()
+
+    def connect(self, port: str | None = None):
+        if port is None:
+            port = self._find_serial_port()
+
+        if port:
+            self._gcodeio.connect_to_port(port)
+            self._log.success(f"connected to serial port at {port}")
+        else:
+            self._log.warning("not connected, no port available")
 
     def _find_serial_port(self) -> str | None:
         """Attempts to find the Lumen motherboard's serial port, also automatically detects a running simulator's port
