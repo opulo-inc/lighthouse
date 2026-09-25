@@ -8,7 +8,6 @@
 import type { Angle } from './glimmer.common.geometry.angle';
 import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { Calibration } from './glimmer.dogfood.app.calibration.model';
 import type { Board } from './glimmer.dogfood.app.job.rpc';
 import type { Feeder } from './glimmer.dogfood.app.job.rpc';
 import type { Fiducial } from './glimmer.dogfood.app.job.rpc';
@@ -19,12 +18,13 @@ import type { Outcome } from './glimmer.dogfood.app.preflight.check';
 import type { State } from './glimmer.dogfood.app.preflight.review.model';
 import type { View } from './glimmer.dogfood.app.preflight.review.model';
 import type { ViewableItemKey } from './glimmer.dogfood.app.preflight.review.model';
+import type { SimplifiedSettings } from './glimmer.dogfood.app.settings.model';
+import type { LightRGBA } from './glimmer.machineio.motion_controller';
 
 export type {
     Angle,
     Vec2,
     Vec3,
-    Calibration,
     Board,
     Feeder,
     Fiducial,
@@ -35,6 +35,8 @@ export type {
     State,
     View,
     ViewableItemKey,
+    SimplifiedSettings,
+    LightRGBA,
 };
 
 
@@ -45,7 +47,7 @@ export interface Check {
     current_view: View | null;
     current_key: ViewableItemKey | null;
     current_item: "visual_home" | "bottom_camera" | Feeder | Fiducial | Placement | null;
-    calibration: Calibration;
+    settings: SimplifiedSettings;
     is_done: boolean;
     outcome: Outcome;
 }
