@@ -54,6 +54,7 @@ export interface CalibrationSettings {
     nominal_homing_fiducial_position: Vec2;
     bottom_camera_position: Vec2;
     bottom_camera_pixels_per_mm: number;
+    bottom_camera_focal_z: number;
     left_nozzle_offset: Vec2;
     right_nozzle_offset: Vec2;
     workplane_z: number;
