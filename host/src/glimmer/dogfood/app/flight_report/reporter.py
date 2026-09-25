@@ -12,10 +12,10 @@ from glimmer import __about__
 from glimmer.common import git
 from glimmer.common.result import Err, Ok
 from glimmer.common.system_info import system_info
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import flight as flightpkg
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import settings as settingspkg
 
 from . import schema
 from ._storage import Destination, FileSource, Storage
@@ -25,7 +25,7 @@ from ._storage import Destination, FileSource, Storage
 class Reporter:
     destination: Final[Destination]
 
-    calibration: Final[calpkg.Service]
+    settings: Final[settingspkg.Service]
     job: Final[jobpkg.Service]
     images: Final[managed_images.IReader]
     flight: Final[flightpkg.Service]
@@ -75,12 +75,12 @@ class Reporter:
         pass
 
     def _record_initial(self):
-        calibration = self.calibration.get()
+        settings = self.settings.get_full()
         job = self.job.get()
         flight = self.flight.get()
 
-        calibration_toml = calpkg.toml.encoder.encode(calibration)
-        self._add_file(calibration_toml, dest="calibration.initial.toml")
+        settings_toml = settingspkg.toml.encoder.encode(settings)
+        self._add_file(settings_toml, dest="settings.initial.toml")
 
         job_toml = jobpkg.toml.encoder.encode(job)
         self._add_file(job_toml, dest="job.initial.toml")

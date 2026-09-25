@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from glimmer.common import lifespan
-from glimmer.dogfood.app import calibration, flight, job, managed_images
+from glimmer.dogfood.app import flight, job, managed_images, settings
 from glimmer.dogfood.app.flight import BoardState, LastActionType, PlacementState, Service
 
 from .reporter import Reporter
@@ -53,12 +53,12 @@ def reporter(
     flight_service: Service,
     image_store: managed_images.Store,
     job_service: job.Service,
-    calibration_service: calibration.Service,
+    settings_service: settings.Service,
 ) -> Reporter:
     dest = tmp_path / "report.zip"
     return Reporter(
         destination=dest,
-        calibration=calibration_service,
+        settings=settings_service,
         job=job_service,
         flight=flight_service,
         images=image_store,
@@ -83,7 +83,7 @@ def test_basic(
         assert "version_info.json" in archive.namelist()
         assert "system_info.json" in archive.namelist()
         assert "journal.jsonseq" in archive.namelist()
-        assert "calibration.initial.toml" in archive.namelist()
+        assert "settings.initial.toml" in archive.namelist()
         assert "job.initial.toml" in archive.namelist()
 
     # TODO: Fow now, we'll reach into the storage directly since there's no public interface for actually reading the

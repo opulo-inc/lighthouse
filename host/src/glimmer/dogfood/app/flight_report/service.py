@@ -11,10 +11,10 @@ from typing import Final, override
 from ulid import ULID
 
 from glimmer.common.lifespan import SupportsLifespan
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import flight as flightpkg
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import settings as settingspkg
 
 from .reporter import Reporter
 
@@ -23,7 +23,7 @@ from .reporter import Reporter
 class Service(SupportsLifespan):
     root: Path
 
-    calibration: Final[calpkg.Service]
+    settings: Final[settingspkg.Service]
     job: Final[jobpkg.Service]
     images: Final[managed_images.IReader]
     flight: Final[flightpkg.Service]
@@ -45,7 +45,7 @@ class Service(SupportsLifespan):
 
         self.reporter = Reporter(
             destination=dest,
-            calibration=self.calibration,
+            settings=self.settings,
             job=self.job,
             images=self.images,
             flight=self.flight,
