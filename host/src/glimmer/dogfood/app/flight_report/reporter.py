@@ -82,7 +82,7 @@ class Reporter:
         calibration_toml = calpkg.toml.encoder.encode(calibration)
         self._add_file(calibration_toml, dest="calibration.initial.toml")
 
-        job_toml = jobpkg.toml.create_encoder().encode(job)
+        job_toml = jobpkg.toml.encoder.encode(job)
         self._add_file(job_toml, dest="job.initial.toml")
 
         self._handle_flight_changed(flight)

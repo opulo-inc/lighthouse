@@ -16,11 +16,3 @@ type Decoder = toml.Decoder[m.Job]
 
 encoder: Final = toml.Encoder(converter=converters.Converter())
 decoder: Final = toml.Decoder(converter=converters.Converter())
-
-
-def create_encoder() -> Encoder:
-    return toml.Encoder(converter=converters.Converter())
-
-
-def create_decoder() -> Decoder:
-    return toml.Decoder(converter=converters.Converter())

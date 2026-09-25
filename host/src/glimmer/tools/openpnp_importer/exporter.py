@@ -11,8 +11,6 @@ import tomlkit
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import settings as settingspkg
 
-_job_encoder = jobpkg.toml.create_encoder()
-
 _FEEDERS_BANNER = """\
 #
 # Imported from openpnp
@@ -37,7 +35,7 @@ _FEEDERS_BANNER = """\
 def save_job(path: Path | str, job: jobpkg.Job):
     path = Path(path)
 
-    _job_encoder.encode_to(job, path)
+    jobpkg.toml.encoder.encode_to(job, path)
 
     content = path.read_text()
     content = f"{_FEEDERS_BANNER}\n{content}"

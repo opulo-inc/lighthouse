@@ -11,11 +11,10 @@ from glimmer.common.geometry import Angle
 from glimmer.common.itertools_ext import first
 
 from .converters import to_schema
-from .storage import create_decoder, create_encoder
+from .storage import decoder, encoder
 
 
 def test_load():
-    decoder = create_decoder()
     source = resources.path("basic-job.toml")
     job = decoder.decode_from(source)
 
@@ -73,9 +72,6 @@ def test_load():
 
 
 def test_roundtrip(tmp_path: Path):
-    encoder = create_encoder()
-    decoder = create_decoder()
-
     source = resources.path("roundtrip-job.toml")
     destination = tmp_path / "out.toml"
 
@@ -90,7 +86,6 @@ def test_roundtrip(tmp_path: Path):
 
 
 def test_board_instances():
-    decoder = create_decoder()
     source = resources.path("board-instances-job.toml")
     job = decoder.decode_from(source)
 
