@@ -11,8 +11,8 @@ from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import store
 
@@ -32,7 +32,7 @@ class IReadOnlyService(Protocol):
 class Service:
     store: Final[IStore]
     machine: Final[IMachine]
-    calibration: Final[calpkg.Service]
+    settings: Final[settingspkg.Service]
     images: Final[managed_images.IWriter]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -55,10 +55,10 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, _):
-            cal = self.calibration.get()
+            settings = self.settings.get()
             check.start(
-                position=cal.bottom_camera_position,
-                pixels_per_mm=cal.bottom_camera_pixels_per_mm,
+                position=Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z),
+                pixels_per_mm=settings.bottom_camera_pixels_per_mm,
             )
             return check
 
@@ -122,9 +122,11 @@ class Service:
 
     def _save_position(self, position: Vec3):
         self.machine.confirm_bottom_camera_position(position)
-        cal = self.calibration.get()
-        cal.bottom_camera_position = position
-        self.calibration.save(cal)
+
+        settings = self.settings.get()
+        settings.bottom_camera_position = position.xy
+        settings.bottom_camera_focal_z = position.z
+        self.settings.save(settings)
 
     def measure_pixels_per_mm(self) -> Check:
         with self._mut() as (check, notify):
@@ -168,9 +170,9 @@ class Service:
     def _save_pixels_per_mm(self, pixels_per_mm: float):
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
 
-        cal = self.calibration.get()
-        cal.bottom_camera_pixels_per_mm = pixels_per_mm
-        self.calibration.save(cal)
+        settings = self.settings.get()
+        settings.bottom_camera_pixels_per_mm = pixels_per_mm
+        self.settings.save(settings)
 
     def skip(self) -> Check:
         with self._mut() as (check, _):

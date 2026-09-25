@@ -11,8 +11,8 @@ from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec2
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import store
 
@@ -31,8 +31,8 @@ class IReadOnlyService(Protocol):
 @dataclass(kw_only=True, slots=True, repr=False)
 class Service:
     store: Final[IStore]
+    settings: Final[settingspkg.Service]
     machine: Final[IMachine]
-    calibration: Final[calpkg.Service]
     images: Final[managed_images.IWriter]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -55,9 +55,9 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, _):
-            calibration = self.calibration.get()
+            settings = self.settings.get()
 
-            rough_position = calibration.nominal_visual_home_position
+            rough_position = settings.nominal_homing_fiducial_position
             was_previously_homed = self.machine.is_visually_homed()
 
             check.start(
@@ -122,7 +122,6 @@ class Service:
             confirmed_position = check.confirm_measured()
 
         self.machine.confirm_visual_home_position(confirmed_position)
-
         self.on_done.emit(check)
 
         return check
@@ -132,7 +131,6 @@ class Service:
             confirmed_position = check.confirm_manual()
 
         self.machine.confirm_visual_home_position(confirmed_position)
-
         self.on_done.emit(check)
 
         return check

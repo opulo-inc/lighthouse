@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pytest
 
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job, managed_images
+from glimmer.dogfood.app import settings as settingspkg
 
 from . import model as m
 from .machine import Machine, create_machine_stub
@@ -23,13 +23,13 @@ def machine() -> Machine:
 def service(
     machine: Machine,
     job_service: job.Service,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
     svc = Service(
         machine=machine,
         job=job_service,
-        calibration=calibration_service,
+        settings=settings_service,
         images=image_saver,
     )
     svc.setup()

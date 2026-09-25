@@ -11,8 +11,8 @@ import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import service_context
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
@@ -37,19 +37,18 @@ def machine() -> IMachine:
 @pytest_asyncio.fixture
 async def client(
     machine: IMachine,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
 ) -> AsyncGenerator[rpc.TestClient]:
-    calibration_service.save(
-        calpkg.Calibration(
-            nominal_visual_home_position=REFERENCE_POSITION.xy,
-            workplane_z=REFERENCE_POSITION.z,
-            primary_nozzle_offset=INITIAL_OFFSET,
-        ),
-    )
+    settings = settings_service.get()
+    settings.nominal_homing_fiducial_position = REFERENCE_POSITION.xy
+    settings.workplane_z = REFERENCE_POSITION.z
+    settings.left_nozzle_offset = INITIAL_OFFSET.xy
+    settings_service.save_and_apply(settings)
+
     service = Service(
         machine=machine,
         store=MemoryStore(m.Check()),
-        calibration=calibration_service,
+        settings=settings_service,
     )
     controller = Controller(
         ctx=service_context.create_passthrough(service),
@@ -72,7 +71,7 @@ async def test_basic_flow(
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
 ):
     await client.call("preflight.primary_nozzle.start", result_type=Check)
     check = await client.call("preflight.primary_nozzle.move_to_reference", result_type=Check)
@@ -104,8 +103,8 @@ async def test_basic_flow(
     assert check.outcome == Outcome.COMPLETED
 
     # Check calibration
-    cal = calibration_service.get()
-    assert cal.primary_nozzle_offset == expected_offset
+    settings = settings_service.get()
+    assert settings.left_nozzle_offset == expected_offset.xy
 
     # Check notifications
     notified = list(client.notifications.of_type(type=Check))

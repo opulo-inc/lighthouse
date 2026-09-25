@@ -10,8 +10,8 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job, service_context
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store.singleton import MemoryStore
@@ -47,12 +47,14 @@ def ready_job(example_job: job.Job) -> job.Job:
 
 @pytest_asyncio.fixture
 async def client(
-    machine: IMachine, calibration_service: calpkg.Service, ready_job: job.Job
+    machine: IMachine,
+    settings_service: settingspkg.Service,
+    ready_job: job.Job,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
         machine=machine,
         store=MemoryStore(m.Check(job=ready_job)),
-        calibration=calibration_service,
+        settings=settings_service,
     )
 
     controller = Controller(

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
-from glimmer.dogfood.app import calibration as calpkg
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.common import store
 
 from .machine import IMachine
@@ -28,7 +28,7 @@ class IReadOnlyService(Protocol):
 class Service:
     store: Final[IStore]
     machine: Final[IMachine]
-    calibration: Final[calpkg.Service]
+    settings: Final[settingspkg.Service]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -50,8 +50,8 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, _):
-            calibration = self.calibration.get()
-            check.start(calibration=calibration)
+            settings = self.settings.get()
+            check.start(settings=settings)
             return check
 
     def move_to_park(self) -> Check:

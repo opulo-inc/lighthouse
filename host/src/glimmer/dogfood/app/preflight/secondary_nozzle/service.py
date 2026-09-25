@@ -11,8 +11,8 @@ from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import store
 
@@ -32,7 +32,7 @@ class IReadOnlyService(Protocol):
 class Service:
     store: Final[IStore]
     machine: Final[IMachine]
-    calibration: Final[calpkg.Service]
+    settings: Final[settingspkg.Service]
     images: Final[managed_images.IWriter]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -56,11 +56,11 @@ class Service:
     def start(self) -> Check:
         with self._mut() as (check, _):
             machine = self.machine
-            cal = self.calibration.get()
+            settings = self.settings.get()
 
             name = machine.get_secondary_nozzle_name()
-            reference = cal.bottom_camera_position
-            offset = cal.secondary_nozzle_offset
+            reference = Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z)
+            offset = Vec3(settings.right_nozzle_offset, 0)
 
             check.start(
                 name=name,
@@ -139,11 +139,11 @@ class Service:
         return check
 
     def _save_offset(self, confirmed_offset: Vec3):
-        cal = self.calibration.get()
-        cal.secondary_nozzle_offset = confirmed_offset
-        self.calibration.save(cal)
-
         self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
+
+        settings = self.settings.get()
+        settings.left_nozzle_offset = confirmed_offset.xy
+        self.settings.save(settings)
 
     def skip(self) -> Check:
         with self._mut() as (check, _):

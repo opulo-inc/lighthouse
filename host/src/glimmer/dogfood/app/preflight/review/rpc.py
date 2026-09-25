@@ -10,9 +10,9 @@ from typing import Final, Literal
 
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import job
-from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
+from glimmer.dogfood.app.settings import SimplifiedSettings
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
@@ -76,7 +76,7 @@ class Check(Schema, frozen=True):
     current_item: (
         Literal["visual_home"] | Literal["bottom_camera"] | job.rpc.Feeder | job.rpc.Fiducial | job.rpc.Placement | None
     )
-    calibration: Calibration
+    settings: SimplifiedSettings
     is_done: bool
     outcome: Outcome
 
@@ -101,7 +101,7 @@ class Check(Schema, frozen=True):
             current_view=review.current_view,
             current_key=review.current_key,
             current_item=current_item,
-            calibration=review.calibration,
+            settings=review.settings,
             is_done=review.is_done,
             outcome=review.outcome,
         )

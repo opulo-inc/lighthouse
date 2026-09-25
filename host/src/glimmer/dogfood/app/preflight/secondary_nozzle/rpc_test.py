@@ -13,8 +13,8 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images, service_context
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import rpc
@@ -47,19 +47,19 @@ def machine() -> IMachine:
 @pytest.fixture
 def service(
     machine: IMachine,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
-    calibration_service.save(
-        calpkg.Calibration(
-            bottom_camera_position=REFERENCE_POSITION,
-            secondary_nozzle_offset=INITIAL_OFFSET,
-        ),
-    )
+    settings = settings_service.get()
+    settings.bottom_camera_position = REFERENCE_POSITION.xy
+    settings.bottom_camera_focal_z = REFERENCE_POSITION.z
+    settings.right_nozzle_offset = INITIAL_OFFSET.xy
+    settings_service.save_and_apply(settings)
+
     return Service(
         machine=machine,
         store=MemoryStore(m.Check()),
-        calibration=calibration_service,
+        settings=settings_service,
         images=image_saver,
     )
 
@@ -86,7 +86,7 @@ async def test_basic_flow(
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
 ):
     # Runs through the typical workflow where secondary nozzle adjustment is required and just requires a single,
     # successful measurement to finish
@@ -121,8 +121,8 @@ async def test_basic_flow(
     )
 
     # Check saved calibration
-    cal = calibration_service.get()
-    assert cal.secondary_nozzle_offset == INITIAL_OFFSET, "should've saved the nozzle offset to calibration"
+    settings = settings_service.get()
+    assert settings.left_nozzle_offset == INITIAL_OFFSET.xy, "should've saved the nozzle offset to calibration"
 
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
@@ -146,7 +146,7 @@ async def test_measure_fail_and_manual_flow(
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
 ):
     # Runs through a workflow where the measurement fails and the operator has to confirm manually
     check = await client.call("preflight.secondary_nozzle.start", result_type=Check)
@@ -185,6 +185,5 @@ async def test_measure_fail_and_manual_flow(
         "should've confirmed the manually confirmed nozzle offset"
     )
 
-    cal = calibration_service.get()
-    assert cal is not None
-    assert cal.secondary_nozzle_offset == check.offset, "should've saved the nozzle offset to calibration"
+    settings = settings_service.get()
+    assert settings.left_nozzle_offset == check.offset.xy, "should've saved the nozzle offset to calibration"

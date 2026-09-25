@@ -11,7 +11,7 @@ from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import calibration as calpkg
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.common import store
 
 from .machine import IMachine
@@ -30,7 +30,7 @@ class IReadOnlyService(Protocol):
 class Service:
     store: Final[IStore]
     machine: Final[IMachine]
-    calibration: Final[calpkg.Service]
+    settings: Final[settingspkg.Service]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -54,11 +54,14 @@ class Service:
         machine = self.machine
 
         with self._mut() as (check, _):
-            calibration = self.calibration.get()
+            settings = self.settings.get()
 
             name = machine.get_primary_nozzle_name()
-            reference = calibration.primary_nozzle_reference_position
-            offset = calibration.primary_nozzle_offset
+            reference = Vec3(
+                settings.nominal_homing_fiducial_position,
+                settings.workplane_z,
+            )
+            offset = Vec3(settings.left_nozzle_offset, 0)
 
             check.start(
                 name=name,
@@ -90,9 +93,9 @@ class Service:
 
     def confirm(self) -> Check:
         with self._mut() as (check, _):
-            cal = self.calibration.get()
-            cal.primary_nozzle_offset = check.offset
-            self.calibration.save(cal)
+            settings = self.settings.get()
+            settings.left_nozzle_offset = check.offset.xy
+            self.settings.save(settings)
 
             self.machine.confirm_primary_nozzle_offset(check.offset)
 

@@ -9,8 +9,8 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job, managed_images, service_context
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common import store as storepkg
 
@@ -30,14 +30,14 @@ def machine() -> Machine:
 def service(
     machine: Machine,
     job_service: job.Service,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
     svc = Service(
         store=storepkg.singleton.MemoryStore(),
         machine=machine,
         job=job_service,
-        calibration=calibration_service,
+        settings=settings_service,
         images=image_saver,
     )
     svc.setup()

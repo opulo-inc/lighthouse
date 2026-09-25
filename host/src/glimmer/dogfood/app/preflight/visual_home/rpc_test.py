@@ -10,11 +10,11 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.geometry import Vec2
+from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images, service_context
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import rpc
@@ -33,15 +33,28 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
+def set_nominal_homing_fiducial_position(settings_service: settingspkg.Service):
+    def setter(value: Vec2Like):
+        settings = settings_service.get()
+        settings.nominal_homing_fiducial_position = Vec2(value)
+        settings_service.save_and_apply(settings)
+
+    return setter
+
+
+@pytest.fixture
 def service(
     machine: IMachine,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
     image_saver: managed_images.WriterStub,
+    set_nominal_homing_fiducial_position,
 ) -> Service:
+    set_nominal_homing_fiducial_position((12, 13))
+
     return Service(
         machine=machine,
         store=MemoryStore(m.Check()),
-        calibration=calibration_service,
+        settings=settings_service,
         images=image_saver,
     )
 
@@ -87,7 +100,7 @@ async def test_basic_flow(
 
     assert check.state == "measured", "should have successfully measured"
     assert check.position == (42, 24), "should have the measured position"
-    assert check.initial_position == (0, 0)
+    assert check.initial_position == (12, 13), "initial position should match settings"
     assert is_ok(check.result), "should have a successful result"
     assert check.result.value.image_url is not None, "should have a URL, since there is a result image"
 
@@ -237,12 +250,10 @@ async def test_measure_fail_and_retry_flow(
 async def test_measure_and_fail_manual_flow(
     client: rpc.TestClient,
     machine: IMachine,
-    calibration_service: calpkg.Service,
+    set_nominal_homing_fiducial_position,
 ):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
-    cal = calibration_service.get()
-    cal.nominal_visual_home_position = Vec2(42, 24)
-    calibration_service.save(cal)
+    set_nominal_homing_fiducial_position((42, 24))
 
     check = await client.call("preflight.visual_home.start", result_type=Check)
     assert check.state == "started"
@@ -267,16 +278,14 @@ async def test_measure_and_fail_manual_flow(
 
 @pytest.mark.asyncio
 async def test_adjust_position_behavior(
-    calibration_service: calpkg.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
+    set_nominal_homing_fiducial_position,
 ):
     # Explicit tests for how adjust_position and measure interact, ensuring that the position is restored when a
     # measurement fails and is saved when it succeeds.
-    cal = calibration_service.get()
-    cal.nominal_visual_home_position = Vec2(42, 24)
-    calibration_service.save(cal)
+    set_nominal_homing_fiducial_position((42, 24))
 
     await client.call("preflight.visual_home.start")
 

@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.common import store
 
 from . import (
@@ -60,9 +60,9 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True)
 class Service:
+    settings: Final[settingspkg.Service]
     machine: Final[Machine]
     job: Final[jobpkg.Service]
-    calibration: Final[calpkg.Service]
     images: Final[managed_images.IWriter]
     store: Final[IStore] = field(repr=False, default_factory=store.singleton.MemoryStore[Preflight])
 
@@ -99,7 +99,7 @@ class Service:
                 to_parent=lambda preflight, check: setattr(preflight, "visual_home", check),
             ),
             machine=self.machine.visual_home,
-            calibration=self.calibration,
+            settings=self.settings,
             images=self.images,
         )
         self.visual_home.on_done(_handle_step_done)
@@ -111,7 +111,7 @@ class Service:
                 to_parent=lambda preflight, check: setattr(preflight, "primary_nozzle", check),
             ),
             machine=self.machine.primary_nozzle,
-            calibration=self.calibration,
+            settings=self.settings,
         )
         self.primary_nozzle.on_done(_handle_step_done)
 
@@ -122,7 +122,7 @@ class Service:
                 to_parent=lambda preflight, check: setattr(preflight, "bottom_camera", check),
             ),
             machine=self.machine.bottom_camera,
-            calibration=self.calibration,
+            settings=self.settings,
             images=self.images,
         )
         self.bottom_camera.on_done(_handle_step_done)
@@ -134,7 +134,7 @@ class Service:
                 to_parent=lambda preflight, check: setattr(preflight, "secondary_nozzle", check),
             ),
             machine=self.machine.secondary_nozzle,
-            calibration=self.calibration,
+            settings=self.settings,
             images=self.images,
         )
         self.secondary_nozzle.on_done(_handle_step_done)
@@ -169,7 +169,7 @@ class Service:
                 to_parent=lambda preflight, check: setattr(preflight, "review", check),
             ),
             machine=self.machine.review,
-            calibration=self.calibration,
+            settings=self.settings,
         )
         self.review.on_done(_handle_step_done)
 

@@ -13,8 +13,8 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
-from glimmer.dogfood.app import calibration as calpkg
 from glimmer.dogfood.app import managed_images, service_context
+from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import rpc
@@ -35,23 +35,25 @@ def machine() -> IMachine:
     return create_machine_stub()
 
 
+@pytest.fixture(autouse=True)
+def apply_settings(settings_service: settingspkg.Service):
+    settings = settings_service.get()
+    settings.bottom_camera_position = INITIAL_POSITION.xy
+    settings.bottom_camera_focal_z = INITIAL_POSITION.z
+    settings.bottom_camera_pixels_per_mm = INITIAL_PIXELS_PER_MM
+    settings_service.save_and_apply(settings)
+
+
 @pytest_asyncio.fixture
 async def client(
     machine: IMachine,
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> AsyncGenerator[rpc.TestClient]:
-    calibration_service.save(
-        calpkg.Calibration(
-            bottom_camera_position=INITIAL_POSITION,
-            bottom_camera_pixels_per_mm=INITIAL_PIXELS_PER_MM,
-        ),
-    )
-
     service = Service(
         machine=machine,
         store=MemoryStore(m.Check()),
-        calibration=calibration_service,
+        settings=settings_service,
         images=image_saver,
     )
 
@@ -73,7 +75,7 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -146,11 +148,12 @@ async def test_basic_flow(
     )
 
     # Check saved calibration
-    cal = calibration_service.get()
+    settings = settings_service.get()
 
-    assert cal is not None
-    assert cal.bottom_camera_position == expected_position, "calibration should have the measured position"
-    assert cal.bottom_camera_pixels_per_mm == expected_pixels_per_mm, (
+    assert settings is not None
+    assert settings.bottom_camera_position == expected_position.xy, "calibration should have the measured position"
+    assert settings.bottom_camera_focal_z == expected_position.z, "calibration should have the measured focal z"
+    assert settings.bottom_camera_pixels_per_mm == expected_pixels_per_mm, (
         "calibration should have the measured pixels_per_mm"
     )
 
@@ -177,7 +180,7 @@ async def test_basic_flow(
 
 @pytest.mark.asyncio
 async def test_manual_flow(
-    calibration_service: calpkg.Service,
+    settings_service: settingspkg.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -234,10 +237,10 @@ async def test_manual_flow(
     assert check.outcome == "completed"
 
     # Check saved calibration
-    cal = calibration_service.get()
+    settings = settings_service.get()
 
-    assert cal is not None
-    assert cal.bottom_camera_position == manual_position, "calibration should have the manual position"
-    assert cal.bottom_camera_pixels_per_mm == INITIAL_PIXELS_PER_MM, (
+    assert settings.bottom_camera_position == manual_position.xy, "calibration should have the manual position"
+    assert settings.bottom_camera_focal_z == manual_position.z, "calibration should have the manual focal z"
+    assert settings.bottom_camera_pixels_per_mm == INITIAL_PIXELS_PER_MM, (
         "calibration should have the initial pixels_per_mm since we confirmed the initial value after failed measurement"
     )

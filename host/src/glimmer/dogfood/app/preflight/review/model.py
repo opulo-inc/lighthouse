@@ -4,15 +4,16 @@
 
 from __future__ import annotations
 
+import copy
 import enum
 from dataclasses import dataclass, field
 from typing import ClassVar, Final, Literal
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.calibration import Calibration
 from glimmer.dogfood.app.job import Feeder, Fiducial, Job, Placement
 from glimmer.dogfood.app.preflight import check
+from glimmer.dogfood.app.settings import SimplifiedSettings
 
 # TODO: Eventually this should be provided via settings.
 PLACEMENT_Z_CLEARANCE = 1.0
@@ -49,9 +50,9 @@ class Check(check.Check):
     NAME: ClassVar[str] = "review"
 
     job: Final[Job]
-    calibration: Calibration = field(default_factory=Calibration)
 
     state: State = field(init=False, default=State.INITIAL)
+    settings: SimplifiedSettings = field(init=False, default_factory=SimplifiedSettings.create_default)
     current_item: ViewableItem | None = field(init=False, default=None)
     current_view: View | None = field(init=False, default=None)
     current_position: Vec3 | None = field(init=False, default=None)
@@ -60,11 +61,11 @@ class Check(check.Check):
     def is_viewing(self) -> bool:
         return self.state == State.VIEWING_ITEM
 
-    def start(self, calibration: Calibration | None):
+    def start(self, settings: SimplifiedSettings | None):
         self.state.assert_in(State.INITIAL)
 
-        if calibration:
-            self.calibration = calibration
+        if settings:
+            self.settings = copy.deepcopy(settings)
 
         self.state = State.READY
 
@@ -118,12 +119,12 @@ class Check(check.Check):
                 return ("placement", placement.board.name, placement.name, view)
 
     def item_position(self, item: ViewableItem) -> Vec3 | None:
-        cal = self.calibration
+        cal = self.settings
         match item:
             case "visual_home":
-                return Vec3(cal.nominal_visual_home_position, cal.workplane_z)
+                return Vec3(cal.nominal_homing_fiducial_position, cal.workplane_z)
             case "bottom_camera":
-                return cal.bottom_camera_position
+                return Vec3(cal.bottom_camera_position, cal.bottom_camera_focal_z)
             case Feeder() as feeder:
                 return feeder.pick_position
             case Fiducial() as fiducial:
