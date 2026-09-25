@@ -17,7 +17,7 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.pathlib_ext import sanitize_filename, sanitize_path_name
-from glimmer.dogfood.app import calibration as calpkg
+from glimmer.dogfood.app import settings as settingspkg
 
 from . import job
 
@@ -90,8 +90,8 @@ def example_job_path() -> Path:
 
 
 @pytest.fixture
-def example_job(example_job_path) -> job.Job:
-    return job.toml.create_decoder().decode_from(example_job_path)
+def example_job(example_job_path: Path) -> job.Job:
+    return job.toml.decoder.decode_from(example_job_path)
 
 
 @pytest.fixture
@@ -100,5 +100,5 @@ def job_service(example_job: job.Job) -> job.Service:
 
 
 @pytest.fixture
-def calibration_service() -> calpkg.Service:
-    return calpkg.Service.create_with_memory_store(calpkg.Calibration())
+def settings_service(tmp_path: Path) -> settingspkg.Service:
+    return settingspkg.Service(path=tmp_path / "settings.toml")
