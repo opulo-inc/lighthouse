@@ -13,9 +13,15 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from glimmer.common import app_paths
+from glimmer.common.app_paths import AppPaths
 
-_discovery_file = app_paths.runtime() / "simulator.run"
+_discovery_file = (
+    AppPaths.create_default(
+        app_name="glimmer",
+        app_version="simulator",
+    ).runtime
+    / "simulator.run"
+)
 
 
 # TODO: This should probably be a pydantic datamodel instead.
@@ -60,7 +66,7 @@ def get_running_instance() -> RunningInstance | None:
         os.kill(data["pid"], 0)
     except PermissionError:
         pass
-    except (ProcessLookupError, OSError):
+    except ProcessLookupError, OSError:
         return None
 
     return instance
