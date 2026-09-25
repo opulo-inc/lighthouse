@@ -46,6 +46,7 @@ class ICameraIO(Protocol):
     def state(self) -> CameraIOState: ...
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
     def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
+    def apply_settings(self, settings: CameraIOSettings | None = None): ...
 
 
 class CameraIOStub(ICameraIO):
@@ -79,6 +80,10 @@ class CameraIOStub(ICameraIO):
             raise SnapshotError()
 
         return snapshot
+
+    @override
+    def apply_settings(self, settings: CameraIOSettings | None = None):
+        raise NotImplementedError
 
 
 class CameraIO(ICameraIO):
@@ -167,16 +172,20 @@ class CameraIO(ICameraIO):
             config.type = "null"
         return config
 
-    def apply_settings(self):
+    @override
+    def apply_settings(self, settings: CameraIOSettings | None = None):
+        if settings is not None:
+            self._settings = settings
+
         self._log.info("applying settings...")
 
         items: list[tuple[ManagedCamera, CameraSettings]] = [
             (self.top_camera, self._settings.top),
             (self.bottom_camera, self._settings.bottom),
         ]
-        for camera, settings in items:
+        for camera, cam_settings in items:
             try:
-                camera.set_settings(settings)
+                camera.set_settings(cam_settings)
 
             except CameraError:
                 self._log.exception(f"failed to apply settings for {camera.name} camera")

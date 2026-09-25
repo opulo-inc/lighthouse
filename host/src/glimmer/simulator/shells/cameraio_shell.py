@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import override
 
 from glimmer.cameraio import CameraControls, CameraControlValues, CameraIOState, CameraName, ICameraIO, SnapshotError
+from glimmer.cameraio.cameraio import CameraIOSettings
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.events import Emitter, IListenable
 from glimmer.simulator.simulator import Simulator
@@ -54,3 +55,7 @@ class CameraIOShell(ICameraIO):
                 return self.simulator_.visualizer.render_bottom()
             case _:
                 raise SnapshotError()
+
+    @override
+    def apply_settings(self, settings: CameraIOSettings | None = None):
+        pass

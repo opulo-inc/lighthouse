@@ -67,7 +67,7 @@ class ManagedCamera(ICamera):
         return self._settings
 
     def set_settings(self, settings: CameraSettings):
-        self._settings = settings
+        self._settings = settings.model_copy(deep=True)
 
         was_streaming = self.camera.is_streaming()
 
