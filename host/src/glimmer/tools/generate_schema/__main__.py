@@ -19,6 +19,7 @@ import glimmer.dogfood.app.preflight.secondary_nozzle.rpc
 import glimmer.dogfood.app.preflight.visual_home.rpc
 import glimmer.dogfood.app.rpc.app
 import glimmer.dogfood.app.rpc.cameraio
+import glimmer.dogfood.app.settings.rpc
 import glimmer.dogfood.common.rpc.meta_controller
 from glimmer.common import git, logging
 from glimmer.common.geometry import Angle, Vec2, Vec3
@@ -35,19 +36,20 @@ SCHEMA = [
     glimmer.dogfood.app.flight.rpc.Flight,
     glimmer.dogfood.app.job.rpc.Job,
     glimmer.dogfood.app.jobs.rpc.JobList,
-    glimmer.dogfood.app.preflight.rpc.Preflight,
-    glimmer.dogfood.app.preflight.boards.rpc.Check,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
-    glimmer.dogfood.app.preflight.fiducial.rpc.Check,
+    glimmer.dogfood.app.preflight.boards.rpc.Check,
+    glimmer.dogfood.app.preflight.bottom_camera.rpc.Check,
     glimmer.dogfood.app.preflight.feeders.rpc.Check,
-    glimmer.dogfood.app.preflight.visual_home.rpc.Check,
+    glimmer.dogfood.app.preflight.fiducial.rpc.Check,
     glimmer.dogfood.app.preflight.mechanical_home.rpc.Check,
     glimmer.dogfood.app.preflight.primary_nozzle.rpc.Check,
-    glimmer.dogfood.app.preflight.secondary_nozzle.rpc.Check,
-    glimmer.dogfood.app.preflight.bottom_camera.rpc.Check,
     glimmer.dogfood.app.preflight.review.rpc.Check,
+    glimmer.dogfood.app.preflight.rpc.Preflight,
+    glimmer.dogfood.app.preflight.secondary_nozzle.rpc.Check,
+    glimmer.dogfood.app.preflight.visual_home.rpc.Check,
     glimmer.dogfood.app.rpc.app.AppState,
     glimmer.dogfood.app.rpc.cameraio.CameraIOState,
+    glimmer.dogfood.app.settings.rpc.SaveResponse,
     glimmer.dogfood.common.rpc.meta_controller.Meta,
     glimmer.dogfood.common.rpc.meta_controller.system_info.SystemInfo,
 ]

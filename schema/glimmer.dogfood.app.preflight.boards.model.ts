@@ -6,18 +6,18 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/boards/model.py:18 */
-export type State =
-    | 'initial'
-    | 'checking_boards'
-    | 'ready'
-    | 'done';
-
-
 /** Defined in host/src/glimmer/dogfood/app/preflight/boards/model.py:125 */
 export type BoardState =
     | 'initial'
     | 'checking_fiducials'
+    | 'ready'
+    | 'done';
+
+
+/** Defined in host/src/glimmer/dogfood/app/preflight/boards/model.py:18 */
+export type State =
+    | 'initial'
+    | 'checking_boards'
     | 'ready'
     | 'done';
 

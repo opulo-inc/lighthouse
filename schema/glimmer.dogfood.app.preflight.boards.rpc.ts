@@ -11,9 +11,9 @@ import type { Err } from './glimmer.common.result';
 import type { Ok } from './glimmer.common.result';
 import type { Result } from './glimmer.common.result';
 import type { BoardState } from './glimmer.dogfood.app.preflight.boards.model';
-import type { State } from './glimmer.dogfood.app.preflight.boards.model';
+import type { State as State1 } from './glimmer.dogfood.app.preflight.boards.model';
 import type { Outcome } from './glimmer.dogfood.app.preflight.check';
-import type { State as State1 } from './glimmer.dogfood.app.preflight.fiducial.model';
+import type { State } from './glimmer.dogfood.app.preflight.fiducial.model';
 import type { Check as Check1 } from './glimmer.dogfood.app.preflight.fiducial.rpc';
 import type { FiducialOptions } from './glimmer.dogfood.app.preflight.measurement.fiducial_options';
 import type { Error } from './glimmer.dogfood.app.preflight.measurement.rpc';
@@ -30,9 +30,9 @@ export type {
     Ok,
     Result,
     BoardState,
-    State,
-    Outcome,
     State1,
+    Outcome,
+    State,
     Check1,
     FiducialOptions,
     Error,
@@ -44,9 +44,26 @@ export type {
 };
 
 
+/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:209 */
+export interface BoardCheck {
+    name: string;
+    position: Vec2;
+    rotation: Angle;
+    state: BoardState;
+    current_fiducial: string | null;
+    fiducials: Check1[];
+    is_optional: boolean;
+    is_all_fiducials_done: boolean;
+    is_ready_for_flight: boolean;
+    has_calculated_pose: boolean;
+    is_done: boolean;
+    outcome: Outcome;
+}
+
+
 /** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:151 */
 export interface Check {
-    state: State;
+    state: State1;
     current_board: string | null;
     boards: BoardCheckWithoutFiducials[];
     is_optional: boolean;
@@ -63,23 +80,6 @@ export interface BoardCheckWithoutFiducials {
     rotation: Angle;
     state: BoardState;
     num_fiducials: number;
-    is_optional: boolean;
-    is_all_fiducials_done: boolean;
-    is_ready_for_flight: boolean;
-    has_calculated_pose: boolean;
-    is_done: boolean;
-    outcome: Outcome;
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/preflight/boards/rpc.py:209 */
-export interface BoardCheck {
-    name: string;
-    position: Vec2;
-    rotation: Angle;
-    state: BoardState;
-    current_fiducial: string | null;
-    fiducials: Check1[];
     is_optional: boolean;
     is_all_fiducials_done: boolean;
     is_ready_for_flight: boolean;
