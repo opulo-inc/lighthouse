@@ -48,6 +48,7 @@ class Services:
 
 
 class ReadOnlyServices(Protocol):
+    settings: Final[settings.IReadOnlyService]
     images: Final[managed_images.IReader]
     jobs: Final[jobs.IReadOnlyService]
     job: Final[job.IReadOnlyService]

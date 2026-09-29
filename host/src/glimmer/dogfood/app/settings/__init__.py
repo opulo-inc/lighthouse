@@ -4,17 +4,19 @@
 
 from __future__ import annotations
 
-from . import toml
+from . import rpc, toml
 from .applier import Applier, IApplier, create_applier_stub
 from .model import FullSettings, SimplifiedSettings
-from .service import Service
+from .service import IReadOnlyService, Service
 
 __all__ = [
     "Applier",
     "FullSettings",
     "IApplier",
+    "IReadOnlyService",
     "Service",
     "SimplifiedSettings",
     "create_applier_stub",
+    "rpc",
     "toml",
 ]
