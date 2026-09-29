@@ -96,7 +96,7 @@ const defaultHostURL = new URL("/rpc", window.location.href);
  */
 export async function call<T>(...args: Parameters<Client["call"]>): Promise<T> {
     const c = await _clientPromise;
-    return c.call<T>(...args);
+    return await c.call<T>(...args);
 }
 
 /**

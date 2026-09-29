@@ -39,6 +39,30 @@ suite("jsonrpc.client", function () {
         assert.equal((called.options.headers as Record<string, string>)?.["Content-Type"], "application/json");
     });
 
+    test("call with error", async function () {
+        const fetchCalled = new DeferredPromise<{ url: URL; options: RequestInit }>();
+
+        // eslint-disable-next-line @typescript-eslint/require-await
+        const fetchImpl = async (url: URL | string, options: RequestInit) => {
+            fetchCalled.resolve({ url: new URL(url), options });
+            return new Response(JSON.stringify({ id: 1, ts: 0, error: { code: -1, message: "Test error" } }));
+        };
+
+        const url = new URL("http://example.local/rpc");
+        const transport = new FetchTransport(url, true, fetchImpl);
+        const client = new Client(transport);
+
+        const req = client.call("test-method", { a: 1, b: 2, c: 3 });
+
+        try {
+            await req;
+            assert.fail("Expected an error to be thrown");
+        } catch (err) {
+            assert.instanceOf(err, Error);
+            assert.include(err.message, "Test error");
+        }
+    });
+
     test("notifications", async function () {
         const url = new URL("ws://localhost:8080");
         const server = new Server(url.href);

@@ -22,12 +22,12 @@ const mutations = PromisesStore.create();
 
 /** Calls an RPC and tracks it as a query */
 export async function query<T>(method: string, params?: RequestParams): Promise<T> {
-    return queries.track(call(method, params));
+    return await queries.track(call(method, params));
 }
 
 /** Calls an RPC and tracks it as a mutation */
 export async function mutate<T>(method: string, params?: RequestParams): Promise<T> {
-    return mutations.track(call(method, params));
+    return await mutations.track(call(method, params));
 }
 
 /** Selects if any remote store is currently querying */

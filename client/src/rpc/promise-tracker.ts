@@ -39,14 +39,16 @@ export const create = (): Tracker => {
         });
     };
 
-    const track = <T>(p: Promise<T>) => {
+    const track = async <T>(p: Promise<T>) => {
         promises.add(p);
         update();
-        void p.finally(() => {
+
+        try {
+            return await p;
+        } finally {
             promises.delete(p);
             update();
-        });
-        return p;
+        }
     };
 
     return { store, track };

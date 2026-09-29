@@ -41,12 +41,10 @@ export class Client {
             const response = await transport.send(request);
             this._requests.handleResponse(response);
         } catch (err) {
-            if (!_requests.handleRequestError(request, err)) {
-                throw err;
-            }
+            _requests.handleRequestError(request, err);
         }
 
-        return promise as Promise<T>;
+        return (await promise) as Promise<T>;
     }
 
     subscribe<T>(name: string, callback: NotificationCallback<T>): IDisposable {
