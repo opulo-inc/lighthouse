@@ -12,6 +12,8 @@ from glimmer.common.statemachine import StateEnum
 
 class Mode(StateEnum):
     INITIALIZING = enum.auto()
+    EDIT_SETTINGS = enum.auto()
+    SETUP_WIZARD = enum.auto()
     MANAGE_JOBS = enum.auto()
     EDIT_JOB = enum.auto()
     PREFLIGHT = enum.auto()

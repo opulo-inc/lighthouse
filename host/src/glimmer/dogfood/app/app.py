@@ -258,9 +258,19 @@ class App:
             svcs.job.reload()
         self.log.success("done reloading")
 
+    def edit_settings(self):
+        """Moves the app into edit settings mode."""
+        self.get_state().mode.assert_in(
+            Mode.EDIT_SETTINGS,
+            Mode.MANAGE_JOBS,
+            Mode.SETUP_WIZARD,
+            Mode.EDIT_JOB,
+        )
+        self._change_mode(Mode.EDIT_SETTINGS)
+
     def manage_jobs(self):
         """Saves the current job and move the app back to manage jobs mode."""
-        self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_JOBS)
+        self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_JOBS, Mode.EDIT_SETTINGS)
         with self.context() as svcs:
             svcs.job.save()
         self._change_mode(Mode.MANAGE_JOBS)

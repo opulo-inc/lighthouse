@@ -34,6 +34,10 @@ class AppController:
         self.app.reload_config()
 
     @rpc.method
+    def edit_settings(self) -> None:
+        self.app.edit_settings()
+
+    @rpc.method
     def manage_jobs(self) -> None:
         self.app.manage_jobs()
 
