@@ -23,6 +23,12 @@ export const actions = {
     async reloadConfig() {
         return await mutate("reload_config");
     },
+    async editSettings() {
+        return await mutate("edit_settings");
+    },
+    async setupWizard() {
+        return await mutate("setup_wizard");
+    },
     async manageJobs() {
         return await mutate("manage_jobs");
     },

@@ -19,7 +19,7 @@ import { default as styles } from "./settings.styles";
 import { actions, isBusy, isMutating, selectors, type SimplifiedSettings } from "./store";
 
 @element
-export class GlSettings extends GlimmerElement {
+export class DfSettings extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @watch(isMutating)
@@ -72,16 +72,18 @@ export class GlSettings extends GlimmerElement {
                             </gl-field>
                             <gl-field label="Velocity">
                                 <gl-text-input
-                                    name="velocity"
+                                    name="velocity_mm_s"
                                     value=${_settings.velocity_mm_s}
                                     type="number"
+                                    step="0.01"
                                     suffix="mm/s"></gl-text-input>
                             </gl-field>
                             <gl-field label="Acceleration">
                                 <gl-text-input
-                                    name="acceleration"
+                                    name="acceleration_mm_s2"
                                     value=${_settings.acceleration_mm_s2}
                                     type="number"
+                                    step="0.01"
                                     suffix="mm/s²"></gl-text-input>
                             </gl-field>
                             <gl-field label="Safe Z">
@@ -89,6 +91,7 @@ export class GlSettings extends GlimmerElement {
                                     name="safe_z"
                                     value=${Formatters.mm(_settings.safe_z)}
                                     type="number"
+                                    step="0.001"
                                     suffix="mm"></gl-text-input>
                             </gl-field>
                             <gl-field label="Park position">
@@ -104,6 +107,7 @@ export class GlSettings extends GlimmerElement {
                                     name="workplane_z"
                                     value=${Formatters.mm(_settings.workplane_z)}
                                     type="number"
+                                    step="0.001"
                                     suffix="mm"></gl-text-input>
                             </gl-field>
                             <gl-field
@@ -113,6 +117,7 @@ export class GlSettings extends GlimmerElement {
                                     name="staging_plate_z"
                                     value=${Formatters.mm(_settings.staging_plate_z)}
                                     type="number"
+                                    step="0.001"
                                     suffix="mm"></gl-text-input>
                             </gl-field>
                             <gl-field label="Pick dwell time">
@@ -120,6 +125,7 @@ export class GlSettings extends GlimmerElement {
                                     name="pick_dwell_time"
                                     value=${_settings.pick_dwell_time}
                                     type="number"
+                                    step="0.001"
                                     suffix="s"></gl-text-input>
                             </gl-field>
                             <gl-field label="Place dwell time">
@@ -127,6 +133,7 @@ export class GlSettings extends GlimmerElement {
                                     name="place_dwell_time"
                                     value=${_settings.place_dwell_time}
                                     type="number"
+                                    step="0.001"
                                     suffix="s"></gl-text-input>
                             </gl-field>
                             <gl-field label="Left nozzle offset" caption="Can be calibrated using machine setup">
@@ -176,42 +183,49 @@ export class GlSettings extends GlimmerElement {
                             <gl-field label="Exposure">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="top_camera_exposure"
                                     value=${_settings.top_camera_exposure ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Gain">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="top_camera_gain"
                                     value=${_settings.top_camera_gain ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Gamma">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="top_camera_gamma"
                                     value=${_settings.top_camera_gamma ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Brightness">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="top_camera_brightness"
                                     value=${_settings.top_camera_brightness ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Contrast">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="top_camera_contrast"
                                     value=${_settings.top_camera_contrast ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Saturation">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="top_camera_saturation"
                                     value=${_settings.top_camera_saturation ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Pixels per mm" caption="Can be calibrated using machine setup">
                                 <gl-text-input
                                     type="number"
+                                    step="0.0001"
                                     name="top_camera_pixels_per_mm"
                                     value=${_settings.top_camera_pixels_per_mm ?? 0}
                                     suffix="px/mm"></gl-text-input>
@@ -219,6 +233,7 @@ export class GlSettings extends GlimmerElement {
                             <gl-field label="Settle time">
                                 <gl-text-input
                                     type="number"
+                                    step="0.001"
                                     name="top_camera_settle_time"
                                     value=${_settings.top_camera_settle_time ?? 0}
                                     suffix="s"></gl-text-input>
@@ -226,6 +241,7 @@ export class GlSettings extends GlimmerElement {
                             <gl-field label="Focal Z">
                                 <gl-text-input
                                     type="number"
+                                    step="0.001"
                                     name="top_camera_focal_z"
                                     value=${_settings.top_camera_focal_z ?? 0}
                                     suffix="mm"></gl-text-input>
@@ -268,42 +284,49 @@ export class GlSettings extends GlimmerElement {
                             <gl-field label="Exposure">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="bottom_camera_exposure"
                                     value=${_settings.bottom_camera_exposure ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Gain">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="bottom_camera_gain"
                                     value=${_settings.bottom_camera_gain ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Gamma">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="bottom_camera_gamma"
                                     value=${_settings.bottom_camera_gamma ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Brightness">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="bottom_camera_brightness"
                                     value=${_settings.bottom_camera_brightness ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Contrast">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="bottom_camera_contrast"
                                     value=${_settings.bottom_camera_contrast ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Saturation">
                                 <gl-text-input
                                     type="number"
+                                    step="1"
                                     name="bottom_camera_saturation"
                                     value=${_settings.bottom_camera_saturation ?? 0}></gl-text-input>
                             </gl-field>
                             <gl-field label="Pixels per mm" caption="Can be calibrated using machine setup">
                                 <gl-text-input
                                     type="number"
+                                    step="0.001"
                                     name="bottom_camera_pixels_per_mm"
                                     value=${_settings.bottom_camera_pixels_per_mm ?? 0}
                                     suffix="px/mm"></gl-text-input>
@@ -311,6 +334,7 @@ export class GlSettings extends GlimmerElement {
                             <gl-field label="Settle time">
                                 <gl-text-input
                                     type="number"
+                                    step="0.001"
                                     name="bottom_camera_settle_time"
                                     value=${_settings.bottom_camera_settle_time ?? 0}
                                     suffix="s"></gl-text-input>
@@ -318,6 +342,7 @@ export class GlSettings extends GlimmerElement {
                             <gl-field label="Focal Z">
                                 <gl-text-input
                                     type="number"
+                                    step="0.001"
                                     name="bottom_camera_focal_z"
                                     value=${_settings.bottom_camera_focal_z ?? 0}
                                     suffix="mm"></gl-text-input>
@@ -427,9 +452,19 @@ function xyField(xy: Vec2 | null, name: string) {
     const [x, y] = xy ?? [0, 0];
     return html`
         <label class="x">X</label>
-        <gl-text-input name="${name}.x" value=${Formatters.mm(x)} type="number" suffix="mm"></gl-text-input>
+        <gl-text-input
+            name="${name}.x"
+            value=${Formatters.mm(x)}
+            type="number"
+            step="0.001"
+            suffix="mm"></gl-text-input>
         <label class="y">Y</label>
-        <gl-text-input name="${name}.y" value=${Formatters.mm(y)} type="number" suffix="mm"></gl-text-input>
+        <gl-text-input
+            name="${name}.y"
+            value=${Formatters.mm(y)}
+            type="number"
+            step="0.001"
+            suffix="mm"></gl-text-input>
     `;
 }
 
@@ -437,11 +472,26 @@ function xyzField(xyz: Vec3 | null, name: string) {
     const [x, y, z] = xyz ?? [0, 0, 0];
     return html`
         <label class="x">X</label>
-        <gl-text-input name="${name}.x" value=${Formatters.mm(x)} type="number" suffix="mm"></gl-text-input>
+        <gl-text-input
+            name="${name}.x"
+            value=${Formatters.mm(x)}
+            type="number"
+            step="0.001"
+            suffix="mm"></gl-text-input>
         <label class="y">Y</label>
-        <gl-text-input name="${name}.y" value=${Formatters.mm(y)} type="number" suffix="mm"></gl-text-input>
+        <gl-text-input
+            name="${name}.y"
+            value=${Formatters.mm(y)}
+            type="number"
+            step="0.001"
+            suffix="mm"></gl-text-input>
         <label class="z">Z</label>
-        <gl-text-input name="${name}.z" value=${Formatters.mm(z)} type="number" suffix="mm"></gl-text-input>
+        <gl-text-input
+            name="${name}.z"
+            value=${Formatters.mm(z)}
+            type="number"
+            step="0.001"
+            suffix="mm"></gl-text-input>
     `;
 }
 
@@ -449,12 +499,12 @@ function rgbwField(rgbw: LightRGBA | null, name: string) {
     const [r, g, b, w] = rgbw ?? [0, 0, 0, 0];
     return html`
         <label class="r">R</label>
-        <gl-text-input name="${name}.r" value=${r} type="number" min="0" max="255"></gl-text-input>
+        <gl-text-input name="${name}.r" value=${r} type="number" step="1" min="0" max="255"></gl-text-input>
         <label class="g">G</label>
-        <gl-text-input name="${name}.g" value=${g} type="number" min="0" max="255"></gl-text-input>
+        <gl-text-input name="${name}.g" value=${g} type="number" step="1" min="0" max="255"></gl-text-input>
         <label class="b">B</label>
-        <gl-text-input name="${name}.b" value=${b} type="number" min="0" max="255"></gl-text-input>
+        <gl-text-input name="${name}.b" value=${b} type="number" step="1" min="0" max="255"></gl-text-input>
         <label class="w">W</label>
-        <gl-text-input name="${name}.w" value=${w} type="number" min="0" max="255"></gl-text-input>
+        <gl-text-input name="${name}.w" value=${w} type="number" step="1" min="0" max="255"></gl-text-input>
     `;
 }

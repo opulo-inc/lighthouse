@@ -19,7 +19,7 @@ export default {
             });
         },
         render() {
-            return html`<gl-settings></gl-settings>`;
+            return html`<df-settings></df-settings>`;
         },
     },
     error: {
@@ -30,7 +30,7 @@ export default {
             });
         },
         render() {
-            return html`<gl-settings></gl-settings>`;
+            return html`<df-settings></df-settings>`;
         },
     },
 } satisfies GalleryEntries;
