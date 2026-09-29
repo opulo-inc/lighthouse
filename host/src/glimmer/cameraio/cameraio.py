@@ -121,8 +121,6 @@ class CameraIO(ICameraIO):
 
     @override
     def startup(self):
-        self._autoconfig_simulator_cameras()
-        self._autoconfig_usb_cameras()
         self.apply_settings()
         self._start_streams()
 
@@ -133,11 +131,16 @@ class CameraIO(ICameraIO):
             cam.stop_streaming()
         self._log.info("streams stopped")
 
-    def _autoconfig_simulator_cameras(self):
+    def _autoconfig_cameras(self) -> bool:
+        if self._autoconfig_simulator_cameras():
+            return True
+        return self._autoconfig_usb_cameras()
+
+    def _autoconfig_simulator_cameras(self) -> bool:
         from glimmer import simulator  # noqa: PLC0415 - required to avoid circular imports
 
         if not (instance := simulator.get_running_instance()):
-            return
+            return False
 
         self._log.success(
             "found simulator, using simulated cameras",
@@ -146,12 +149,13 @@ class CameraIO(ICameraIO):
         )
         self._settings.top = CameraSettings(config=CameraConfig(type="external", url=instance.top_camera_url))
         self._settings.bottom = CameraSettings(config=CameraConfig(type="external", url=instance.bottom_camera_url))
+        return True
 
     def _autoconfig_usb_cameras(self):
         # TODO: This part is very lumen-specific, maybe it makes sense elsewhere?
         if not (devices := self.list_devices()):
             self._log.warning("no camera devices found")
-            return
+            return False
 
         self._log.info("camera devices found:")
         for device in devices:
@@ -159,17 +163,20 @@ class CameraIO(ICameraIO):
 
         self._autoconfig_one_usb_camera(devices, self._settings.top.config, "top")
         self._autoconfig_one_usb_camera(devices, self._settings.bottom.config, "bottom")
+        return True
 
     def _autoconfig_one_usb_camera(self, devices: list[DeviceInfo], config: CameraConfig, name: str):
-        if config.type == "ustreamer" and not config.device:
+        if config.type in ("ustreamer", "null") and not config.device:
             for device in devices:
                 if name in device.name.lower():
                     config.device = device.path
                     self._log.success(f"automatically assigned {device.path} ({device.name}) to {name} camera")
                     break
+
         if not config.device:
             self._log.error(f"no device configured for {name} camera and no device could be automatically assigned")
             config.type = "null"
+
         return config
 
     @override
@@ -178,6 +185,12 @@ class CameraIO(ICameraIO):
             self._settings = settings
 
         self._log.info("applying settings...")
+
+        self._log.info("attempting device discovery (autoconfig)")
+        if not self._autoconfig_cameras():
+            self._log.info("cameras devices were not automatically setup`")
+        else:
+            self._log.success("device discovery succeeded")
 
         items: list[tuple[ManagedCamera, CameraSettings]] = [
             (self.top_camera, self._settings.top),
