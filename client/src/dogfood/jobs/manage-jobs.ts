@@ -28,9 +28,6 @@ export class DfManageJobs extends GlimmerElement {
         return html`<gl-tab-group>
             <gl-workbench-header>
                 <span slot="title">Jobs</span>
-                <gl-button slot="actions" variant="accent" quiet icon="refresh" @click=${this._handleReloadConfigClick}>
-                    Reload Config
-                </gl-button>
                 <gl-button slot="actions" variant="primary" icon="upload_file" @click=${this._handleImportClick}>
                     Import
                 </gl-button>
@@ -38,10 +35,6 @@ export class DfManageJobs extends GlimmerElement {
             <gl-stack grow="1" padding="3" spacing="5"> ${this._renderJobsTable(_items)} </gl-stack>
         </gl-tab-group>`;
     }
-
-    private _handleReloadConfigClick = async () => {
-        await appActions.reloadConfig();
-    };
 
     private _handleImportClick = async () => {
         const files = await showOpenFilePicker({ accept: ".toml,.pos" });

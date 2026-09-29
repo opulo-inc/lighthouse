@@ -6,7 +6,7 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import "@glimmer/elements";
-import { GlDialog, GlimmerElement, type ButtonClickEvent } from "@glimmer/elements";
+import { confirm, GlDialog, GlimmerElement, type ButtonClickEvent } from "@glimmer/elements";
 import { element, html, query, state } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 import "@glimmer/workbenches/base";
@@ -14,6 +14,7 @@ import { Formatters } from "../common/formatters";
 import "../components/cameras";
 import "../components/host-error";
 import type { ErrorLike } from "../components/host-error";
+import { actions as appActions } from "../stores/app";
 import type { LightRGBA, Vec2, Vec3 } from "./schema";
 import { default as styles } from "./settings.styles";
 import { actions, isBusy, isMutating, selectors, type SimplifiedSettings } from "./store";
@@ -48,6 +49,9 @@ export class DfSettings extends GlimmerElement {
                         <gl-tabnav-item value="top-camera">Top camera</gl-tabnav-item>
                         <gl-tabnav-item value="bottom-camera">Bottom camera</gl-tabnav-item>
                     </gl-tabnav>
+                    <gl-button slot="actions" quiet variant="danger" icon="refresh" @click=${this._handleReload}>
+                        Reload
+                    </gl-button>
                     <gl-button slot="actions" variant="primary" icon="save" @click=${this._handleSave}>
                         Save
                     </gl-button>
@@ -386,6 +390,14 @@ export class DfSettings extends GlimmerElement {
 
     @query("gl-dialog")
     private _dialog!: GlDialog;
+
+    private async _handleReload() {
+        if (
+            await confirm("Are you sure? The settings file will be reloaded from disk. Unsaved changes will be lost.")
+        ) {
+            await appActions.reloadConfig();
+        }
+    }
 
     private async _handleSave(event: ButtonClickEvent) {
         this._error = null;
