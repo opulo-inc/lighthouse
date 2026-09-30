@@ -94,8 +94,7 @@ export class GlDogfoodApp extends GlimmerElement {
     private _renderTitlebar() {
         const { _isBusy } = this;
 
-        return html`<gl-title-bar slot="title-bar" icon="moon_stars">
-            <div slot="title">Glimmer</div>
+        return html`<gl-title-bar slot="title-bar">
             ${_isBusy ? html`<gl-icon spin title="host is busy"></gl-icon>` : nothing}
         </gl-title-bar>`;
     }

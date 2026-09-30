@@ -12,7 +12,7 @@ export default {
     default: {
         render() {
             return html`<gl-title-bar>
-                <div slot="title">Glimmer</div>
+                <div slot="title">Lighthouse</div>
                 <gl-button slot="start" action><gl-icon>arrow_back</gl-icon></gl-button>
                 <gl-button slot="start" action><gl-icon>arrow_forward</gl-icon></gl-button>
                 <gl-button slot="center" icon="search">search & actions</gl-button>

@@ -18,7 +18,7 @@ export class GlTitleBar extends GlimmerElement {
     override render() {
         return html`<div part="title">
                 <gl-icon>${this.icon}</gl-icon>
-                <slot name="title"></slot>
+                <slot name="title">Lighthouse</slot>
             </div>
             <div class="spacer"></div>
             <slot name="start"></slot>
