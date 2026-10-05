@@ -29,7 +29,7 @@ def create_controllers(
     yield FeederController(ctx=ctx, ro_ctx=ro_ctx)
 
 
-@rpc.controller(prefix="preflight.feeders")
+@rpc.controller(prefix="feeders")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]
@@ -77,7 +77,7 @@ class Controller:
         return Check.from_model(check)
 
 
-@rpc.controller(prefix="preflight.feeder")
+@rpc.controller(prefix="feeder")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class FeederController:
     ctx: Final[IServiceContext[Service]]

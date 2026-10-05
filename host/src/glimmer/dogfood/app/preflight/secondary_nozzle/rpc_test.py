@@ -76,7 +76,7 @@ async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("preflight.secondary_nozzle.get")
+    check = await client.call("secondary_nozzle.get")
     assert isinstance(check, Check)
     assert check.state == "initial"
 
@@ -90,19 +90,19 @@ async def test_basic_flow(
 ):
     # Runs through the typical workflow where secondary nozzle adjustment is required and just requires a single,
     # successful measurement to finish
-    check = await client.call("preflight.secondary_nozzle.get", result_type=Check)
+    check = await client.call("secondary_nozzle.get", result_type=Check)
     assert check.state == "initial"
 
-    check = await client.call("preflight.secondary_nozzle.start", result_type=Check)
+    check = await client.call("secondary_nozzle.start", result_type=Check)
     assert check.state == "started"
     assert check.offset == INITIAL_OFFSET
     assert check.reference_position == REFERENCE_POSITION
 
-    check = await client.call("preflight.secondary_nozzle.move_to_reference", result_type=Check)
+    check = await client.call("secondary_nozzle.move_to_reference", result_type=Check)
 
     assert pstub.method(machine.move_secondary_nozzle_uncalibrated).last_call == pstub.call(INITIAL_POSITION)
 
-    check = await client.call("preflight.secondary_nozzle.measure", result_type=Check)
+    check = await client.call("secondary_nozzle.measure", result_type=Check)
 
     assert check.state == "measured", "should be measured after successful measurement"
     assert is_ok(check.result), "result should be Ok"
@@ -110,7 +110,7 @@ async def test_basic_flow(
     assert check.offset == INITIAL_OFFSET, "offset should remain the same since the initial offset is correct"
     assert check.result.value.image_url is not None, "should have published the measurement's image"
 
-    check = await client.call("preflight.secondary_nozzle.confirm_measured", result_type=Check)
+    check = await client.call("secondary_nozzle.confirm_measured", result_type=Check)
 
     assert check.state == "done", "should be done after confirming measurement"
     assert check.outcome == "completed", "outcome should be completed"
@@ -149,8 +149,8 @@ async def test_measure_fail_and_manual_flow(
     settings_service: settingspkg.Service,
 ):
     # Runs through a workflow where the measurement fails and the operator has to confirm manually
-    check = await client.call("preflight.secondary_nozzle.start", result_type=Check)
-    check = await client.call("preflight.secondary_nozzle.move_to_reference", result_type=Check)
+    check = await client.call("secondary_nozzle.start", result_type=Check)
+    check = await client.call("secondary_nozzle.move_to_reference", result_type=Check)
 
     pstub.method(machine.measure_secondary_nozzle_position).return_value = Err(
         measurement.Error(
@@ -158,21 +158,21 @@ async def test_measure_fail_and_manual_flow(
         )
     )
 
-    check = await client.call("preflight.secondary_nozzle.measure", result_type=Check)
+    check = await client.call("secondary_nozzle.measure", result_type=Check)
 
     assert check.state == "failed", "should be in failed state after measurement failure"
     assert is_err(check.result), "result should be Err"
     generated_output.save("failed", check)
 
     check = await client.call(
-        "preflight.secondary_nozzle.adjust_position",
+        "secondary_nozzle.adjust_position",
         dict(position=(10, 20)),
         result_type=Check,
     )
     assert check.state == "modified", "should be in modified state after adjusting position"
     generated_output.save("modified", check)
 
-    check = await client.call("preflight.secondary_nozzle.confirm_manual", result_type=Check)
+    check = await client.call("secondary_nozzle.confirm_manual", result_type=Check)
 
     assert check.position == Vec3(10, 20, INITIAL_POSITION.z), "position should be updated to the adjusted position"
     assert check.offset == (0, 0, 0), "offset should be updated based on the adjusted position"

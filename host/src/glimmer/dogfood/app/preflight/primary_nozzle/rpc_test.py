@@ -61,7 +61,7 @@ async def client(
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("preflight.primary_nozzle.get", result_type=Check)
+    check = await client.call("primary_nozzle.get", result_type=Check)
     assert isinstance(check, Check)
     assert check.state == "initial"
 
@@ -73,8 +73,8 @@ async def test_basic_flow(
     generated_output: GeneratedOutputFixture,
     settings_service: settingspkg.Service,
 ):
-    await client.call("preflight.primary_nozzle.start", result_type=Check)
-    check = await client.call("preflight.primary_nozzle.move_to_reference", result_type=Check)
+    await client.call("primary_nozzle.start", result_type=Check)
+    check = await client.call("primary_nozzle.move_to_reference", result_type=Check)
 
     assert check.state == "pending"
     assert check.reference_position == REFERENCE_POSITION
@@ -86,7 +86,7 @@ async def test_basic_flow(
     expected_offset = REFERENCE_POSITION - new_position
 
     check = await client.call(
-        "preflight.primary_nozzle.adjust_position",
+        "primary_nozzle.adjust_position",
         dict(position=new_position),
         result_type=Check,
     )
@@ -96,7 +96,7 @@ async def test_basic_flow(
     assert check.offset == expected_offset
     assert pstub.method(machine.move_primary_nozzle_uncalibrated).last_call == pstub.call(new_position)
 
-    check = await client.call("preflight.primary_nozzle.confirm", result_type=Check)
+    check = await client.call("primary_nozzle.confirm", result_type=Check)
 
     assert check.state == "done"
     assert check.is_done is True

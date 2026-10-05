@@ -20,7 +20,7 @@ from . import model as m
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="preflight.fiducial")
+@rpc.controller(prefix="fiducial")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]

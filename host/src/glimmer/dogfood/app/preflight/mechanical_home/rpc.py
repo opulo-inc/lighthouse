@@ -21,7 +21,7 @@ from . import model as m
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="preflight.mechanical_home")
+@rpc.controller(prefix="mechanical_home")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]

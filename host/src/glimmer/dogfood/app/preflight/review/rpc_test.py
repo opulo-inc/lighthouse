@@ -68,13 +68,13 @@ async def client(
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("preflight.review.get", result_type=Check)
+    check = await client.call("review.get", result_type=Check)
     assert check.state == "initial"
 
 
 @pytest.mark.asyncio
 async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
-    check = await client.call("preflight.review.start", result_type=Check)
+    check = await client.call("review.start", result_type=Check)
 
     assert check.state == "ready"
     assert check.current_key is None
@@ -82,7 +82,7 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
     generated_output.save("ready", check)
 
     check = await client.call(
-        "preflight.review.view_item",
+        "review.view_item",
         dict(key=("visual_home", "head")),
         result_type=Check,
     )
@@ -90,7 +90,7 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
     assert check.state == "viewing_item", "should now be viewing an item"
     assert check.current_key == ("visual_home", "head"), "should be viewing visual home from the head camera"
 
-    check = await client.call("preflight.review.move_to_park", result_type=Check)
+    check = await client.call("review.move_to_park", result_type=Check)
 
     assert check.state == "ready", "should be back to ready state"
     assert check.current_key is None
@@ -117,7 +117,7 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
 
     for key in all_views:
         check = await client.call(
-            "preflight.review.view_item",
+            "review.view_item",
             dict(key=key),
             result_type=Check,
         )
@@ -126,9 +126,9 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
         assert check.current_view == key[-1]
         generated_output.save(f"{check.state}-{'-'.join(key)}", check)
 
-    await client.call("preflight.review.confirm")
+    await client.call("review.confirm")
 
-    check = await client.call("preflight.review.get", result_type=Check)
+    check = await client.call("review.get", result_type=Check)
     assert check.is_done is True
     assert check.state == "done"
     assert check.outcome == "completed"

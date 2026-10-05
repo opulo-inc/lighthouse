@@ -58,7 +58,7 @@ async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("preflight.boards.get", result_type=Check)
+    check = await client.call("boards.get", result_type=Check)
     assert check.state == "initial"
     assert check.current_board is None
     assert len(check.boards) == 1
@@ -71,7 +71,7 @@ async def test_check_all_flow(
     service: Service,
     generated_output: GeneratedOutputFixture,
 ):
-    check = await client.call("preflight.boards.start", result_type=Check)
+    check = await client.call("boards.start", result_type=Check)
 
     assert check.state == "checking_boards"
     assert check.current_board == "ring-light"
@@ -82,7 +82,7 @@ async def test_check_all_flow(
     board_names = [board.name for board in check.boards]
 
     for n, board_name in enumerate(board_names):
-        board = await client.call("preflight.board.get", result_type=BoardCheck)
+        board = await client.call("board.get", result_type=BoardCheck)
         assert board.name == board_name
         assert board.state == "checking_fiducials", "should advance to checking fiducials automatically"
         assert board.current_fiducial == "FID1"
@@ -95,7 +95,7 @@ async def test_check_all_flow(
 
         for fiducial_name in fiducial_names:
             print(f"on fiducial {fiducial_name}")
-            board = await client.call("preflight.board.get", result_type=BoardCheck)
+            board = await client.call("board.get", result_type=BoardCheck)
             assert board.current_fiducial == fiducial_name
 
             # NOTE: Bypassing fiducial RPC stuff, since it's tested in its own module.
@@ -107,7 +107,7 @@ async def test_check_all_flow(
             fiducial_service.move_to_initial()
             fiducial_service.confirm_manual()
 
-        board = await client.call("preflight.board.get", result_type=BoardCheck)
+        board = await client.call("board.get", result_type=BoardCheck)
         assert board.state == "ready"
         assert board.current_fiducial is None
         assert board.is_all_fiducials_done is True
@@ -115,18 +115,18 @@ async def test_check_all_flow(
         assert board.is_done is False
         generated_output.save_numbered(f"{check.state}-{n}-{board.state}.board", board)
 
-        await client.call("preflight.board.confirm")
+        await client.call("board.confirm")
 
         # assert store.singleton_save_counts[job.Job] == n + 1, "job should be saved after each board confirmation"
 
     # All boards should now be done.
-    check = await client.call("preflight.boards.get", result_type=Check)
+    check = await client.call("boards.get", result_type=Check)
     assert check.state == "ready"
     assert check.current_board is None
     assert check.is_all_boards_done is True
     generated_output.save_numbered(check.state, check)
 
-    check = await client.call("preflight.boards.confirm", result_type=Check)
+    check = await client.call("boards.confirm", result_type=Check)
 
     assert check.is_done is True
     assert check.state == "done"
@@ -157,14 +157,14 @@ async def test_skip_all_flow(
     client: rpc.TestClient,
     generated_output: GeneratedOutputFixture,
 ):
-    check = await client.call("preflight.boards.start", result_type=Check)
+    check = await client.call("boards.start", result_type=Check)
 
     assert check.state == "ready", "should skip directly to ready state if all boards are ready for flight"
     assert check.current_board is None
     assert check.is_optional is True, "should be optional since all boards are ready for flight"
     generated_output.save("optional", check)
 
-    check = await client.call("preflight.boards.skip", result_type=Check)
+    check = await client.call("boards.skip", result_type=Check)
 
     assert check.state == "done", "check should be done after skipping"
     assert check.outcome == "skipped"
@@ -179,8 +179,8 @@ async def test_optional_skip_individual_flow(
     client: rpc.TestClient,
     generated_output: GeneratedOutputFixture,
 ):
-    check = await client.call("preflight.boards.start", result_type=Check)
-    check = await client.call("preflight.boards.start_checking", result_type=Check)
+    check = await client.call("boards.start", result_type=Check)
+    check = await client.call("boards.start_checking", result_type=Check)
 
     assert check.state == "checking_boards"
     assert check.current_board is not None, "should be checking a board"
@@ -189,23 +189,23 @@ async def test_optional_skip_individual_flow(
     board_names = [board.name for board in check.boards]
 
     for n, board_name in enumerate(board_names):
-        board = await client.call("preflight.board.get", result_type=BoardCheck)
+        board = await client.call("board.get", result_type=BoardCheck)
         assert board.name == board_name
 
-        board = await client.call("preflight.board.start", result_type=BoardCheck)
+        board = await client.call("board.start", result_type=BoardCheck)
 
         assert board.is_ready_for_flight is True
         assert board.is_optional is True
         generated_output.save_numbered(f"optional-{n}-{board.state}", board)
 
-        await client.call("preflight.board.skip")
+        await client.call("board.skip")
 
-    check = await client.call("preflight.boards.get", result_type=Check)
+    check = await client.call("boards.get", result_type=Check)
     assert check.state == "ready"
     assert check.current_board is None
     assert check.is_all_boards_done is True
 
-    check = await client.call("preflight.boards.confirm", result_type=Check)
+    check = await client.call("boards.confirm", result_type=Check)
 
     assert check.state == "done"
     assert check.outcome == "completed", "should still be completed as long as the whole check wasn't skipped"

@@ -47,7 +47,7 @@ def setup(app: App, rpc: rpc.Service):
         ctx=service_context.create_child(app.context, lambda services: services.preflight),
         ro_ctx=service_context.create_child(app.readonly_context, lambda services: services.preflight),
     ):
-        rpc.register(controller)
+        rpc.register(controller, prefix="preflight")
 
     rpc.register(
         flight.rpc.Controller(

@@ -20,7 +20,7 @@ from . import model as m
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="preflight.secondary_nozzle")
+@rpc.controller(prefix="secondary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]

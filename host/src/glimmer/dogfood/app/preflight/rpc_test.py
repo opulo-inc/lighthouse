@@ -57,7 +57,7 @@ async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("preflight.get", result_type=Preflight)
+    check = await client.call("get", result_type=Preflight)
 
     assert check.current_step is not None
     assert check.outcome == m.Outcome.NOT_DONE
@@ -65,6 +65,6 @@ async def test_get(client: rpc.TestClient):
     assert check.is_cancelled is False
     assert check.is_completed is False
 
-    mech_home_check = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    mech_home_check = await client.call("mechanical_home.get", result_type=mechanical_home.rpc.Check)
 
     assert mech_home_check is not None

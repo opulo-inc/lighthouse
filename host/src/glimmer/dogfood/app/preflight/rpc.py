@@ -72,7 +72,7 @@ def create_controllers(
     )
 
 
-@rpc.controller(prefix="preflight")
+@rpc.controller()
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: IServiceContext[Service]

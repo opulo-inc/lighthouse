@@ -35,7 +35,7 @@ def create_controllers(
     )
 
 
-@rpc.controller(prefix="preflight.boards")
+@rpc.controller(prefix="boards")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]
@@ -83,7 +83,7 @@ class Controller:
         return Check.from_model(check)
 
 
-@rpc.controller(prefix="preflight.board")
+@rpc.controller(prefix="board")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class BoardController:
     ctx: Final[IServiceContext[Service]]

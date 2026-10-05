@@ -68,7 +68,7 @@ async def client(
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    response = await client.call("preflight.bottom_camera.get", result_type=Check)
+    response = await client.call("bottom_camera.get", result_type=Check)
     assert isinstance(response, Check)
     assert response.state == "initial"
 
@@ -80,14 +80,14 @@ async def test_basic_flow(
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
 ):
-    check = await client.call("preflight.bottom_camera.get", result_type=Check)
+    check = await client.call("bottom_camera.get", result_type=Check)
     assert check.state == "initial"
 
-    check = await client.call("preflight.bottom_camera.start", result_type=Check)
+    check = await client.call("bottom_camera.start", result_type=Check)
 
     assert check.state == "started"
 
-    check = await client.call("preflight.bottom_camera.move_to_initial", result_type=Check)
+    check = await client.call("bottom_camera.move_to_initial", result_type=Check)
 
     assert check.state == "moved_to_initial"
     assert check.position == INITIAL_POSITION
@@ -104,7 +104,7 @@ async def test_basic_flow(
         )
     )
 
-    check = await client.call("preflight.bottom_camera.measure_position", result_type=Check)
+    check = await client.call("bottom_camera.measure_position", result_type=Check)
 
     assert check.state == "position_measured"
     assert check.position == expected_position, "position should be updated to the measured position"
@@ -115,7 +115,7 @@ async def test_basic_flow(
         "the last move should have been to the measured position"
     )
 
-    check = await client.call("preflight.bottom_camera.confirm_measured_position", result_type=Check)
+    check = await client.call("bottom_camera.confirm_measured_position", result_type=Check)
 
     assert check.state == "position_confirmed"
 
@@ -131,14 +131,14 @@ async def test_basic_flow(
         )
     )
 
-    check = await client.call("preflight.bottom_camera.measure_pixels_per_mm", result_type=Check)
+    check = await client.call("bottom_camera.measure_pixels_per_mm", result_type=Check)
 
     assert check.state == "pixels_per_mm_measured"
     assert check.pixels_per_mm == expected_pixels_per_mm, "pixels_per_mm should be updated to the measured value"
     assert is_ok(check.pixels_per_mm_result), "should have a successful pixels_per_mm result"
     assert check.pixels_per_mm_result.value.image_url is not None, "should have published the measurement's image"
 
-    check = await client.call("preflight.bottom_camera.confirm_measured_pixels_per_mm", result_type=Check)
+    check = await client.call("bottom_camera.confirm_measured_pixels_per_mm", result_type=Check)
 
     assert check.state == "done"
     assert check.outcome == "completed"
@@ -185,8 +185,8 @@ async def test_manual_flow(
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
 ):
-    await client.call("preflight.bottom_camera.start", result_type=Check)
-    await client.call("preflight.bottom_camera.move_to_initial", result_type=Check)
+    await client.call("bottom_camera.start", result_type=Check)
+    await client.call("bottom_camera.move_to_initial", result_type=Check)
 
     pstub.method(machine.measure_bottom_camera_position).return_value = Err(
         measurement.Error("measurement failed"),
@@ -195,7 +195,7 @@ async def test_manual_flow(
         measurement.Error("measurement failed"),
     )
 
-    check = await client.call("preflight.bottom_camera.measure_position", result_type=Check)
+    check = await client.call("bottom_camera.measure_position", result_type=Check)
 
     assert check.state == "position_failed"
     assert is_err(check.position_result)
@@ -205,7 +205,7 @@ async def test_manual_flow(
     manual_position = Vec3(15, 25, 3)
 
     check = await client.call(
-        "preflight.bottom_camera.adjust_position",
+        "bottom_camera.adjust_position",
         dict(position=manual_position),
         result_type=Check,
     )
@@ -214,13 +214,13 @@ async def test_manual_flow(
     assert check.position == manual_position, "position should be updated to the manually adjusted position"
     generated_output.save(check.state, check)
 
-    await client.call("preflight.bottom_camera.confirm_manual_position", result_type=Check)
+    await client.call("bottom_camera.confirm_manual_position", result_type=Check)
 
     assert pstub.method(machine.confirm_bottom_camera_position).last_call == pstub.call(manual_position), (
         "should have confirmed the manually adjusted position on the machine"
     )
 
-    check = await client.call("preflight.bottom_camera.measure_pixels_per_mm", result_type=Check)
+    check = await client.call("bottom_camera.measure_pixels_per_mm", result_type=Check)
 
     assert check.state == "pixels_per_mm_failed"
     assert is_err(check.pixels_per_mm_result)
@@ -229,7 +229,7 @@ async def test_manual_flow(
     )
     generated_output.save(check.state, check)
 
-    check = await client.call("preflight.bottom_camera.confirm_manual_pixels_per_mm", result_type=Check)
+    check = await client.call("bottom_camera.confirm_manual_pixels_per_mm", result_type=Check)
 
     assert pstub.method(machine.confirm_bottom_camera_pixels_per_mm).last_call == pstub.call(INITIAL_PIXELS_PER_MM)
 

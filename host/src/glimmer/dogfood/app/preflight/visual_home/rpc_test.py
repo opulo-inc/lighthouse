@@ -72,7 +72,7 @@ async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("preflight.visual_home.get", result_type=Check)
+    check = await client.call("visual_home.get", result_type=Check)
     assert check.state == "initial"
 
 
@@ -84,7 +84,7 @@ async def test_basic_flow(
 ):
     # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
     # to finish
-    check = await client.call("preflight.visual_home.start", result_type=Check)
+    check = await client.call("visual_home.start", result_type=Check)
 
     assert check.state == "started"
     assert check.is_optional is False, "should be required"
@@ -96,7 +96,7 @@ async def test_basic_flow(
         )
     )
 
-    check = await client.call("preflight.visual_home.measure", result_type=Check)
+    check = await client.call("visual_home.measure", result_type=Check)
 
     assert check.state == "measured", "should have successfully measured"
     assert check.position == (42, 24), "should have the measured position"
@@ -104,7 +104,7 @@ async def test_basic_flow(
     assert is_ok(check.result), "should have a successful result"
     assert check.result.value.image_url is not None, "should have a URL, since there is a result image"
 
-    check = await client.call("preflight.visual_home.confirm_measured", result_type=Check)
+    check = await client.call("visual_home.confirm_measured", result_type=Check)
 
     assert check.state == "done", "should be done after confirming measured"
     assert check.was_manual is False
@@ -142,13 +142,13 @@ async def test_optional_skip_flow(
     generated_output: GeneratedOutputFixture,
 ):
     # Tests the flow where the machine has already been visually homed before, so the check is optional and can be skipped
-    check = await client.call("preflight.visual_home.start")
+    check = await client.call("visual_home.start")
 
     assert check.state == "started"
     assert check.is_optional is True, "should be optional"
     generated_output.save("optional", check)
 
-    check = await client.call("preflight.visual_home.skip")
+    check = await client.call("visual_home.skip")
 
     assert check.state == "done"
     assert check.outcome == "skipped"
@@ -161,9 +161,9 @@ async def test_optional_recheck_flow(
     homed_machine: IMachine,
 ):
     # Tests the flow where the machine has already been visually homed before, but the user wants to re-check it
-    await client.call("preflight.visual_home.start")
+    await client.call("visual_home.start")
 
-    check = await client.call("preflight.visual_home.get", result_type=Check)
+    check = await client.call("visual_home.get", result_type=Check)
     assert check.state == "started"
     assert check.is_optional is True, "should be optional"
 
@@ -173,16 +173,16 @@ async def test_optional_recheck_flow(
         )
     )
 
-    await client.call("preflight.visual_home.measure")
+    await client.call("visual_home.measure")
 
-    check = await client.call("preflight.visual_home.get", result_type=Check)
+    check = await client.call("visual_home.get", result_type=Check)
     assert check.state == "measured"
     assert check.position == (100, 200), "should have the new measured position"
     assert is_ok(check.result), "should have a successful result"
 
-    await client.call("preflight.visual_home.confirm_measured")
+    await client.call("visual_home.confirm_measured")
 
-    check = await client.call("preflight.visual_home.get", result_type=Check)
+    check = await client.call("visual_home.get", result_type=Check)
     assert check.state == "done"
     assert check.was_manual is False
     assert check.is_done is True
@@ -196,7 +196,7 @@ async def test_measure_fail_and_retry_flow(
     generated_output: GeneratedOutputFixture,
 ):
     # Tests the flow where the measurement fails the first time, but succeeds on a retry
-    check = await client.call("preflight.visual_home.start", result_type=Check)
+    check = await client.call("visual_home.start", result_type=Check)
 
     assert check.state == "started"
 
@@ -206,7 +206,7 @@ async def test_measure_fail_and_retry_flow(
         )
     )
 
-    check = await client.call("preflight.visual_home.measure", result_type=Check)
+    check = await client.call("visual_home.measure", result_type=Check)
 
     assert check.state == "failed", "should be in failed state after failed measurement"
     assert is_err(check.result), "should have an error result"
@@ -219,13 +219,13 @@ async def test_measure_fail_and_retry_flow(
         )
     )
 
-    check = await client.call("preflight.visual_home.measure", result_type=Check)
+    check = await client.call("visual_home.measure", result_type=Check)
 
     assert check.state == "measured", "should be in measured state after successful retry"
     assert check.position == (55, 66), "should have the new measured position"
     assert is_ok(check.result), "should have a successful result"
 
-    check = await client.call("preflight.visual_home.confirm_measured")
+    check = await client.call("visual_home.confirm_measured")
 
     assert check.state == "done"
     assert check.outcome == "completed"
@@ -255,7 +255,7 @@ async def test_measure_and_fail_manual_flow(
     # Tests the flow where the measurement fails, and the operator manually confirms the position
     set_nominal_homing_fiducial_position((42, 24))
 
-    check = await client.call("preflight.visual_home.start", result_type=Check)
+    check = await client.call("visual_home.start", result_type=Check)
     assert check.state == "started"
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(
@@ -264,12 +264,12 @@ async def test_measure_and_fail_manual_flow(
         )
     )
 
-    check = await client.call("preflight.visual_home.measure", result_type=Check)
+    check = await client.call("visual_home.measure", result_type=Check)
 
     assert check.state == "failed"
     assert is_err(check.result)
 
-    check = await client.call("preflight.visual_home.confirm_manual", result_type=Check)
+    check = await client.call("visual_home.confirm_manual", result_type=Check)
 
     assert check.state == "done"
     assert check.outcome == "completed"
@@ -287,11 +287,11 @@ async def test_adjust_position_behavior(
     # measurement fails and is saved when it succeeds.
     set_nominal_homing_fiducial_position((42, 24))
 
-    await client.call("preflight.visual_home.start")
+    await client.call("visual_home.start")
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(measurement.Error(message="oh no"))
 
-    check = await client.call("preflight.visual_home.measure")
+    check = await client.call("visual_home.measure")
 
     assert check.state == "failed"
     assert check.initial_position == (42, 24), "should be set from the machine"
@@ -302,7 +302,7 @@ async def test_adjust_position_behavior(
     )
 
     check = await client.call(
-        "preflight.visual_home.adjust_position",
+        "visual_home.adjust_position",
         dict(position=Vec2(50, 50)),
         result_type=Check,
     )
@@ -315,7 +315,7 @@ async def test_adjust_position_behavior(
         "the last move should have been to the adjusted position"
     )
 
-    check = await client.call("preflight.visual_home.measure", result_type=Check)
+    check = await client.call("visual_home.measure", result_type=Check)
 
     assert check.state == "failed", "should still be failed since the measurement failed again"
     assert check.position == (50, 50), "position should be restored to the adjusted position after failed measurement"
@@ -329,7 +329,7 @@ async def test_adjust_position_behavior(
         )
     )
 
-    check = await client.call("preflight.visual_home.measure", result_type=Check)
+    check = await client.call("visual_home.measure", result_type=Check)
 
     assert check.state == "measured", "should be measured after successful measurement"
     assert check.position == (75, 75), "position should be updated to the successfully measured position"
