@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+import shutil
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,98 +40,82 @@ def app_paths(tmp_path: Path) -> AppPaths:
     return AppPaths.create_with_home(tmp_path, "glimmer", "test")
 
 
-@pytest.fixture
-def create_context(
+type ContextFixtureReturn = AsyncGenerator[Context]
+
+
+@pytest_asyncio.fixture
+async def context(
     app_paths: AppPaths,
     simulator: Simulator,
     machineio: MachineIOShell,
-) -> CreateContextFixture:
+) -> ContextFixtureReturn:
+    app = app_pkg.App(
+        app_paths=app_paths,
+        machineio_creator=lambda _: machineio,
+        cameraio_creator=lambda _: CameraIOShell(simulator_=simulator),
+    )
 
-    @asynccontextmanager
-    async def factory(config_name: str):
-        app_paths.config.rmdir()  # copy is picky about existing directories
-        config_path = resources.path(f"configs/{config_name}").copy(app_paths.config)
+    # Updates the app's settings to match the simulator's configuration.
+    with app.context() as svcs:
+        settings = svcs.settings.get_full()
+        settings.pnp = create_settings_from_simulator(simulator)
+        svcs.settings.save_full(settings)
+        svcs.settings.apply_full(settings)
 
-        load_simulator_config(simulator, config_path / "simulator.toml")
+    web_ = web.Server(port=43924)
+    rpc_ = rpc.Service.create_with_server(web_)
 
-        app = app_pkg.App(
-            app_paths=app_paths,
-            machineio_creator=lambda _: machineio,
-            cameraio_creator=lambda _: CameraIOShell(simulator_=simulator),
-        )
+    with lifespan.Stack() as stack:
+        stack.enter(app)
+        stack.enter(web_)
+        stack.enter(rpc_)
 
-        # Updates the app's settings to match the simulator's configuration.
-        with app.context() as svcs:
-            settings = svcs.settings.get_full()
-            settings.pnp = create_settings_from_simulator(simulator)
-            svcs.settings.save_full(settings)
-            svcs.settings.apply_full(settings)
+        app_rpc.setup(app, rpc_)
 
-        # Sanity checks to make sure the settings were applied.
-        assert app.pnp.settings.top_camera.settle_time == 0
-        assert app.pnp.settings.bottom_camera.settle_time == 0
+        async with rpc.create_http_test_client(web_, rpc_) as client:
+            ctx = Context(
+                simulator=simulator,
+                machineio=machineio,
+                app=app,
+                rpc=rpc_,
+                client=client,
+            )
 
-        web_ = web.Server(port=43924)
-        rpc_ = rpc.Service.create_with_server(web_)
-
-        with lifespan.Stack() as stack:
-            stack.enter(app)
-            stack.enter(web_)
-            stack.enter(rpc_)
-
-            app_rpc.setup(app, rpc_)
-
-            app.load_job("job")
-
-            async with rpc.create_http_test_client(web_, rpc_) as client:
-                yield Context(
-                    config_path=config_path,
-                    simulator=simulator,
-                    machineio=machineio,
-                    app=app,
-                    rpc=rpc_,
-                    client=client,
-                )
-
-    return factory
-
-
-type CreateContextFixture = Callable[[str], AbstractAsyncContextManager[Context]]
+            yield ctx
 
 
 @dataclass(frozen=True, repr=False, slots=True, kw_only=True)
 class Context:
-    config_path: Path
     simulator: Simulator
     machineio: MachineIOShell
     app: app_pkg.App
     rpc: rpc.Service
     client: rpc.TestClient
 
-    def setup_flight(self):
-        self.app.testing__configure_state_as_ready_for_flight()
+    @property
+    def config_path(self) -> Path:
+        return self.app.app_paths.config
 
     @property
     def pnp(self) -> PickAndPlace:
         return self.app.pnp
 
+    def load_config(self, config_name: str):
+        # copy is picky about existing directories
+        shutil.rmtree(self.config_path, ignore_errors=True)
+        config_path = resources.path(f"configs/{config_name}").copy(self.config_path)
+        load_simulator_config(self.simulator, config_path / "simulator.toml")
 
-@pytest_asyncio.fixture
-async def context(create_context: CreateContextFixture) -> AsyncGenerator[Context]:
-    async with create_context("ring-light-two") as ctx:
-        yield ctx
+        # Updates the app's settings to match the simulator's configuration.
+        with self.app.context() as svcs:
+            settings = svcs.settings.get_full()
+            settings.pnp = create_settings_from_simulator(self.simulator)
+            svcs.settings.save_full(settings)
+            svcs.settings.apply_full(settings)
 
+        # Sanity checks to make sure the settings were applied.
+        assert self.app.pnp.settings.top_camera.settle_time == 0
+        assert self.app.pnp.settings.bottom_camera.settle_time == 0
 
-@pytest_asyncio.fixture
-async def app(context: Context) -> app_pkg.App:
-    return context.app
-
-
-@pytest.fixture
-def pnp(app: app_pkg.App) -> PickAndPlace:
-    return app.pnp
-
-
-@pytest_asyncio.fixture
-async def client(context: Context) -> rpc.TestClient:
-    return context.client
+    def setup_flight(self):
+        self.app.testing__configure_state_as_ready_for_flight()

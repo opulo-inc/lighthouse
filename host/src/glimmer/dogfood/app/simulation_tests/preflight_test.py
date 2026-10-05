@@ -5,9 +5,10 @@
 from __future__ import annotations
 
 import pytest
+import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import App, preflight
+from glimmer.dogfood.app import preflight
 from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.preflight import (
     boards,
@@ -16,13 +17,21 @@ from glimmer.dogfood.app.preflight import (
     review,
 )
 from glimmer.dogfood.app.rpc.app import AppState
-from glimmer.dogfood.common import rpc
-from glimmer.pnp import PickAndPlace
-from glimmer.simulator import Simulator
+
+from .conftest import Context, ContextFixtureReturn
+
+
+@pytest_asyncio.fixture
+async def context(context: Context) -> ContextFixtureReturn:
+    context.load_config("ring-light-two")
+    context.app.load_job("job")
+    yield context
 
 
 @pytest.mark.asyncio
-async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: Simulator, app: App):
+async def test_full_flow(context: Context):
+    client = context.client
+
     result = await client.call("app.get", result_type=AppState)
     assert result.mode == "edit_job", "app should start in edit job mode"
 
@@ -54,7 +63,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     assert result.current_step != "mechanical_home", "should no longer be the current step"
     assert result.steps[0].state == "completed", "should be completed"
 
-    assert pnp.is_homed(), "PNP should be homed after mechanical home step"
+    assert context.pnp.is_homed(), "PNP should be homed after mechanical home step"
 
     #
     # VISUAL HOME
@@ -78,10 +87,11 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     assert result.current_step != "visual_home", "should no longer be the current step"
     assert result.steps[1].state == "completed", "should be completed"
 
-    datum_xy = simulator.lumen.datum_xy()
-    assert pnp.is_xy_calibrated(), "PNP should be visually homed after visual home step"
-    assert pnp.head_position() == datum_xy, "should be at the true position"
-    assert pnp.state().xy_offset == (0, 0), "should have no x,y offset"
+    # Check true state of the PNP after visual home step
+    datum_xy = context.simulator.lumen.datum_xy()
+    assert context.pnp.is_xy_calibrated(), "PNP should be visually homed after visual home step"
+    assert context.pnp.head_position() == datum_xy, "should be at the true position"
+    assert context.pnp.state().xy_offset == (0, 0), "should have no x,y offset"
 
     #
     # PRIMARY NOZZLE
@@ -90,7 +100,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "primary_nozzle", "should have moved on to primary nozzle step"
 
-    true_offset = Vec3(simulator.lumen.left_nozzle.offset, 0)
+    true_offset = Vec3(context.simulator.lumen.left_nozzle.offset, 0)
 
     result = await client.call("preflight.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
     assert result.state == "started", "should have been started"
@@ -108,7 +118,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     assert result.current_step != "primary_nozzle", "should no longer be the current step"
     assert result.steps[2].state == "completed", "should be completed"
 
-    saved_offset = pnp.settings.nozzles["left"].offset
+    saved_offset = context.pnp.settings.nozzles["left"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
 
     #
@@ -118,8 +128,8 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "bottom_camera", "should have moved on to bottom camera step"
 
-    true_position = simulator.lumen.bottom_camera_xyz().xy
-    true_pixels_per_mm = simulator.lumen.bottom_camera.pixels_per_mm
+    true_position = context.simulator.lumen.bottom_camera_xyz().xy
+    true_pixels_per_mm = context.simulator.lumen.bottom_camera.pixels_per_mm
 
     result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
     assert result.state == "started", "should have been started"
@@ -147,8 +157,10 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     assert result.current_step != "bottom_camera", "should no longer be the current step"
     assert result.steps[3].state == "completed", "should be completed"
 
-    assert pnp.settings.bottom_camera.position == true_position, "should have set the bottom camera position correctly"
-    assert pnp.settings.bottom_camera.pixels_per_mm == true_pixels_per_mm, (
+    assert context.pnp.settings.bottom_camera.position == true_position, (
+        "should have set the bottom camera position correctly"
+    )
+    assert context.pnp.settings.bottom_camera.pixels_per_mm == true_pixels_per_mm, (
         "should have set the bottom camera pixels_per_mm correctly"
     )
 
@@ -159,7 +171,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
     assert result.current_step == "secondary_nozzle", "should have moved on to secondary nozzle step"
 
-    true_offset = Vec3(simulator.lumen.right_nozzle.offset, 0)
+    true_offset = Vec3(context.simulator.lumen.right_nozzle.offset, 0)
 
     result = await client.call("preflight.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
     assert result.state == "started", "should have been started"
@@ -177,7 +189,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     assert result.current_step != "secondary_nozzle", "should no longer be the current step"
     assert result.steps[4].state == "completed", "should be completed"
 
-    saved_offset = pnp.settings.nozzles["right"].offset
+    saved_offset = context.pnp.settings.nozzles["right"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
 
     #
@@ -195,7 +207,7 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
     feeder_names = [feeder.name for feeder in result.feeders]
 
     def get_job_feeder(name: str):
-        with app.context() as s:
+        with context.app.context() as s:
             job_ = s.job.get()
             return job_.feeders[name]
 
@@ -291,9 +303,11 @@ async def test_full_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: S
 
 
 @pytest.mark.asyncio
-async def test_optional_homing_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: Simulator):
-    pnp.set_homed()
-    pnp.set_xy_calibrated()
+async def test_optional_homing_flow(context: Context):
+    client = context.client
+
+    context.pnp.set_homed()
+    context.pnp.set_xy_calibrated()
 
     await client.call("app.start_preflight")
 
@@ -316,11 +330,12 @@ async def test_optional_homing_flow(client: rpc.TestClient, pnp: PickAndPlace, s
 
 
 @pytest.mark.asyncio
-async def test_dependent_homing_flow(client: rpc.TestClient, pnp: PickAndPlace, simulator: Simulator):
+async def test_dependent_homing_flow(context: Context):
     # Like the previous test, but mechanical homing is re-done, which should require visual homing to be repeated.
+    client = context.client
 
-    pnp.set_homed()
-    pnp.set_xy_calibrated()
+    context.pnp.set_homed()
+    context.pnp.set_xy_calibrated()
 
     await client.call("app.start_preflight")
 
