@@ -16,6 +16,7 @@ import pytest
 from glimmer.common import jsonrpc, lifespan
 from glimmer.dogfood.common.web import Server
 
+from . import marks
 from .service import Service
 
 
@@ -205,3 +206,24 @@ async def test_sync_exception(server: Server, service: Service):
 
             assert exc_info.value.code == jsonrpc.ErrorCode.INTERNAL_ERROR
             assert exc_info.value.message == "ValueError: oops"
+
+
+@pytest.mark.asyncio
+async def test_register_with_prefix(server: Server, service: Service):
+
+    @marks.controller(prefix="example")
+    class ExampleController:
+        @marks.method
+        async def hello(self) -> str:
+            return "hello"
+
+    service.core.register(ExampleController())
+    service.core.register(ExampleController(), prefix="prefixed")
+
+    with lifespan.enter(server, service):
+        async with aiohttp.ClientSession(base_url=server.url) as session:
+            response = await fetch(session, 1, "example.hello")
+            assert response.result == "hello"
+
+            response = await fetch(session, 2, "prefixed.example.hello")
+            assert response.result == "hello"

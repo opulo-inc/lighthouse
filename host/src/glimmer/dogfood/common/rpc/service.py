@@ -69,5 +69,5 @@ class Service(lifespan.SupportsLifespan):
     def connected_clients_count(self) -> int:
         return len(self._ws_notifications.connections.connections)
 
-    def register(self, controller: object) -> None:
-        self.core.register(controller)
+    def register(self, controller: object, *, prefix: str | None = None) -> None:
+        self.core.register(controller, prefix=prefix)

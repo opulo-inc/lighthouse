@@ -50,33 +50,36 @@ def notifier(__target: marks.Markable | None = None, /, **kwargs):
     return notifier_marker(__target)
 
 
-def methods(controller: object) -> Iterable[tuple[str, MethodType]]:
-    marker: marks.Mark | None = controller_marker.get(controller.__class__)
+def _get_prefix(controller: object) -> str | None:
+    marker = controller_marker.get(controller.__class__)
     if marker:
-        prefix = marker.kwargs.get("prefix")
-    else:
-        prefix = None
+        return marker.kwargs.get("prefix")
+    return None
+
+
+def join_prefix(prefix: str | None, name: str) -> str:
+    return ".".join(filter(None, (prefix, name)))
+
+
+def methods(controller: object) -> Iterable[tuple[str, MethodType]]:
+    prefix = _get_prefix(controller)
 
     for name, fn, mark in method_marker.methods(type(controller)):
         method = MethodType(fn, controller)
 
         name_ = mark.kwargs.get("name", name)
-        prefixed_name = ".".join(filter(None, (prefix, name_)))
+        prefixed_name = join_prefix(prefix, name_)
 
         yield prefixed_name, method
 
 
 def notifiers(controller: object) -> Iterable[tuple[str, NotifierFunction]]:
-    marker = controller_marker.get(controller.__class__)
-    if marker:
-        prefix = marker.kwargs.get("prefix")
-    else:
-        prefix = None
+    prefix = _get_prefix(controller)
 
     for name, fn, mark in notifier_marker.methods(type(controller)):
         method = MethodType(fn, controller)
 
         name_ = mark.kwargs.get("name", name)
-        prefixed_name = ".".join(filter(None, (prefix, name_)))
+        prefixed_name = join_prefix(prefix, name_)
 
         yield prefixed_name, method

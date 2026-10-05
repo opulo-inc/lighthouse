@@ -29,12 +29,12 @@ class Core:
 
     log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.named("rpc.core"))
 
-    def register(self, controller: object):
+    def register(self, controller: object, *, prefix: str | None = None):
         for name, fn in marks.methods(controller):
-            self.register_method(fn=fn, name=name)
+            self.register_method(fn=fn, name=marks.join_prefix(prefix, name))
 
         for name, fn in marks.notifiers(controller):
-            self.register_notifier(fn=fn, name=name)
+            self.register_notifier(fn=fn, name=marks.join_prefix(prefix, name))
 
     def register_method(self, fn: jsonrpc.MethodFn, name: str | None = None) -> jsonrpc.AsyncMethod:
         if is_blocking(fn):
