@@ -28,11 +28,6 @@ def machine(machine_stubber: MachineStubber) -> IMachine:
 
 
 @pytest.fixture
-def image_saver() -> managed_images.WriterStub:
-    return managed_images.WriterStub()
-
-
-@pytest.fixture
 def service(
     job_service: job.Service,
     image_saver: managed_images.WriterStub,

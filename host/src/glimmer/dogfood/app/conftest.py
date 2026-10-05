@@ -17,6 +17,7 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.pathlib_ext import sanitize_filename, sanitize_path_name
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
 
 from . import job
@@ -102,3 +103,8 @@ def job_service(example_job: job.Job) -> job.Service:
 @pytest.fixture
 def settings_service(tmp_path: Path) -> settingspkg.Service:
     return settingspkg.Service(path=tmp_path / "settings.toml")
+
+
+@pytest.fixture
+def image_saver() -> managed_images.WriterStub:
+    return managed_images.WriterStub()
