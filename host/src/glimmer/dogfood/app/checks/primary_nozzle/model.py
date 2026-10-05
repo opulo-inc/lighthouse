@@ -10,7 +10,7 @@ from typing import ClassVar
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight import check
+from glimmer.dogfood.app.checks import BaseCheck, Outcome
 
 
 class State(StateEnum):
@@ -34,7 +34,7 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True, slots=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "primary_nozzle"
 
     name: str = "primary"
@@ -79,8 +79,8 @@ class Check(check.Check):
 
     def confirm(self):
         self.state = self.state.transition(State.PENDING, State.DONE)
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(State.STARTED, State.DONE)
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

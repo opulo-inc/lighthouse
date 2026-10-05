@@ -4,19 +4,19 @@
 
 from ulid import ULID
 
+import glimmer.dogfood.app.checks.bottom_camera.rpc
+import glimmer.dogfood.app.checks.mechanical_home.rpc
+import glimmer.dogfood.app.checks.primary_nozzle.rpc
+import glimmer.dogfood.app.checks.secondary_nozzle.rpc
+import glimmer.dogfood.app.checks.visual_home.rpc
 import glimmer.dogfood.app.flight.rpc
 import glimmer.dogfood.app.job.rpc
 import glimmer.dogfood.app.jobs.rpc
 import glimmer.dogfood.app.preflight.boards.rpc
-import glimmer.dogfood.app.preflight.bottom_camera.rpc
 import glimmer.dogfood.app.preflight.feeders.rpc
 import glimmer.dogfood.app.preflight.fiducial.rpc
-import glimmer.dogfood.app.preflight.mechanical_home.rpc
-import glimmer.dogfood.app.preflight.primary_nozzle.rpc
 import glimmer.dogfood.app.preflight.review.rpc
 import glimmer.dogfood.app.preflight.rpc
-import glimmer.dogfood.app.preflight.secondary_nozzle.rpc
-import glimmer.dogfood.app.preflight.visual_home.rpc
 import glimmer.dogfood.app.rpc.app
 import glimmer.dogfood.app.rpc.cameraio
 import glimmer.dogfood.app.settings.rpc
@@ -38,15 +38,15 @@ SCHEMA = [
     glimmer.dogfood.app.jobs.rpc.JobList,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
     glimmer.dogfood.app.preflight.boards.rpc.Check,
-    glimmer.dogfood.app.preflight.bottom_camera.rpc.Check,
+    glimmer.dogfood.app.checks.bottom_camera.rpc.Check,
     glimmer.dogfood.app.preflight.feeders.rpc.Check,
     glimmer.dogfood.app.preflight.fiducial.rpc.Check,
-    glimmer.dogfood.app.preflight.mechanical_home.rpc.Check,
-    glimmer.dogfood.app.preflight.primary_nozzle.rpc.Check,
+    glimmer.dogfood.app.checks.mechanical_home.rpc.Check,
+    glimmer.dogfood.app.checks.primary_nozzle.rpc.Check,
     glimmer.dogfood.app.preflight.review.rpc.Check,
     glimmer.dogfood.app.preflight.rpc.Preflight,
-    glimmer.dogfood.app.preflight.secondary_nozzle.rpc.Check,
-    glimmer.dogfood.app.preflight.visual_home.rpc.Check,
+    glimmer.dogfood.app.checks.secondary_nozzle.rpc.Check,
+    glimmer.dogfood.app.checks.visual_home.rpc.Check,
     glimmer.dogfood.app.rpc.app.AppState,
     glimmer.dogfood.app.rpc.cameraio.CameraIOState,
     glimmer.dogfood.app.settings.rpc.SaveResponse,

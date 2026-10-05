@@ -11,10 +11,10 @@ import pytest_asyncio
 
 from glimmer.dogfood.app import job, managed_images, service_context
 from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app.checks import mechanical_home
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common import store as storepkg
 
-from . import mechanical_home
 from . import model as m
 from .machine import Machine, create_machine_stub
 from .rpc import Preflight, create_controllers

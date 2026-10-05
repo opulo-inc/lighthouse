@@ -13,8 +13,8 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight.check import Outcome
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store.singleton import MemoryStore
 

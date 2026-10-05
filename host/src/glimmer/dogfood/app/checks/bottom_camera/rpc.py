@@ -10,7 +10,7 @@ from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.checks import Outcome, measurement
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -19,7 +19,7 @@ from . import model as m
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="primary_nozzle")
+@rpc.controller(prefix="bottom_camera")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]
@@ -38,7 +38,7 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Check | None:
-        with self.ctx() as svc, suppress(DoesNotExistError):
+        with self.ro_ctx() as svc, suppress(DoesNotExistError):
             return Check.from_model(svc.get())
         return None
 
@@ -49,9 +49,15 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def move_to_reference(self) -> Check:
+    def move_to_initial(self) -> Check:
         with self.ctx() as svc:
-            check = svc.move_to_reference()
+            check = svc.move_to_initial()
+        return Check.from_model(check)
+
+    @rpc.method
+    def measure_position(self) -> Check:
+        with self.ctx() as svc:
+            check = svc.measure_position()
         return Check.from_model(check)
 
     @rpc.method
@@ -61,9 +67,39 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def confirm(self) -> Check:
+    def adjust_options(self, *, options: measurement.NozzleOptions) -> Check:
         with self.ctx() as svc:
-            check = svc.confirm()
+            check = svc.adjust_options(options)
+        return Check.from_model(check)
+
+    @rpc.method
+    def confirm_measured_position(self) -> Check:
+        with self.ctx() as svc:
+            check = svc.confirm_measured_position()
+        return Check.from_model(check)
+
+    @rpc.method
+    def confirm_manual_position(self) -> Check:
+        with self.ctx() as svc:
+            check = svc.confirm_manual_position()
+        return Check.from_model(check)
+
+    @rpc.method
+    def measure_pixels_per_mm(self) -> Check:
+        with self.ctx() as svc:
+            check = svc.measure_pixels_per_mm()
+        return Check.from_model(check)
+
+    @rpc.method
+    def confirm_measured_pixels_per_mm(self) -> Check:
+        with self.ctx() as svc:
+            check = svc.confirm_measured_pixels_per_mm()
+        return Check.from_model(check)
+
+    @rpc.method
+    def confirm_manual_pixels_per_mm(self) -> Check:
+        with self.ctx() as svc:
+            check = svc.confirm_manual_pixels_per_mm()
         return Check.from_model(check)
 
     @rpc.method
@@ -75,12 +111,17 @@ class Controller:
 
 class Check(Schema, frozen=True):
     state: m.State
-    name: str
-    reference_position: Vec3
-    initial_offset: Vec3
-    position: Vec3
+
     initial_position: Vec3
-    offset: Vec3
+    initial_pixels_per_mm: float
+
+    position: Vec3
+    pixels_per_mm: float
+
+    options: measurement.NozzleOptions
+    position_result: measurement.rpc.XYResult | None
+    pixels_per_mm_result: measurement.rpc.ScalarResult | None
+
     is_done: bool
     outcome: Outcome
 
@@ -88,12 +129,13 @@ class Check(Schema, frozen=True):
     def from_model(cls, check: m.Check):
         return cls(
             state=check.state,
-            name=check.name,
-            reference_position=check.reference_position,
-            initial_offset=check.initial_offset,
             initial_position=check.initial_position,
+            initial_pixels_per_mm=check.initial_pixels_per_mm,
             position=check.position,
-            offset=check.offset,
+            pixels_per_mm=check.pixels_per_mm,
+            options=check.options,
+            position_result=measurement.rpc.to_schema(check.position_result),
+            pixels_per_mm_result=measurement.rpc.to_schema(check.pixels_per_mm_result),
             is_done=check.is_done,
             outcome=check.outcome,
         )

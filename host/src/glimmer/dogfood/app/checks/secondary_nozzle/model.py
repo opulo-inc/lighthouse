@@ -12,7 +12,7 @@ from glimmer.common.geometry import Vec3
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight import check, measurement
+from glimmer.dogfood.app.checks import BaseCheck, Outcome, measurement
 
 
 class State(StateEnum):
@@ -51,7 +51,7 @@ _ADJUSTABLE_STATES: Final = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True, slots=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "secondary_nozzle"
 
     name: str = "secondary"
@@ -138,7 +138,7 @@ class Check(check.Check):
         )
 
         self.was_manual = False
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
         return self.offset
 
@@ -149,10 +149,10 @@ class Check(check.Check):
         )
 
         self.was_manual = True
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
         return self.offset
 
     def skip(self):
         self.state = self.state.transition(State.STARTED, State.DONE)
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

@@ -10,16 +10,12 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.job.models import Job
 from glimmer.dogfood.app.preflight import (
     boards,
-    bottom_camera,
     feeders,
-    mechanical_home,
-    primary_nozzle,
     review,
-    secondary_nozzle,
-    visual_home,
 )
 
 type Step = (

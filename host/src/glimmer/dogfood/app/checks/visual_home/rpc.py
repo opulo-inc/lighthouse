@@ -8,10 +8,9 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.checks import Outcome, measurement
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -20,7 +19,7 @@ from . import model as m
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="secondary_nozzle")
+@rpc.controller(prefix="visual_home")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]
@@ -39,7 +38,7 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Check | None:
-        with self.ro_ctx() as svc, suppress(DoesNotExistError):
+        with self.ctx() as svc, suppress(DoesNotExistError):
             return Check.from_model(svc.get())
         return None
 
@@ -50,9 +49,9 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def move_to_reference(self) -> Check:
+    def move_to_initial(self) -> Check:
         with self.ctx() as svc:
-            check = svc.move_to_reference()
+            check = svc.move_to_initial()
         return Check.from_model(check)
 
     @rpc.method
@@ -62,13 +61,13 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def adjust_position(self, *, position: Vec2 | Vec3) -> Check:
+    def adjust_position(self, *, position: Vec2) -> Check:
         with self.ctx() as svc:
             check = svc.adjust_position(position)
         return Check.from_model(check)
 
     @rpc.method
-    def adjust_options(self, *, options: measurement.NozzleOptions) -> Check:
+    def adjust_options(self, *, options: measurement.FiducialOptions) -> Check:
         with self.ctx() as svc:
             check = svc.adjust_options(options)
         return Check.from_model(check)
@@ -94,14 +93,12 @@ class Controller:
 
 class Check(Schema, frozen=True):
     state: m.State
-    name: str
-    reference_position: Vec3
-    initial_offset: Vec3
-    position: Vec3
-    initial_position: Vec3
-    options: measurement.NozzleOptions
+    initial_position: Vec2 | None
+    measured_position: Vec2 | None
+    position: Vec2 | None
+    options: measurement.FiducialOptions
     result: measurement.rpc.XYResult | None
-    offset: Vec3
+    is_optional: bool
     was_manual: bool
     is_done: bool
     outcome: Outcome
@@ -110,15 +107,13 @@ class Check(Schema, frozen=True):
     def from_model(cls, check: m.Check):
         return cls(
             state=check.state,
-            name=check.name,
-            reference_position=check.reference_position,
-            initial_offset=check.initial_offset,
             initial_position=check.initial_position,
+            measured_position=check.measured_position,
             position=check.position,
-            offset=check.offset,
             options=check.options,
-            was_manual=check.was_manual,
             result=measurement.rpc.to_schema(check.result),
+            is_optional=check.is_optional,
+            was_manual=check.was_manual,
             is_done=check.is_done,
             outcome=check.outcome,
         )

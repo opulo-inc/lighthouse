@@ -6,15 +6,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.preflight import (
-    bottom_camera,
     feeders,
     fiducial,
-    mechanical_home,
-    primary_nozzle,
     review,
-    secondary_nozzle,
-    visual_home,
 )
 
 

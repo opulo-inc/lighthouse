@@ -10,10 +10,10 @@ from dataclasses import dataclass, field
 from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
-from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.preflight import measurement
+from glimmer.dogfood.app.checks import measurement
 from glimmer.dogfood.common import store
 
 from .machine import IMachine
@@ -28,11 +28,11 @@ class IReadOnlyService(Protocol):
     def get(self) -> Check: ...
 
 
-@dataclass(kw_only=True, slots=True)
+@dataclass(kw_only=True, slots=True, repr=False)
 class Service:
     store: Final[IStore]
-    machine: Final[IMachine]
     settings: Final[settingspkg.Service]
+    machine: Final[IMachine]
     images: Final[managed_images.IWriter]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -55,42 +55,37 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, _):
-            machine = self.machine
             settings = self.settings.get()
 
-            name = machine.get_secondary_nozzle_name()
-            reference = Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z)
-            offset = Vec3(settings.right_nozzle_offset, 0)
+            rough_position = settings.nominal_homing_fiducial_position
+            was_previously_homed = self.machine.is_visually_homed()
 
             check.start(
-                name=name,
-                reference_position=reference,
-                initial_offset=offset,
+                rough_position=rough_position,
+                was_previously_homed=was_previously_homed,
             )
 
             return check
 
-    def move_to_reference(self) -> Check:
+    def move_to_initial(self) -> Check:
         with self._mut() as (check, notify):
-            reference_position = check.start_moving_to_reference()
+            initial_position = check.start_moving_to_initial()
             notify()
 
-            self.machine.clear_secondary_nozzle_rotation()
-            self.machine.move_secondary_nozzle_uncalibrated(reference_position)
+            self.machine.move_head_uncalibrated(initial_position)
 
-            check.finish_moving_to_reference()
-
+            check.finish_moving_to_initial()
             return check
 
     def measure(self) -> Check:
         with self._mut() as (check, notify):
             if check.state == State.STARTED:
-                self.move_to_reference()
+                self.move_to_initial()
 
             position = check.start_measuring()
             notify()
 
-            result = self.machine.measure_secondary_nozzle_position(
+            result = self.machine.measure_visual_home_position(
                 starting_position=position,
                 options=check.options,
             )
@@ -104,50 +99,46 @@ class Service:
             notify()
 
             # move back to the starting position if needed
-            self.machine.move_secondary_nozzle_uncalibrated(position)
-
-        return check
-
-    def adjust_position(self, position: Vec2 | Vec3) -> Check:
-        with self._mut() as (check, notify):
-            position = check.adjust_position(position)
-            notify()
-
-            self.machine.move_secondary_nozzle_uncalibrated(position)
+            self.machine.move_head_uncalibrated(position)
 
             return check
 
-    def adjust_options(self, options: measurement.NozzleOptions) -> Check:
+    def adjust_position(self, position: Vec2) -> Check:
+        with self._mut() as (check, notify):
+            check.adjust_position(position)
+            notify()
+
+            self.machine.move_head_uncalibrated(position)
+
+            return check
+
+    def adjust_options(self, options: measurement.FiducialOptions) -> Check:
         with self._mut() as (check, _):
             check.adjust_options(options=options)
             return check
 
     def confirm_measured(self) -> Check:
         with self._mut() as (check, _):
-            confirmed_offset = check.confirm_measured()
-            self._save_offset(confirmed_offset)
+            confirmed_position = check.confirm_measured()
 
+        self.machine.confirm_visual_home_position(confirmed_position)
         self.on_done.emit(check)
+
         return check
 
     def confirm_manual(self) -> Check:
         with self._mut() as (check, _):
-            confirmed_offset = check.confirm_manual()
-            self._save_offset(confirmed_offset)
+            confirmed_position = check.confirm_manual()
 
+        self.machine.confirm_visual_home_position(confirmed_position)
         self.on_done.emit(check)
+
         return check
-
-    def _save_offset(self, confirmed_offset: Vec3):
-        self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
-
-        settings = self.settings.get()
-        settings.left_nozzle_offset = confirmed_offset.xy
-        self.settings.save(settings)
 
     def skip(self) -> Check:
         with self._mut() as (check, _):
             check.skip()
 
         self.on_done.emit(check)
+
         return check

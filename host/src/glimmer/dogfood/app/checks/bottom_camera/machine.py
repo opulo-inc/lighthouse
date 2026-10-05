@@ -8,7 +8,7 @@ from typing import Protocol
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app.preflight import measurement
+from glimmer.dogfood.app.checks import measurement
 
 
 class IMachine(Protocol):

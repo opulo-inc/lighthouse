@@ -12,7 +12,7 @@ from typing import Final, Protocol
 from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app.preflight import measurement
+from glimmer.dogfood.app.checks import measurement
 from glimmer.dogfood.common import store
 
 from .machine import IMachine

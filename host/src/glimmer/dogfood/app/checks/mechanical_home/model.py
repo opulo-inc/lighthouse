@@ -10,7 +10,7 @@ from typing import ClassVar
 
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight import check
+from glimmer.dogfood.app.checks import BaseCheck, Outcome
 
 
 class State(StateEnum):
@@ -40,7 +40,7 @@ type HomeResult = Result[None]
 
 
 @dataclass(kw_only=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "mechanical_home"
 
     is_optional: bool = field(default=False, init=False)
@@ -89,7 +89,7 @@ class Check(check.Check):
             State.DONE,
         )
 
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -98,4 +98,4 @@ class Check(check.Check):
             (self.is_optional, "must be optional"),
         )
 
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

@@ -20,7 +20,7 @@ class Outcome(StateEnum):
 
 
 @dataclass(kw_only=True)
-class Check:
+class BaseCheck:
     NAME: ClassVar[str] = "unset"
 
     outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)

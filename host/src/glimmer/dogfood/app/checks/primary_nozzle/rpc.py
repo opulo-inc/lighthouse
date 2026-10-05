@@ -8,10 +8,9 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.geometry import Vec2
+from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -20,7 +19,7 @@ from . import model as m
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="visual_home")
+@rpc.controller(prefix="primary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]
@@ -50,39 +49,21 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def move_to_initial(self) -> Check:
+    def move_to_reference(self) -> Check:
         with self.ctx() as svc:
-            check = svc.move_to_initial()
+            check = svc.move_to_reference()
         return Check.from_model(check)
 
     @rpc.method
-    def measure(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.measure()
-        return Check.from_model(check)
-
-    @rpc.method
-    def adjust_position(self, *, position: Vec2) -> Check:
+    def adjust_position(self, *, position: Vec3) -> Check:
         with self.ctx() as svc:
             check = svc.adjust_position(position)
         return Check.from_model(check)
 
     @rpc.method
-    def adjust_options(self, *, options: measurement.FiducialOptions) -> Check:
+    def confirm(self) -> Check:
         with self.ctx() as svc:
-            check = svc.adjust_options(options)
-        return Check.from_model(check)
-
-    @rpc.method
-    def confirm_measured(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_measured()
-        return Check.from_model(check)
-
-    @rpc.method
-    def confirm_manual(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_manual()
+            check = svc.confirm()
         return Check.from_model(check)
 
     @rpc.method
@@ -94,13 +75,12 @@ class Controller:
 
 class Check(Schema, frozen=True):
     state: m.State
-    initial_position: Vec2 | None
-    measured_position: Vec2 | None
-    position: Vec2 | None
-    options: measurement.FiducialOptions
-    result: measurement.rpc.XYResult | None
-    is_optional: bool
-    was_manual: bool
+    name: str
+    reference_position: Vec3
+    initial_offset: Vec3
+    position: Vec3
+    initial_position: Vec3
+    offset: Vec3
     is_done: bool
     outcome: Outcome
 
@@ -108,13 +88,12 @@ class Check(Schema, frozen=True):
     def from_model(cls, check: m.Check):
         return cls(
             state=check.state,
+            name=check.name,
+            reference_position=check.reference_position,
+            initial_offset=check.initial_offset,
             initial_position=check.initial_position,
-            measured_position=check.measured_position,
             position=check.position,
-            options=check.options,
-            result=measurement.rpc.to_schema(check.result),
-            is_optional=check.is_optional,
-            was_manual=check.was_manual,
+            offset=check.offset,
             is_done=check.is_done,
             outcome=check.outcome,
         )

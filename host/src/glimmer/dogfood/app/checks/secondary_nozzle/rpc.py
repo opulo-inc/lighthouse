@@ -8,10 +8,9 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.geometry import Vec3
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight import measurement
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.checks import Outcome, measurement
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -20,7 +19,7 @@ from . import model as m
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="bottom_camera")
+@rpc.controller(prefix="secondary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]
@@ -50,19 +49,19 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def move_to_initial(self) -> Check:
+    def move_to_reference(self) -> Check:
         with self.ctx() as svc:
-            check = svc.move_to_initial()
+            check = svc.move_to_reference()
         return Check.from_model(check)
 
     @rpc.method
-    def measure_position(self) -> Check:
+    def measure(self) -> Check:
         with self.ctx() as svc:
-            check = svc.measure_position()
+            check = svc.measure()
         return Check.from_model(check)
 
     @rpc.method
-    def adjust_position(self, *, position: Vec3) -> Check:
+    def adjust_position(self, *, position: Vec2 | Vec3) -> Check:
         with self.ctx() as svc:
             check = svc.adjust_position(position)
         return Check.from_model(check)
@@ -74,33 +73,15 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def confirm_measured_position(self) -> Check:
+    def confirm_measured(self) -> Check:
         with self.ctx() as svc:
-            check = svc.confirm_measured_position()
+            check = svc.confirm_measured()
         return Check.from_model(check)
 
     @rpc.method
-    def confirm_manual_position(self) -> Check:
+    def confirm_manual(self) -> Check:
         with self.ctx() as svc:
-            check = svc.confirm_manual_position()
-        return Check.from_model(check)
-
-    @rpc.method
-    def measure_pixels_per_mm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.measure_pixels_per_mm()
-        return Check.from_model(check)
-
-    @rpc.method
-    def confirm_measured_pixels_per_mm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_measured_pixels_per_mm()
-        return Check.from_model(check)
-
-    @rpc.method
-    def confirm_manual_pixels_per_mm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_manual_pixels_per_mm()
+            check = svc.confirm_manual()
         return Check.from_model(check)
 
     @rpc.method
@@ -112,17 +93,15 @@ class Controller:
 
 class Check(Schema, frozen=True):
     state: m.State
-
-    initial_position: Vec3
-    initial_pixels_per_mm: float
-
+    name: str
+    reference_position: Vec3
+    initial_offset: Vec3
     position: Vec3
-    pixels_per_mm: float
-
+    initial_position: Vec3
     options: measurement.NozzleOptions
-    position_result: measurement.rpc.XYResult | None
-    pixels_per_mm_result: measurement.rpc.ScalarResult | None
-
+    result: measurement.rpc.XYResult | None
+    offset: Vec3
+    was_manual: bool
     is_done: bool
     outcome: Outcome
 
@@ -130,13 +109,15 @@ class Check(Schema, frozen=True):
     def from_model(cls, check: m.Check):
         return cls(
             state=check.state,
+            name=check.name,
+            reference_position=check.reference_position,
+            initial_offset=check.initial_offset,
             initial_position=check.initial_position,
-            initial_pixels_per_mm=check.initial_pixels_per_mm,
             position=check.position,
-            pixels_per_mm=check.pixels_per_mm,
+            offset=check.offset,
             options=check.options,
-            position_result=measurement.rpc.to_schema(check.position_result),
-            pixels_per_mm_result=measurement.rpc.to_schema(check.pixels_per_mm_result),
+            was_manual=check.was_manual,
+            result=measurement.rpc.to_schema(check.result),
             is_done=check.is_done,
             outcome=check.outcome,
         )

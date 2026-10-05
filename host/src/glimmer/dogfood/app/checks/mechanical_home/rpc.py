@@ -12,7 +12,7 @@ from loglady import CapturedException
 
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError

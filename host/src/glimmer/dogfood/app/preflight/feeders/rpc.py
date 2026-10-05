@@ -11,7 +11,7 @@ from typing import Final
 
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError

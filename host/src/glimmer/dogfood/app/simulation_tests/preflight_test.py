@@ -8,16 +8,12 @@ import pytest
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import App, preflight
+from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.preflight import (
     boards,
-    bottom_camera,
     feeders,
     fiducial,
-    mechanical_home,
-    primary_nozzle,
     review,
-    secondary_nozzle,
-    visual_home,
 )
 from glimmer.dogfood.app.rpc.app import AppState
 from glimmer.dogfood.common import rpc

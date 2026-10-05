@@ -12,17 +12,13 @@ from glimmer.common.events import Emitter, Listen
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.common import store
 
 from . import (
     boards,
-    bottom_camera,
     feeders,
-    mechanical_home,
-    primary_nozzle,
     review,
-    secondary_nozzle,
-    visual_home,
 )
 from .errors import AlreadyStartedError
 from .machine import Machine

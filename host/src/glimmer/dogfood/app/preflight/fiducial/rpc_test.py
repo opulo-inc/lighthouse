@@ -14,8 +14,8 @@ from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
 from glimmer.dogfood.app import job, managed_images, service_context
+from glimmer.dogfood.app.checks import measurement
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
-from glimmer.dogfood.app.preflight import measurement
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store.singleton import MemoryStore
 from glimmer.vision.image import VisionImage

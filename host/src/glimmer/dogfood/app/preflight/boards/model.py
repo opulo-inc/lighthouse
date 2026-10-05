@@ -10,8 +10,9 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
 from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.dogfood.app.checks import BaseCheck, Outcome
 from glimmer.dogfood.app.job.models import Board
-from glimmer.dogfood.app.preflight import check, fiducial
+from glimmer.dogfood.app.preflight import fiducial
 from glimmer.pnp.board_pose import BoardPose
 
 
@@ -29,7 +30,7 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "boards"
 
     boards: Sequence[BoardCheck]
@@ -111,7 +112,7 @@ class Check(check.Check):
             State.READY,
             State.DONE,
         )
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -119,7 +120,7 @@ class Check(check.Check):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED
 
 
 class BoardState(StateEnum):
@@ -136,7 +137,7 @@ class BoardState(StateEnum):
 
 
 @dataclass(kw_only=True)
-class BoardCheck(check.Check):
+class BoardCheck(BaseCheck):
     NAME: ClassVar[str] = "board"
 
     board: Final[Board]
@@ -244,7 +245,7 @@ class BoardCheck(check.Check):
         self.board.pose = self.calculated_pose
         self.board.is_pose_confirmed = True
 
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -255,4 +256,4 @@ class BoardCheck(check.Check):
 
         self.board.is_pose_confirmed = True
 
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

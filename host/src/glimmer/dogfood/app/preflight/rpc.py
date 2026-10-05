@@ -10,21 +10,23 @@ from dataclasses import dataclass
 from typing import Literal
 
 from glimmer.common.schema import Schema
+from glimmer.dogfood.app.checks import (
+    Outcome,
+    bottom_camera,
+    mechanical_home,
+    primary_nozzle,
+    secondary_nozzle,
+    visual_home,
+)
 from glimmer.dogfood.app.service_context import IServiceContext, create_child
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import (
     boards,
-    bottom_camera,
     feeders,
-    mechanical_home,
-    primary_nozzle,
     review,
-    secondary_nozzle,
-    visual_home,
 )
-from . import check as c_m
 from . import model as m
 from .service import IReadOnlyService, Service
 
@@ -130,7 +132,7 @@ class Preflight(Schema, frozen=True):
 
 class Step(Schema, frozen=True):
     name: str
-    state: Literal["in_progress"] | c_m.Outcome
+    state: Literal["in_progress"] | Outcome
 
     @classmethod
     def from_model(cls, model: m.Step, *, is_current: bool):

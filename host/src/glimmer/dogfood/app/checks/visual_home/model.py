@@ -11,7 +11,7 @@ from typing import ClassVar
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight import check, measurement
+from glimmer.dogfood.app.checks import BaseCheck, Outcome, measurement
 
 
 class State(StateEnum):
@@ -50,7 +50,7 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True, slots=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "visual_home"
 
     initial_position: Vec2 = Vec2()
@@ -143,7 +143,7 @@ class Check(check.Check):
 
         self.was_manual = False
 
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
         return self.position
 
@@ -155,7 +155,7 @@ class Check(check.Check):
 
         self.was_manual = True
 
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
         return self.position
 
@@ -166,4 +166,4 @@ class Check(check.Check):
             (self.is_optional, "must be optional"),
         )
 
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

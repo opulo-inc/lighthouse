@@ -11,7 +11,7 @@ from typing import ClassVar
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.preflight import check, measurement
+from glimmer.dogfood.app.checks import BaseCheck, Outcome, measurement
 
 
 class State(StateEnum):
@@ -68,7 +68,7 @@ _POSITION_ADJUSTABLE_STATES = (
 
 
 @dataclass(kw_only=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "bottom_camera"
 
     options: measurement.NozzleOptions = field(default_factory=measurement.NozzleOptions)
@@ -200,7 +200,7 @@ class Check(check.Check):
             ),
         )
 
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
         return self.pixels_per_mm
 
@@ -210,10 +210,10 @@ class Check(check.Check):
             State.DONE,
         )
 
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
         return self.pixels_per_mm
 
     def skip(self):
         self.state = self.state.transition(State.STARTED, State.DONE)
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

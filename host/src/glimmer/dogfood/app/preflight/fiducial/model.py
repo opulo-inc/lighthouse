@@ -11,8 +11,8 @@ from typing import ClassVar, Final
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.checks import BaseCheck, Outcome, measurement
 from glimmer.dogfood.app.job import Fiducial
-from glimmer.dogfood.app.preflight import check, measurement
 
 
 class State(StateEnum):
@@ -48,7 +48,7 @@ _ADJUSTABLE_STATES = (State.MEASURED, State.MODIFIED, State.FAILED)
 
 
 @dataclass(kw_only=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "fiducial"
 
     fiducial: Final[Fiducial]
@@ -160,7 +160,7 @@ class Check(check.Check):
 
     def _confirm(self):
         self.fiducial.confirmed_position = self.position
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
         return self.position
 
     def skip(self):
@@ -169,4 +169,4 @@ class Check(check.Check):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

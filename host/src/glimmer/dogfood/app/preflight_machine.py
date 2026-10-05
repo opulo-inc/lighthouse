@@ -10,17 +10,19 @@ from typing import override
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import preflight
-from glimmer.dogfood.app.feeders import IService as Feeders
-from glimmer.dogfood.app.preflight import (
+from glimmer.dogfood.app.checks import (
     bottom_camera,
-    feeders,
-    fiducial,
     measurement,
     mechanical_home,
     primary_nozzle,
-    review,
     secondary_nozzle,
     visual_home,
+)
+from glimmer.dogfood.app.feeders import IService as Feeders
+from glimmer.dogfood.app.preflight import (
+    feeders,
+    fiducial,
+    review,
 )
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot

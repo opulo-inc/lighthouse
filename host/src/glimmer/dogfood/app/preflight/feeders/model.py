@@ -12,9 +12,9 @@ from typing import ClassVar, Final
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError, StateEnum
+from glimmer.dogfood.app.checks import BaseCheck, Outcome
 from glimmer.dogfood.app.feeders import InitializeResult
 from glimmer.dogfood.app.job import Feeder
-from glimmer.dogfood.app.preflight import check
 
 
 class State(StateEnum):
@@ -34,7 +34,7 @@ class State(StateEnum):
 
 
 @dataclass(kw_only=True)
-class Check(check.Check):
+class Check(BaseCheck):
     NAME: ClassVar[str] = "feeders"
 
     feeders: Sequence[FeederCheck]
@@ -123,7 +123,7 @@ class Check(check.Check):
             State.READY,
             State.DONE,
         )
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -131,7 +131,7 @@ class Check(check.Check):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED
 
 
 class FeederState(StateEnum):
@@ -161,7 +161,7 @@ class FeederState(StateEnum):
 
 
 @dataclass(kw_only=True)
-class FeederCheck(check.Check):
+class FeederCheck(BaseCheck):
     NAME: ClassVar[str] = "feeder"
 
     feeder: Final[Feeder]
@@ -240,7 +240,7 @@ class FeederCheck(check.Check):
         )
         self.feeder.is_confirmed = True
 
-        self.outcome = check.Outcome.COMPLETED
+        self.outcome = Outcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -260,4 +260,4 @@ class FeederCheck(check.Check):
 
         self.feeder.is_confirmed = True
 
-        self.outcome = check.Outcome.SKIPPED
+        self.outcome = Outcome.SKIPPED

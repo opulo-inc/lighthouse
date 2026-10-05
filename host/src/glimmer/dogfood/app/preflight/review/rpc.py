@@ -11,7 +11,7 @@ from typing import Final, Literal
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import job
-from glimmer.dogfood.app.preflight.check import Outcome
+from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.app.settings import SimplifiedSettings
 from glimmer.dogfood.common import rpc
