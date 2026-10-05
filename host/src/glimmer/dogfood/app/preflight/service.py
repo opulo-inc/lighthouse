@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
+from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
@@ -20,7 +21,6 @@ from . import (
     feeders,
     review,
 )
-from .errors import AlreadyStartedError
 from .machine import Machine
 from .model import Outcome, Preflight
 
@@ -226,15 +226,18 @@ class Service:
             current_step = preflight.current_step
 
             if not isinstance(current_step, mechanical_home.Check):
-                raise AlreadyStartedError()
+                msg = f"expected first step to be mechanical_home, got {type(current_step)!r}"
+                raise InvalidStateError(msg)
 
             if current_step.state != mechanical_home.State.INITIAL:
-                raise AlreadyStartedError()
+                msg = f"expected first step to be in the initial state, got {current_step.state}"
+                raise InvalidStateError(msg)
 
             service = self.advance()
 
             if service is None:
-                raise AlreadyStartedError()
+                msg = "no steps left"
+                raise InvalidStateError(msg)
 
         return service
 
