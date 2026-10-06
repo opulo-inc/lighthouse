@@ -23,12 +23,12 @@ from glimmer.pnp import PickAndPlace
 from . import (
     feeders,
     flight,
-    flight_machine,
+    flight_machine_adapter,
     job,
     jobs,
     managed_images,
     preflight,
-    preflight_machine,
+    preflight_machine_adapters,
     settings,
 )
 from .model import AppState, Mode
@@ -137,7 +137,7 @@ class App:
 
             preflight_ = preflight.Service(
                 settings=settings_,
-                machine=preflight_machine.create_machine(
+                machine=preflight_machine_adapters.create_machine(
                     pnp=self.pnp,
                     feeders=feeders_,
                 ),
@@ -146,7 +146,7 @@ class App:
             )
 
             flight_ = flight.Service(
-                machine=flight_machine.Machine(
+                machine=flight_machine_adapter.Machine(
                     pnp=self.pnp,
                     feeders=feeders_,
                 ),
