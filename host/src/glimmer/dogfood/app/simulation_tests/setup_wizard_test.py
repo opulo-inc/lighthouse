@@ -1,0 +1,234 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import pytest
+import pytest_asyncio
+
+from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app import setup_wizard
+from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
+from glimmer.dogfood.app.rpc.app import AppState
+
+from .conftest import Context, ContextFixtureReturn
+
+
+@pytest_asyncio.fixture
+async def context(context: Context) -> ContextFixtureReturn:
+    context.load_config("ring-light-two")
+    yield context
+
+
+@pytest.mark.asyncio
+async def test_full_flow(context: Context):
+    client = context.client
+
+    result = await client.call("app.get", result_type=AppState)
+    assert result.mode == "manage_jobs", "app should start in manage jobs mode"
+
+    await client.call("app.start_setup_wizard")
+
+    result = await client.call("app.get", result_type=AppState)
+    assert result.mode == "setup_wizard", "app should now be in setup_wizard mode"
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+
+    #
+    # MECHANICAL HOME
+    #
+
+    assert result.current_step == "mechanical_home", "should have immediately started mechanical home step"
+
+    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    assert result.is_optional is False, "mechanical home should not be optional"
+    assert result.state == "prepared", "mechanical home step should have already disabled steppers"
+
+    await client.call("setup_wizard.mechanical_home.home")
+
+    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    assert result.state == "homed", "should now be homed"
+
+    await client.call("setup_wizard.mechanical_home.confirm")
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step != "mechanical_home", "should no longer be the current step"
+    assert result.steps[0].state == "completed", "should be completed"
+
+    assert context.pnp.is_homed(), "PNP should be homed after mechanical home step"
+
+    #
+    # VISUAL HOME
+    #
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "visual_home", "should have moved on to visual home step"
+
+    result = await client.call("setup_wizard.visual_home.get", result_type=visual_home.rpc.Check)
+    assert result.is_optional is False, "visual home should not be optional"
+    assert result.state == "started", "should be at 'started', waiting for the operator to start the step"
+
+    await client.call("setup_wizard.visual_home.measure")
+
+    result = await client.call("setup_wizard.visual_home.get", result_type=visual_home.rpc.Check)
+    assert result.state == "measured", "should be at 'measured', waiting for the operator to confirm the measurement"
+
+    await client.call("setup_wizard.visual_home.confirm_measured")
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step != "visual_home", "should no longer be the current step"
+    assert result.steps[1].state == "completed", "should be completed"
+
+    datum_xy = context.simulator.lumen.datum_xy()
+    assert context.pnp.is_xy_calibrated(), "PNP should be visually homed after visual home step"
+    assert context.pnp.head_position() == datum_xy, "should be at the true position"
+    assert context.pnp.state().xy_offset == (0, 0), "should have no x,y offset"
+
+    #
+    # PRIMARY NOZZLE
+    #
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "primary_nozzle", "should have moved on to primary nozzle step"
+
+    true_offset = Vec3(context.simulator.lumen.left_nozzle.offset, 0)
+
+    result = await client.call("setup_wizard.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
+    assert result.state == "started", "should have been started"
+    assert result.name == "left", "should be for the left nozzle"
+
+    await client.call("setup_wizard.primary_nozzle.move_to_reference")
+
+    result = await client.call("setup_wizard.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
+    assert result.state == "pending", "should be at reference point"
+    assert result.offset == true_offset, "should be at the true offset"
+
+    await client.call("setup_wizard.primary_nozzle.confirm")
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step != "primary_nozzle", "should no longer be the current step"
+    assert result.steps[2].state == "completed", "should be completed"
+
+    saved_offset = context.pnp.settings.nozzles["left"].offset
+    assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
+
+    #
+    # BOTTOM CAMERA
+    #
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "bottom_camera", "should have moved on to bottom camera step"
+
+    true_position = context.simulator.lumen.bottom_camera_xyz().xy
+    true_pixels_per_mm = context.simulator.lumen.bottom_camera.pixels_per_mm
+
+    result = await client.call("setup_wizard.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    assert result.state == "started", "should have been started"
+
+    await client.call("setup_wizard.bottom_camera.measure_position")
+
+    result = await client.call("setup_wizard.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    assert result.state == "position_measured"
+    assert result.position.xy == true_position, "should have measured the correct position"
+
+    await client.call("setup_wizard.bottom_camera.confirm_measured_position")
+
+    result = await client.call("setup_wizard.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    assert result.state == "position_confirmed"
+
+    await client.call("setup_wizard.bottom_camera.measure_pixels_per_mm")
+
+    result = await client.call("setup_wizard.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    assert result.state == "pixels_per_mm_measured"
+    assert result.pixels_per_mm == true_pixels_per_mm, "should have measured the correct pixels_per_mm"
+
+    await client.call("setup_wizard.bottom_camera.confirm_measured_pixels_per_mm")
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step != "bottom_camera", "should no longer be the current step"
+    assert result.steps[3].state == "completed", "should be completed"
+
+    assert context.pnp.settings.bottom_camera.position == true_position, (
+        "should have set the bottom camera position correctly"
+    )
+    assert context.pnp.settings.bottom_camera.pixels_per_mm == true_pixels_per_mm, (
+        "should have set the bottom camera pixels_per_mm correctly"
+    )
+
+    #
+    # SECONDARY NOZZLE
+    #
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "secondary_nozzle", "should have moved on to secondary nozzle step"
+
+    true_offset = Vec3(context.simulator.lumen.right_nozzle.offset, 0)
+
+    result = await client.call("setup_wizard.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
+    assert result.state == "started", "should have been started"
+    assert result.name == "right", "should be for the right nozzle"
+
+    await client.call("setup_wizard.secondary_nozzle.measure")
+
+    result = await client.call("setup_wizard.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
+    assert result.state == "measured"
+    assert result.offset == true_offset, "should have measured the correct offset"
+
+    await client.call("setup_wizard.secondary_nozzle.confirm_measured")
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step != "secondary_nozzle", "should no longer be the current step"
+    assert result.steps[4].state == "completed", "should be completed"
+
+    saved_offset = context.pnp.settings.nozzles["right"].offset
+    assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
+
+
+@pytest.mark.asyncio
+async def test_optional_homing_flow(context: Context):
+    client = context.client
+
+    context.pnp.set_homed()
+    context.pnp.set_xy_calibrated()
+
+    await client.call("app.start_setup_wizard")
+
+    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    assert result.is_optional is True, "mechanical home should be optional when already homed"
+    assert result.state == "homed", "should start at homed, since it was previously homed"
+
+    await client.call("setup_wizard.mechanical_home.skip")
+
+    result = await client.call("setup_wizard.visual_home.get", result_type=visual_home.rpc.Check)
+    assert result.is_optional is True, "visual home should be optional when already visually homed"
+    assert result.state == "started", "should start at started, since it was previously visually homed"
+
+    await client.call("setup_wizard.visual_home.skip")
+    await client.call("setup_wizard.cancel")
+
+    # App should now be back in idle after cancel
+    result = await client.call("app.get", result_type=AppState)
+    assert result.mode == "edit_settings", "app should be at edit settings after cancelling setup_wizard"
+
+
+@pytest.mark.asyncio
+async def test_dependent_homing_flow(context: Context):
+    # Like the previous test, but mechanical homing is re-done, which should require visual homing to be repeated.
+    client = context.client
+
+    context.pnp.set_homed()
+    context.pnp.set_xy_calibrated()
+
+    await client.call("app.start_setup_wizard")
+
+    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    assert result.state == "homed"
+
+    await client.call("setup_wizard.mechanical_home.prepare")
+    await client.call("setup_wizard.mechanical_home.home")
+    await client.call("setup_wizard.mechanical_home.confirm")
+
+    result = await client.call("setup_wizard.visual_home.get", result_type=visual_home.rpc.Check)
+    assert result.is_optional is False, "visual home should not be optional after re-doing mechanical home"
+    assert result.state == "started", "should be at started, waiting for the operator to begin measurement"

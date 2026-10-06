@@ -30,6 +30,8 @@ from . import (
     preflight,
     preflight_machine_adapters,
     settings,
+    setup_wizard,
+    setup_wizard_machine_adapters,
 )
 from .model import AppState, Mode
 
@@ -37,6 +39,7 @@ from .model import AppState, Mode
 @dataclass(kw_only=True, repr=False, slots=True, frozen=True)
 class Services:
     settings: Final[settings.Service]
+    setup_wizard: Final[setup_wizard.Service]
     images: Final[managed_images.Store]
     jobs: Final[jobs.Service]
     job: Final[job.Service]
@@ -49,6 +52,7 @@ class Services:
 
 class ReadOnlyServices(Protocol):
     settings: Final[settings.IReadOnlyService]
+    setup_wizard: Final[setup_wizard.IReadOnlyService]
     images: Final[managed_images.IReader]
     jobs: Final[jobs.IReadOnlyService]
     job: Final[job.IReadOnlyService]
@@ -119,6 +123,14 @@ class App:
                 root_path=self.app_paths.state / "images",
             )
 
+            setup_wizard_ = setup_wizard.Service(
+                settings=settings_,
+                machine=setup_wizard_machine_adapters.create_machine(
+                    pnp=self.pnp,
+                ),
+                images=images,
+            )
+
             jobs_ = jobs.Service.create_with_file_store(self.app_paths.config)
 
             current_job = job.Service.create_with_initial_job(
@@ -169,6 +181,7 @@ class App:
             self._services = Services(
                 settings=settings_,
                 images=images,
+                setup_wizard=setup_wizard_,
                 job=current_job,
                 jobs=jobs_,
                 feeders=feeders_,
@@ -225,6 +238,17 @@ class App:
         self._set_state(appstate)
 
     def _setup_events(self):
+        def handle_setup_wizard_done(setup_wizard_: setup_wizard.SetupWizard, outcome: setup_wizard.Outcome):
+            self.log.info("setup wizard done")
+
+            if (mode := self.get_state().mode) != Mode.SETUP_WIZARD:
+                self.log.warning(f"setup wizard done but not in setup wizard mode, current mode: {mode}")
+                return
+
+            self._change_mode(Mode.EDIT_SETTINGS)
+
+        self._services.setup_wizard.on_done(handle_setup_wizard_done)
+
         def handle_preflight_done(preflight_: preflight.Preflight, outcome: preflight.Outcome):
             self.log.info("preflight done")
 
@@ -268,6 +292,19 @@ class App:
             Mode.EDIT_JOB,
         )
         self._change_mode(Mode.EDIT_SETTINGS)
+
+    def start_setup_wizard(self):
+        with self.context() as svcs:
+            self.get_state().mode.assert_in(
+                Mode.EDIT_SETTINGS,
+                Mode.MANAGE_JOBS,
+            )
+
+            svcs.setup_wizard.setup()
+
+            self._change_mode(Mode.SETUP_WIZARD)
+
+            svcs.setup_wizard.start()
 
     def manage_jobs(self):
         """Saves the current job and move the app back to manage jobs mode."""

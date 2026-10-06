@@ -38,6 +38,10 @@ class AppController:
         self.app.edit_settings()
 
     @rpc.method
+    def start_setup_wizard(self) -> None:
+        self.app.start_setup_wizard()
+
+    @rpc.method
     def manage_jobs(self) -> None:
         self.app.manage_jobs()
 
