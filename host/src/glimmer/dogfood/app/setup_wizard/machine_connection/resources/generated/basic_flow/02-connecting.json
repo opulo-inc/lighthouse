@@ -1,0 +1,7 @@
+{
+  "state": "connecting",
+  "port": "/example/serial",
+  "result": null,
+  "is_done": false,
+  "outcome": "not_done"
+}

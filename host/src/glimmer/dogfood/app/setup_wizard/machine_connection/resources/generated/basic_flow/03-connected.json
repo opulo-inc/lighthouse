@@ -1,0 +1,9 @@
+{
+  "state": "connected",
+  "port": "/example/serial",
+  "result": {
+    "value": "stub connection"
+  },
+  "is_done": false,
+  "outcome": "not_done"
+}

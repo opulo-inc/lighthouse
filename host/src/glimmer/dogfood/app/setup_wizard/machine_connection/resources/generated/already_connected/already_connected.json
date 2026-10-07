@@ -1,0 +1,9 @@
+{
+  "state": "connected",
+  "port": null,
+  "result": {
+    "value": "already connected"
+  },
+  "is_done": false,
+  "outcome": "not_done"
+}

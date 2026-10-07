@@ -1,0 +1,20 @@
+{
+  "state": "not_connected",
+  "port": null,
+  "result": {
+    "error": {
+      "type": "RuntimeError",
+      "module": "builtins",
+      "string": "connection failed",
+      "repr": "RuntimeError(...ction failed')",
+      "notes": null,
+      "stack": null,
+      "cause": null,
+      "context": null,
+      "exceptions": null,
+      "suppress_context": false
+    }
+  },
+  "is_done": false,
+  "outcome": "not_done"
+}
