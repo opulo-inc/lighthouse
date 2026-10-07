@@ -63,8 +63,6 @@ async def test_full_flow(context: Context):
     result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
     assert result.current_step == "mechanical_home"
 
-    return
-
     result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
     assert result.is_optional is False, "mechanical home should not be optional"
     assert result.state == "prepared", "mechanical home step should have already disabled steppers"
@@ -81,6 +79,8 @@ async def test_full_flow(context: Context):
     assert result.steps[0].state == "completed", "should be completed"
 
     assert context.pnp.is_homed(), "PNP should be homed after mechanical home step"
+
+    return
 
     #
     # VISUAL HOME
