@@ -10,7 +10,7 @@ import pydantic
 from loglady import CapturedException
 
 from glimmer.common.events import Emitter
-from glimmer.common.simple_observable_state import SimpleObservableState
+from glimmer.common.simple_observable_state import Getter, SimpleObservableState, Updater
 from glimmer.common.threading.promise import Promise
 
 
@@ -28,6 +28,8 @@ class IGCodeIO(Protocol):
     def state(self) -> GCodeIOState: ...
 
     def send(self, cmd: str) -> Promise[str]: ...
+
+    def disconnect(self) -> None: ...
 
 
 class GCodeIOError(IOError):
@@ -52,6 +54,8 @@ class GCodeIOStub(IGCodeIO):
 
     requests: list[str]
     responses: list[str]
+    _state: Getter[GCodeIOState]
+    _update_state: Updater[GCodeIOState]
 
     def __init__(self):
         super().__init__()
@@ -59,7 +63,7 @@ class GCodeIOStub(IGCodeIO):
         self.responses = []
         self.on_connected = Emitter()
         self.on_disconnected = Emitter()
-        self.state, _, _, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
+        self._state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
 
     @override
     def send(self, cmd: str) -> Promise[str]:
@@ -67,3 +71,8 @@ class GCodeIOStub(IGCodeIO):
         p = Promise[str]()
         p.resolve(self.responses.pop(0))
         return p
+
+    @override
+    def disconnect(self) -> None:
+        self._update_state(connected=False)
+        self.on_disconnected.emit(None)

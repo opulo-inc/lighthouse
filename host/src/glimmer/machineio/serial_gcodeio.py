@@ -91,6 +91,7 @@ class SerialGCodeIO(IGCodeIO):
         self._update_state(connected=self._connected, port=self._serialio.name, error=None)
         self.on_connected.emit(serial.name)
 
+    @override
     def disconnect(self, reason: Exception | None = None):
         if self._lock.locked():
             return
