@@ -81,8 +81,7 @@ class LumenMachineIO(IMachineIO):
 
     @override
     def shutdown(self):
-        if self._gcodeio.connected():
-            self._gcodeio.disconnect()
+        self.disconnect()
 
     @override
     def connect(self, port: str | None = None):
@@ -94,6 +93,10 @@ class LumenMachineIO(IMachineIO):
             self._log.success(f"connected to serial port at {port}")
         else:
             self._log.warning("not connected, no port available")
+
+    @override
+    def disconnect(self):
+        self._gcodeio.disconnect()
 
     def _find_serial_port(self) -> str | None:
         """Attempts to find the Lumen motherboard's serial port, also automatically detects a running simulator's port

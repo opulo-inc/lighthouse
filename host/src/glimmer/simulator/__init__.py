@@ -6,7 +6,6 @@ from .dotrun import RunningInstance, get_running_instance
 from .fixtures import (
     VirtualSerialSimulatorFixture,
     VirtualSerialSimulatorGCodeIOFixture,
-    VirtualSerialSimulatorIOFixture,
     VirtualSerialSimulatorMachineIOFixture,
     VirtualSerialSimulatorShellFixture,
 )
@@ -65,7 +64,6 @@ __all__ = [
     "VirtualSerialShell",
     "VirtualSerialSimulatorFixture",
     "VirtualSerialSimulatorGCodeIOFixture",
-    "VirtualSerialSimulatorIOFixture",
     "VirtualSerialSimulatorMachineIOFixture",
     "VirtualSerialSimulatorShellFixture",
     "Visualizer",
