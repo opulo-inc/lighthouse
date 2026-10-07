@@ -66,6 +66,10 @@ class GCodeIOStub(IGCodeIO):
         self._state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
 
     @override
+    def state(self) -> GCodeIOState:
+        return self._state()
+
+    @override
     def send(self, cmd: str) -> Promise[str]:
         self.requests.append(cmd)
         p = Promise[str]()
