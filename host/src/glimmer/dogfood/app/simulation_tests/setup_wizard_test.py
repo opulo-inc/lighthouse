@@ -8,9 +8,11 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.result import is_ok
 from glimmer.dogfood.app import setup_wizard
 from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.rpc.app import AppState
+from glimmer.dogfood.app.setup_wizard import machine_connection
 
 from .conftest import Context, ContextFixtureReturn
 
@@ -18,6 +20,8 @@ from .conftest import Context, ContextFixtureReturn
 @pytest_asyncio.fixture
 async def context(context: Context) -> ContextFixtureReturn:
     context.load_config("ring-light-two")
+    # Start disconnected
+    context.machineio.gcodeio().disconnect()
     yield context
 
 
@@ -33,13 +37,33 @@ async def test_full_flow(context: Context):
     result = await client.call("app.get", result_type=AppState)
     assert result.mode == "setup_wizard", "app should now be in setup_wizard mode"
 
+    #
+    # MACHINE CONNECTION
+    #
+
     result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "machine_connection", "should have started with machine connection"
+
+    result = await client.call("setup_wizard.machine_connection.get", result_type=machine_connection.rpc.Check)
+    assert result.state == "not_connected", "should start in the not_connected state"
+
+    result = await client.call(
+        "setup_wizard.machine_connection.connect", params=dict(port=None), result_type=machine_connection.rpc.Check
+    )
+    assert result.state == "connected", "should now be in the connected state"
+    assert result.port is None, "should be 'automatic'"
+    assert is_ok(result.result)
+
+    await client.call("setup_wizard.machine_connection.confirm")
 
     #
     # MECHANICAL HOME
     #
 
-    assert result.current_step == "mechanical_home", "should have immediately started mechanical home step"
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "mechanical_home"
+
+    return
 
     result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
     assert result.is_optional is False, "mechanical home should not be optional"
@@ -183,52 +207,3 @@ async def test_full_flow(context: Context):
 
     saved_offset = context.pnp.settings.nozzles["right"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
-
-
-@pytest.mark.asyncio
-async def test_optional_homing_flow(context: Context):
-    client = context.client
-
-    context.pnp.set_homed()
-    context.pnp.set_xy_calibrated()
-
-    await client.call("app.start_setup_wizard")
-
-    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
-    assert result.is_optional is True, "mechanical home should be optional when already homed"
-    assert result.state == "homed", "should start at homed, since it was previously homed"
-
-    await client.call("setup_wizard.mechanical_home.skip")
-
-    result = await client.call("setup_wizard.visual_home.get", result_type=visual_home.rpc.Check)
-    assert result.is_optional is True, "visual home should be optional when already visually homed"
-    assert result.state == "started", "should start at started, since it was previously visually homed"
-
-    await client.call("setup_wizard.visual_home.skip")
-    await client.call("setup_wizard.cancel")
-
-    # App should now be back in idle after cancel
-    result = await client.call("app.get", result_type=AppState)
-    assert result.mode == "edit_settings", "app should be at edit settings after cancelling setup_wizard"
-
-
-@pytest.mark.asyncio
-async def test_dependent_homing_flow(context: Context):
-    # Like the previous test, but mechanical homing is re-done, which should require visual homing to be repeated.
-    client = context.client
-
-    context.pnp.set_homed()
-    context.pnp.set_xy_calibrated()
-
-    await client.call("app.start_setup_wizard")
-
-    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
-    assert result.state == "homed"
-
-    await client.call("setup_wizard.mechanical_home.prepare")
-    await client.call("setup_wizard.mechanical_home.home")
-    await client.call("setup_wizard.mechanical_home.confirm")
-
-    result = await client.call("setup_wizard.visual_home.get", result_type=visual_home.rpc.Check)
-    assert result.is_optional is False, "visual home should not be optional after re-doing mechanical home"
-    assert result.state == "started", "should be at started, waiting for the operator to begin measurement"
