@@ -14,9 +14,12 @@ from glimmer.dogfood.app.checks import (
     visual_home,
 )
 
+from . import machine_connection
+
 
 @dataclass(kw_only=True, slots=True, frozen=True, repr=False)
 class Machine:
+    machine_connection: machine_connection.IMachine
     mechanical_home: mechanical_home.IMachine
     visual_home: visual_home.IMachine
     primary_nozzle: primary_nozzle.IMachine
@@ -26,6 +29,7 @@ class Machine:
 
 def create_machine_stub() -> Machine:
     return Machine(
+        machine_connection=machine_connection.create_machine_stub(),
         mechanical_home=mechanical_home.create_machine_stub(),
         visual_home=visual_home.create_machine_stub(),
         primary_nozzle=primary_nozzle.create_machine_stub(),

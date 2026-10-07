@@ -11,10 +11,10 @@ import pytest_asyncio
 
 from glimmer.dogfood.app import managed_images, service_context
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.checks import mechanical_home
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common import store as storepkg
 
+from . import machine_connection
 from . import model as m
 from .machine import Machine, create_machine_stub
 from .rpc import SetupWizard, create_controllers
@@ -63,6 +63,6 @@ async def test_get(client: rpc.TestClient):
     assert check.is_cancelled is False
     assert check.is_completed is False
 
-    mech_home_check = await client.call("mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    check = await client.call("machine_connection.get", result_type=machine_connection.rpc.Check)
 
-    assert mech_home_check is not None
+    assert check is not None

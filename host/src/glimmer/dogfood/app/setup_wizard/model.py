@@ -17,8 +17,15 @@ from glimmer.dogfood.app.checks import (
     visual_home,
 )
 
+from . import machine_connection
+
 type Step = (
-    mechanical_home.Check | visual_home.Check | primary_nozzle.Check | secondary_nozzle.Check | bottom_camera.Check
+    machine_connection.Check
+    | mechanical_home.Check
+    | visual_home.Check
+    | primary_nozzle.Check
+    | secondary_nozzle.Check
+    | bottom_camera.Check
     # TODO: Review
 )
 
@@ -33,6 +40,7 @@ class Outcome(StateEnum):
 class SetupWizard:
     outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)
 
+    machine_connection: machine_connection.Check = field(init=False, default_factory=machine_connection.Check)
     mechanical_home: mechanical_home.Check = field(init=False, default_factory=mechanical_home.Check)
     visual_home: visual_home.Check = field(init=False, default_factory=visual_home.Check)
     primary_nozzle: primary_nozzle.Check = field(init=False, default_factory=primary_nozzle.Check)
@@ -44,6 +52,7 @@ class SetupWizard:
 
     @property
     def steps(self) -> Iterable[Step]:
+        yield self.machine_connection
         yield self.mechanical_home
         yield self.visual_home
         yield self.primary_nozzle

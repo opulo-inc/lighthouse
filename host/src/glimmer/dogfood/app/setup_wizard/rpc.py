@@ -22,6 +22,7 @@ from glimmer.dogfood.app.service_context import IServiceContext, create_child
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
 
+from . import machine_connection
 from . import model as m
 from .service import IReadOnlyService, Service
 
@@ -34,6 +35,10 @@ def create_controllers(
     yield Controller(
         ctx=ctx,
         ro_ctx=ro_ctx,
+    )
+    yield machine_connection.rpc.Controller(
+        ctx=create_child(ctx, lambda svc: svc.machine_connection),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.machine_connection),
     )
     yield mechanical_home.rpc.Controller(
         ctx=create_child(ctx, lambda svc: svc.mechanical_home),

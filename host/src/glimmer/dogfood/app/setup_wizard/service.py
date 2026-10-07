@@ -21,15 +21,17 @@ from glimmer.dogfood.app.checks import (
 )
 from glimmer.dogfood.common import store
 
+from . import machine_connection
 from .machine import Machine
 from .model import Outcome, SetupWizard
 
 type CheckService = (
-    bottom_camera.Service
+    machine_connection.Service
     | mechanical_home.Service
-    | primary_nozzle.Service
-    | secondary_nozzle.Service
     | visual_home.Service
+    | primary_nozzle.Service
+    | bottom_camera.Service
+    | secondary_nozzle.Service
 )
 
 
@@ -41,6 +43,7 @@ class IReadOnlyService(Protocol):
 
     def get(self) -> SetupWizard: ...
 
+    machine_connection: Final[machine_connection.IReadOnlyService]
     mechanical_home: Final[mechanical_home.IReadOnlyService]
     visual_home: Final[visual_home.IReadOnlyService]
     primary_nozzle: Final[primary_nozzle.IReadOnlyService]
@@ -59,6 +62,7 @@ class Service:
     on_changed: Final[Emitter[SetupWizard]] = field(default_factory=Emitter)
     on_done: Final[Emitter[SetupWizard, Outcome]] = field(default_factory=Emitter)
 
+    machine_connection: machine_connection.Service = field(init=False)
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
     primary_nozzle: primary_nozzle.Service = field(init=False)
@@ -69,6 +73,17 @@ class Service:
     def __post_init__(self):
         def _handle_step_done(check: Any):
             self.advance()
+
+        self.machine_connection = machine_connection.Service(
+            store=store.singleton.ChildStore(
+                parent=self.store,
+                to_child=lambda setup_wizard: setup_wizard.machine_connection,
+                to_parent=lambda setup_wizard, check: setattr(setup_wizard, "machine_connection", check),
+            ),
+            machine=self.machine.machine_connection,
+            settings=self.settings,
+        )
+        self.machine_connection.on_done(_handle_step_done)
 
         self.mechanical_home = mechanical_home.Service(
             store=store.singleton.ChildStore(
@@ -153,6 +168,9 @@ class Service:
             return None
 
         match step:
+            case machine_connection.Check():
+                return self.machine_connection
+
             case mechanical_home.Check():
                 return self.mechanical_home
 
@@ -185,10 +203,10 @@ class Service:
             # TODO: This logic should probably live in the model.
             current_step = wizard.current_step
 
-            if not isinstance(current_step, mechanical_home.Check):
+            if not isinstance(current_step, machine_connection.Check):
                 raise InvalidStateError()
 
-            current_step.state.assert_in(mechanical_home.State.INITIAL)
+            current_step.state.assert_in(machine_connection.State.INITIAL)
 
             service = self.advance()
 
