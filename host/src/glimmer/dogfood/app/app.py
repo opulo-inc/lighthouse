@@ -126,6 +126,7 @@ class App:
             setup_wizard_ = setup_wizard.Service(
                 settings=settings_,
                 machine=setup_wizard_machine_adapters.create_machine(
+                    machineio=self.machineio,
                     pnp=self.pnp,
                 ),
                 images=images,
