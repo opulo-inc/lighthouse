@@ -1,0 +1,13 @@
+{
+  "state": "connected",
+  "top_device": "/example/top",
+  "bottom_device": "/example/bottom",
+  "top_status": {
+    "value": "stub top connection"
+  },
+  "bottom_status": {
+    "value": "stub bottom connection"
+  },
+  "is_done": false,
+  "outcome": "not_done"
+}

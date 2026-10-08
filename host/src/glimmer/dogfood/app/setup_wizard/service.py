@@ -21,12 +21,13 @@ from glimmer.dogfood.app.checks import (
 )
 from glimmer.dogfood.common import store
 
-from . import machine_connection
+from . import camera_connection, machine_connection
 from .machine import Machine
 from .model import Outcome, SetupWizard
 
 type CheckService = (
     machine_connection.Service
+    | camera_connection.Service
     | mechanical_home.Service
     | visual_home.Service
     | primary_nozzle.Service
@@ -44,6 +45,7 @@ class IReadOnlyService(Protocol):
     def get(self) -> SetupWizard: ...
 
     machine_connection: Final[machine_connection.IReadOnlyService]
+    camera_connection: Final[camera_connection.IReadOnlyService]
     mechanical_home: Final[mechanical_home.IReadOnlyService]
     visual_home: Final[visual_home.IReadOnlyService]
     primary_nozzle: Final[primary_nozzle.IReadOnlyService]
@@ -63,6 +65,7 @@ class Service:
     on_done: Final[Emitter[SetupWizard, Outcome]] = field(default_factory=Emitter)
 
     machine_connection: machine_connection.Service = field(init=False)
+    camera_connection: camera_connection.Service = field(init=False)
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
     primary_nozzle: primary_nozzle.Service = field(init=False)
@@ -84,6 +87,17 @@ class Service:
             settings=self.settings,
         )
         self.machine_connection.on_done(_handle_step_done)
+
+        self.camera_connection = camera_connection.Service(
+            store=store.singleton.ChildStore(
+                parent=self.store,
+                to_child=lambda setup_wizard: setup_wizard.camera_connection,
+                to_parent=lambda setup_wizard, check: setattr(setup_wizard, "camera_connection", check),
+            ),
+            machine=self.machine.camera_connection,
+            settings=self.settings,
+        )
+        self.camera_connection.on_done(_handle_step_done)
 
         self.mechanical_home = mechanical_home.Service(
             store=store.singleton.ChildStore(
@@ -170,6 +184,9 @@ class Service:
         match step:
             case machine_connection.Check():
                 return self.machine_connection
+
+            case camera_connection.Check():
+                return self.camera_connection
 
             case mechanical_home.Check():
                 return self.mechanical_home

@@ -12,7 +12,7 @@ from glimmer.common.result import is_ok
 from glimmer.dogfood.app import setup_wizard
 from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.rpc.app import AppState
-from glimmer.dogfood.app.setup_wizard import machine_connection
+from glimmer.dogfood.app.setup_wizard import camera_connection, machine_connection
 
 from .conftest import Context, ContextFixtureReturn
 
@@ -55,6 +55,20 @@ async def test_full_flow(context: Context):
     assert is_ok(result.result)
 
     await client.call("setup_wizard.machine_connection.confirm")
+
+    #
+    # CAMERA CONNECTION
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "camera_connection", "should have moved on to camera connection step"
+
+    # TODO: We would eventually want to test this with disconnected cameras, but at the moment this isn't even hitting
+    # the real cameraio, it's hitting the CameraIOShell/Stub, so it wouldn't exercise those things anyway.
+    result = await client.call("setup_wizard.camera_connection.get", result_type=camera_connection.rpc.Check)
+    print(result)
+    assert result.state == "connected", "should be in the connected state since simulator cameras are available"
+
+    await client.call("setup_wizard.camera_connection.confirm")
 
     #
     # MECHANICAL HOME

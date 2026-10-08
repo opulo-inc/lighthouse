@@ -1,0 +1,9 @@
+{
+  "state": "initial",
+  "top_device": null,
+  "bottom_device": null,
+  "top_status": null,
+  "bottom_status": null,
+  "is_done": false,
+  "outcome": "not_done"
+}

@@ -1,0 +1,35 @@
+{
+  "state": "not_connected",
+  "top_device": null,
+  "bottom_device": null,
+  "top_status": {
+    "error": {
+      "type": "CameraError",
+      "module": "glimmer.cameraio.errors",
+      "string": "stub top connection failed",
+      "repr": "CameraError('...ction failed')",
+      "notes": null,
+      "stack": null,
+      "cause": null,
+      "context": null,
+      "exceptions": null,
+      "suppress_context": false
+    }
+  },
+  "bottom_status": {
+    "error": {
+      "type": "CameraError",
+      "module": "glimmer.cameraio.errors",
+      "string": "stub bottom connection failed",
+      "repr": "CameraError('...ction failed')",
+      "notes": null,
+      "stack": null,
+      "cause": null,
+      "context": null,
+      "exceptions": null,
+      "suppress_context": false
+    }
+  },
+  "is_done": false,
+  "outcome": "not_done"
+}

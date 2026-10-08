@@ -1,0 +1,9 @@
+{
+  "state": "connecting",
+  "top_device": "/example/top",
+  "bottom_device": "/example/bottom",
+  "top_status": null,
+  "bottom_status": null,
+  "is_done": false,
+  "outcome": "not_done"
+}
