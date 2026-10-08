@@ -7,6 +7,7 @@ from typing import override
 
 from glimmer.cameraio import CameraControls, CameraControlValues, CameraIOState, CameraName, ICameraIO, SnapshotError
 from glimmer.cameraio.cameraio import CameraIOSettings
+from glimmer.cameraio.types import CameraState
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.events import Emitter, IListenable
 from glimmer.simulator.simulator import Simulator
@@ -20,15 +21,23 @@ class CameraIOShell(ICameraIO):
     """
 
     simulator_: Simulator = field(repr=False)
-    state_: CameraIOState = field(default_factory=CameraIOState)
+    state_: CameraIOState = field(
+        default_factory=lambda: CameraIOState(
+            top=CameraState(
+                is_streaming=True,
+                stream_url="http://simulator.local/top",
+            ),
+            bottom=CameraState(
+                is_streaming=True,
+                stream_url="http://simulator.local/bottom",
+            ),
+        )
+    )
 
-    on_state_changed: IListenable[CameraIOState] = field(init=False, repr=False)
-
-    def __post_init__(self):
-        # TODO: HACK: Dummy event to please the ICameraIO interface, CameraIOShell doesn't change state or emit events,
-        # so this is fine for the time being, and it's mostly to patch over the CameraIO still using SimpleObservableState
-        # instead of more recent patterns like ChangeNotifier.
-        self.on_state_changed = Emitter()
+    # TODO: HACK: Dummy event to please the ICameraIO interface, CameraIOShell doesn't change state or emit events,
+    # so this is fine for the time being, and it's mostly to patch over the CameraIO still using SimpleObservableState
+    # instead of more recent patterns like ChangeNotifier.
+    on_state_changed: IListenable[CameraIOState] = field(init=False, repr=False, default_factory=Emitter)
 
     @override
     def state(self) -> CameraIOState:
@@ -59,3 +68,11 @@ class CameraIOShell(ICameraIO):
     @override
     def apply_settings(self, settings: CameraIOSettings | None = None):
         pass
+
+    @override
+    def connect_camera(self, camera_name: CameraName, device: str | None) -> CameraState:
+        raise NotImplementedError
+
+    @override
+    def list_devices(self):
+        return []
