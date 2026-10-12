@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Generator, Mapping, Sequence
+from collections.abc import Generator, Iterator, Mapping, Sequence
 from dataclasses import (
     _MISSING_TYPE,  # pyright: ignore[reportPrivateUsage]
     MISSING,
@@ -112,6 +112,9 @@ class ChangeSet:
 
     def __getitem__(self, key: str) -> Change:
         return self.changes[key]
+
+    def __iter__(self) -> Iterator[Change]:
+        return iter(self.changes.values())
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
