@@ -7,17 +7,24 @@
 import { watch } from "@glimmer/common/yrsa";
 import "@glimmer/elements";
 import { confirm, GlDialog, GlimmerElement, type ButtonClickEvent } from "@glimmer/elements";
-import { element, html, query, state } from "@glimmer/lit";
+import { element, html, query } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 import "@glimmer/workbenches/base";
 import { Formatters } from "../common/formatters";
 import "../components/cameras";
 import "../components/host-error";
-import type { ErrorLike } from "../components/host-error";
 import { actions as appActions } from "../stores/app";
 import type { LightRGBA, Vec2, Vec3 } from "./schema";
 import { default as styles } from "./settings.styles";
-import { actions, isBusy, isMutating, selectors, type SimplifiedSettings } from "./store";
+import {
+    actions,
+    isBusy,
+    isMutating,
+    store,
+    type ApplyActions,
+    type ApplyResult,
+    type SimplifiedSettings,
+} from "./store";
 
 @element
 export class DfSettings extends GlimmerElement {
@@ -29,16 +36,19 @@ export class DfSettings extends GlimmerElement {
     @watch(isBusy)
     accessor _isBusy!: boolean;
 
-    @watch(selectors.all)
+    @watch(store.leaves.settings)
     accessor _settings!: SimplifiedSettings;
 
-    /* TODO: This should honestly be provided by the RPC controller, so that refreshing the page shows the current
-     * error state. Fine for now. */
-    @state()
-    _error: ErrorLike | null = null;
+    @watch(store.leaves.apply_result)
+    accessor _applyResult!: ApplyResult | null;
+
+    @watch(store.leaves.pending_apply_actions)
+    accessor _pendingApplyActions!: ApplyActions | null;
 
     override render() {
-        const { _settings, _isBusy, _isMutating, _error } = this;
+        const { _settings, _isBusy, _isMutating, _applyResult } = this;
+
+        const err = _applyResult?.error;
 
         return html`
             <gl-tab-group>
@@ -361,20 +371,20 @@ export class DfSettings extends GlimmerElement {
                     </gl-tab-panel>
                 </form>
             </gl-tab-group>
-            <gl-dialog id="dialog" size="${_error ? "large" : "small"}">
+            <gl-dialog id="dialog" size="${err ? "large" : "small"}">
                 <gl-center grow>
                     <gl-stack align-items="center" ?hidden=${!_isMutating}>
                         <gl-icon class="big" spin optical-size="xl"></gl-icon>
                         <p>Saving settings...</p>
                     </gl-stack>
                     <gl-stack align-items="center" ?hidden=${!!_isMutating}>
-                        ${!_error
+                        ${!err
                             ? html`<p>Settings have been saved.</p>`
                             : html`<p>
                                       Error saving settings, this is usually because of incorrect port or camera device
                                       configuration. Double check and try again.
                                   </p>
-                                  <gl-host-error-details .error=${_error}></gl-host-error-details>`}
+                                  <gl-host-error-details .error=${err}></gl-host-error-details>`}
 
                         <gl-button ?disabled=${_isMutating} invoke-action="close" invoke-target="dialog">
                             OK
@@ -400,8 +410,6 @@ export class DfSettings extends GlimmerElement {
     }
 
     private async _handleSave(event: ButtonClickEvent) {
-        this._error = null;
-
         const { _form, _dialog } = this;
 
         if (!_form.checkValidity()) {
@@ -431,13 +439,7 @@ export class DfSettings extends GlimmerElement {
 
         _dialog.show();
 
-        try {
-            const result = await actions.saveAndApply(data as unknown as SimplifiedSettings);
-            console.log("settings saved successfully", result);
-        } catch (err) {
-            this._error = err as ErrorLike;
-            console.error("failed to save settings", err);
-        }
+        await actions.saveAndApply(data as unknown as SimplifiedSettings);
     }
 }
 

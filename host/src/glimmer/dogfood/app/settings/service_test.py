@@ -37,13 +37,14 @@ def test_full_round_trip(service: Service):
 
 
 def test_modify_simplified(service: Service):
-    simplified = service.get()
+    simplified = service.simplified()
     simplified.park_position = Vec2(42, 24)
 
-    _, actions = service.save(simplified)
+    actions = service.save(simplified).pending_apply_actions
 
     updated_settings = service.load_full()
     assert updated_settings is not None
     assert updated_settings.pnp.park_position == Vec2(42, 24)
 
+    assert actions is not None
     assert actions.update_pnp is True

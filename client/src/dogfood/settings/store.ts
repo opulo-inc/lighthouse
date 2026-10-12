@@ -6,73 +6,77 @@
 
 import { create } from "@glimmer/rpc/controller";
 
-import { type SaveResponse, type SimplifiedSettings } from "./schema";
+import { type ApplyActions, type ApplyResult, type SettingsState, type SimplifiedSettings } from "./schema";
 
-export type { SaveResponse, SimplifiedSettings };
+export type { ApplyActions, ApplyResult, SettingsState, SimplifiedSettings };
 
-const { store, query, mutate, isBusy, isMutating } = create<SimplifiedSettings>("settings", {
-    serial_port: null,
-    axes_limits_low: [0, 0, 0],
-    axes_limits_high: [0, 0, 0],
-    velocity_mm_s: 0,
-    acceleration_mm_s2: 0,
-    safe_z: 0,
-    park_position: [0, 0],
-    discard_position: [0, 0],
-    staging_plate_z: 0,
-    workplane_z: 0,
-    pick_dwell_time: 0,
-    place_dwell_time: 0,
-    left_nozzle_offset: [0, 0],
-    right_nozzle_offset: [0, 0],
-    nominal_homing_fiducial_position: [0, 0],
-    top_camera_device: null,
-    top_camera_rotation: 0,
-    top_camera_flip_horizontal: false,
-    top_camera_flip_vertical: false,
-    top_camera_exposure: null,
-    top_camera_gain: null,
-    top_camera_gamma: null,
-    top_camera_brightness: null,
-    top_camera_contrast: null,
-    top_camera_saturation: null,
-    top_camera_pixels_per_mm: 0,
-    top_camera_settle_time: 0,
-    top_camera_focal_z: 0,
-    top_camera_light: [0, 0, 0, 0],
-    bottom_camera_device: null,
-    bottom_camera_rotation: 0,
-    bottom_camera_flip_horizontal: false,
-    bottom_camera_flip_vertical: false,
-    bottom_camera_exposure: null,
-    bottom_camera_gain: null,
-    bottom_camera_gamma: null,
-    bottom_camera_brightness: null,
-    bottom_camera_contrast: null,
-    bottom_camera_saturation: null,
-    bottom_camera_pixels_per_mm: 0,
-    bottom_camera_settle_time: 0,
-    bottom_camera_focal_z: 0,
-    bottom_camera_position: [0, 0],
-    bottom_camera_light: [0, 0, 0, 0],
+const { store, query, mutate, isBusy, isMutating } = create<SettingsState>("settings", {
+    apply_result: null,
+    pending_apply_actions: null,
+    settings: {
+        serial_port: null,
+        axes_limits_low: [0, 0, 0],
+        axes_limits_high: [0, 0, 0],
+        velocity_mm_s: 0,
+        acceleration_mm_s2: 0,
+        safe_z: 0,
+        park_position: [0, 0],
+        discard_position: [0, 0],
+        staging_plate_z: 0,
+        workplane_z: 0,
+        pick_dwell_time: 0,
+        place_dwell_time: 0,
+        left_nozzle_offset: [0, 0],
+        right_nozzle_offset: [0, 0],
+        nominal_homing_fiducial_position: [0, 0],
+        top_camera_device: null,
+        top_camera_rotation: 0,
+        top_camera_flip_horizontal: false,
+        top_camera_flip_vertical: false,
+        top_camera_exposure: null,
+        top_camera_gain: null,
+        top_camera_gamma: null,
+        top_camera_brightness: null,
+        top_camera_contrast: null,
+        top_camera_saturation: null,
+        top_camera_pixels_per_mm: 0,
+        top_camera_settle_time: 0,
+        top_camera_focal_z: 0,
+        top_camera_light: [0, 0, 0, 0],
+        bottom_camera_device: null,
+        bottom_camera_rotation: 0,
+        bottom_camera_flip_horizontal: false,
+        bottom_camera_flip_vertical: false,
+        bottom_camera_exposure: null,
+        bottom_camera_gain: null,
+        bottom_camera_gamma: null,
+        bottom_camera_brightness: null,
+        bottom_camera_contrast: null,
+        bottom_camera_saturation: null,
+        bottom_camera_pixels_per_mm: 0,
+        bottom_camera_settle_time: 0,
+        bottom_camera_focal_z: 0,
+        bottom_camera_position: [0, 0],
+        bottom_camera_light: [0, 0, 0, 0],
+    },
 });
 
 export { isBusy, isMutating, store };
 
 export const selectors = {
-    all: store.select((state: SimplifiedSettings) => state),
+    all: store.select((state: SettingsState) => state),
 };
 
 export const actions = {
     async get() {
-        return await query<SimplifiedSettings>("get");
+        return await query<SettingsState>("get");
     },
 
     async save(settings: SimplifiedSettings) {
-        return await mutate<SaveResponse>("save", { settings });
+        return await mutate<SettingsState>("save", { settings });
     },
 
     async saveAndApply(settings: SimplifiedSettings) {
-        return await mutate<SimplifiedSettings>("save_and_apply", { settings });
+        return await mutate<SettingsState>("save_and_apply", { settings });
     },
 };

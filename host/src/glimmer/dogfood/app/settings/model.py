@@ -6,9 +6,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from loglady import CapturedException
+
 from glimmer.cameraio.cameraio import CameraIOSettings
 from glimmer.common import dataclasses_ext
 from glimmer.common.geometry import BBox3, Vec2, Vec3
+from glimmer.common.result import Err, Ok, Result
 from glimmer.machineio.lumen_machineio import LumenMachineIOSettings
 from glimmer.machineio.motion_controller import LightRGBA
 from glimmer.pnp.types import PickAndPlaceSettings
@@ -227,3 +230,57 @@ class ApplyActions:
             update_cameraio=True,
             update_pnp=True,
         )
+
+    def __or__(self, other: ApplyActions) -> ApplyActions:
+        return ApplyActions(
+            restart_machineio=self.restart_machineio or other.restart_machineio,
+            update_machineio=self.update_machineio or other.update_machineio,
+            update_cameraio=self.update_cameraio or other.update_cameraio,
+            update_pnp=self.update_pnp or other.update_pnp,
+        )
+
+
+type ApplyResult = Result[ApplyActions, CapturedException]
+
+
+@dataclass(kw_only=True, slots=True)
+class SettingsState:
+    full: FullSettings = field(default_factory=FullSettings)
+
+    @property
+    def simplified(self) -> SimplifiedSettings:
+        return SimplifiedSettings.create_from_settings(self.full)
+
+    pending_apply_actions: ApplyActions | None = None
+    apply_result: ApplyResult | None = None
+
+    def update_from_simplified(self, simplified: SimplifiedSettings) -> FullSettings:
+        actions = simplified.apply(self.full)
+        self.add_pending_actions(actions)
+        return self.full
+
+    def add_pending_actions(self, actions: ApplyActions) -> ApplyActions:
+        if self.pending_apply_actions is None:
+            self.pending_apply_actions = actions
+        else:
+            self.pending_apply_actions |= actions
+        return self.pending_apply_actions
+
+    def start_apply(self):
+        self.apply_result = None
+        if self.pending_apply_actions is None:
+            self.pending_apply_actions = ApplyActions.all()
+        return self.full, self.pending_apply_actions
+
+    def finish_apply(self, result: Result[None, ExceptionGroup]) -> ApplyResult:
+        actions = self.pending_apply_actions or ApplyActions.all()
+
+        match result:
+            case Ok():
+                self.apply_result = None
+                self.pending_apply_actions = None
+                self.apply_result = Ok(actions)
+            case Err(e):
+                self.apply_result = Err(CapturedException.create(e))
+
+        return self.apply_result

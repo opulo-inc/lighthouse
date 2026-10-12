@@ -13,8 +13,7 @@ from glimmer.common.geometry import Vec2, Vec3
 
 from .model import SimplifiedSettings
 
-V2: Final[SimplifiedSettings] = replace(
-    SimplifiedSettings.create_default(),
+V2_OVERRIDES: Final = dict(
     axes_limits_high=Vec3(515, 480, 63),
     velocity_mm_s=33.3,
     acceleration_mm_s2=66.6,
@@ -36,9 +35,9 @@ V2: Final[SimplifiedSettings] = replace(
     bottom_camera_focal_z=61.0,
     bottom_camera_position=Vec2(217.542, 133.686),
 )
+V2_SETTINGS: Final[SimplifiedSettings] = replace(SimplifiedSettings.create_default(), **V2_OVERRIDES)
 
-V3: Final[SimplifiedSettings] = replace(
-    SimplifiedSettings.create_default(),
+V3_OVERRIDES: Final = dict(
     velocity_mm_s=200,
     acceleration_mm_s2=1000,
     park_position=Vec2(0, 0),
@@ -57,8 +56,9 @@ V3: Final[SimplifiedSettings] = replace(
     bottom_camera_position=Vec2(218.175, 143.524),
 )
 
-V4: Final[SimplifiedSettings] = replace(
-    SimplifiedSettings.create_default(),
+V3_SETTINGS: Final[SimplifiedSettings] = replace(SimplifiedSettings.create_default(), **V3_OVERRIDES)
+
+V4_OVERRIDES: Final = dict(
     velocity_mm_s=200.0,
     acceleration_mm_s2=1000.0,
     park_position=Vec2(302, 412),
@@ -77,9 +77,9 @@ V4: Final[SimplifiedSettings] = replace(
     bottom_camera_position=Vec2(218.151, 151.439),
 )
 
+V4_SETTINGS: Final[SimplifiedSettings] = replace(SimplifiedSettings.create_default(), **V4_OVERRIDES)
 
-V4_1: Final[SimplifiedSettings] = replace(
-    SimplifiedSettings.create_default(),
+V4_1_OVERRIDES: Final = dict(
     velocity_mm_s=200.0,
     acceleration_mm_s2=1000.0,
     park_position=Vec2(302, 412),
@@ -98,13 +98,24 @@ V4_1: Final[SimplifiedSettings] = replace(
     bottom_camera_position=Vec2(218.151, 151.439),
 )
 
-LATEST: Final[SimplifiedSettings] = V4_1
+V4_1_SETTINGS: Final[SimplifiedSettings] = replace(SimplifiedSettings.create_default(), **V4_1_OVERRIDES)
+
+LATEST_OVERRIDES = V4_1_OVERRIDES
+LATEST_SETTINGS: Final[SimplifiedSettings] = V4_1_SETTINGS
 
 
-MAP: Final[Mapping[str, SimplifiedSettings]] = {
-    "v2": V2,
-    "v3": V3,
-    "v4": V4,
-    "v4_1": V4_1,
-    "latest": LATEST,
+OVERRIDES: Final[Mapping[str, Mapping]] = {
+    "v2": V2_OVERRIDES,
+    "v3": V3_OVERRIDES,
+    "v4": V4_OVERRIDES,
+    "v4_1": V4_1_OVERRIDES,
+    "latest": LATEST_OVERRIDES,
+}
+
+SETTINGS: Final[Mapping[str, SimplifiedSettings]] = {
+    "v2": V2_SETTINGS,
+    "v3": V3_SETTINGS,
+    "v4": V4_SETTINGS,
+    "v4_1": V4_1_SETTINGS,
+    "latest": LATEST_SETTINGS,
 }

@@ -7,12 +7,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.result import unwrap
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 
-from .model import ApplyActions, SimplifiedSettings
+from . import model as m
 from .service import IReadOnlyService, Service
 
 
@@ -26,30 +25,40 @@ class Controller:
     def changed(self, notify):
         with self.ro_ctx() as svc:
             on_changed = svc.on_changed
-            notify(svc.get())
+            notify(SettingsState.from_model(svc.get()))
 
-        def handle_changed(settings: SimplifiedSettings):
-            notify(settings)
+        def handle_changed(state: m.SettingsState):
+            notify(SettingsState.from_model(state))
 
         return on_changed(handle_changed)
 
     @rpc.method
-    async def get(self) -> SimplifiedSettings:
+    async def get(self) -> SettingsState:
         with self.ro_ctx() as svc:
-            return svc.get()
+            return SettingsState.from_model(svc.get())
 
     @rpc.method
-    async def save(self, settings: SimplifiedSettings) -> SaveResponse:
+    async def save(self, settings: m.SimplifiedSettings) -> SettingsState:
         with self.ctx() as svc:
-            settings, apply_actions = svc.save(settings)
-            return SaveResponse(settings=settings, apply_actions=apply_actions)
+            state = svc.save(settings)
+            return SettingsState.from_model(state)
 
     @rpc.method
-    async def save_and_apply(self, settings: SimplifiedSettings) -> SimplifiedSettings:
+    async def save_and_apply(self, settings: m.SimplifiedSettings) -> SettingsState:
         with self.ctx() as svc:
-            return unwrap(svc.save_and_apply(settings))
+            svc.save_and_apply(settings)
+            return SettingsState.from_model(svc.get())
 
 
-class SaveResponse(Schema, frozen=True):
-    settings: SimplifiedSettings
-    apply_actions: ApplyActions
+class SettingsState(Schema, frozen=True):
+    settings: m.SimplifiedSettings
+    pending_apply_actions: m.ApplyActions | None = None
+    apply_result: m.ApplyResult | None = None
+
+    @classmethod
+    def from_model(cls, state: m.SettingsState) -> SettingsState:
+        return cls(
+            settings=state.simplified,
+            pending_apply_actions=state.pending_apply_actions,
+            apply_result=state.apply_result,
+        )

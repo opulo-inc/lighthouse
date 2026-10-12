@@ -11,11 +11,17 @@ import type { SimplifiedSettings } from "./store";
 
 export default {
     default: {
-        setup({ stub }) {
+        setup({ stub, notify }) {
             stub("settings.save_and_apply", async (req) => {
                 console.log("Stub called with request:", req);
+                const settings = (req.params as { settings: SimplifiedSettings }).settings;
                 await wait(2000);
-                return { result: (req.params as { settings: SimplifiedSettings }).settings };
+                notify({
+                    name: "settings.changed",
+                    value: { settings, apply_result: { value: "ok" } },
+                    ts: 1,
+                });
+                return;
             });
         },
         render() {
@@ -23,10 +29,17 @@ export default {
         },
     },
     error: {
-        setup({ stub }) {
+        setup({ stub, notify }) {
             stub("settings.save_and_apply", async (req) => {
+                console.log("Stub called with request:", req);
+                const settings = (req.params as { settings: SimplifiedSettings }).settings;
                 await wait(2000);
-                return { error: { code: -1, message: "Example error" } };
+                notify({
+                    name: "settings.changed",
+                    value: { settings, apply_result: { error: { error: "error" } } },
+                    ts: 1,
+                });
+                return;
             });
         },
         render() {

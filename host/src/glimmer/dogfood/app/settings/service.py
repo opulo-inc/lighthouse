@@ -4,33 +4,36 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import Final, Protocol
 
+from loglady import CapturedException
+
 from glimmer.common.events import Emitter
-from glimmer.common.result import Ok, Result
+from glimmer.common.result import Result, map_ok
 from glimmer.dogfood.common import store
 
 from . import toml
 from .applier import IApplier, create_applier_stub
-from .model import ApplyActions, FullSettings, SimplifiedSettings
+from .model import ApplyActions, ApplyResult, FullSettings, SettingsState, SimplifiedSettings
 
 
 class IReadOnlyService(Protocol):
-    on_changed: Final[Emitter[SimplifiedSettings]]
+    on_changed: Final[Emitter[SettingsState]]
 
-    def get(self) -> SimplifiedSettings: ...
+    def get(self) -> SettingsState: ...
 
 
 @dataclass(kw_only=True)
 class Service:
     path: InitVar[Path]
-    applier: IApplier = field(default_factory=create_applier_stub)
+    applier: Final[IApplier] = field(default_factory=create_applier_stub)
 
-    on_changed: Final[Emitter[SimplifiedSettings]] = field(init=False, repr=False, default_factory=Emitter)
+    on_changed: Final[Emitter[SettingsState]] = field(init=False, repr=False, default_factory=Emitter)
 
+    _state: SettingsState = field(init=False, repr=False, default_factory=SettingsState)
     _file_store: store.singleton.IStore[FullSettings] = field(init=False, repr=False)
 
     def __post_init__(self, path: Path):
@@ -39,40 +42,51 @@ class Service:
             encode_to=toml.encoder.encode_to,
             decode_from=toml.decoder.decode_from,
         )
+        self.load_full()
+
+    @contextmanager
+    def _mut(self):
+        def notify():
+            self.on_changed.emit(self._state)
+
+        yield self._state, notify
+        notify()
 
     # Simplified methods
 
-    def get(self) -> SimplifiedSettings:
-        return SimplifiedSettings.create_from_settings(self.get_full())
+    def get(self) -> SettingsState:
+        return self._state
 
-    def save(self, simplified: SimplifiedSettings) -> tuple[SimplifiedSettings, ApplyActions]:
+    def simplified(self) -> SimplifiedSettings:
+        return self._state.simplified
+
+    def save(self, simplified: SimplifiedSettings) -> SettingsState:
         """Saves but does not immediately apply settings"""
-        full = self.get_full()
-        result = simplified.apply(full)
-        self.save_full(full)
-        return self.get(), result
 
-    def save_and_apply(self, simplified: SimplifiedSettings) -> Result[SimplifiedSettings, ExceptionGroup]:
+        with self._mut() as (state, _):
+            full = state.update_from_simplified(simplified)
+            self.save_full(full)
+
+        return self._state
+
+    def save_and_apply(self, simplified: SimplifiedSettings) -> Result[SimplifiedSettings, CapturedException]:
         """Saves and applies changed settings"""
-        _, apply_result = self.save(simplified)
-        result = self.apply_full(self.get_full(), apply_result)
+        state = self.save(simplified)
+        result = self.save_and_apply_full(state.full)
+        return map_ok(result, lambda _: self.get().simplified)
 
-        match result:
-            case Ok():
-                return Ok(self.get())
-            case _:
-                return result
-
-    def reload_and_apply(self) -> Result[None, ExceptionGroup]:
-        full = self.get_full()
-        return self.apply_full(full, ApplyActions.all())
+    def reload_and_apply(self) -> ApplyResult:
+        full = self.load_full() or self._state.full
+        self._state.add_pending_actions(ApplyActions.all())
+        return self.save_and_apply_full(full)
 
     # Legacy full settings methods
     # TODO: Eventually these should be removed when services no longer need them.
 
     def load_full(self) -> FullSettings | None:
-        with suppress(store.DoesNotExistError):
-            return self._file_store.get()
+        with self._mut() as (state, _), suppress(store.DoesNotExistError):
+            state.full = self._file_store.get()
+            return state.full
         return None
 
     def get_full(self) -> FullSettings:
@@ -81,9 +95,19 @@ class Service:
         return FullSettings()
 
     def save_full(self, settings: FullSettings):
-        self._file_store.save(settings)
-        self.on_changed.emit(SimplifiedSettings.create_from_settings(settings))
+        with self._mut() as (state, _):
+            self._file_store.save(settings)
+            state.full = settings
         return settings
 
-    def apply_full(self, full: FullSettings, actions: ApplyActions | None = None) -> Result[None, ExceptionGroup]:
-        return self.applier(full, actions or ApplyActions.all())
+    def save_and_apply_full(self, settings: FullSettings) -> ApplyResult:
+        with self._mut() as (state, notify):
+            full = self.save_full(settings)
+            full, actions = state.start_apply()
+
+            notify()
+
+            apply_result = self.applier(full, actions)
+            result = state.finish_apply(apply_result)
+
+        return result

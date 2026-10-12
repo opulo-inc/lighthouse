@@ -7,22 +7,37 @@
 
 import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
+import type { Err } from './glimmer.common.result';
+import type { Ok } from './glimmer.common.result';
+import type { Result } from './glimmer.common.result';
 import type { ApplyActions } from './glimmer.dogfood.app.settings.model';
+import type { ApplyResult } from './glimmer.dogfood.app.settings.model';
 import type { SimplifiedSettings } from './glimmer.dogfood.app.settings.model';
 import type { LightRGBA } from './glimmer.machineio.motion_controller';
+import type { CapturedException } from './loglady.exception_capture';
+import type { CapturedFrame } from './loglady.stack_capture';
+import type { CapturedStack } from './loglady.stack_capture';
 
 export type {
     Vec2,
     Vec3,
+    Err,
+    Ok,
+    Result,
     ApplyActions,
+    ApplyResult,
     SimplifiedSettings,
     LightRGBA,
+    CapturedException,
+    CapturedFrame,
+    CapturedStack,
 };
 
 
 /** Defined in host/src/glimmer/dogfood/app/settings/rpc.py:53 */
-export interface SaveResponse {
+export interface SettingsState {
     settings: SimplifiedSettings;
-    apply_actions: ApplyActions;
+    pending_apply_actions: ApplyActions | null;
+    apply_result: ApplyResult | null;
 }
 

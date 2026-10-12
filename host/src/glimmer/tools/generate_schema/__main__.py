@@ -49,7 +49,7 @@ SCHEMA = [
     glimmer.dogfood.app.checks.visual_home.rpc.Check,
     glimmer.dogfood.app.rpc.app.AppState,
     glimmer.dogfood.app.rpc.cameraio.CameraIOState,
-    glimmer.dogfood.app.settings.rpc.SaveResponse,
+    glimmer.dogfood.app.settings.rpc.SettingsState,
     glimmer.dogfood.common.rpc.meta_controller.Meta,
     glimmer.dogfood.common.rpc.meta_controller.system_info.SystemInfo,
 ]
