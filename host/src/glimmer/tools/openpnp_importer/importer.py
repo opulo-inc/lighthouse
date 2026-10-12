@@ -9,7 +9,7 @@ from pathlib import Path
 
 from glimmer import cameraio
 from glimmer.common import logging, resources
-from glimmer.common.geometry import Angle, BBox2, Vec2, Vec3
+from glimmer.common.geometry import Angle, BBox2, BBox3, Vec2, Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import Err, Ok, Result, is_err
 from glimmer.dogfood.app import job as jobpkg
@@ -71,12 +71,41 @@ def import_settings(
     match _extract_settings(src):
         case Err() as err:
             return err
-        case Ok((src, src_top, src_bottom, src_head, src_left, src_right)):
+        case Ok((src, src_x, src_y, src_z, src_top, src_bottom, src_head, src_left, src_right)):
+            pass
+
+    # Machine limits and such
+
+    dst.machineio.motion.axes_limits = BBox3(
+        Vec3(
+            src_x.soft_limit_low or dst.machineio.motion.axes_limits.x1,
+            src_y.soft_limit_high or dst.machineio.motion.axes_limits.y2,
+            src_z.soft_limit_low or dst.machineio.motion.axes_limits.z1,
+        ),
+        Vec3(
+            src_x.soft_limit_high or dst.machineio.motion.axes_limits.x2,
+            src_y.soft_limit_low or dst.machineio.motion.axes_limits.y1,
+            src_z.soft_limit_high or dst.machineio.motion.axes_limits.z2,
+        ),
+    )
+
+    match tuple(filter(None, (src_x.feedrate_per_second, src_y.feedrate_per_second))):
+        case (float(vx), float(vy)):
+            dst.machineio.motion.velocity_mm_s = min(vx, vy)
+        case (float(v),):
+            dst.machineio.motion.velocity_mm_s = v
+        case _:
+            pass
+
+    match tuple(filter(None, (src_x.acceleration_per_second_2, src_y.acceleration_per_second_2))):
+        case (float(vx), float(vy)):
+            dst.machineio.motion.acceleration_mm_s2 = min(vx, vy)
+        case (float(v),):
+            dst.machineio.motion.acceleration_mm_s2 = v
+        case _:
             pass
 
     # Cameras
-    # NOTE: We ignore most of the camera settings here, we really just want the
-    # px/mm, controls, and position.
 
     _apply_px_per_mm(src_top, dst.pnp.top_camera)
     _apply_controls(src_top, dst.cameraio.top.controls)
@@ -128,6 +157,15 @@ def _extract_settings(src: opnp.schema.Machine | None):
     if not src:
         return Err(ImporterError("no machine configuration loaded!"))
 
+    axes_by_name = {axis.name: axis for axis in src.axes}
+
+    src_x = axes_by_name.get("x")
+    src_y = axes_by_name.get("y")
+    src_z = axes_by_name.get("z", axes_by_name.get("z1"))
+
+    if src_x is None or src_y is None or src_z is None:
+        return Err(ImporterError("expected X, Y, and Z axes to be defined"))
+
     if len(src.cameras) != 1:
         return Err(ImporterError(f"expected exactly one bottom camera, found {len(src.cameras)}"))
 
@@ -143,12 +181,28 @@ def _extract_settings(src: opnp.schema.Machine | None):
 
     src_top = src_head.cameras[0]
 
-    if len(src_head.nozzles) != 2:
-        return Err(ImporterError(f"expected exactly two nozzles, found {len(src_head.nozzles)}"))
+    match src_head.nozzles:
+        case [src_left, src_right]:
+            pass
+        case [src_left]:
+            log.warn("only one nozzle found, right nozzle will use default settings")
+            src_right = opnp.schema.Nozzle.model_validate(
+                {
+                    "id": "right-nozzle",
+                    "name": "right",
+                    "head-offsets": opnp.schema.XYZR(
+                        x=0,
+                        y=0,
+                        z=0,
+                        rotation=0,
+                        units="mm",
+                    ),
+                }
+            )
+        case _:
+            return Err(ImporterError(f"expected one or two nozzles, found {len(src_head.nozzles)}"))
 
-    src_left, src_right = src_head.nozzles
-
-    return Ok((src, src_top, src_bottom, src_head, src_left, src_right))
+    return Ok((src, src_x, src_y, src_z, src_top, src_bottom, src_head, src_left, src_right))
 
 
 def _apply_px_per_mm(src: opnp.schema.Camera, dst: pnptypes.CameraSettings):

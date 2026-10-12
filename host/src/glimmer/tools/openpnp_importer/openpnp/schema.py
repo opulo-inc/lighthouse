@@ -92,6 +92,33 @@ class XYZR(_XMLModel):
     units: str
 
 
+class Axis(_XMLModel):
+    id: str
+    name: str
+    type: str
+    letter: str | None = None
+    backlash_compensation_method: str | None = None
+    backlash_speed_factor: float | None = None
+    home_coordinate: float = 0
+    backlash_offset: float | None = None
+    sneak_up_offset: float | None = None
+    soft_limit_low: float | None = None
+    soft_limit_high: float | None = None
+    safe_zone_low: float | None = None
+    safe_zone_high: float | None = None
+    feedrate_per_second: float | None = None
+    acceleration_per_second_2: float | None = None
+    jerk_per_second_3: float | None = None
+
+    @override
+    @classmethod
+    def destructure_xml_children(cls, element: ET.Element):
+        for e in element:
+            match e.tag:
+                case _:
+                    yield e.tag, e.get("value", None)
+
+
 class Nozzle(_XMLModel):
     id: str
     name: str
@@ -199,6 +226,7 @@ class PhotonFeederSlot(_XMLModel):
 
 
 class Machine(_XMLModel):
+    axes: Sequence[Axis]
     heads: Sequence[Head]
     cameras: Sequence[Camera]
     discard_location: XYZR | None = None
@@ -216,6 +244,8 @@ class Machine(_XMLModel):
     def destructure_xml_children(cls, element: ET.Element):
         for e in element:
             match e.tag:
+                case "axes":
+                    yield "axes", [Axis.from_xml(f) for f in e.findall("axis")]
                 case "heads":
                     yield "heads", [Head.from_xml(f) for f in e.findall("head")]
                 case "cameras":
