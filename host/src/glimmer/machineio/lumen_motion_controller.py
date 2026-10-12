@@ -29,8 +29,8 @@ _LIGHT_MAP = dict(bottom=0, top=1)
 class LumenMotionControllerSettings(pydantic.BaseModel):
     axes_limits: BBox3 = BBox3(Vec3(0, 0, 0), Vec3(433, 487, 63))
     apply_axis_limits: bool = True
-    velocity_mm_s: float = 130
-    acceleration_mm_s2: float = 3000
+    velocity_mm_s: float = 100
+    acceleration_mm_s2: float = 1000
     safe_z: float = 63 / 2
     default_top_light: LightRGBA = (255, 255, 255, 255)
     default_bottom_light: LightRGBA = (255, 255, 255, 255)
