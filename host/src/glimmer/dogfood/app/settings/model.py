@@ -24,9 +24,6 @@ class FullSettings:
     machineio: LumenMachineIOSettings = field(default_factory=LumenMachineIOSettings)
 
 
-# TODO: Defaults for each machine version
-
-
 @dataclass(kw_only=True, slots=True)
 class SimplifiedSettings:
     # Machine & pnp configuration
