@@ -52,7 +52,7 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, notify):
-            port = self.settings.get().serial_port
+            port = self.settings.simplified().serial_port
             status = self.machine.connection_status()
 
             check.start(
@@ -74,7 +74,7 @@ class Service:
 
             match result:
                 case Ok():
-                    settings = self.settings.get()
+                    settings = self.settings.simplified()
                     settings.serial_port = port
                     self.settings.save(settings)
                 case _:

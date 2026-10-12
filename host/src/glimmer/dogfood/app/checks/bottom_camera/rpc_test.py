@@ -37,7 +37,7 @@ def machine() -> IMachine:
 
 @pytest.fixture(autouse=True)
 def apply_settings(settings_service: settingspkg.Service):
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     settings.bottom_camera_position = INITIAL_POSITION.xy
     settings.bottom_camera_focal_z = INITIAL_POSITION.z
     settings.bottom_camera_pixels_per_mm = INITIAL_PIXELS_PER_MM
@@ -148,9 +148,8 @@ async def test_basic_flow(
     )
 
     # Check saved calibration
-    settings = settings_service.get()
+    settings = settings_service.simplified()
 
-    assert settings is not None
     assert settings.bottom_camera_position == expected_position.xy, "calibration should have the measured position"
     assert settings.bottom_camera_focal_z == expected_position.z, "calibration should have the measured focal z"
     assert settings.bottom_camera_pixels_per_mm == expected_pixels_per_mm, (
@@ -237,7 +236,7 @@ async def test_manual_flow(
     assert check.outcome == "completed"
 
     # Check saved calibration
-    settings = settings_service.get()
+    settings = settings_service.simplified()
 
     assert settings.bottom_camera_position == manual_position.xy, "calibration should have the manual position"
     assert settings.bottom_camera_focal_z == manual_position.z, "calibration should have the manual focal z"

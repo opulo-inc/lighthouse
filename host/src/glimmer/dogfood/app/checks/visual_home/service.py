@@ -55,7 +55,7 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, _):
-            settings = self.settings.get()
+            settings = self.settings.simplified()
 
             rough_position = settings.nominal_homing_fiducial_position
             was_previously_homed = self.machine.is_visually_homed()

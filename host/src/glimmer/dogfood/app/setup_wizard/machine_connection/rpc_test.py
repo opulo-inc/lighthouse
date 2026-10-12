@@ -90,7 +90,7 @@ async def test_basic_flow(
     assert check.outcome == "completed"
 
     # Check saved settings
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     assert settings.serial_port == "/example/serial"
 
     # Check notifications

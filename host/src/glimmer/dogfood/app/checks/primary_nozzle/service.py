@@ -54,7 +54,7 @@ class Service:
         machine = self.machine
 
         with self._mut() as (check, _):
-            settings = self.settings.get()
+            settings = self.settings.simplified()
 
             name = machine.get_primary_nozzle_name()
             reference = Vec3(
@@ -93,7 +93,7 @@ class Service:
 
     def confirm(self) -> Check:
         with self._mut() as (check, _):
-            settings = self.settings.get()
+            settings = self.settings.simplified()
             settings.left_nozzle_offset = check.offset.xy
             self.settings.save(settings)
 

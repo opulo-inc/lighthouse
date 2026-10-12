@@ -50,7 +50,7 @@ def service(
     settings_service: settingspkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     settings.bottom_camera_position = REFERENCE_POSITION.xy
     settings.bottom_camera_focal_z = REFERENCE_POSITION.z
     settings.right_nozzle_offset = INITIAL_OFFSET.xy
@@ -121,7 +121,7 @@ async def test_basic_flow(
     )
 
     # Check saved calibration
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     assert settings.left_nozzle_offset == INITIAL_OFFSET.xy, "should've saved the nozzle offset to calibration"
 
     # Check notifications
@@ -185,5 +185,5 @@ async def test_measure_fail_and_manual_flow(
         "should've confirmed the manually confirmed nozzle offset"
     )
 
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     assert settings.left_nozzle_offset == check.offset.xy, "should've saved the nozzle offset to calibration"

@@ -59,8 +59,7 @@ async def context(
     with app.context() as svcs:
         settings = svcs.settings.get_full()
         settings.pnp = create_settings_from_simulator(simulator)
-        svcs.settings.save_full(settings)
-        svcs.settings.apply_full(settings)
+        svcs.settings.save_and_apply_full(settings)
 
     web_ = web.Server(port=43924)
     rpc_ = rpc.Service.create_with_server(web_)
@@ -110,8 +109,7 @@ class Context:
         with self.app.context() as svcs:
             settings = svcs.settings.get_full()
             settings.pnp = create_settings_from_simulator(self.simulator)
-            svcs.settings.save_full(settings)
-            svcs.settings.apply_full(settings)
+            svcs.settings.save_and_apply_full(settings)
 
         # Sanity checks to make sure the settings were applied.
         assert self.app.pnp.settings.top_camera.settle_time == 0

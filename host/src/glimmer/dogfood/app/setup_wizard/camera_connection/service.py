@@ -51,8 +51,9 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, notify):
-            top_device = self.settings.get().top_camera_device
-            bottom_device = self.settings.get().bottom_camera_device
+            settings = self.settings.simplified()
+            top_device = settings.top_camera_device
+            bottom_device = settings.bottom_camera_device
             top_status = self.machine.top_camera_status()
             bottom_status = self.machine.bottom_camera_status()
 
@@ -81,7 +82,7 @@ class Service:
         with self._mut() as (check, _):
             check.confirm()
 
-            settings = self.settings.get()
+            settings = self.settings.simplified()
             settings.top_camera_device = check.top_device
             settings.bottom_camera_device = check.bottom_device
             self.settings.save(settings)

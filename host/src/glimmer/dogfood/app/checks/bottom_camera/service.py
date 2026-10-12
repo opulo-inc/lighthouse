@@ -55,7 +55,7 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, _):
-            settings = self.settings.get()
+            settings = self.settings.simplified()
             check.start(
                 position=Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z),
                 pixels_per_mm=settings.bottom_camera_pixels_per_mm,
@@ -123,7 +123,7 @@ class Service:
     def _save_position(self, position: Vec3):
         self.machine.confirm_bottom_camera_position(position)
 
-        settings = self.settings.get()
+        settings = self.settings.simplified()
         settings.bottom_camera_position = position.xy
         settings.bottom_camera_focal_z = position.z
         self.settings.save(settings)
@@ -170,7 +170,7 @@ class Service:
     def _save_pixels_per_mm(self, pixels_per_mm: float):
         self.machine.confirm_bottom_camera_pixels_per_mm(pixels_per_mm)
 
-        settings = self.settings.get()
+        settings = self.settings.simplified()
         settings.bottom_camera_pixels_per_mm = pixels_per_mm
         self.settings.save(settings)
 

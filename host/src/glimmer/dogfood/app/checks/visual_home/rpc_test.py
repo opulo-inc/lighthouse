@@ -35,7 +35,7 @@ def machine() -> IMachine:
 @pytest.fixture
 def set_nominal_homing_fiducial_position(settings_service: settingspkg.Service):
     def setter(value: Vec2Like):
-        settings = settings_service.get()
+        settings = settings_service.simplified()
         settings.nominal_homing_fiducial_position = Vec2(value)
         settings_service.save_and_apply(settings)
 

@@ -39,7 +39,7 @@ async def client(
     machine: IMachine,
     settings_service: settingspkg.Service,
 ) -> AsyncGenerator[rpc.TestClient]:
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     settings.nominal_homing_fiducial_position = REFERENCE_POSITION.xy
     settings.workplane_z = REFERENCE_POSITION.z
     settings.left_nozzle_offset = INITIAL_OFFSET.xy
@@ -103,7 +103,7 @@ async def test_basic_flow(
     assert check.outcome == Outcome.COMPLETED
 
     # Check calibration
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     assert settings.left_nozzle_offset == expected_offset.xy
 
     # Check notifications

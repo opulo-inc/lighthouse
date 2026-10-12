@@ -119,7 +119,7 @@ async def test_basic_flow(
     assert check.outcome == "completed"
 
     # Check saved settings
-    settings = settings_service.get()
+    settings = settings_service.simplified()
     assert settings.top_camera_device == "/example/top"
     assert settings.bottom_camera_device == "/example/bottom"
 

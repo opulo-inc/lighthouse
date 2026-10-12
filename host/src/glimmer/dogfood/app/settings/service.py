@@ -29,7 +29,7 @@ class IReadOnlyService(Protocol):
 @dataclass(kw_only=True)
 class Service:
     path: InitVar[Path]
-    applier: Final[IApplier] = field(default_factory=create_applier_stub)
+    applier: IApplier = field(default_factory=create_applier_stub)
 
     on_changed: Final[Emitter[SettingsState]] = field(init=False, repr=False, default_factory=Emitter)
 

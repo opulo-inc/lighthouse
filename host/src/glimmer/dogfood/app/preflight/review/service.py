@@ -50,7 +50,7 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as (check, _):
-            settings = self.settings.get()
+            settings = self.settings.simplified()
             check.start(settings=settings)
             return check
 
