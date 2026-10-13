@@ -21,7 +21,7 @@ from glimmer.dogfood.app.checks import (
 )
 from glimmer.dogfood.common import store
 
-from . import camera_connection, machine_connection
+from . import basic_settings, camera_connection, machine_connection
 from .machine import Machine
 from .model import Outcome, SetupWizard
 
@@ -31,6 +31,7 @@ type CheckService = (
     | mechanical_home.Service
     | visual_home.Service
     | primary_nozzle.Service
+    | basic_settings.Service
     | bottom_camera.Service
     | secondary_nozzle.Service
 )
@@ -46,6 +47,7 @@ class IReadOnlyService(Protocol):
 
     machine_connection: Final[machine_connection.IReadOnlyService]
     camera_connection: Final[camera_connection.IReadOnlyService]
+    basic_settings: Final[basic_settings.IReadOnlyService]
     mechanical_home: Final[mechanical_home.IReadOnlyService]
     visual_home: Final[visual_home.IReadOnlyService]
     primary_nozzle: Final[primary_nozzle.IReadOnlyService]
@@ -66,6 +68,7 @@ class Service:
 
     machine_connection: machine_connection.Service = field(init=False)
     camera_connection: camera_connection.Service = field(init=False)
+    basic_settings: basic_settings.Service = field(init=False)
     mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
     primary_nozzle: primary_nozzle.Service = field(init=False)
@@ -98,6 +101,16 @@ class Service:
             settings=self.settings,
         )
         self.camera_connection.on_done(_handle_step_done)
+
+        self.basic_settings = basic_settings.Service(
+            store=store.singleton.ChildStore(
+                parent=self.store,
+                to_child=lambda setup_wizard: setup_wizard.basic_settings,
+                to_parent=lambda setup_wizard, check: setattr(setup_wizard, "basic_settings", check),
+            ),
+            settings=self.settings,
+        )
+        self.basic_settings.on_done(_handle_step_done)
 
         self.mechanical_home = mechanical_home.Service(
             store=store.singleton.ChildStore(
@@ -187,6 +200,9 @@ class Service:
 
             case camera_connection.Check():
                 return self.camera_connection
+
+            case basic_settings.Check():
+                return self.basic_settings
 
             case mechanical_home.Check():
                 return self.mechanical_home

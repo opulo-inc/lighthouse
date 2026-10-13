@@ -12,7 +12,7 @@ from glimmer.common.result import is_ok
 from glimmer.dogfood.app import setup_wizard
 from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.rpc.app import AppState
-from glimmer.dogfood.app.setup_wizard import camera_connection, machine_connection
+from glimmer.dogfood.app.setup_wizard import basic_settings, camera_connection, machine_connection
 
 from .conftest import Context, ContextFixtureReturn
 
@@ -69,6 +69,26 @@ async def test_full_flow(context: Context):
     assert result.state == "connected", "should be in the connected state since simulator cameras are available"
 
     await client.call("setup_wizard.camera_connection.confirm")
+
+    #
+    # Basic settings
+    #
+
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    assert result.current_step == "basic_settings"
+
+    result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
+    assert result.state == "select_version", "should be prompting the user to select a version"
+
+    await client.call("setup_wizard.basic_settings.select_version", params=dict(version="latest"))
+
+    result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
+    assert result.state == "modify_settings", "should now be in the modify_settings state"
+
+    await client.call("setup_wizard.basic_settings.confirm")
+
+    result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
+    assert result.state == "done", "should now be done"
 
     #
     # MECHANICAL HOME

@@ -17,12 +17,13 @@ from glimmer.dogfood.app.checks import (
     visual_home,
 )
 
-from . import camera_connection, machine_connection
+from . import basic_settings, camera_connection, machine_connection
 
 type Step = (
     machine_connection.Check
     | mechanical_home.Check
     | camera_connection.Check
+    | basic_settings.Check
     | visual_home.Check
     | primary_nozzle.Check
     | secondary_nozzle.Check
@@ -43,6 +44,7 @@ class SetupWizard:
 
     machine_connection: machine_connection.Check = field(init=False, default_factory=machine_connection.Check)
     camera_connection: camera_connection.Check = field(init=False, default_factory=camera_connection.Check)
+    basic_settings: basic_settings.Check = field(init=False, default_factory=basic_settings.Check)
     mechanical_home: mechanical_home.Check = field(init=False, default_factory=mechanical_home.Check)
     visual_home: visual_home.Check = field(init=False, default_factory=visual_home.Check)
     primary_nozzle: primary_nozzle.Check = field(init=False, default_factory=primary_nozzle.Check)
@@ -56,6 +58,7 @@ class SetupWizard:
     def steps(self) -> Iterable[Step]:
         yield self.machine_connection
         yield self.camera_connection
+        yield self.basic_settings
         yield self.mechanical_home
         yield self.visual_home
         yield self.primary_nozzle
