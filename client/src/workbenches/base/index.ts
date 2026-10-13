@@ -21,7 +21,7 @@ export {
 } from "./editors";
 export { confirmDelete, confirmUnsavedChanges } from "./helpers";
 export { makeItemActionHandler, renderTable } from "./table";
-export { GlWorkbenchHeader, TitleButtonClickEvent } from "./workbench-header";
+export { GlWorkbenchHeader } from "./workbench-header";
 
 import "./workbench-header";
 import "./workbench-layout";
