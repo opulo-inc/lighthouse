@@ -7,7 +7,7 @@
 
 import type { Angle } from './glimmer.common.geometry.angle';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { Outcome } from './glimmer.dogfood.app.preflight.check';
+import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { FeederState } from './glimmer.dogfood.app.preflight.feeders.model';
 import type { State } from './glimmer.dogfood.app.preflight.feeders.model';
 

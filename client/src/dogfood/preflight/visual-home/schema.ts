@@ -1,1 +1,1 @@
-export type * from "@glimmer/schema/glimmer.dogfood.app.preflight.visual_home.rpc";
+export type * from "@glimmer/schema/glimmer.dogfood.app.checks.visual_home.rpc";

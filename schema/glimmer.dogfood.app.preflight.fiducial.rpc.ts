@@ -9,12 +9,12 @@ import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Err } from './glimmer.common.result';
 import type { Ok } from './glimmer.common.result';
 import type { Result } from './glimmer.common.result';
-import type { Outcome } from './glimmer.dogfood.app.preflight.check';
+import type { Outcome } from './glimmer.dogfood.app.checks.base';
+import type { FiducialOptions } from './glimmer.dogfood.app.checks.measurement.fiducial_options';
+import type { Error } from './glimmer.dogfood.app.checks.measurement.rpc';
+import type { XYMeasurement } from './glimmer.dogfood.app.checks.measurement.rpc';
+import type { XYResult } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { State } from './glimmer.dogfood.app.preflight.fiducial.model';
-import type { FiducialOptions } from './glimmer.dogfood.app.preflight.measurement.fiducial_options';
-import type { Error } from './glimmer.dogfood.app.preflight.measurement.rpc';
-import type { XYMeasurement } from './glimmer.dogfood.app.preflight.measurement.rpc';
-import type { XYResult } from './glimmer.dogfood.app.preflight.measurement.rpc';
 import type { CapturedException } from './loglady.exception_capture';
 import type { CapturedFrame } from './loglady.stack_capture';
 import type { CapturedStack } from './loglady.stack_capture';
@@ -25,18 +25,18 @@ export type {
     Ok,
     Result,
     Outcome,
-    State,
     FiducialOptions,
     Error,
     XYMeasurement,
     XYResult,
+    State,
     CapturedException,
     CapturedFrame,
     CapturedStack,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/fiducial/rpc.py:96 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/fiducial/rpc.py:95 */
 export interface Check {
     name: string;
     board_name: string;

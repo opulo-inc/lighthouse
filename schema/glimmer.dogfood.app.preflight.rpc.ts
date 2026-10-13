@@ -5,7 +5,7 @@
  * Generated from: host/src/glimmer/dogfood/app/preflight/rpc.py
  */
 
-import type { Outcome } from './glimmer.dogfood.app.preflight.check';
+import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { Outcome as Outcome1 } from './glimmer.dogfood.app.preflight.model';
 
 export type {
@@ -14,7 +14,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:103 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:105 */
 export interface Preflight {
     current_step: string | null;
     steps: Step[];
@@ -25,7 +25,7 @@ export interface Preflight {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:131 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/rpc.py:133 */
 export interface Step {
     name: string;
     state: "in_progress" | Outcome;

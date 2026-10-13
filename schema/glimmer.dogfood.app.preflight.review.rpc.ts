@@ -8,13 +8,13 @@
 import type { Angle } from './glimmer.common.geometry.angle';
 import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
+import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { Board } from './glimmer.dogfood.app.job.rpc';
 import type { Feeder } from './glimmer.dogfood.app.job.rpc';
 import type { Fiducial } from './glimmer.dogfood.app.job.rpc';
 import type { Job } from './glimmer.dogfood.app.job.rpc';
 import type { Part } from './glimmer.dogfood.app.job.rpc';
 import type { Placement } from './glimmer.dogfood.app.job.rpc';
-import type { Outcome } from './glimmer.dogfood.app.preflight.check';
 import type { State } from './glimmer.dogfood.app.preflight.review.model';
 import type { View } from './glimmer.dogfood.app.preflight.review.model';
 import type { ViewableItemKey } from './glimmer.dogfood.app.preflight.review.model';
@@ -23,13 +23,13 @@ export type {
     Angle,
     Vec2,
     Vec3,
+    Outcome,
     Board,
     Feeder,
     Fiducial,
     Job,
     Part,
     Placement,
-    Outcome,
     State,
     View,
     ViewableItemKey,

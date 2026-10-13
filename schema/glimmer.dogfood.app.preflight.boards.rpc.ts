@@ -10,15 +10,15 @@ import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Err } from './glimmer.common.result';
 import type { Ok } from './glimmer.common.result';
 import type { Result } from './glimmer.common.result';
+import type { Outcome } from './glimmer.dogfood.app.checks.base';
+import type { FiducialOptions } from './glimmer.dogfood.app.checks.measurement.fiducial_options';
+import type { Error } from './glimmer.dogfood.app.checks.measurement.rpc';
+import type { XYMeasurement } from './glimmer.dogfood.app.checks.measurement.rpc';
+import type { XYResult } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { BoardState } from './glimmer.dogfood.app.preflight.boards.model';
 import type { State as State1 } from './glimmer.dogfood.app.preflight.boards.model';
-import type { Outcome } from './glimmer.dogfood.app.preflight.check';
 import type { State } from './glimmer.dogfood.app.preflight.fiducial.model';
 import type { Check as Check1 } from './glimmer.dogfood.app.preflight.fiducial.rpc';
-import type { FiducialOptions } from './glimmer.dogfood.app.preflight.measurement.fiducial_options';
-import type { Error } from './glimmer.dogfood.app.preflight.measurement.rpc';
-import type { XYMeasurement } from './glimmer.dogfood.app.preflight.measurement.rpc';
-import type { XYResult } from './glimmer.dogfood.app.preflight.measurement.rpc';
 import type { CapturedException } from './loglady.exception_capture';
 import type { CapturedFrame } from './loglady.stack_capture';
 import type { CapturedStack } from './loglady.stack_capture';
@@ -29,15 +29,15 @@ export type {
     Err,
     Ok,
     Result,
-    BoardState,
-    State1,
     Outcome,
-    State,
-    Check1,
     FiducialOptions,
     Error,
     XYMeasurement,
     XYResult,
+    BoardState,
+    State1,
+    State,
+    Check1,
     CapturedException,
     CapturedFrame,
     CapturedStack,
