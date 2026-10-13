@@ -20,6 +20,10 @@ import glimmer.dogfood.app.preflight.rpc
 import glimmer.dogfood.app.rpc.app
 import glimmer.dogfood.app.rpc.cameraio
 import glimmer.dogfood.app.settings.rpc
+import glimmer.dogfood.app.setup_wizard.basic_settings.rpc
+import glimmer.dogfood.app.setup_wizard.camera_connection.rpc
+import glimmer.dogfood.app.setup_wizard.machine_connection.rpc
+import glimmer.dogfood.app.setup_wizard.rpc
 import glimmer.dogfood.common.rpc.meta_controller
 from glimmer.common import git, logging
 from glimmer.common.geometry import Angle, Vec2, Vec3
@@ -33,25 +37,29 @@ log = logging.named("converter")
 # TODO: Eventually we should re-use rpc.Service and introspect all the controllers for their return types and
 # argument types, but manually wiring this up for now isn't too bad.
 SCHEMA = [
+    glimmer.dogfood.app.checks.bottom_camera.rpc.Check,
+    glimmer.dogfood.app.checks.mechanical_home.rpc.Check,
+    glimmer.dogfood.app.checks.primary_nozzle.rpc.Check,
+    glimmer.dogfood.app.checks.secondary_nozzle.rpc.Check,
+    glimmer.dogfood.app.checks.visual_home.rpc.Check,
     glimmer.dogfood.app.flight.rpc.Flight,
     glimmer.dogfood.app.job.rpc.Job,
     glimmer.dogfood.app.jobs.rpc.JobList,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
     glimmer.dogfood.app.preflight.boards.rpc.Check,
-    glimmer.dogfood.app.checks.bottom_camera.rpc.Check,
     glimmer.dogfood.app.preflight.feeders.rpc.Check,
     glimmer.dogfood.app.preflight.fiducial.rpc.Check,
-    glimmer.dogfood.app.checks.mechanical_home.rpc.Check,
-    glimmer.dogfood.app.checks.primary_nozzle.rpc.Check,
     glimmer.dogfood.app.preflight.review.rpc.Check,
     glimmer.dogfood.app.preflight.rpc.Preflight,
-    glimmer.dogfood.app.checks.secondary_nozzle.rpc.Check,
-    glimmer.dogfood.app.checks.visual_home.rpc.Check,
     glimmer.dogfood.app.rpc.app.AppState,
+    glimmer.dogfood.app.setup_wizard.rpc.SetupWizard,
     glimmer.dogfood.app.rpc.cameraio.CameraIOState,
     glimmer.dogfood.app.settings.rpc.SettingsState,
     glimmer.dogfood.common.rpc.meta_controller.Meta,
     glimmer.dogfood.common.rpc.meta_controller.system_info.SystemInfo,
+    glimmer.dogfood.app.setup_wizard.basic_settings.rpc.Check,
+    glimmer.dogfood.app.setup_wizard.camera_connection.rpc.Check,
+    glimmer.dogfood.app.setup_wizard.machine_connection.rpc.Check,
 ]
 
 
