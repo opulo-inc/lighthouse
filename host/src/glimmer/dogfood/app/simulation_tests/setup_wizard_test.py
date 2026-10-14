@@ -58,6 +58,7 @@ async def test_full_flow(context: Context):
 
     #
     # CAMERA CONNECTION
+    #
 
     result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
     assert result.current_step == "camera_connection", "should have moved on to camera connection step"
@@ -71,19 +72,19 @@ async def test_full_flow(context: Context):
     await client.call("setup_wizard.camera_connection.confirm")
 
     #
-    # Basic settings
+    # BASIC SETTINGS
     #
 
     result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
     assert result.current_step == "basic_settings"
 
     result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
-    assert result.state == "select_version", "should be prompting the user to select a version"
+    assert result.state == "pending"
 
     await client.call("setup_wizard.basic_settings.select_version", params=dict(version="latest"))
 
     result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
-    assert result.state == "modify_settings", "should now be in the modify_settings state"
+    assert result.state == "pending"
 
     await client.call("setup_wizard.basic_settings.confirm")
 

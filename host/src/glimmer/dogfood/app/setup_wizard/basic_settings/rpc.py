@@ -68,7 +68,6 @@ class Check(Schema, frozen=True):
     outcome: Outcome
 
     previous_settings: settingspkg.SimplifiedSettings | None = None
-    version: str | None = None
     versions: Sequence[str]
 
     @classmethod
@@ -78,6 +77,5 @@ class Check(Schema, frozen=True):
             is_done=check.is_done,
             outcome=check.outcome,
             previous_settings=check.previous_settings,
-            version=check.version,
             versions=check.versions,
         )

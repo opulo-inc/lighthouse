@@ -1,7 +1,7 @@
 {
-  "state": "select_version",
-  "is_done": false,
-  "outcome": "not_done",
+  "state": "done",
+  "is_done": true,
+  "outcome": "completed",
   "previous_settings": {
     "serial_port": null,
     "axes_limits_low": [
@@ -84,7 +84,6 @@
       255
     ]
   },
-  "version": null,
   "versions": [
     "v2",
     "v3",

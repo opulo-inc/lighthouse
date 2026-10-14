@@ -57,15 +57,13 @@ async def test_basic_flow(
 
     check = await client.call("basic_settings.start", result_type=Check)
 
-    assert check.state == "select_version", "should start with select version prompt"
-    assert check.version is None
+    assert check.state == "pending"
     assert check.versions == ("v2", "v3", "v4", "v4_1", "latest")
 
     # Select v4
 
     check = await client.call("basic_settings.select_version", params=dict(version="v4"), result_type=Check)
-    assert check.state == "modify_settings"
-    assert check.version == "v4"
+    assert check.state == "pending"
 
     # NOTE: This is brittle, if we change the v4 settings this will break the test.
     assert settings_service.simplified().workplane_z == 4.5, (
@@ -85,8 +83,7 @@ async def test_basic_flow(
 
     assert notified_states == [
         "initial",
-        "select_version",
-        "modify_settings",
+        "pending",
         "done",
     ], "should have notified all state transitions"
 

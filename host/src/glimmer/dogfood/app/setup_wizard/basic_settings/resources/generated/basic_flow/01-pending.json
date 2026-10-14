@@ -1,5 +1,5 @@
 {
-  "state": "modify_settings",
+  "state": "pending",
   "is_done": false,
   "outcome": "not_done",
   "previous_settings": {
@@ -84,7 +84,6 @@
       255
     ]
   },
-  "version": "v4",
   "versions": [
     "v2",
     "v3",
