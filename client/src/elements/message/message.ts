@@ -23,6 +23,9 @@ export class GlMessage extends GlimmerElement {
     @attribute()
     icon: string | null = null;
 
+    @booleanAttribute()
+    loading: boolean = false;
+
     private _slots = new SlotPresenceController(this, "actions");
 
     private _defaultIconForVariant(variant: SemanticColorName | "" | null) {
@@ -48,7 +51,7 @@ export class GlMessage extends GlimmerElement {
             : nothing;
 
         return html`<div part="body">
-                <div part="icon"><gl-icon>${icon}</gl-icon></div>
+                <div part="icon"><gl-icon ?spin=${this.loading}>${this.loading ? "" : icon}</gl-icon></div>
                 <div part="description"><slot></slot></div>
             </div>
             ${actions}`;
