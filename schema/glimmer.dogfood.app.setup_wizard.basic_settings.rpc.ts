@@ -28,7 +28,6 @@ export interface Check {
     is_done: boolean;
     outcome: Outcome;
     previous_settings: SimplifiedSettings | null;
-    version: string | null;
     versions: string[];
 }
 

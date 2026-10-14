@@ -9,7 +9,6 @@
 /** Defined in host/src/glimmer/dogfood/app/setup_wizard/basic_settings/model.py:17 */
 export type State =
     | 'initial'
-    | 'select_version'
-    | 'modify_settings'
+    | 'pending'
     | 'done';
 
