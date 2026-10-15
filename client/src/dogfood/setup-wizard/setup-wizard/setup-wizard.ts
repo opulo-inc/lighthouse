@@ -11,10 +11,10 @@ import { element, html, nothing } from "@glimmer/lit";
 import { store, type Step } from "./store";
 import styles from "./styles";
 
+import "../../checks/mechanical-home";
 import "../../preflight/boards";
 import "../../preflight/bottom-camera";
 import "../../preflight/feeders";
-import "../../preflight/mechanical-home";
 import "../../preflight/primary-nozzle";
 import "../../preflight/review";
 import "../../preflight/secondary-nozzle";

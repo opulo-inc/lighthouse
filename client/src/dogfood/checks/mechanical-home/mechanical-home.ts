@@ -9,8 +9,8 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
 import "../../components/host-error";
-import { defineButtons } from "../components/buttons";
-import { baseStepStyles } from "../components/step-layout";
+import { defineButtons } from "../../preflight/components/buttons";
+import { baseStepStyles } from "../../preflight/components/step-layout";
 
 import type { Check } from "./schema";
 import { actions, isBusy, store } from "./store";
