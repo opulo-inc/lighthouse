@@ -4,4 +4,5 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+export { default as createStore, type Store } from "./store";
 export * from "./visual-home";

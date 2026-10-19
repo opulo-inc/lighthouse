@@ -6,6 +6,7 @@
 
 import { create } from "@glimmer/rpc/controller";
 import createMechanicalHomeStore from "../../checks/mechanical-home/store";
+import createVisualHomeStore from "../../checks/visual-home/store";
 
 import type { SetupWizard, Step } from "./schema";
 export type { SetupWizard, Step };
@@ -31,3 +32,4 @@ export const actions = {
 };
 
 export const mechanicalHomeStore = createMechanicalHomeStore("setup_wizard/mechanical_home");
+export const visualHomeStore = createVisualHomeStore("setup_wizard/visual_home");

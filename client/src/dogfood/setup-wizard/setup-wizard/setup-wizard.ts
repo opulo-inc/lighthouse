@@ -8,17 +8,17 @@ import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
 
-import { mechanicalHomeStore, store, type Step } from "./store";
+import { mechanicalHomeStore, store, visualHomeStore, type Step } from "./store";
 import styles from "./styles";
 
 import "../../checks/mechanical-home";
+import "../../checks/visual-home";
 import "../../preflight/boards";
 import "../../preflight/bottom-camera";
 import "../../preflight/feeders";
 import "../../preflight/primary-nozzle";
 import "../../preflight/review";
 import "../../preflight/secondary-nozzle";
-import "../../preflight/visual-home";
 
 @element
 export class DfSetupWizard extends GlimmerElement {
@@ -83,7 +83,7 @@ export class DfSetupWizard extends GlimmerElement {
             case "mechanical_home":
                 return html`<pf-mechanical-home .store=${mechanicalHomeStore}></pf-mechanical-home>`;
             case "visual_home":
-                return html`<pf-visual-home></pf-visual-home>`;
+                return html`<pf-visual-home .store=${visualHomeStore}></pf-visual-home>`;
             case "primary_nozzle":
                 return html`<pf-primary-nozzle></pf-primary-nozzle>`;
             case "secondary_nozzle":

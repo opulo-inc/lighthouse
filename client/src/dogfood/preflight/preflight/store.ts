@@ -7,6 +7,7 @@
 import { create } from "@glimmer/rpc/controller";
 
 import createMechanicalHomeStore from "../../checks/mechanical-home/store";
+import createVisualHomeStore from "../../checks/visual-home/store";
 import type { Preflight, Step } from "./schema";
 export type { Preflight, Step };
 
@@ -31,3 +32,4 @@ export const actions = {
 };
 
 export const mechanicalHomeStore = createMechanicalHomeStore("preflight/mechanical_home");
+export const visualHomeStore = createVisualHomeStore("preflight/visual_home");

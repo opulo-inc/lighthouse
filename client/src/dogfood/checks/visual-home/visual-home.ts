@@ -4,88 +4,75 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, hold, html, live, nothing } from "@glimmer/lit";
+import { dotProperty, element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
 
-import { defineButtons } from "../components/buttons";
-import "../components/jogger";
-import { baseStepStyles } from "../components/step-layout";
+import { defineButtons } from "../../preflight/components/buttons";
+import "../../preflight/components/jogger";
+import { baseStepStyles } from "../../preflight/components/step-layout";
 
-import type { Check, FiducialOptions, Vec2, XYResult } from "./schema";
-import { actions, isBusy, store } from "./store";
+import { useSelector, useStore } from "@glimmer/common/yrsa";
+import type { FiducialOptions } from "./schema";
+import { type Store } from "./store";
 
 @element
 export class PfVisualHome extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.leaves.state)
-    accessor _state!: Check["state"];
-
-    @watch(store.leaves.is_optional)
-    accessor _isOptional!: boolean;
-
-    @watch(store.leaves.result)
-    accessor _result!: XYResult | null;
-
-    @watch(store.leaves.position)
-    accessor _position!: Vec2;
-
-    @watch(store.leaves.initial_position)
-    accessor _initialPosition!: Vec2;
-
-    @watch(store.leaves.measured_position)
-    accessor _measuredPosition!: Vec2;
-
-    @watch(store.leaves.options)
-    accessor _options!: FiducialOptions;
-
-    @watch(isBusy)
-    accessor _isBusy!: boolean;
+    @dotProperty()
+    store!: Store;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: actions.skip,
+                action: async () => await this.store.actions.skip(),
                 variant: "accent",
             },
             continue: {
-                action: actions.measure,
+                action: async () => await this.store.actions.measure(),
                 variant: "primary",
             },
             retry: {
-                action: actions.measure,
+                action: async () => await this.store.actions.measure(),
             },
             confirmManual: {
-                action: actions.confirmManual,
+                action: async () => await this.store.actions.confirmManual(),
                 label: "Manual",
                 variant: "danger",
             },
             confirmMeasured: {
-                action: actions.confirmMeasured,
+                action: async () => await this.store.actions.confirmMeasured(),
                 label: "Confirm",
                 variant: "success",
             },
         },
         {
-            busy: () => this._isBusy,
+            busy: () => this.store.isBusy.get(),
         },
     );
 
+    override connectedCallback(): void {
+        super.connectedCallback();
+        useStore(this, this.store.store);
+        useSelector(this, this.store.isBusy);
+    }
+
     protected override render(): unknown {
-        const { _state, _isOptional, _position, _options, _buttons } = this;
+        const { store, _buttons } = this;
+        const { actions } = store;
+        const { state, is_optional, position, options } = store.store.get();
 
         const sidebarParts = [
             this._renderInfo(),
-            this._renderDetectionOptions(_options),
+            this._renderDetectionOptions(options),
             html`<df-jogger-xy
                 slot="sidebar"
-                .position=${_position}
+                .position=${position}
                 .adjustPosition=${actions.adjustPosition}
                 name="head"></df-jogger-xy>`,
         ];
@@ -94,7 +81,7 @@ export class PfVisualHome extends GlimmerElement {
 
         const parts = {
             initial: html`<p>Initializing...</p>`,
-            started: _isOptional
+            started: is_optional
                 ? [
                       html`<p>
                           The machine has already been visually homed. Would you like to perform this again or skip?
@@ -139,33 +126,33 @@ export class PfVisualHome extends GlimmerElement {
                 ...sidebarParts,
             ],
             done: html`<p>Done!</p>`,
-        }[_state];
+        }[state];
 
         return html`<df-step-layout label="Visual home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderCamera() {
-        const { _state, _result } = this;
-        const showVision = _state == "measured" || _state == "failed";
+        const { state, result } = this.store.store.get();
+        const showVision = state == "measured" || state == "failed";
 
         return html`<df-cameras
             slot="camera"
             show-top
             show-vision
-            .visionResult=${_result}
+            .visionResult=${result}
             selected=${showVision ? "vision" : "top"}>
         </df-cameras>`;
     }
 
     private _renderInfo() {
-        const { _state, _result, _position, _initialPosition, _measuredPosition } = this;
-        const isDetected = _state == "measured";
-        const [ix, iy] = _initialPosition ?? [0, 0];
-        const [mx, my] = _measuredPosition ?? [0, 0];
-        const [x, y] = _position ?? [0, 0];
+        const { state, result, position, initial_position, measured_position } = this.store.store.get();
+        const isDetected = state == "measured";
+        const [ix, iy] = initial_position ?? [0, 0];
+        const [mx, my] = measured_position ?? [0, 0];
+        const [x, y] = position ?? [0, 0];
 
-        const errorPart = _result?.error
-            ? html`<gl-host-error .label=${_result.error.message} .error=${_result.error.error}></gl-host-error>`
+        const errorPart = result?.error
+            ? html`<gl-host-error .label=${result.error.message} .error=${result.error.error}></gl-host-error>`
             : nothing;
 
         return html`<gl-panel slot="sidebar" label="Visual home" icon="${isDetected ? "mystery" : "edit"}">
@@ -194,7 +181,7 @@ export class PfVisualHome extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
-        const canUpdateValues = !this._isBusy;
+        const canUpdateValues = !this.store.isBusy.get();
 
         return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <gl-icon slot="actions" spin ?hidden=${canUpdateValues}></gl-icon>
@@ -238,8 +225,10 @@ export class PfVisualHome extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const options = { ...this._options, ...formData };
+        const currentOptions = this.store.store.get().options;
 
-        return await actions.adjustOptions(options);
+        const options = { ...currentOptions, ...formData };
+
+        return await this.store.actions.adjustOptions(options);
     }
 }

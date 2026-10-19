@@ -8,19 +8,21 @@ import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfoo
 import { html } from "@glimmer/lit";
 
 import type { Check } from "./schema";
-import { store } from "./store";
+import createStore from "./store";
 import "./visual-home";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
+const store = createStore("preflight/visual_home");
+
 const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store, data, {
+        setupExample(store.store, data, {
             busy: ["measuring", "moving_to_initial"].includes(data.state),
         });
     },
     render() {
-        return html`<pf-visual-home></pf-visual-home>`;
+        return html`<pf-visual-home .store=${store}></pf-visual-home>`;
     },
 }));
 
