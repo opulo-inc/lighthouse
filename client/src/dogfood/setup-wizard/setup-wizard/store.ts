@@ -34,8 +34,8 @@ export const actions = {
     },
 };
 
-export const mechanicalHomeStore = createMechanicalHomeStore("setup_wizard/mechanical_home");
-export const visualHomeStore = createVisualHomeStore("setup_wizard/visual_home");
-export const primaryNozzleStore = createPrimaryNozzleStore("setup_wizard/primary_nozzle");
-export const secondaryNozzleStore = createSecondaryNozzleStore("setup_wizard/secondary_nozzle");
-export const bottomCameraStore = createBottomCameraStore("setup_wizard/bottom_camera");
+export const mechanicalHomeStore = createMechanicalHomeStore("setup_wizard.mechanical_home");
+export const visualHomeStore = createVisualHomeStore("setup_wizard.visual_home");
+export const primaryNozzleStore = createPrimaryNozzleStore("setup_wizard.primary_nozzle");
+export const secondaryNozzleStore = createSecondaryNozzleStore("setup_wizard.secondary_nozzle");
+export const bottomCameraStore = createBottomCameraStore("setup_wizard.bottom_camera");

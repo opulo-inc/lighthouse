@@ -34,8 +34,8 @@ export const actions = {
     },
 };
 
-export const mechanicalHomeStore = createMechanicalHomeStore("preflight/mechanical_home");
-export const visualHomeStore = createVisualHomeStore("preflight/visual_home");
-export const primaryNozzleStore = createPrimaryNozzleStore("preflight/primary_nozzle");
-export const secondaryNozzleStore = createSecondaryNozzleStore("preflight/secondary_nozzle");
-export const bottomCameraStore = createBottomCameraStore("preflight/bottom_camera");
+export const mechanicalHomeStore = createMechanicalHomeStore("preflight.mechanical_home");
+export const visualHomeStore = createVisualHomeStore("preflight.visual_home");
+export const primaryNozzleStore = createPrimaryNozzleStore("preflight.primary_nozzle");
+export const secondaryNozzleStore = createSecondaryNozzleStore("preflight.secondary_nozzle");
+export const bottomCameraStore = createBottomCameraStore("preflight.bottom_camera");
