@@ -15,6 +15,7 @@ import { defineButtons } from "../../preflight/components/buttons";
 import "../../preflight/components/jogger";
 import { baseStepStyles } from "../../preflight/components/step-layout";
 
+import { useSelector, useStore } from "@glimmer/common/yrsa";
 import type { NozzleOptions, Vec3 } from "./schema";
 import { type Store } from "./store";
 
@@ -53,6 +54,12 @@ export class PfSecondaryNozzle extends GlimmerElement {
             busy: () => this.store.isBusy.get(),
         },
     );
+
+    override connectedCallback(): void {
+        super.connectedCallback();
+        useStore(this, this.store.store);
+        useSelector(this, this.store.isBusy);
+    }
 
     protected override render(): unknown {
         const { store, _buttons } = this;
