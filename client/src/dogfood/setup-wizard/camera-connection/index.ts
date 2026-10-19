@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export * from "./machine-connection";
+export * from "./camera-connection";
