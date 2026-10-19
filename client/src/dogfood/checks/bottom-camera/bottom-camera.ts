@@ -4,111 +4,95 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, hold, html, live, nothing } from "@glimmer/lit";
+import { dotProperty, element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/cameras";
 import "../../components/host-error";
-import { defineButtons } from "../components/buttons";
-import { baseStepStyles } from "../components/step-layout";
+import { defineButtons } from "../../preflight/components/buttons";
+import { baseStepStyles } from "../../preflight/components/step-layout";
 
-import type { Check, NozzleOptions, ScalarResult, Vec2, Vec3, XYResult } from "./schema";
-import { actions, isBusy, store } from "./store";
+import { useSelector, useStore } from "@glimmer/common/yrsa";
+import type { NozzleOptions, Vec2, Vec3 } from "./schema";
+import { type Store } from "./store";
 
 @element
 export class PfBottomCamera extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.leaves.state)
-    accessor _state!: Check["state"];
-
-    @watch(store.leaves.initial_position)
-    accessor _initialPosition!: Vec3;
-
-    @watch(store.leaves.initial_pixels_per_mm)
-    accessor _initialPixelsPerMM!: number;
-
-    @watch(store.leaves.position)
-    accessor _position!: Vec3;
-
-    @watch(store.leaves.pixels_per_mm)
-    accessor _pixelsPerMM!: number;
-
-    @watch(store.leaves.options)
-    accessor _options!: NozzleOptions;
-
-    @watch(store.leaves.position_result)
-    accessor _positionResult!: XYResult | null;
-
-    @watch(store.leaves.pixels_per_mm_result)
-    accessor _pixelsPerMMResult!: ScalarResult | null;
-
-    @watch(isBusy)
-    accessor _isBusy!: boolean;
+    @dotProperty()
+    store!: Store;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: actions.skip,
+                action: async () => await this.store.actions.skip(),
                 variant: "accent",
             },
             continue: {
-                action: actions.measurePosition,
+                action: async () => await this.store.actions.measurePosition(),
                 variant: "primary",
             },
             confirmMeasuredPosition: {
                 action: async () => {
-                    await actions.confirmMeasuredPosition();
-                    await actions.measurePixelsPerMM();
+                    await this.store.actions.confirmMeasuredPosition();
+                    await this.store.actions.measurePixelsPerMM();
                 },
                 label: "Confirm",
                 variant: "success",
             },
             confirmManualPosition: {
                 action: async () => {
-                    await actions.confirmManualPosition();
-                    await actions.measurePixelsPerMM();
+                    await this.store.actions.confirmManualPosition();
+                    await this.store.actions.measurePixelsPerMM();
                 },
                 label: "Manual",
                 variant: "danger",
             },
             retryMeasurePosition: {
-                action: actions.measurePosition,
+                action: async () => await this.store.actions.measurePosition(),
                 label: "Retry",
             },
             confirmMeasuredPixelsPerMM: {
-                action: actions.confirmMeasuredPixelsPerMM,
+                action: async () => await this.store.actions.confirmMeasuredPixelsPerMM(),
                 label: "Confirm",
                 variant: "success",
             },
             confirmManualPixelsPerMM: {
-                action: actions.confirmManualPixelsPerMM,
+                action: async () => await this.store.actions.confirmManualPixelsPerMM(),
                 label: "Keep",
                 variant: "danger",
             },
             retryMeasurePixelsPerMM: {
-                action: actions.measurePixelsPerMM,
+                action: async () => await this.store.actions.measurePixelsPerMM(),
                 label: "Retry",
             },
         },
         {
-            busy: () => this._isBusy,
+            busy: () => this.store.isBusy.get(),
         },
     );
 
+    override connectedCallback(): void {
+        super.connectedCallback();
+        useStore(this, this.store.store);
+        useSelector(this, this.store.isBusy);
+    }
+
     override render() {
-        const { _state, _initialPosition, _position, _pixelsPerMM, _initialPixelsPerMM, _options, _buttons } = this;
+        const { store, _buttons } = this;
+        const { actions } = store;
+        const { state, initial_position, position, pixels_per_mm, initial_pixels_per_mm, options } = store.store.get();
 
         const cameraPart = this._renderCamera();
 
-        const optionsPart = this._renderDetectionOptions(_options);
+        const optionsPart = this._renderDetectionOptions(options);
 
         const joggerPart = html`<df-jogger-xy
             slot="sidebar"
-            .position=${_position.slice(0, 2) as Vec2}
+            .position=${position.slice(0, 2) as Vec2}
             .adjustPosition=${actions.adjustPosition}
             name="head"></df-jogger-xy>`;
 
@@ -127,24 +111,24 @@ export class PfBottomCamera extends GlimmerElement {
                                 <gl-text-input
                                     name="x"
                                     readonly
-                                    value="${Formatters.mm(_initialPosition[0])}"></gl-text-input>
+                                    value="${Formatters.mm(initial_position[0])}"></gl-text-input>
                                 <label for="y">Y</label>
                                 <gl-text-input
                                     name="y"
                                     readonly
-                                    value="${Formatters.mm(_initialPosition[1])}"></gl-text-input>
+                                    value="${Formatters.mm(initial_position[1])}"></gl-text-input>
                                 <label for="z">Z</label>
                                 <gl-text-input
                                     name="z"
                                     readonly
-                                    value="${Formatters.mm(_initialPosition[2])}"
+                                    value="${Formatters.mm(initial_position[2])}"
                                     suffix="mm"></gl-text-input>
                             </gl-field>
                             <gl-field label="Pixels/mm">
                                 <gl-text-input
                                     name="x"
                                     readonly
-                                    value="${Formatters.mm(_initialPixelsPerMM)}"></gl-text-input>
+                                    value="${Formatters.mm(initial_pixels_per_mm)}"></gl-text-input>
                             </gl-field>
                         </gl-stack>
                     </gl-panel>
@@ -157,7 +141,7 @@ export class PfBottomCamera extends GlimmerElement {
             measuring_position: [
                 html`<p>Measuring position...</p>`,
                 cameraPart,
-                this._renderPositionInfo(false, _initialPosition, _position),
+                this._renderPositionInfo(false, initial_position, position),
             ],
             position_measured: [
                 html`<p>
@@ -165,7 +149,7 @@ export class PfBottomCamera extends GlimmerElement {
                     continue.
                 </p>`,
                 cameraPart,
-                this._renderPositionInfo(true, _initialPosition, _position),
+                this._renderPositionInfo(true, initial_position, position),
                 optionsPart,
                 joggerPart,
                 _buttons.retryMeasurePosition(),
@@ -177,7 +161,7 @@ export class PfBottomCamera extends GlimmerElement {
                     nozzle to the center of the camera to continue.
                 </p>`,
                 cameraPart,
-                this._renderPositionInfo(false, _initialPosition, _position),
+                this._renderPositionInfo(false, initial_position, position),
                 optionsPart,
                 joggerPart,
                 _buttons.confirmManualPosition(),
@@ -189,7 +173,7 @@ export class PfBottomCamera extends GlimmerElement {
                     of the camera to continue.
                 </p>`,
                 cameraPart,
-                this._renderPositionInfo(false, _initialPosition, _position),
+                this._renderPositionInfo(false, initial_position, position),
                 optionsPart,
                 joggerPart,
                 _buttons.confirmManualPosition(),
@@ -199,43 +183,44 @@ export class PfBottomCamera extends GlimmerElement {
             measuring_pixels_per_mm: [
                 html`<p>Measuring pixels/mm...</p>`,
                 cameraPart,
-                this._renderPixelsPerMMInfo(false, _initialPixelsPerMM, _pixelsPerMM),
+                this._renderPixelsPerMMInfo(false, initial_pixels_per_mm, pixels_per_mm),
             ],
             pixels_per_mm_measured: [
                 html`<p>Pixels/mm measured, double check and retry or confirm to continue.</p>`,
                 cameraPart,
-                this._renderPixelsPerMMInfo(true, _initialPixelsPerMM, _pixelsPerMM),
+                this._renderPixelsPerMMInfo(true, initial_pixels_per_mm, pixels_per_mm),
                 _buttons.retryMeasurePixelsPerMM(),
                 _buttons.confirmMeasuredPixelsPerMM(),
             ],
             pixels_per_mm_failed: [
                 html`<p>Failed to measure pixels/mm, retry or choose to keep current setting to continue.</p>`,
                 cameraPart,
-                this._renderPixelsPerMMInfo(false, _initialPixelsPerMM, _pixelsPerMM),
+                this._renderPixelsPerMMInfo(false, initial_pixels_per_mm, pixels_per_mm),
                 _buttons.confirmManualPixelsPerMM(),
                 _buttons.retryMeasurePixelsPerMM(),
             ],
             done: html`<p>Done!</p>`,
-        }[_state];
+        }[state];
 
         return html`<df-step-layout label="Bottom camera"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
     }
 
     private get _currentResult() {
-        const { _state, _positionResult, _pixelsPerMMResult } = this;
-        const result = _state.startsWith("position") ? _positionResult : _pixelsPerMMResult;
+        const { state, position_result, pixels_per_mm_result } = this.store.store.get();
+        const result = state.startsWith("position") ? position_result : pixels_per_mm_result;
         return result;
     }
 
     private _renderCamera() {
-        const { _state, _currentResult } = this;
+        const { state } = this.store.store.get();
+        const { _currentResult } = this;
 
         const showVision = [
             "position_measured",
             "position_failed",
             "pixels_per_mm_measured",
             "pixels_per_mm_failed",
-        ].includes(_state);
+        ].includes(state);
 
         return html`<df-cameras
             slot="camera"
@@ -247,7 +232,7 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private _renderPositionInfo(isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
-        const error = this._positionResult?.error;
+        const error = this.store.store.get().position_result?.error;
 
         return html`<gl-panel slot="sidebar" label="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
@@ -273,7 +258,7 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private _renderPixelsPerMMInfo(isDetected: boolean, initial: number, current: number) {
-        const error = this._pixelsPerMMResult?.error;
+        const error = this.store.store.get().pixels_per_mm_result?.error;
 
         return html`<gl-panel slot="sidebar" label="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
@@ -289,7 +274,7 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
-        const canUpdateValues = !this._isBusy;
+        const canUpdateValues = !this.store.isBusy.get();
 
         return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
@@ -325,8 +310,10 @@ export class PfBottomCamera extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const options = { ...this._options, ...formData };
+        const currentOptions = this.store.store.get().options;
 
-        return await actions.adjustOptions(options);
+        const options = { ...currentOptions, ...formData };
+
+        return await this.store.actions.adjustOptions(options);
     }
 }

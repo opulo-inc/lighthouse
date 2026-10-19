@@ -5,23 +5,24 @@
  */
 
 import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
-
 import { html } from "@glimmer/lit";
 
-import "./bottom-camera";
 import type { Check } from "./schema";
-import { store } from "./store";
+import "./secondary-nozzle";
+import createStore from "./store";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
+const store = createStore("preflight/secondary_nozzle");
+
 const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store, data, {
-            busy: ["measuring_position", "measuring_pixels_per_mm", "moving_to_initial"].includes(data.state),
+        setupExample(store.store, data, {
+            busy: ["measuring", "moving_to_reference"].includes(data.state),
         });
     },
     render() {
-        return html`<pf-bottom-camera></pf-bottom-camera>`;
+        return html`<pf-secondary-nozzle .store=${store}></pf-secondary-nozzle>`;
     },
 }));
 

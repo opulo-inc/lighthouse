@@ -7,20 +7,22 @@
 import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
 
+import "./primary-nozzle";
 import type { Check } from "./schema";
-import "./secondary-nozzle";
-import { store } from "./store";
+import createStore from "./store";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
+const store = createStore("preflight/primary_nozzle");
+
 const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store, data, {
-            busy: ["measuring", "moving_to_reference"].includes(data.state),
+        setupExample(store.store, data, {
+            busy: ["measuring", "moving_to_initial"].includes(data.state),
         });
     },
     render() {
-        return html`<pf-secondary-nozzle></pf-secondary-nozzle>`;
+        return html`<pf-primary-nozzle .store=${store}></pf-primary-nozzle>`;
     },
 }));
 

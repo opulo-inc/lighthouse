@@ -4,96 +4,72 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, hold, html, live, nothing } from "@glimmer/lit";
+import { dotProperty, element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import { defineButtons } from "../components/buttons";
-import "../components/jogger";
-import { baseStepStyles } from "../components/step-layout";
+import { defineButtons } from "../../preflight/components/buttons";
+import "../../preflight/components/jogger";
+import { baseStepStyles } from "../../preflight/components/step-layout";
 
-import type { Check, NozzleOptions, Vec2, Vec3, XYResult } from "./schema";
-import { actions, isBusy, store } from "./store";
+import type { NozzleOptions, Vec3 } from "./schema";
+import { type Store } from "./store";
 
 @element
 export class PfSecondaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.leaves.state)
-    accessor _state!: Check["state"];
-
-    @watch(store.leaves.name)
-    accessor _name!: string;
-
-    @watch(store.leaves.reference_position)
-    accessor _referencePosition!: Vec3;
-
-    @watch(store.leaves.initial_position)
-    accessor _initialPosition!: Vec2;
-
-    @watch(store.leaves.initial_offset)
-    accessor _initialOffset!: Vec3;
-
-    @watch(store.leaves.position)
-    accessor _position!: Vec2;
-
-    @watch(store.leaves.offset)
-    accessor _offset!: Vec3;
-
-    @watch(store.leaves.options)
-    accessor _options!: NozzleOptions;
-
-    @watch(store.leaves.result)
-    accessor _result!: XYResult | null;
-
-    @watch(isBusy)
-    accessor _isBusy!: boolean;
+    @dotProperty()
+    store!: Store;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: actions.skip,
+                action: async () => this.store.actions.skip(),
                 variant: "accent",
             },
             continue: {
-                action: actions.measure,
+                action: async () => this.store.actions.measure(),
                 variant: "primary",
             },
             retry: {
-                action: actions.measure,
+                action: async () => this.store.actions.measure(),
             },
             confirmManual: {
-                action: actions.confirmManual,
+                action: async () => this.store.actions.confirmManual(),
                 label: "Manual",
                 variant: "danger",
             },
             confirmMeasured: {
-                action: actions.confirmMeasured,
+                action: async () => this.store.actions.confirmMeasured(),
                 label: "Confirm",
                 variant: "success",
             },
         },
         {
-            busy: () => this._isBusy,
+            busy: () => this.store.isBusy.get(),
         },
     );
 
     protected override render(): unknown {
-        const { _state, _name, _position, _initialOffset, _offset, _options, _buttons } = this;
+        const { store, _buttons } = this;
+        const { actions } = store;
+        const { state, name, position, initial_offset, offset, options } = store.store.get();
 
         const cameraPart = this._renderCamera();
 
-        const infoPart = this._renderInfo(_name, _state == "measured", _initialOffset, _offset);
+        const infoPart = this._renderInfo(name, state == "measured", initial_offset, offset);
 
-        const optionsPart = this._renderDetectionOptions(_options);
+        const optionsPart = this._renderDetectionOptions(options);
+
+        const positionXY: [number, number] = [position[0], position[1]];
 
         const joggerPart = html`<df-jogger-xy
             slot="sidebar"
-            .position=${_position}
+            .position=${positionXY}
             .adjustPosition=${actions.adjustPosition}
             name="head"></df-jogger-xy>`;
 
@@ -102,25 +78,25 @@ export class PfSecondaryNozzle extends GlimmerElement {
             started: [
                 html`<p>
                     Ready to check the secondary nozzle offset. Ensure that the machine is clear and click continue to
-                    move the <code>${_name}</code> nozzle to the homing fiducial, or skip to use the current offset.
+                    move the <code>${name}</code> nozzle to the homing fiducial, or skip to use the current offset.
                 </p>`,
                 html` <gl-center>
                     <gl-panel label="Secondary nozzle">
                         <gl-stack>
                             <gl-field label="Name">
-                                <gl-text-input readonly value="${_name}"></gl-text-input>
+                                <gl-text-input readonly value="${name}"></gl-text-input>
                             </gl-field>
                             <gl-field label="Offset">
                                 <label for="x">X</label>
                                 <gl-text-input
                                     name="x"
                                     readonly
-                                    value="${Formatters.mm(_initialOffset[0])}"></gl-text-input>
+                                    value="${Formatters.mm(initial_offset[0])}"></gl-text-input>
                                 <label for="y">Y</label>
                                 <gl-text-input
                                     name="y"
                                     readonly
-                                    value="${Formatters.mm(_initialOffset[1])}"></gl-text-input>
+                                    value="${Formatters.mm(initial_offset[1])}"></gl-text-input>
                             </gl-field>
                         </gl-stack>
                     </gl-panel>
@@ -128,13 +104,13 @@ export class PfSecondaryNozzle extends GlimmerElement {
                 _buttons.skip(),
                 _buttons.continue(),
             ],
-            moving_to_reference: html`<p>Moving the <code>${_name}</code> nozzle over the bottom camera...</p>`,
+            moving_to_reference: html`<p>Moving the <code>${name}</code> nozzle over the bottom camera...</p>`,
             moved_to_reference: html`<p>Moved to bottom camera, starting measurement...</p>`,
             measuring: [html`<p>Measuring nozzle...</p>`, cameraPart, infoPart],
             measured: [
                 html`<p>
-                    Nozzle measured, double check that the <code>${_name}</code> nozzle is centered and adjust or
-                    confirm to continue.
+                    Nozzle measured, double check that the <code>${name}</code> nozzle is centered and adjust or confirm
+                    to continue.
                 </p>`,
                 _buttons.retry(),
                 _buttons.confirmMeasured(),
@@ -146,7 +122,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
             failed: [
                 html`<p>
                     Failed to measure the nozzle, adjust position and options and retry or manually align the
-                    <code>${_name}</code> nozzle to the center of the camera to continue.
+                    <code>${name}</code> nozzle to the center of the camera to continue.
                 </p>`,
                 _buttons.confirmManual(),
                 _buttons.retry(),
@@ -158,7 +134,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
             modified: [
                 html`<p>
                     Adjust position and options and either retry measurement or manually align the
-                    <code>${_name}</code> nozzle to the center of the camera to continue.
+                    <code>${name}</code> nozzle to the center of the camera to continue.
                 </p>`,
                 _buttons.confirmManual(),
                 _buttons.retry(),
@@ -168,27 +144,27 @@ export class PfSecondaryNozzle extends GlimmerElement {
                 joggerPart,
             ],
             done: html`<p>Done!</p>`,
-        }[_state];
+        }[state];
 
         return html`<df-step-layout label="Secondary nozzle"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout> `;
     }
 
     private _renderCamera() {
-        const { _result, _state } = this;
+        const { result, state } = this.store.store.get();
 
-        const showVision = _state == "measured";
+        const showVision = state == "measured";
 
         return html`<df-cameras
             slot="camera"
             show-bottom
             show-vision
-            .visionResult=${_result}
+            .visionResult=${result}
             selected=${showVision ? "vision" : "bottom"}>
         </df-cameras>`;
     }
 
     private _renderInfo(name: string, isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
-        const error = this._result?.error;
+        const error = this.store.store.get().result?.error;
 
         return html`<gl-panel slot="sidebar" label="Secondary nozzle" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
@@ -213,7 +189,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
-        const canUpdateValues = !this._isBusy;
+        const canUpdateValues = !this.store.isBusy.get();
 
         return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
@@ -249,8 +225,10 @@ export class PfSecondaryNozzle extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const options = { ...this._options, ...formData };
+        const currentOptions = this.store.store.get().options;
 
-        return await actions.adjustOptions(options);
+        const options = { ...currentOptions, ...formData };
+
+        return await this.store.actions.adjustOptions(options);
     }
 }
