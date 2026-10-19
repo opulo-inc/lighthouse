@@ -26,8 +26,8 @@ export const actions = {
     async editSettings() {
         return await mutate("edit_settings");
     },
-    async setupWizard() {
-        return await mutate("setup_wizard");
+    async startSetupWizard() {
+        return await mutate("start_setup_wizard");
     },
     async manageJobs() {
         return await mutate("manage_jobs");

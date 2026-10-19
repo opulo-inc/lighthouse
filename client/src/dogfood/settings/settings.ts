@@ -81,6 +81,14 @@ export class DfSettings extends GlimmerElement {
                 <gl-workbench-header>
                     <span slot="title">Settings</span>
                     ${tabNav("tabs")}
+                    <gl-button
+                        slot="actions"
+                        quiet
+                        variant="accent"
+                        icon="wand_stars"
+                        @click=${this._handleSetupWizard}>
+                        Setup Wizard
+                    </gl-button>
                     <gl-button slot="actions" quiet variant="danger" icon="refresh" @click=${this._handleReload}>
                         Reload
                     </gl-button>
@@ -124,5 +132,9 @@ export class DfSettings extends GlimmerElement {
 
     private async _handleSaveButton(event: ButtonClickEvent) {
         return await this.save();
+    }
+
+    private async _handleSetupWizard() {
+        return await appActions.startSetupWizard();
     }
 }
