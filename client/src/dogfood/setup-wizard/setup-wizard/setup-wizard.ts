@@ -8,7 +8,7 @@ import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
 
-import { store, type Step } from "./store";
+import { mechanicalHomeStore, store, type Step } from "./store";
 import styles from "./styles";
 
 import "../../checks/mechanical-home";
@@ -81,7 +81,7 @@ export class DfSetupWizard extends GlimmerElement {
             case "basic_settings":
                 return html`<pf-basic-settings></pf-basic-settings>`;
             case "mechanical_home":
-                return html`<pf-mechanical-home></pf-mechanical-home>`;
+                return html`<pf-mechanical-home .store=${mechanicalHomeStore}></pf-mechanical-home>`;
             case "visual_home":
                 return html`<pf-visual-home></pf-visual-home>`;
             case "primary_nozzle":

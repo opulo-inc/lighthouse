@@ -5,3 +5,4 @@
  */
 
 export * from "./mechanical-home";
+export { default as createStore, type Store } from "./store";

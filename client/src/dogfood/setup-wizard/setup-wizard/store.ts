@@ -5,6 +5,7 @@
  */
 
 import { create } from "@glimmer/rpc/controller";
+import createMechanicalHomeStore from "../../checks/mechanical-home/store";
 
 import type { SetupWizard, Step } from "./schema";
 export type { SetupWizard, Step };
@@ -28,3 +29,5 @@ export const actions = {
         return await mutate("cancel");
     },
 };
+
+export const mechanicalHomeStore = createMechanicalHomeStore("setup_wizard/mechanical_home");

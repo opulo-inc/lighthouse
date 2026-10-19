@@ -9,18 +9,20 @@ import { html } from "@glimmer/lit";
 
 import "./mechanical-home";
 import type { Check } from "./schema";
-import { store } from "./store";
+import createStore from "./store";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
+const store = createStore("preflight/mechanical_home");
+
 const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store, data, {
+        setupExample(store.store, data, {
             busy: ["preparing", "homing"].includes(data.state),
         });
     },
     render() {
-        return html`<pf-mechanical-home></pf-mechanical-home>`;
+        return html`<pf-mechanical-home .store=${store}></pf-mechanical-home>`;
     },
 }));
 

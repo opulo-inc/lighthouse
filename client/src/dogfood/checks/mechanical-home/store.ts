@@ -4,34 +4,40 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { create } from "@glimmer/rpc/controller";
+import { create as _create } from "@glimmer/rpc/controller";
 
 import type { Check } from "./schema";
 
-const { store, query, mutate, isBusy } = create<Check>("preflight.mechanical_home", {
-    state: "initial",
-    is_optional: false,
-    result: null,
-    is_done: false,
-    outcome: "not_done",
-});
+export default function create(name: string) {
+    const { store, query, mutate, isBusy } = _create<Check>(name, {
+        state: "initial",
+        is_optional: false,
+        result: null,
+        is_done: false,
+        outcome: "not_done",
+    });
 
-export { isBusy, store };
+    return {
+        store,
+        isBusy,
+        actions: {
+            async get() {
+                return await query<Check>("get");
+            },
+            async prepare() {
+                await mutate("prepare");
+            },
+            async home() {
+                await mutate("home");
+            },
+            async confirm() {
+                await mutate("confirm");
+            },
+            async skip() {
+                await mutate("skip");
+            },
+        },
+    };
+}
 
-export const actions = {
-    async get() {
-        return await query<Check>("get");
-    },
-    async prepare() {
-        await mutate("prepare");
-    },
-    async home() {
-        await mutate("home");
-    },
-    async confirm() {
-        await mutate("confirm");
-    },
-    async skip() {
-        await mutate("skip");
-    },
-};
+export type Store = ReturnType<typeof create>;

@@ -4,62 +4,59 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html } from "@glimmer/lit";
+import { dotProperty, element, html } from "@glimmer/lit";
 
 import "../../components/host-error";
 import { defineButtons } from "../../preflight/components/buttons";
 import { baseStepStyles } from "../../preflight/components/step-layout";
 
-import type { Check } from "./schema";
-import { actions, isBusy, store } from "./store";
+import { useSelector, useStore } from "@glimmer/common/yrsa";
+import { type Store } from "./store";
 
 @element
 export class PfMechanicalHome extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @watch(store.leaves.state)
-    accessor _state!: Check["state"];
-
-    @watch(store.leaves.result)
-    accessor _result!: Check["result"];
-
-    @watch(store.leaves.is_optional)
-    accessor _isOptional!: boolean;
-
-    @watch(isBusy)
-    accessor _isBusy!: boolean;
+    @dotProperty()
+    store!: Store;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: actions.skip,
+                action: async () => await this.store.actions.skip(),
                 variant: "accent",
             },
             prepare: {
                 label: "continue",
-                action: actions.prepare,
+                action: async () => await this.store.actions.prepare(),
             },
             home: {
                 label: "continue",
-                action: actions.home,
+                action: async () => await this.store.actions.home(),
             },
             retry: {
-                action: actions.prepare,
+                action: async () => await this.store.actions.prepare(),
             },
             confirm: {
-                action: actions.confirm,
+                action: async () => await this.store.actions.confirm(),
                 variant: "success",
             },
         },
         {
-            busy: () => this._isBusy,
+            busy: () => this.store.isBusy.get(),
         },
     );
 
+    override connectedCallback(): void {
+        super.connectedCallback();
+        useStore(this, this.store.store);
+        useSelector(this, this.store.isBusy);
+    }
+
     protected override render(): unknown {
-        const { _state, _result, _isOptional, _buttons } = this;
+        const { store, _buttons } = this;
+        const { state, result, is_optional } = store.store.get();
 
         const parts = {
             initial: html`<p>initializing...</p>`,
@@ -75,11 +72,11 @@ export class PfMechanicalHome extends GlimmerElement {
             failed: [
                 html`<p>Homing failed. Check the machine connection and check the machine for mechanical issues.</p>
                     <p>
-                        <gl-host-error .error=${_result?.error}></gl-host-error>
+                        <gl-host-error .error=${result?.error}></gl-host-error>
                     </p>`,
                 _buttons.retry(),
             ],
-            homed: _isOptional
+            homed: is_optional
                 ? [
                       html`<p>The machine has already been homed. Would you like to perform this again or skip?</p>`,
                       _buttons.skip(),
@@ -94,7 +91,7 @@ export class PfMechanicalHome extends GlimmerElement {
                       _buttons.confirm(),
                   ],
             done: html`<p>Done!</p>`,
-        }[_state];
+        }[state];
 
         return html`<df-step-layout label="Mechanical home"> ${_buttons.cancelAndBusy()} ${parts} </df-step-layout>`;
     }
