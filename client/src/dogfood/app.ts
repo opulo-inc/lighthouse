@@ -18,6 +18,7 @@ import "./job";
 import "./jobs";
 import "./preflight";
 import "./settings";
+import "./setup-wizard";
 import { actions, store, type Mode } from "./stores/app";
 
 @element
@@ -75,16 +76,10 @@ export class GlDogfoodApp extends GlimmerElement {
                 ?selected=${_mode === "manage_jobs"}
                 ?disabled=${!["edit_job", "manage_jobs", "edit_settings"].includes(_mode)}></gl-activity-bar-item>
             <gl-activity-bar-item
-                value="setup_wizard"
-                slot="end"
-                icon="tour"
-                ?selected=${_mode === "setup_wizard"}
-                ?disabled=${!["setup_wizard", "edit_settings"].includes(_mode)}></gl-activity-bar-item>
-            <gl-activity-bar-item
                 value="edit_settings"
                 slot="end"
                 icon="settings"
-                ?selected=${_mode === "edit_settings"}
+                ?selected=${_mode === "edit_settings" || _mode === "setup_wizard"}
                 ?disabled=${!["setup_wizard", "edit_settings", "manage_jobs", "edit_job"].includes(
                     _mode,
                 )}></gl-activity-bar-item>
@@ -115,6 +110,8 @@ export class GlDogfoodApp extends GlimmerElement {
                 return html`<df-preflight></df-preflight>`;
             case "flight":
                 return html`<df-flight></df-flight>`;
+            case "setup_wizard":
+                return html`<df-setup-wizard></df-setup-wizard>`;
             default:
                 return this._renderState();
         }
@@ -133,8 +130,6 @@ export class GlDogfoodApp extends GlimmerElement {
                 return;
             case "manage_jobs":
                 return await actions.manageJobs();
-            case "setup_wizard":
-                return await actions.setupWizard();
             case "edit_settings":
                 return await actions.editSettings();
             default:
