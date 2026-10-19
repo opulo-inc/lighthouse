@@ -100,7 +100,7 @@ class App:
         with self._op_lock:
             self.log.info("loading settings...")
             settings_ = settings.Service(
-                path=self.app_paths.state / "settings.toml",
+                path=self.app_paths.config / "settings.toml",
             )
             loaded_settings = settings_.get_full()
 
@@ -222,7 +222,7 @@ class App:
             stack.enter(self._job_persistence)
 
             self._setup_events()
-            self._change_mode(Mode.MANAGE_JOBS)
+            self._set_initial_mode()
 
             self.log.success("startup complete")
 
@@ -270,6 +270,14 @@ class App:
 
         self._services.preflight.on_done(handle_preflight_done)
 
+    def _set_initial_mode(self):
+        with self.context() as svcs:
+            if svcs.settings.has_settings_file():
+                self._change_mode(Mode.MANAGE_JOBS)
+            else:
+                self.log.warning("no settings file found, starting setup wizard...")
+                self.start_setup_wizard()
+
     def _job_persistence(self):
         yield
         with self.context() as svcs:
@@ -297,6 +305,7 @@ class App:
     def start_setup_wizard(self):
         with self.context() as svcs:
             self.get_state().mode.assert_in(
+                Mode.INITIALIZING,
                 Mode.EDIT_SETTINGS,
                 Mode.MANAGE_JOBS,
             )

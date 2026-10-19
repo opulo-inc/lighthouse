@@ -80,6 +80,12 @@ class Service:
         self._state.add_pending_actions(ApplyActions.all())
         return self.save_and_apply_full(full)
 
+    def has_settings_file(self) -> bool:
+        with suppress(store.DoesNotExistError):
+            self._file_store.get()
+            return True
+        return False
+
     # Legacy full settings methods
     # TODO: Eventually these should be removed when services no longer need them.
 
