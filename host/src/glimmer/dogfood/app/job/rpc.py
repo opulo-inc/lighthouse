@@ -4,9 +4,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final
+from typing import Annotated, Any, Final, Literal
+
+from pydantic import Field
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.schema import Schema
@@ -98,20 +100,6 @@ class Controller:
 # NOTE: model_construct is used over model_validate to avoid overhead with validating known-good data.
 
 
-class Job(Schema, frozen=True):
-    parts: Sequence[Part]
-    feeders: Sequence[Feeder]
-    boards: Sequence[Board]
-
-    @classmethod
-    def from_model(cls, job: m.Job):
-        return cls.model_construct(
-            parts=[Part.from_model(p) for p in job.parts.values()],
-            feeders=[Feeder.from_model(f) for f in job.feeders.values()],
-            boards=[Board.from_model(b) for b in job.boards.values()],
-        )
-
-
 class Part(Schema, frozen=True):
     name: str
     thickness: float
@@ -134,16 +122,13 @@ class Part(Schema, frozen=True):
         )
 
 
-class Feeder(Schema, frozen=True):
+class BaseFeeder(Schema, frozen=True):
     name: str
     part: str | None
-    pick_position: Vec3 | None
+    position: Vec3 | None
     rotation: Angle
-    feed_distance_mm: int
-    type: str
     nozzle: str
     rotation_in_tape: Angle
-    photon_address: int | None
     is_enabled: bool
     is_initialized: bool
     is_confirmed: bool
@@ -152,17 +137,14 @@ class Feeder(Schema, frozen=True):
     is_ready_for_flight: bool
 
     @classmethod
-    def from_model(cls, feeder: m.Feeder):
-        return cls(
+    def from_model_kwargs(cls, feeder: m.Feeder) -> Mapping[str, Any]:
+        return dict(
             name=feeder.name,
             part=feeder.part,
-            pick_position=feeder.pick_position,
+            position=feeder.position,
             rotation=feeder.rotation,
-            feed_distance_mm=feeder.feed_distance_mm,
-            type=feeder.type,
             nozzle=feeder.nozzle,
             rotation_in_tape=feeder.rotation_in_tape,
-            photon_address=feeder.photon_address,
             is_enabled=feeder.is_enabled,
             is_initialized=feeder.is_initialized,
             is_confirmed=feeder.is_confirmed,
@@ -170,6 +152,97 @@ class Feeder(Schema, frozen=True):
             is_ready_for_preflight=feeder.is_ready_for_preflight,
             is_ready_for_flight=feeder.is_ready_for_flight,
         )
+
+
+class UnknownFeeder(BaseFeeder, frozen=True):
+    type: Literal["unknown"] = "unknown"
+
+    @classmethod
+    def from_model(cls, feeder: m.BaseFeeder):
+        return cls(
+            **BaseFeeder.from_model_kwargs(feeder),
+        )
+
+
+class DogtreatFeeder(BaseFeeder, frozen=True):
+    type: Literal["dogtreat"] = "dogtreat"
+
+    @classmethod
+    def from_model(cls, feeder: m.DogtreatFeeder):
+        return cls(
+            **BaseFeeder.from_model_kwargs(feeder),
+        )
+
+
+class PhotonFeeder(BaseFeeder, frozen=True):
+    type: Literal["photon"] = "photon"
+    photon_address: int | None
+    feed_distance_mm: int
+
+    @classmethod
+    def from_model(cls, feeder: m.PhotonFeeder):
+        return cls(
+            photon_address=feeder.photon_address,
+            feed_distance_mm=feeder.feed_distance_mm,
+            **BaseFeeder.from_model_kwargs(feeder),
+        )
+
+
+class StripFeeder(BaseFeeder, frozen=True):
+    type: Literal["strip"] = "strip"
+
+    step_distance: Vec2 | None = None
+    total: int = 0
+    count: int = 0
+
+    @classmethod
+    def from_model(cls, feeder: m.StripFeeder):
+        return cls(
+            step_distance=feeder.step_distance,
+            total=feeder.total,
+            count=feeder.count,
+            **BaseFeeder.from_model_kwargs(feeder),
+        )
+
+
+class TrayFeeder(BaseFeeder, frozen=True):
+    type: Literal["tray"] = "tray"
+
+    minor_step_distance: Vec2 | None = None
+    major_step_distance: Vec2 | None = None
+    stride: int = 0
+    total: int = 0
+    count: int = 0
+
+    @classmethod
+    def from_model(cls, feeder: m.TrayFeeder):
+        return cls(
+            minor_step_distance=feeder.minor_step_distance,
+            major_step_distance=feeder.major_step_distance,
+            stride=feeder.stride,
+            total=feeder.total,
+            count=feeder.count,
+            **BaseFeeder.from_model_kwargs(feeder),
+        )
+
+
+type Feeder = Annotated[
+    UnknownFeeder | PhotonFeeder | DogtreatFeeder | StripFeeder | TrayFeeder, Field(discriminator="type")
+]
+
+
+def feeder_from_model(feeder: m.Feeder) -> Feeder:
+    match feeder:
+        case m.PhotonFeeder():
+            return PhotonFeeder.from_model(feeder)
+        case m.DogtreatFeeder():
+            return DogtreatFeeder.from_model(feeder)
+        case m.StripFeeder():
+            return StripFeeder.from_model(feeder)
+        case m.TrayFeeder():
+            return TrayFeeder.from_model(feeder)
+        case _:
+            return UnknownFeeder.from_model(feeder)
 
 
 class Board(Schema, frozen=True):
@@ -250,10 +323,23 @@ class Placement(Schema, frozen=True):
         )
 
 
+class Job(Schema, frozen=True):
+    parts: Sequence[Part]
+    feeders: Sequence[Feeder]
+    boards: Sequence[Board]
+
+    @classmethod
+    def from_model(cls, job: m.Job):
+        return cls.model_construct(
+            parts=[Part.from_model(p) for p in job.parts.values()],
+            feeders=[feeder_from_model(f) for f in job.feeders.values()],
+            boards=[Board.from_model(b) for b in job.boards.values()],
+        )
+
+
 # NOTE: Required because Pydantic is silly
 Job.model_rebuild()
 Part.model_rebuild()
-Feeder.model_rebuild()
 Board.model_rebuild()
 Fiducial.model_rebuild()
 Placement.model_rebuild()

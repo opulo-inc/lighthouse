@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AliasChoices, BaseModel, Field
 
@@ -19,12 +19,6 @@ class Schema(
     pass
 
 
-class Job(Schema):
-    parts: Sequence[Part] = Field(default_factory=list, exclude_if=lambda v: not v)
-    feeders: Sequence[Feeder] = Field(default_factory=list, exclude_if=lambda v: not v)
-    boards: Sequence[Board] = Field(default_factory=list, exclude_if=lambda v: not v)
-
-
 class Part(Schema):
     name: str
     thickness: float
@@ -35,10 +29,8 @@ class Part(Schema):
     rotation_in_tape: Angle = Angle()
 
 
-class Feeder(Schema):
+class _BaseFeeder(Schema):
     name: str
-    is_enabled: bool = True
-
     part: str | None = Field(
         default=None,
         validation_alias=AliasChoices(
@@ -46,9 +38,11 @@ class Feeder(Schema):
             "part_name",
         ),
     )
-    pick_position: Vec3 | None = Field(
+
+    position: Vec3 | None = Field(
         default=None,
         validation_alias=AliasChoices(
+            "position",
             "pick_position",
             "pick_xyz",
         ),
@@ -56,10 +50,41 @@ class Feeder(Schema):
     rotation: Angle = Field(
         default=Angle(),
     )
-    feed_distance_mm: int = 0
 
-    type: Literal["photon", "dogtreat"] = "photon"
+    is_enabled: bool = True
+
+
+class UnknownFeeder(_BaseFeeder):
+    type: Literal["unknown"] = "unknown"
+
+
+class PhotonFeeder(_BaseFeeder):
+    type: Literal["photon"] = "photon"
+    feed_distance_mm: int = 0
     photon_address: int = -1
+
+
+class DogtreatFeeder(_BaseFeeder):
+    type: Literal["dogtreat"] = "dogtreat"
+
+
+class StripFeeder(_BaseFeeder):
+    type: Literal["strip"] = "strip"
+    step_distance: Vec2 | None = None
+    total: int = 0
+
+
+class TrayFeeder(_BaseFeeder):
+    type: Literal["tray"] = "tray"
+    minor_step_distance: Vec2 | None = None
+    major_step_distance: Vec2 | None = None
+    stride: int = 0
+    total: int = 0
+
+
+type Feeder = Annotated[
+    UnknownFeeder | PhotonFeeder | DogtreatFeeder | StripFeeder | TrayFeeder, Field(discriminator="type")
+]
 
 
 class Board(Schema):
@@ -140,3 +165,9 @@ class Placement(Schema):
         ),
     )
     is_enabled: bool = True
+
+
+class Job(Schema):
+    parts: Sequence[Part] = Field(default_factory=list, exclude_if=lambda v: not v)
+    feeders: Sequence[Feeder] = Field(default_factory=list, exclude_if=lambda v: not v)
+    boards: Sequence[Board] = Field(default_factory=list, exclude_if=lambda v: not v)

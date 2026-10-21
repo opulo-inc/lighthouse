@@ -84,11 +84,35 @@ def part_to_schema(part: m.Part) -> s.Part:
 
 def feeder_from_schema(job: m.Job, schema: s.Feeder) -> m.Feeder:
     kwargs = dict(schema)
-    return m.Feeder(job=job, **kwargs)
+    kwargs.pop("type", None)
+
+    match schema:
+        case s.PhotonFeeder():
+            return m.PhotonFeeder(job=job, **kwargs)
+        case s.DogtreatFeeder():
+            return m.DogtreatFeeder(job=job, **kwargs)
+        case s.StripFeeder():
+            return m.StripFeeder(job=job, **kwargs)
+        case s.TrayFeeder():
+            return m.TrayFeeder(job=job, **kwargs)
+        case s.UnknownFeeder():
+            msg = f"Unknown feeder: {schema!r}"
+            raise ValueError(msg)
 
 
 def feeder_to_schema(feeder: m.Feeder) -> s.Feeder:
-    return s.Feeder.model_validate(feeder, from_attributes=True)
+    match feeder:
+        case m.PhotonFeeder():
+            return s.PhotonFeeder.model_validate(feeder, from_attributes=True)
+        case m.DogtreatFeeder():
+            return s.DogtreatFeeder.model_validate(feeder, from_attributes=True)
+        case m.StripFeeder():
+            return s.StripFeeder.model_validate(feeder, from_attributes=True)
+        case m.TrayFeeder():
+            return s.TrayFeeder.model_validate(feeder, from_attributes=True)
+        case _:
+            msg = f"Unknown feeder: {feeder!r}"
+            raise ValueError(msg)
 
 
 def board_from_schema(job: m.Job, schema: s.Board) -> m.Board:

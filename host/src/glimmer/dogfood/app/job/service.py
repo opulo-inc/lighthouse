@@ -79,7 +79,7 @@ class Service:
 
     def set_feeder_pick_position(self, *, feeder_name: str, pick_position: Vec3):
         with self._mut() as job:
-            job.feeders[feeder_name].pick_position = pick_position
+            job.feeders[feeder_name].position = pick_position
 
     def set_board_enabled(self, *, board_name: str, is_enabled: bool):
         with self._mut() as job:

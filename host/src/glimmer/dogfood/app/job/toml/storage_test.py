@@ -9,6 +9,7 @@ from pathlib import Path
 from glimmer.common import resources
 from glimmer.common.geometry import Angle
 from glimmer.common.itertools_ext import first
+from glimmer.dogfood.app.job import models as m
 
 from .converters import to_schema
 from .storage import decoder, encoder
@@ -32,10 +33,11 @@ def test_load():
     assert len(job.feeders) == 1
     feeder = first(job.feeders.values())
 
+    assert isinstance(feeder, m.PhotonFeeder)
     assert feeder.name == "photon:1"
     assert feeder.type == "photon"
     assert feeder.photon_address == 1
-    assert feeder.pick_position == (50, 100, 5)
+    assert feeder.position == (50, 100, 5)
     assert feeder.rotation == Angle(degrees=45)
     assert feeder.part == "R-0805-330R"
     assert feeder.feed_distance_mm == 4.0
@@ -108,3 +110,17 @@ def test_board_instances():
     schema = to_schema(job)
     assert len(schema.boards) == 1
     assert len(schema.boards[0].instances) == 2
+
+
+def test_feeders(tmp_path: Path):
+    source = resources.path("feeders-job.toml")
+    job = decoder.decode_from(source)
+
+    assert len(job.feeders) == 3
+
+    destination = tmp_path / "out.toml"
+    encoder.encode_to(job, destination)
+
+    original = source.read_text()
+    saved = destination.read_text()
+    assert saved == original

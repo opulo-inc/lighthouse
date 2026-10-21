@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Final, Literal, override
+from typing import ClassVar, Final, override
 
 from glimmer.common.geometry import Angle
 from glimmer.common.geometry.vec2 import Vec2
@@ -68,95 +68,6 @@ class Part:
 
     def __post_init__(self):
         self.job.parts[self.name] = self
-
-
-@dataclass(kw_only=True, slots=True)
-class Feeder:
-    job: Final[Job]
-    name: Final[str]
-
-    part: str | None = None
-    pick_position: Vec3 | None = None
-    rotation: Angle = Angle()
-    feed_distance_mm: int = 0
-
-    type: Literal["photon", "dogtreat"] = "photon"
-    photon_address: int = -1
-
-    is_enabled: bool = True
-
-    is_initialized: bool = False
-    """True if this has been initialized. For photon feeders, this means that the feeder is physically present and the
-    machine can talk to it"""
-
-    is_confirmed: bool = False
-    """True if the operator has checked this feeder"""
-
-    def __post_init__(self):
-        self.job.feeders[self.name] = self
-
-    @property
-    def resolved_part(self) -> Part | None:
-        if self.part is None:
-            return None
-        return self.job.parts.get(self.part)
-
-    @property
-    def nozzle(self) -> str:
-        if part := self.resolved_part:
-            return part.nozzle
-        return "left"
-
-    @property
-    def rotation_in_tape(self) -> Angle:
-        if part := self.resolved_part:
-            return part.rotation_in_tape
-        return Angle()
-
-    @property
-    def initial_part_rotation(self) -> Angle:
-        """The initial rotation of the part as it is fed, calculated from the feeder's rotation and the part's rotation in tape."""
-        return self.rotation + self.rotation_in_tape
-
-    @property
-    def has_valid_config(self) -> bool:
-        """True if the feeder has valid enough configuration to be initialized, for photon feeders, this means having
-        a valid address. For other feeders, this may be a no-op or use some other validation."""
-        if self.type == "photon":  # noqa: SIM102
-            if self.photon_address < 1:
-                return False
-        return True
-
-    @property
-    def is_ready_for_preflight(self) -> bool:
-        """True if ready to be checked during preflight - it must at least have a part assigned, though it may not have pick_xyz assigned yet."""
-        if not self.is_enabled:
-            return False
-        if not self.has_valid_config:
-            return False
-        if not self.resolved_part:  # noqa: SIM103
-            return False
-        return True
-
-    @property
-    def is_confirmable(self) -> bool:
-        """True if the feeder is all set to go and can be confirmed by the operator."""
-        if not self.is_ready_for_preflight:
-            return False
-        if not self.is_initialized:
-            return False
-        if self.pick_position is None:  # noqa: SIM103
-            return False
-        return True
-
-    @property
-    def is_ready_for_flight(self) -> bool:
-        """True if the feeder is completely ready to be used during flight to feed parts and has been confirmed by the operator"""
-        if not self.is_confirmable:
-            return False
-        if not self.is_confirmed:  # noqa: SIM103
-            return False
-        return True
 
 
 @dataclass(kw_only=True, slots=True)
@@ -298,3 +209,145 @@ class Placement:
         if (part := self.resolved_part) is None:
             return None
         return part.nozzle
+
+
+@dataclass(kw_only=True, slots=True)
+class BaseFeeder:
+    type: ClassVar[str] = "unknown"
+
+    job: Final[Job]
+    name: Final[str]
+    part: str | None = None
+
+    position: Vec3 | None = None
+    rotation: Angle = Angle()
+
+    is_enabled: bool = True
+    is_initialized: bool = False
+    """True if this has been initialized. For photon feeders, this means that the feeder is physically present and the
+    machine can talk to it"""
+    is_confirmed: bool = False
+    """True if the operator has checked this feeder"""
+
+    def __post_init__(self):
+        self.job.feeders[self.name] = self
+
+    @property
+    def initial_part_rotation(self) -> Angle:
+        """The initial rotation of the part as it is fed, calculated from the feeder's rotation and the part's rotation in tape."""
+        return self.rotation + self.rotation_in_tape
+
+    @property
+    def resolved_part(self) -> Part | None:
+        if self.part is None:
+            return None
+        return self.job.parts.get(self.part)
+
+    @property
+    def nozzle(self) -> str:
+        if part := self.resolved_part:
+            return part.nozzle
+        return "left"
+
+    @property
+    def rotation_in_tape(self) -> Angle:
+        if part := self.resolved_part:
+            return part.rotation_in_tape
+        return Angle()
+
+    @property
+    def has_valid_config(self) -> bool:
+        """True if the feeder has valid enough configuration to be initialized."""
+        return False
+
+    @property
+    def is_ready_for_preflight(self) -> bool:
+        """True if ready to be checked during preflight - it must at least have a part assigned, though it may not have pick_xyz assigned yet."""
+        if not self.is_enabled:
+            return False
+        if not self.has_valid_config:
+            return False
+        if not self.resolved_part:  # noqa: SIM103
+            return False
+        return True
+
+    @property
+    def is_confirmable(self) -> bool:
+        """True if the feeder is all set to go and can be confirmed by the operator."""
+        if not self.is_ready_for_preflight:
+            return False
+        if not self.is_initialized:
+            return False
+        if self.position is None:  # noqa: SIM103
+            return False
+        return True
+
+    @property
+    def is_ready_for_flight(self) -> bool:
+        """True if the feeder is completely ready to be used during flight to feed parts and has been confirmed by the operator"""
+        if not self.is_confirmable:
+            return False
+        if not self.is_confirmed:  # noqa: SIM103
+            return False
+        return True
+
+
+@dataclass(kw_only=True, slots=True)
+class PhotonFeeder(BaseFeeder):
+    type: ClassVar[str] = "photon"
+
+    feed_distance_mm: int = 0
+    photon_address: int = -1
+
+    @property
+    @override
+    def has_valid_config(self) -> bool:
+        if self.photon_address < 1:
+            return False
+        return super().has_valid_config
+
+
+@dataclass(kw_only=True, slots=True)
+class DogtreatFeeder(BaseFeeder):
+    type: ClassVar[str] = "dogtreat"
+
+
+@dataclass(kw_only=True, slots=True)
+class StripFeeder(BaseFeeder):
+    type: ClassVar[str] = "strip"
+
+    step_distance: Vec2 | None = None
+    total: int = 0
+
+    count: int = 0
+
+    @property
+    @override
+    def is_confirmable(self) -> bool:
+        return super().is_confirmable and self.step_distance is not None and self.total > 0
+
+
+@dataclass(kw_only=True, slots=True)
+class TrayFeeder(BaseFeeder):
+    type: ClassVar[str] = "tray"
+
+    minor_step_distance: Vec2 | None = None
+    major_step_distance: Vec2 | None = None
+    stride: int = 0
+    total: int = 0
+
+    count: int = 0
+
+    @property
+    @override
+    def is_confirmable(self) -> bool:
+        return (
+            super().is_confirmable
+            and self.minor_step_distance is not None
+            and self.major_step_distance is not None
+            and self.stride > 0
+            and self.total > 0
+        )
+
+
+type Feeder = BaseFeeder | PhotonFeeder | DogtreatFeeder | StripFeeder | TrayFeeder

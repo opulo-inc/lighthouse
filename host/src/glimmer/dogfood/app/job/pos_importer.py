@@ -11,7 +11,7 @@ from pathlib import Path
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.result import Err, Ok, Result
 
-from .models import Board, Feeder, Job, Part, Placement
+from .models import Board, Job, Part, PhotonFeeder, Placement
 
 """
 Basic kicad .pos file importer.
@@ -90,7 +90,7 @@ def _import(name: str, reader: io.TextIOBase) -> Result[Job, ImportError]:
             size=Vec2(0.0, 0.0),
             nozzle="left",
         )
-        Feeder(
+        PhotonFeeder(
             job=job,
             name=f"{part_name}-feeder",
             part=part_name,

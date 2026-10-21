@@ -6,6 +6,7 @@ thickness = 0.45
 nozzle = "left"
 
 [[feeders]]
+type = "photon"
 name = "photon:1"
 photon_address = 1
 pick_xyz = [50, 100, 5]

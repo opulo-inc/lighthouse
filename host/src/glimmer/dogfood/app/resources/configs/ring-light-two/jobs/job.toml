@@ -53,6 +53,11 @@ feed_distance_mm = 4
 type = "photon"
 photon_address = 4
 
+[[feeders]]
+name = "unused:1"
+is_enabled = false
+type = "strip"
+
 [[boards]]
 name = "ring-light"
 is_enabled = true
