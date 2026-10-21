@@ -87,8 +87,8 @@ class Check(Schema, frozen=True):
         # it makes the client's life easier.
         # TODO: Maybe have job.rpc.from_model() to handle any of job.rpc's types?
         match review.current_item:
-            case job.Feeder() as feeder:
-                current_item = job.rpc.Feeder.from_model(feeder)
+            case job.BaseFeeder() as feeder:
+                current_item = job.rpc.feeder_from_model(feeder)
             case job.Fiducial() as fiducial:
                 current_item = job.rpc.Fiducial.from_model(fiducial)
             case job.Placement() as placement:

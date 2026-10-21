@@ -76,7 +76,7 @@ class MachineStubber:
                 feeder_name=feeder.name,
                 part=feeder.part or "unknown",
                 nozzle=feeder.nozzle,
-                pick_position=feeder.pick_position or Vec3(0, 0, 0),
+                pick_position=feeder.position or Vec3(0, 0, 0),
                 initial_rotation=feeder.initial_part_rotation,
             )
         )

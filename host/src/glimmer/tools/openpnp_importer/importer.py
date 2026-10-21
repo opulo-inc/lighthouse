@@ -350,12 +350,11 @@ def _import_photon_feeder(
         return Err(ImporterError("photon feeder slot has invalid location (0, 0, 0)"))
 
     return Ok(
-        jobpkg.Feeder(
+        jobpkg.PhotonFeeder(
             job=dst_job,
-            type="photon",
             photon_address=src_rec.address,
             name=f"photon:{src_rec.address}",
-            pick_position=position,
+            position=position,
             part="todo",
             feed_distance_mm=0,
             is_enabled=False,

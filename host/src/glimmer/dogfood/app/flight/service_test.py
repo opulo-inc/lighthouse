@@ -327,7 +327,7 @@ class TestPickTakeover:
         assert placement.picked_part.by == PickedBy.OPERATOR, "should be marked as operator picked"
         assert placement.pick_position == adjusted_position, "should have the adjusted pick position"
 
-        assert h.photon1.pick_position == adjusted_position, "should have updated the pick position"
+        assert h.photon1.position == adjusted_position, "should have updated the pick position"
         assert h.job_changed_count == 1, "should have saved the job after confirming adjusted pick position"
 
     def test_ok_then_adjust_then_retry(self, h: Helper, service: Service):

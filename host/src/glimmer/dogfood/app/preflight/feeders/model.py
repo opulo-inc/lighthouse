@@ -209,25 +209,25 @@ class FeederCheck(BaseCheck):
                 self.state = FeederState.NOT_PRESENT
 
     def start_moving_to_pick_position(self) -> tuple[str, Vec3]:
-        assert self.feeder.pick_position is not None
+        assert self.feeder.position is not None
         self.state = FeederState.MOVING_TO_PICK_POSITION
         self.feeder.is_confirmed = False
-        return self.feeder.nozzle, self.feeder.pick_position
+        return self.feeder.nozzle, self.feeder.position
 
     def finish_moving_to_pick_position(self):
         self.state = FeederState.CHECKING_PICK_POSITION
         self.feeder.is_confirmed = False
 
     def set_default_pick_position(self, position: Vec3) -> Vec3:
-        if self.feeder.pick_position is None:
-            self.feeder.pick_position = position
+        if self.feeder.position is None:
+            self.feeder.position = position
             self.feeder.is_confirmed = False
-        return self.feeder.pick_position
+        return self.feeder.position
 
     def adjust_pick_position(self, position: Vec3) -> tuple[str, Vec3]:
         self.state.assert_in(FeederState.CHECKING_PICK_POSITION)
-        self.feeder.pick_position = position
-        return self.feeder.nozzle, self.feeder.pick_position
+        self.feeder.position = position
+        return self.feeder.nozzle, self.feeder.position
 
     def confirm(self):
         self.state = self.state.transition(

@@ -32,7 +32,7 @@ def ready_job(example_job: job.Job) -> job.Job:
     for feeder in example_job.feeders.values():
         feeder.is_initialized = True
         feeder.is_confirmed = True
-        feeder.pick_position = Vec3(42, 24, 5)
+        feeder.position = Vec3(42, 24, 5)
         assert feeder.is_ready_for_flight
 
     for board in example_job.boards.values():

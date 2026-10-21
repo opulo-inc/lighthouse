@@ -75,11 +75,11 @@ def create_job(
 
     for n in range(num_feeders):
         name = next(names)
-        jobpkg.Feeder(
+        jobpkg.PhotonFeeder(
             job=job,
             name=name,
             part=RNG.choice(part_names),
-            pick_position=Vec3(
+            position=Vec3(
                 uniform_round(0, 500.0),
                 uniform_round(0, 500.0),
                 uniform_round(0.0, 50.0),

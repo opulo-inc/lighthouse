@@ -737,7 +737,7 @@ def apply_confirm_picked_job_updates(result: ConfirmPickedResult, job: Job) -> b
         return False
 
     feeder = job.feeders[result.feeder_name]
-    feeder.pick_position = position
+    feeder.position = position
 
     return True
 

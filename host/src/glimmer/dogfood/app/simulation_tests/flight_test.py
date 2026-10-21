@@ -512,7 +512,7 @@ async def test_operator_changes_pick_location(h: Helper):
 
     # Make sure the new pick location is saved to the job and persisted.
     feeder = h.job.feeders["photon:1"]
-    assert feeder.pick_position == new_pick_position, "feeder pick position should be updated in the job"
+    assert feeder.position == new_pick_position, "feeder pick position should be updated in the job"
 
 
 @pytest.mark.slow

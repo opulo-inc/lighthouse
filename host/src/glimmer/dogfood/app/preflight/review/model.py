@@ -12,7 +12,13 @@ from typing import ClassVar, Final, Literal
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.checks import BaseCheck, Outcome
-from glimmer.dogfood.app.job import Feeder, Fiducial, Job, Placement
+from glimmer.dogfood.app.job import (
+    BaseFeeder,
+    Feeder,
+    Fiducial,
+    Job,
+    Placement,
+)
 from glimmer.dogfood.app.settings import SimplifiedSettings
 
 # TODO: Eventually this should be provided via settings.
@@ -111,7 +117,7 @@ class Check(BaseCheck):
                 return (item, view)
             case ("bottom_camera" as item, view):
                 return (item, view)
-            case (Feeder() as feeder, view):
+            case (BaseFeeder() as feeder, view):
                 return ("feeder", feeder.name, view)
             case (Fiducial() as fiducial, view):
                 return ("fiducial", fiducial.board.name, fiducial.name, view)
@@ -125,8 +131,8 @@ class Check(BaseCheck):
                 return Vec3(settings.nominal_homing_fiducial_position, settings.workplane_z)
             case "bottom_camera":
                 return Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z)
-            case Feeder() as feeder:
-                return feeder.pick_position
+            case BaseFeeder() as feeder:
+                return feeder.position
             case Fiducial() as fiducial:
                 xy = fiducial.confirmed_position or fiducial.pose.world_position
                 z = settings.workplane_z
