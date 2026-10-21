@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from copy import replace
 from dataclasses import dataclass
-from typing import ClassVar, Protocol
+from typing import Protocol
 
 from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.result import Result
@@ -52,9 +52,7 @@ class IService(Protocol):
     def feed(self, feeder: Feeder) -> FeedResult: ...
 
 
-class IDriver(Protocol):
-    type: ClassVar[str]
-    """The type of feeder this driver controls. This should match the `type` field on feeders that this driver is responsible for."""
-
-    def initialize(self, feeder: Feeder) -> InitializeResult: ...
-    def feed(self, feeder: Feeder) -> FeedResult: ...
+class IDriver[FeederT](Protocol):
+    def supports(self, feeder: Feeder) -> bool: ...
+    def initialize(self, feeder: FeederT) -> InitializeResult: ...
+    def feed(self, feeder: FeederT) -> FeedResult: ...

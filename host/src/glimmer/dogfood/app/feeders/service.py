@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Final, override
 
@@ -17,19 +17,18 @@ from .types import IDriver, IService
 
 @dataclass(kw_only=True, slots=True)
 class Service(IService):
-    drivers: Final[dict[str, IDriver]]
+    drivers: Final[Sequence[IDriver]]
 
     @classmethod
     def create(cls, drivers: Iterable[IDriver]) -> Service:
-        return cls(drivers={driver.type: driver for driver in drivers})
+        return cls(drivers=list(drivers))
 
     def _get_driver(self, feeder: Feeder) -> Result[IDriver, errors.NoDriverError]:
-        driver = self.drivers.get(feeder.type)
+        for driver in self.drivers:
+            if driver.supports(feeder):
+                return Ok(driver)
 
-        if driver is None:
-            return Err(errors.NoDriverError(feeder.name, feeder.type))
-
-        return Ok(driver)
+        return Err(errors.NoDriverError(feeder.name, feeder.type))
 
     @override
     def initialize_all(self, feeders):

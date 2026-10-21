@@ -9,7 +9,6 @@ from .errors import (
     NoDriverError,
     NoFeederError,
     NotEnabledError,
-    NotSupportedError,
 )
 from .photon import PhotonDriver
 from .service import Service
@@ -27,7 +26,6 @@ __all__ = [
     "NoDriverError",
     "NoFeederError",
     "NotEnabledError",
-    "NotSupportedError",
     "PhotonDriver",
     "ResolveFeederResult",
     "Service",

@@ -5,28 +5,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar, Literal, override
+from typing import Literal, override
 
 from glimmer import photonio
 from glimmer.common.result import Err, Ok, Result, is_err
-from glimmer.dogfood.app.job import Feeder
+from glimmer.dogfood.app.job import Feeder, PhotonFeeder
 
 from . import errors
 from .types import FeedInfo, IDriver
 
 
 @dataclass(kw_only=True, slots=True)
-class PhotonDriver(IDriver):
-    type: ClassVar[str] = "photon"
-
+class PhotonDriver(IDriver[PhotonFeeder]):
     photonio: photonio.PhotonIO
 
-    def _validate(self, feeder: Feeder, criteria: Literal["initialize", "feed"]) -> Result[None, errors.FeederError]:
+    def _validate(
+        self, feeder: PhotonFeeder, criteria: Literal["initialize", "feed"]
+    ) -> Result[None, errors.FeederError]:
         if not feeder.is_enabled:
             return Err(errors.NotEnabledError(feeder.name))
-
-        if feeder.type != "photon":
-            return Err(errors.NotSupportedError(feeder.name, feeder.type, "photonio"))
 
         if feeder.photon_address <= 0:
             return Err(errors.InvalidConfigurationError(feeder.name, "photon_address must be 1 or greater"))
@@ -44,7 +41,11 @@ class PhotonDriver(IDriver):
         return Ok(None)
 
     @override
-    def initialize(self, feeder):
+    def supports(self, feeder: Feeder) -> bool:
+        return isinstance(feeder, PhotonFeeder)
+
+    @override
+    def initialize(self, feeder: PhotonFeeder):
         if is_err(validation_err := self._validate(feeder, criteria="initialize")):
             return validation_err
 
@@ -61,11 +62,11 @@ class PhotonDriver(IDriver):
             )
 
     @override
-    def feed(self, feeder: Feeder):
+    def feed(self, feeder: PhotonFeeder):
         if is_err(validation_err := self._validate(feeder, criteria="feed")):
             return validation_err
 
-        if feeder.pick_position is None:
+        if feeder.position is None:
             return Err(errors.InvalidConfigurationError(feeder.name, "pick position must be set"))
 
         distance_tenths_mm = int(feeder.feed_distance_mm * 10)
@@ -95,7 +96,7 @@ class PhotonDriver(IDriver):
                 feeder_name=feeder.name,
                 part=feeder.part or "unknown",
                 nozzle=feeder.nozzle,
-                pick_position=feeder.pick_position,
+                pick_position=feeder.position,
                 initial_rotation=feeder.initial_part_rotation,
             )
         )

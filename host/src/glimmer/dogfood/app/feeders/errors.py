@@ -24,11 +24,6 @@ class NotEnabledError(FeederError):
         super().__init__(f"Feeder {feeder_name!r} is not enabled")
 
 
-class NotSupportedError(FeederError):
-    def __init__(self, feeder_name: str, feeder_type: str, driver_type: str):
-        super().__init__(f"Feeder {feeder_name!r} of type {feeder_type!r} is not supported by driver {driver_type!r}")
-
-
 class InvalidConfigurationError(FeederError):
     def __init__(self, feeder_name: str, message: str):
         super().__init__(f"Feeder {feeder_name!r} has invalid configuration: {message}")

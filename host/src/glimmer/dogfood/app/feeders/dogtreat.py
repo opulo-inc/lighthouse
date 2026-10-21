@@ -5,33 +5,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar, override
+from typing import override
 
 from glimmer.common.result import Err, Ok, Result, is_err
-from glimmer.dogfood.app.job import Feeder
+from glimmer.dogfood.app.job import DogtreatFeeder, Feeder
 
 from . import errors
 from .types import FeedInfo, IDriver
 
 
 @dataclass(kw_only=True, slots=True)
-class DogtreatDriver(IDriver):
-    type: ClassVar[str] = "dogtreat"
-
-    def _validate(self, feeder: Feeder) -> Result[None, errors.FeederError]:
+class DogtreatDriver(IDriver[DogtreatFeeder]):
+    def _validate(self, feeder: DogtreatFeeder) -> Result[None, errors.FeederError]:
         if not feeder.is_enabled:
             return Err(errors.NotEnabledError(feeder.name))
-
-        if feeder.type != "dogtreat":
-            return Err(
-                errors.NotSupportedError(
-                    feeder.name,
-                    feeder.type,
-                    "dogtreat",
-                )
-            )
-
         return Ok(None)
+
+    @override
+    def supports(self, feeder: Feeder) -> bool:
+        return isinstance(feeder, DogtreatFeeder)
 
     @override
     def initialize(self, feeder):
@@ -41,11 +33,11 @@ class DogtreatDriver(IDriver):
         return Ok(None)
 
     @override
-    def feed(self, feeder: Feeder):
+    def feed(self, feeder: DogtreatFeeder):
         if is_err(validation_err := self._validate(feeder)):
             return validation_err
 
-        if feeder.pick_position is None:
+        if feeder.position is None:
             return Err(
                 errors.InvalidConfigurationError(
                     feeder.name,
@@ -59,7 +51,7 @@ class DogtreatDriver(IDriver):
                 feeder_name=feeder.name,
                 part=feeder.part or "unknown",
                 nozzle=feeder.nozzle,
-                pick_position=feeder.pick_position,
+                pick_position=feeder.position,
                 initial_rotation=feeder.initial_part_rotation,
             )
         )
