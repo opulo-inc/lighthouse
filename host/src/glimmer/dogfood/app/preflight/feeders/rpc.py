@@ -9,9 +9,10 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import Final
 
-from glimmer.common.geometry import Angle, Vec3
+from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.checks import Outcome
+from glimmer.dogfood.app.job import rpc as jobrpc
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -182,14 +183,7 @@ class Check(Schema, frozen=True):
 class FeederCheck(Schema, frozen=True):
     state: m.FeederState
 
-    name: str
-    part: str | None
-    nozzle: str
-    pick_position: Vec3 | None
-    rotation: Angle
-    feed_distance_mm: float
-    rotation_in_tape: Angle
-    photon_address: int | None
+    feeder: jobrpc.Feeder
 
     is_present: bool
     is_confirmed: bool
@@ -203,14 +197,7 @@ class FeederCheck(Schema, frozen=True):
     def from_model(cls, check: m.FeederCheck):
         return cls(
             state=check.state,
-            name=check.feeder.name,
-            nozzle=check.feeder.nozzle,
-            part=check.feeder.part,
-            pick_position=check.feeder.pick_position,
-            rotation=check.feeder.rotation,
-            rotation_in_tape=check.feeder.rotation_in_tape,
-            feed_distance_mm=check.feeder.feed_distance_mm,
-            photon_address=check.feeder.photon_address,
+            feeder=jobrpc.feeder_from_model(check.feeder),
             is_present=check.is_present,
             is_confirmed=check.is_confirmed,
             is_optional=check.is_optional,

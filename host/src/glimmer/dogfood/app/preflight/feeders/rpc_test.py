@@ -90,11 +90,11 @@ async def test_check_all_flow(
         "should've invoked machine to initialize feeders"
     )
 
-    feeder_names = [feeder.name for feeder in check.feeders]
+    feeder_names = [feeder.feeder.name for feeder in check.feeders]
 
     for n, expected_name in enumerate(feeder_names):
         feeder = await client.call("feeder.get", result_type=FeederCheck)
-        assert feeder.name == expected_name
+        assert feeder.feeder.name == expected_name
         assert feeder.state == "initial"
         generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
 
@@ -191,7 +191,7 @@ async def test_optional_skip_individual_flow(
     # Skip all three feeders individually.
     for n, name in enumerate(feeder.name for feeder in confirmed_feeders):
         feeder = await client.call("feeder.get", result_type=FeederCheck)
-        assert feeder.name == name
+        assert feeder.feeder.name == name
         assert feeder.is_optional is True
         generated_output.save(f"optional-{n}-{check.state}", feeder)
 
