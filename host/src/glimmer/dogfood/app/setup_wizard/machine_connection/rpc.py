@@ -12,7 +12,6 @@ from loglady import CapturedException
 
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -68,7 +67,7 @@ class Check(Schema, frozen=True):
     port: str | None = None
     result: Result[str | None, CapturedException] | None
     is_done: bool
-    outcome: Outcome
+    outcome: m.StepOutcome
 
     @classmethod
     def from_model(cls, check: m.Check):

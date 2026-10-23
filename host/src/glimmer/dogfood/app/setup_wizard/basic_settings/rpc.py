@@ -11,7 +11,6 @@ from typing import Final
 
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -65,7 +64,7 @@ class Controller:
 class Check(Schema, frozen=True):
     state: m.State
     is_done: bool
-    outcome: Outcome
+    outcome: m.StepOutcome
 
     previous_settings: settingspkg.SimplifiedSettings | None = None
     versions: Sequence[str]

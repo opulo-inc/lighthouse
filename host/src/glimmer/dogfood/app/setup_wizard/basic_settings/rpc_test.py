@@ -14,9 +14,7 @@ from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.singleton import MemoryStore
 
-from . import model as m
 from .rpc import Check, Controller
 from .service import Service
 
@@ -26,7 +24,6 @@ async def client(
     settings_service: settingspkg.Service,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
-        store=MemoryStore(m.Check()),
         settings=settings_service,
     )
     controller = Controller(

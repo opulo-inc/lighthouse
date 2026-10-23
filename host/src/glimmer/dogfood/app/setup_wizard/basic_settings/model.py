@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, Outcome
+from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
 from glimmer.dogfood.app.settings import SimplifiedSettings, version_defaults
 
 
@@ -49,4 +49,4 @@ class Check(BaseCheck):
 
     def confirm(self) -> None:
         self.state = self.state.transition(State.PENDING, State.DONE)
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED

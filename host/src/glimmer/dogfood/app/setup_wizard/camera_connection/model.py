@@ -12,7 +12,7 @@ from loglady import CapturedException
 
 from glimmer.common.result import Ok, Result
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, Outcome
+from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
 
 
 class State(StateEnum):
@@ -80,4 +80,4 @@ class Check(BaseCheck):
             State.DONE,
         )
 
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED

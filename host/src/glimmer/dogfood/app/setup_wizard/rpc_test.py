@@ -12,12 +12,10 @@ import pytest_asyncio
 from glimmer.dogfood.app import managed_images, service_context
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common import store as storepkg
 
 from . import machine_connection
-from . import model as m
 from .machine import Machine, create_machine_stub
-from .rpc import SetupWizard, create_controllers
+from .rpc import Wizard, create_controllers
 from .service import Service
 
 
@@ -33,12 +31,11 @@ def service(
     image_saver: managed_images.WriterStub,
 ) -> Service:
     svc = Service(
-        store=storepkg.singleton.MemoryStore(),
         machine=machine,
         settings=settings_service,
         images=image_saver,
     )
-    svc.setup()
+    svc.start()
     return svc
 
 
@@ -55,13 +52,14 @@ async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("get", result_type=SetupWizard)
+    wizard = await client.call("get", result_type=Wizard)
 
-    assert check.current_step is not None
-    assert check.outcome == m.Outcome.NOT_DONE
-    assert check.is_done is False
-    assert check.is_cancelled is False
-    assert check.is_completed is False
+    assert wizard.state == "in_progress"
+    assert wizard.current_step is not None
+    assert wizard.outcome == "not_done"
+    assert wizard.is_done is False
+    assert wizard.is_cancelled is False
+    assert wizard.is_completed is False
 
     check = await client.call("machine_connection.get", result_type=machine_connection.rpc.Check)
 

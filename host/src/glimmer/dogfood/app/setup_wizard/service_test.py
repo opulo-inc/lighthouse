@@ -8,8 +8,8 @@ import pytest
 
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.common.wizard import Outcome, State, StepOutcome, StepState
 
-from . import model as m
 from .machine import Machine, create_machine_stub
 from .service import Service
 
@@ -30,15 +30,23 @@ def service(
         settings=settings_service,
         images=image_saver,
     )
-    svc.setup()
     return svc
 
 
 def test_basics(service: Service):
-    pf = service.get()
+    sw = service.get()
 
-    assert pf.current_step is not None
-    assert pf.outcome == m.Outcome.NOT_DONE
-    assert pf.is_done is False
-    assert pf.is_cancelled is False
-    assert pf.is_completed is False
+    assert sw.state == State.INITIAL
+    assert sw.current_step is None
+    assert sw.outcome == Outcome.NOT_DONE
+    assert sw.is_done is False
+    assert sw.is_cancelled is False
+    assert sw.is_completed is False
+
+    service.start()
+    sw = service.get()
+
+    assert sw.current_step is not None
+    assert sw.current_step.name == "machine_connection"
+    assert sw.state == StepState.IN_PROGRESS
+    assert sw.current_step.outcome == StepOutcome.NOT_DONE
