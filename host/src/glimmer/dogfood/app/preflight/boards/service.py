@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Final, Protocol, override
 
 from glimmer.common.events import Emitter, Listen
 from glimmer.dogfood.app import job as jobpkg
@@ -16,8 +16,6 @@ from glimmer.dogfood.app.preflight import fiducial
 from glimmer.dogfood.common import store
 
 from .model import BoardCheck, BoardState, Check, State
-
-IStore = store.singleton.IStore[Check]
 
 
 class IReadOnlyBoardService(Protocol):
@@ -36,7 +34,6 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[IStore]
     machine: Final[fiducial.IMachine]
     job: Final[jobpkg.Service]
     images: Final[managed_images.IWriter]
@@ -45,6 +42,8 @@ class Service:
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
 
     current_board: BoardService = field(init=False)
+
+    _check: Check = field(default_factory=Check, init=False)
 
     def __post_init__(self):
         self.current_board = BoardService(parent=self)
@@ -55,22 +54,23 @@ class Service:
         return self.current_board.current_fiducial
 
     def get(self) -> Check:
-        return self.store.get()
+        return self._check
 
     def save(self, check: Check):
-        self.store.save(check)
-        self.on_changed.emit(check)
+        self._check = check
+        self.notify()
 
     @contextmanager
     def _mut(self) -> Generator[Check]:
-        check = self.get()
+        yield self._check
+        self.notify()
 
-        def notify():
-            self.save(check)
+    def notify(self):
+        self.on_changed.emit(self._check)
 
-        yield check
-
-        notify()
+    def reset(self):
+        job = self.job.get()
+        self.save(Check.create(job.enabled_boards))
 
     def start(self) -> Check:
         with self._mut() as check:
@@ -114,7 +114,7 @@ class BoardService:
 
     def __post_init__(self):
         self.current_fiducial = fiducial.Service(
-            store=_create_fiducial_store(self.parent.store),
+            store=_FiducialStore(parent=self.parent),
             machine=self.parent.machine,
             images=self.parent.images,
         )
@@ -124,36 +124,33 @@ class BoardService:
         return self.parent.get().current_board
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[BoardCheck, Callable[[], None]]]:
+    def _mut(self) -> Generator[BoardCheck]:
         check = self.parent.get()
         current_board = check.expect_current_board
+        yield current_board
+        self.notify()
 
-        def notify():
-            self.parent.store.save(check)
-            self.parent.on_changed.emit(check)
-
-        yield current_board, notify
-
-        notify()
+    def notify(self):
+        self.parent.notify()
 
     def start(self) -> BoardCheck:
-        with self._mut() as (board, _):
+        with self._mut() as board:
             if board.state == BoardState.INITIAL:
                 return self.start_checking()
 
             return board
 
     def start_checking(self):
-        with self._mut() as (board, _):
+        with self._mut() as board:
             board.start_checking_fiducials()
             return board
 
     def _handle_fiducial_done(self, fiducial_: fiducial.Check):
-        with self._mut() as (board, _):
+        with self._mut() as board:
             board.handle_fiducial_done(fiducial_)
 
     def skip(self):
-        with self._mut() as (board, _):
+        with self._mut() as board:
             board.skip()
             self.on_done.emit(board)
             return board
@@ -172,23 +169,23 @@ class BoardService:
         return board
 
 
-def _create_fiducial_store(parent: IStore):
-    def to_child(check: Check) -> fiducial.Check:
-        if (board := check.current_board) is None:
+@dataclass(kw_only=True, slots=True)
+class _FiducialStore(store.singleton.IStore):
+    parent: Service
+
+    @override
+    def get(self) -> fiducial.Check:
+        if (board := self.parent.get().current_board) is None:
             raise store.DoesNotExistError(fiducial.Check)
         if (current_fiducial := board.current_fiducial) is None:
             raise store.DoesNotExistError(fiducial.Check)
         return current_fiducial
 
-    def to_parent(check: Check, child: fiducial.Check):
-        if (board := check.current_board) is None:
+    @override
+    def save(self, value: fiducial.Check):
+        if (board := self.parent.get().current_board) is None:
             raise store.DoesNotExistError(fiducial.Check)
-        if child not in board.fiducials:
+        if value not in board.fiducials:
             msg = "fiducial is not part of the current board"
             raise store.DoesNotExistError(msg)
-
-    return store.singleton.ChildStore(
-        parent=parent,
-        to_child=to_child,
-        to_parent=to_parent,
-    )
+        self.parent.notify()

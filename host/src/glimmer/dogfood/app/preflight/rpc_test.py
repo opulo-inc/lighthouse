@@ -13,11 +13,9 @@ from glimmer.dogfood.app import job, managed_images, service_context
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.checks import mechanical_home
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common import store as storepkg
 
-from . import model as m
 from .machine import Machine, create_machine_stub
-from .rpc import Preflight, create_controllers
+from .rpc import Wizard, create_controllers
 from .service import Service
 
 
@@ -34,13 +32,12 @@ def service(
     image_saver: managed_images.WriterStub,
 ) -> Service:
     svc = Service(
-        store=storepkg.singleton.MemoryStore(),
         machine=machine,
         job=job_service,
         settings=settings_service,
         images=image_saver,
     )
-    svc.setup()
+    svc.start()
     return svc
 
 
@@ -57,14 +54,15 @@ async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("get", result_type=Preflight)
+    wizard = await client.call("get", result_type=Wizard)
 
-    assert check.current_step is not None
-    assert check.outcome == m.Outcome.NOT_DONE
-    assert check.is_done is False
-    assert check.is_cancelled is False
-    assert check.is_completed is False
+    assert wizard.state == "in_progress"
+    assert wizard.current_step is not None
+    assert wizard.outcome == "not_done"
+    assert wizard.is_done is False
+    assert wizard.is_cancelled is False
+    assert wizard.is_completed is False
 
-    mech_home_check = await client.call("mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    check = await client.call("mechanical_home.get", result_type=mechanical_home.rpc.Check)
 
-    assert mech_home_check is not None
+    assert check is not None

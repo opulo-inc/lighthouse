@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
@@ -12,12 +12,9 @@ from typing import Final, Protocol
 from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import job as jobpkg
-from glimmer.dogfood.common import store
 
 from .machine import IMachine
 from .model import Check, FeederCheck
-
-type IStore = store.singleton.IStore[Check]
 
 
 class IReadOnlyFeederService(Protocol):
@@ -33,7 +30,6 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[IStore]
     machine: Final[IMachine]
     job: Final[jobpkg.Service]
 
@@ -42,35 +38,38 @@ class Service:
 
     current_feeder: FeederService = field(init=False)
 
+    _check: Check = field(default_factory=Check, init=False)
+
     def __post_init__(self):
         self.current_feeder = FeederService(parent=self)
         self.current_feeder.on_done(self._handle_feeder_done)
 
     def get(self) -> Check:
-        return self.store.get()
+        return self._check
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[Check, Callable[[], None]]]:
-        check = self.get()
+    def _mut(self) -> Generator[Check]:
+        yield self._check
+        self.notify()
 
-        def notify():
-            self.store.save(check)
-            self.on_changed.emit(check)
-
-        yield check, notify
-
-        notify()
+    def notify(self):
+        self.on_changed.emit(self._check)
 
     def _handle_feeder_done(self, feeder: FeederCheck) -> None:
-        with self._mut() as (check, _):
-            check.handle_feeder_done(feeder)
+        with self._mut() as check:
+            check.handle_feeder_done()
+
+    def reset(self):
+        job = self.job.get()
+        self._check = Check.create(job.feeders_for_preflight)
+        self.notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, notify):
+        with self._mut() as check:
             job = self.job.get()
 
             check.start_checking_presence()
-            notify()
+            self.notify()
 
             present_feeders = self.machine.initialize_feeders(
                 job.feeders_for_preflight,
@@ -81,19 +80,19 @@ class Service:
             return check
 
     def start_checking(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             check.start_checking_feeders()
             return check
 
     def confirm(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             check.confirm()
 
         self.on_done.emit(check)
         return check
 
     def skip(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             check.skip()
 
         self.on_done.emit(check)
@@ -110,25 +109,22 @@ class FeederService:
         return self.parent.get().current_feeder
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[FeederCheck, Callable[[], None]]]:
+    def _mut(self) -> Generator[FeederCheck]:
         check = self.parent.get()
         current_feeder = check.expect_current_feeder
+        yield current_feeder
+        self.notify()
 
-        def notify():
-            self.parent.store.save(check)
-            self.parent.on_changed.emit(check)
-
-        yield current_feeder, notify
-
-        notify()
+    def notify(self):
+        self.parent.notify()
 
     def start(self) -> FeederCheck:
         return self.check_presence()
 
     def check_presence(self) -> FeederCheck:
-        with self._mut() as (feeder, notify):
+        with self._mut() as feeder:
             feeder.start_checking_presence()
-            notify()
+            self.notify()
 
             result = self.parent.machine.check_feeder_presence(feeder=feeder.feeder)
 
@@ -136,11 +132,11 @@ class FeederService:
             return feeder
 
     def check_pick_position(self) -> FeederCheck:
-        with self._mut() as (feeder, notify):
+        with self._mut() as feeder:
             feeder.set_default_pick_position(self.parent.machine.get_default_pick_position())
 
             nozzle, position = feeder.start_moving_to_pick_position()
-            notify()
+            self.notify()
 
             self.parent.machine.move_nozzle(nozzle, position)
 
@@ -148,29 +144,29 @@ class FeederService:
             return feeder
 
     def adjust_pick_position(self, position: Vec3) -> FeederCheck:
-        with self._mut() as (feeder, notify):
+        with self._mut() as feeder:
             nozzle, position = feeder.adjust_pick_position(position)
-            notify()
+            self.notify()
 
             self.parent.machine.move_nozzle(nozzle, position)
             return feeder
 
     def confirm_pick_position(self) -> FeederCheck:
-        with self._mut() as (feeder, notify):
+        with self._mut() as feeder:
             job = self.parent.job.get()
 
             feeder.confirm()
             self.on_done.emit(feeder)
 
             self.parent.job.update(job)
-            notify()
+            self.notify()
 
             self.parent.machine.move_nozzle_to_safe_z(feeder.feeder.nozzle)
 
             return feeder
 
     def skip(self) -> FeederCheck:
-        with self._mut() as (feeder, _):
+        with self._mut() as feeder:
             feeder.skip()
             self.on_done.emit(feeder)
             return feeder

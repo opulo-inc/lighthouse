@@ -13,7 +13,6 @@ from glimmer.dogfood.app import job, managed_images, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.fiducial import IMachine, create_machine_stub
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.singleton import MemoryStore
 
 from . import model as m
 from .rpc import BoardCheck, Check, create_controllers
@@ -32,17 +31,13 @@ def service(
     job_service: job.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
-    return Service(
+    svc = Service(
         machine=machine,
-        store=MemoryStore(
-            # TODO: This is a little odd, as typically the parent Preflight service handles initialization.
-            m.Check.create(
-                boards=list(example_job.enabled_boards),
-            )
-        ),
         job=job_service,
         images=image_saver,
     )
+    svc.reset()
+    return svc
 
 
 @pytest_asyncio.fixture

@@ -10,7 +10,7 @@ from typing import Final
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.checks import Outcome, measurement
+from glimmer.dogfood.app.checks import StepOutcome, measurement
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -106,7 +106,7 @@ class Check(Schema, frozen=True):
     was_manual: bool
 
     is_done: bool
-    outcome: Outcome
+    outcome: StepOutcome
 
     @classmethod
     def from_model(cls, check: m.Check):

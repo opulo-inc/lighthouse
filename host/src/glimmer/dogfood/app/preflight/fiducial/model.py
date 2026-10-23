@@ -11,7 +11,7 @@ from typing import ClassVar, Final
 from glimmer.common.geometry import Vec2
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, Outcome, measurement
+from glimmer.dogfood.app.checks import BaseCheck, StepOutcome, measurement
 from glimmer.dogfood.app.job import Fiducial
 
 
@@ -160,7 +160,7 @@ class Check(BaseCheck):
 
     def _confirm(self):
         self.fiducial.confirmed_position = self.position
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED
         return self.position
 
     def skip(self):
@@ -169,4 +169,4 @@ class Check(BaseCheck):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.outcome = Outcome.SKIPPED
+        self.outcome = StepOutcome.SKIPPED

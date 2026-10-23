@@ -11,7 +11,7 @@ from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.checks import Outcome
+from glimmer.dogfood.app.checks import StepOutcome
 from glimmer.dogfood.app.job import rpc as jobrpc
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
@@ -164,7 +164,7 @@ class Check(Schema, frozen=True):
     is_ready_for_flight: bool
 
     is_done: bool
-    outcome: Outcome
+    outcome: StepOutcome
 
     @classmethod
     def from_model(cls, check: m.Check):
@@ -191,7 +191,7 @@ class FeederCheck(Schema, frozen=True):
     is_optional: bool
     is_done: bool
 
-    outcome: Outcome
+    outcome: StepOutcome
 
     @classmethod
     def from_model(cls, check: m.FeederCheck):

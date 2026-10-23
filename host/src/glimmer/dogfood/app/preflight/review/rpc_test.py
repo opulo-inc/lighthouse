@@ -14,9 +14,7 @@ from glimmer.dogfood.app import job, service_context
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.singleton import MemoryStore
 
-from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
 from .service import Service
@@ -30,6 +28,8 @@ def machine() -> IMachine:
 @pytest.fixture
 def ready_job(example_job: job.Job) -> job.Job:
     for feeder in example_job.feeders.values():
+        if not isinstance(feeder, job.PhotonFeeder):
+            continue
         feeder.is_initialized = True
         feeder.is_confirmed = True
         feeder.position = Vec3(42, 24, 5)
@@ -50,12 +50,14 @@ async def client(
     machine: IMachine,
     settings_service: settingspkg.Service,
     ready_job: job.Job,
+    job_service: job.Service,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
         machine=machine,
-        store=MemoryStore(m.Check(job=ready_job)),
         settings=settings_service,
+        job=job_service,
     )
+    service.reset()
 
     controller = Controller(
         ctx=service_context.create_passthrough(service),

@@ -12,7 +12,7 @@ from typing import ClassVar, Final
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError, StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, Outcome
+from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
 from glimmer.dogfood.app.feeders import InitializeResult
 from glimmer.dogfood.app.job import Feeder
 
@@ -37,7 +37,7 @@ class State(StateEnum):
 class Check(BaseCheck):
     NAME: ClassVar[str] = "feeders"
 
-    feeders: Sequence[FeederCheck]
+    feeders: Sequence[FeederCheck] = field(default_factory=list)
 
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
@@ -107,7 +107,7 @@ class Check(BaseCheck):
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
 
-    def handle_feeder_done(self, feeder: FeederCheck):
+    def handle_feeder_done(self):
         if self.state == State.CHECKING_FEEDERS and self.is_all_feeders_done:
             self.finish_checking_feeders()
 
@@ -123,7 +123,7 @@ class Check(BaseCheck):
             State.READY,
             State.DONE,
         )
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -131,7 +131,7 @@ class Check(BaseCheck):
             State.DONE,
             (self.is_optional, "must be optional"),
         )
-        self.outcome = Outcome.SKIPPED
+        self.outcome = StepOutcome.SKIPPED
 
 
 class FeederState(StateEnum):
@@ -240,7 +240,7 @@ class FeederCheck(BaseCheck):
         )
         self.feeder.is_confirmed = True
 
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(
@@ -260,4 +260,4 @@ class FeederCheck(BaseCheck):
 
         self.feeder.is_confirmed = True
 
-        self.outcome = Outcome.SKIPPED
+        self.outcome = StepOutcome.SKIPPED

@@ -14,9 +14,7 @@ from glimmer.common.result import Ok
 from glimmer.dogfood.app import job, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.singleton import MemoryStore
 
-from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, FeederCheck, create_controllers
 from .service import Service
@@ -28,22 +26,16 @@ def machine() -> IMachine:
 
 
 @pytest.fixture
-def feeders(example_job: job.Job) -> list[job.Feeder]:
-    # TODO: Shouldn't the service be able to do this?
-    return list(example_job.feeders_for_preflight)
-
-
-@pytest.fixture
 def service(
     machine: IMachine,
-    feeders: list[job.Feeder],
     job_service: job.Service,
 ) -> Service:
-    return Service(
+    svc = Service(
         machine=machine,
-        store=MemoryStore(m.Check.create(feeders=feeders)),
         job=job_service,
     )
+    svc.reset()
+    return svc
 
 
 @pytest_asyncio.fixture
@@ -139,9 +131,10 @@ async def test_check_all_flow(
 
 @pytest.fixture
 def confirmed_feeders(
-    feeders: list[job.Feeder],
+    job_service: job.Service,
     machine: IMachine,
 ):
+    feeders = list(job_service.get().feeders_for_preflight)
     pstub.method(machine.initialize_feeders).return_value = {feeder.name: Ok(None) for feeder in feeders}
 
     for feeder in feeders:

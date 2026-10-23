@@ -11,7 +11,7 @@ from typing import ClassVar, Final, Literal
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, Outcome
+from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
 from glimmer.dogfood.app.job import (
     BaseFeeder,
     Feeder,
@@ -55,7 +55,7 @@ type ViewableItemKey = (
 class Check(BaseCheck):
     NAME: ClassVar[str] = "review"
 
-    job: Final[Job]
+    job: Final[Job] = field(default_factory=Job)
 
     state: State = field(init=False, default=State.INITIAL)
     settings: SimplifiedSettings = field(init=False, default_factory=SimplifiedSettings.create_default)
@@ -149,4 +149,4 @@ class Check(BaseCheck):
 
     def confirm(self):
         self.state = self.state.transition(State.READY, State.DONE)
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED

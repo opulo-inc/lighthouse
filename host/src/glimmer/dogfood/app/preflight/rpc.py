@@ -4,14 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import Literal
 
-from glimmer.common.schema import Schema
 from glimmer.dogfood.app.checks import (
-    Outcome,
     bottom_camera,
     mechanical_home,
     primary_nozzle,
@@ -21,13 +17,14 @@ from glimmer.dogfood.app.checks import (
 from glimmer.dogfood.app.service_context import IServiceContext, create_child
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
+from glimmer.dogfood.common.wizard.rpc import Wizard
 
 from . import (
     boards,
     feeders,
     review,
 )
-from . import model as m
+from . import service as s
 from .service import IReadOnlyService, Service
 
 
@@ -84,68 +81,19 @@ class Controller:
     def changed(self, notify):
         with self.ro_ctx() as svc:
             with suppress(DoesNotExistError):
-                notify(Preflight.from_model(svc.get()))
+                notify(Wizard.from_model(svc.get()))
 
-            def handle_changed(preflight: m.Preflight):
-                notify(Preflight.from_model(preflight))
+            def handle_changed(preflight: s.PreflightWizard):
+                notify(Wizard.from_model(preflight))
 
             return svc.on_changed(handle_changed)
 
     @rpc.method
-    async def get(self) -> Preflight | None:
+    async def get(self) -> Wizard | None:
         with self.ro_ctx() as svc, suppress(DoesNotExistError):
-            return Preflight.from_model(svc.get())
+            return Wizard.from_model(svc.get())
 
     @rpc.method
     def cancel(self) -> None:
         with self.ctx() as svc:
             svc.cancel()
-
-
-class Preflight(Schema, frozen=True):
-    current_step: str | None
-    steps: Sequence[Step]
-    outcome: m.Outcome
-    is_cancelled: bool
-    is_completed: bool
-    is_done: bool
-
-    @classmethod
-    def from_model(cls, model: m.Preflight):
-        current_step = model.current_step
-
-        return cls(
-            current_step=current_step.NAME if current_step is not None else None,
-            steps=[
-                Step.from_model(
-                    model=step,
-                    is_current=step is current_step,
-                )
-                for step in model.steps
-            ],
-            outcome=model.outcome,
-            is_cancelled=model.is_cancelled,
-            is_completed=model.is_completed,
-            is_done=model.is_done,
-        )
-
-
-class Step(Schema, frozen=True):
-    name: str
-    state: Literal["in_progress"] | Outcome
-
-    @classmethod
-    def from_model(cls, model: m.Step, *, is_current: bool):
-        if is_current:
-            state = "in_progress"
-        else:
-            state = model.outcome
-
-        return cls.model_construct(
-            name=model.NAME,
-            state=state,
-        )
-
-
-Preflight.model_rebuild()
-Step.model_rebuild()
