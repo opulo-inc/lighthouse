@@ -13,13 +13,11 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.singleton import MemoryStore
 
-from . import model as m
 from .machine import IMachine, create_machine_stub
+from .model import StepOutcome
 from .rpc import Check, Controller
 from .service import Service
 
@@ -47,7 +45,6 @@ async def client(
 
     service = Service(
         machine=machine,
-        store=MemoryStore(m.Check()),
         settings=settings_service,
     )
     controller = Controller(
@@ -100,7 +97,7 @@ async def test_basic_flow(
 
     assert check.state == "done"
     assert check.is_done is True
-    assert check.outcome == Outcome.COMPLETED
+    assert check.outcome == StepOutcome.COMPLETED
 
     # Check calibration
     settings = settings_service.simplified()

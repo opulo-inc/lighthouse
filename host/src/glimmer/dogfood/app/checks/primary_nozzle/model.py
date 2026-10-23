@@ -10,7 +10,7 @@ from typing import ClassVar
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, Outcome
+from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
 
 
 class State(StateEnum):
@@ -79,8 +79,8 @@ class Check(BaseCheck):
 
     def confirm(self):
         self.state = self.state.transition(State.PENDING, State.DONE)
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED
 
     def skip(self):
         self.state = self.state.transition(State.STARTED, State.DONE)
-        self.outcome = Outcome.SKIPPED
+        self.outcome = StepOutcome.SKIPPED

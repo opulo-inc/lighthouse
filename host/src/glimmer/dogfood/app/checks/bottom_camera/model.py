@@ -11,7 +11,7 @@ from typing import ClassVar
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, is_ok
 from glimmer.common.statemachine import StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, Outcome, measurement
+from glimmer.dogfood.app.checks import BaseCheck, StepOutcome, measurement
 
 
 class State(StateEnum):
@@ -200,7 +200,7 @@ class Check(BaseCheck):
             ),
         )
 
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED
 
         return self.pixels_per_mm
 
@@ -210,10 +210,10 @@ class Check(BaseCheck):
             State.DONE,
         )
 
-        self.outcome = Outcome.COMPLETED
+        self.outcome = StepOutcome.COMPLETED
 
         return self.pixels_per_mm
 
     def skip(self):
         self.state = self.state.transition(State.STARTED, State.DONE)
-        self.outcome = Outcome.SKIPPED
+        self.outcome = StepOutcome.SKIPPED

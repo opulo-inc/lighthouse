@@ -4,18 +4,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
-from glimmer.dogfood.common import store
 
 from .machine import IMachine
 from .model import Check, State
-
-type IStore = store.singleton.IStore[Check]
 
 
 class IReadOnlyService(Protocol):
@@ -26,43 +23,45 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[IStore]
     machine: Final[IMachine]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
 
+    _check: Check = field(default_factory=Check)
+
     def get(self) -> Check:
-        return self.store.get()
+        return self._check
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[Check, Callable[[], None]]]:
+    def _mut(self) -> Generator[Check]:
         check = self.get()
+        yield check
+        self._notify()
 
-        def notify():
-            self.store.save(check)
-            self.on_changed.emit(check)
+    def _notify(self):
+        self.on_changed.emit(self._check)
 
-        yield check, notify
-
-        notify()
+    def reset(self):
+        self._check = Check()
+        self._notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, notify):
+        with self._mut() as check:
             was_previously_homed = self.machine.is_mechanically_homed()
 
             check.start(was_previously_homed=was_previously_homed)
-            notify()
 
             if check.state == State.PREPARING:
+                self._notify()
                 self.prepare()
 
             return check
 
     def prepare(self) -> Check:
-        with self._mut() as (check, notify):
+        with self._mut() as check:
             check.start_preparing()
-            notify()
+            self._notify()
 
             self.machine.prepare_for_mechanical_home()
             check.finish_preparing()
@@ -70,12 +69,12 @@ class Service:
             return check
 
     def home(self) -> Check:
-        with self._mut() as (check, notify):
+        with self._mut() as check:
             if check.state == State.FAILED:
                 self.prepare()
 
             check.start_homing()
-            notify()
+            self._notify()
 
             # This can take 30s or so.
             result = self.machine.mechanical_home()
@@ -85,7 +84,7 @@ class Service:
             return check
 
     def confirm(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             check.confirm()
 
         self.on_done.emit(check)
@@ -93,7 +92,7 @@ class Service:
         return check
 
     def skip(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             check.skip()
 
         self.on_done.emit(check)

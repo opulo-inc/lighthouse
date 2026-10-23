@@ -15,9 +15,7 @@ from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.singleton import MemoryStore
 
-from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
 from .service import Service
@@ -32,7 +30,6 @@ def machine() -> IMachine:
 async def client(machine: IMachine) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
         machine=machine,
-        store=MemoryStore(m.Check()),
     )
     controller = Controller(
         ctx=service_context.create_passthrough(service),

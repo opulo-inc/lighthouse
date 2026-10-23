@@ -18,10 +18,8 @@ from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.checks import measurement
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store.singleton import MemoryStore
 from glimmer.vision.image import VisionImage
 
-from . import model as m
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, Controller
 from .service import Service
@@ -53,7 +51,6 @@ def service(
 
     return Service(
         machine=machine,
-        store=MemoryStore(m.Check()),
         settings=settings_service,
         images=image_saver,
     )

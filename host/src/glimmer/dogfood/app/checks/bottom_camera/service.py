@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Protocol
@@ -14,12 +14,9 @@ from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.checks import measurement
-from glimmer.dogfood.common import store
 
 from .machine import IMachine
 from .model import Check, State
-
-type IStore = store.singleton.IStore[Check]
 
 
 class IReadOnlyService(Protocol):
@@ -30,31 +27,31 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    store: Final[IStore]
     machine: Final[IMachine]
     settings: Final[settingspkg.Service]
     images: Final[managed_images.IWriter]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
+    _check: Check = field(default_factory=Check, init=False)
 
     def get(self) -> Check:
-        return self.store.get()
+        return self._check
 
     @contextmanager
-    def _mut(self) -> Generator[tuple[Check, Callable[[], None]]]:
-        check = self.get()
+    def _mut(self) -> Generator[Check]:
+        yield self._check
+        self._notify()
 
-        def notify():
-            self.store.save(check)
-            self.on_changed.emit(check)
+    def _notify(self):
+        self.on_changed.emit(self._check)
 
-        yield check, notify
-
-        notify()
+    def reset(self):
+        self._check = Check()
+        self._notify()
 
     def start(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             settings = self.settings.simplified()
             check.start(
                 position=Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z),
@@ -63,9 +60,9 @@ class Service:
             return check
 
     def move_to_initial(self) -> Check:
-        with self._mut() as (check, notify):
+        with self._mut() as check:
             start_position = check.start_moving_to_initial()
-            notify()
+            self._notify()
 
             self.machine.move_bottom_camera_nozzle(start_position)
 
@@ -73,12 +70,12 @@ class Service:
             return check
 
     def measure_position(self) -> Check:
-        with self._mut() as (check, notify):
+        with self._mut() as check:
             if check.state == State.STARTED:
                 self.move_to_initial()
 
             start_position = check.start_measuring_position()
-            notify()
+            self._notify()
 
             result = self.machine.measure_bottom_camera_position(
                 starting_position=start_position.xy,
@@ -91,31 +88,31 @@ class Service:
             )
 
             _, position = check.finish_measuring_position(result)
-            notify()
+            self._notify()
 
             self.machine.move_bottom_camera_nozzle(position)
 
             return check
 
     def adjust_position(self, position: Vec2 | Vec3) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             position = check.adjust_position(position)
             self.machine.move_bottom_camera_nozzle(position)
             return check
 
     def adjust_options(self, options: measurement.NozzleOptions) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             check.adjust_options(options=options)
             return check
 
     def confirm_measured_position(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             confirmed_position = check.confirm_measured_position()
             self._save_position(confirmed_position)
             return check
 
     def confirm_manual_position(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             confirmed_position = check.confirm_manual_position()
             self._save_position(confirmed_position)
             return check
@@ -129,9 +126,9 @@ class Service:
         self.settings.save(settings)
 
     def measure_pixels_per_mm(self) -> Check:
-        with self._mut() as (check, notify):
+        with self._mut() as check:
             check.start_measuring_pixels_per_mm()
-            notify()
+            self._notify()
 
             result = self.machine.measure_bottom_camera_pixels_per_mm(
                 starting_position=check.position.xy,
@@ -144,7 +141,7 @@ class Service:
             )
 
             check.finish_measuring_pixels_per_mm(result)
-            notify()
+            self._notify()
 
             # Move back to the central position after measuring.
             self.machine.move_bottom_camera_nozzle(check.position)
@@ -152,7 +149,7 @@ class Service:
             return check
 
     def confirm_measured_pixels_per_mm(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             pixels_per_mm = check.confirm_measured_pixels_per_mm()
             self._save_pixels_per_mm(pixels_per_mm)
 
@@ -160,7 +157,7 @@ class Service:
         return check
 
     def confirm_manual_pixels_per_mm(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             pixels_per_mm = check.confirm_manual_pixels_per_mm()
             self._save_pixels_per_mm(pixels_per_mm)
 
@@ -175,7 +172,7 @@ class Service:
         self.settings.save(settings)
 
     def skip(self) -> Check:
-        with self._mut() as (check, _):
+        with self._mut() as check:
             check.skip()
 
         self.on_done.emit(check)

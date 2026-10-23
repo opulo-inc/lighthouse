@@ -4,16 +4,13 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.checks import Outcome
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
 from .service import IReadOnlyService, Service
@@ -28,8 +25,7 @@ class Controller:
     @rpc.notifier
     def changed(self, notify):
         with self.ro_ctx() as svc:
-            with suppress(DoesNotExistError):
-                notify(Check.from_model(svc.get()))
+            notify(Check.from_model(svc.get()))
 
             def handle_changed(check: m.Check):
                 notify(Check.from_model(check))
@@ -38,9 +34,8 @@ class Controller:
 
     @rpc.method
     async def get(self) -> Check | None:
-        with self.ctx() as svc, suppress(DoesNotExistError):
+        with self.ctx() as svc:
             return Check.from_model(svc.get())
-        return None
 
     @rpc.method
     def start(self) -> Check:
@@ -82,7 +77,7 @@ class Check(Schema, frozen=True):
     initial_position: Vec3
     offset: Vec3
     is_done: bool
-    outcome: Outcome
+    outcome: m.StepOutcome
 
     @classmethod
     def from_model(cls, check: m.Check):
