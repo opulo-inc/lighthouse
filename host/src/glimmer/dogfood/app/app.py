@@ -16,6 +16,7 @@ from glimmer.common.app_paths import AppPaths
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import flight_report
+from glimmer.dogfood.common import wizard as wizardpkg
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO, LumenMachineIOSettings
 from glimmer.pnp import PickAndPlace
@@ -239,7 +240,7 @@ class App:
         self._set_state(appstate)
 
     def _setup_events(self):
-        def handle_setup_wizard_done(setup_wizard_: setup_wizard.SetupWizard, outcome: setup_wizard.Outcome):
+        def handle_setup_wizard_done(setup_wizard_: setup_wizard.SetupWizard):
             self.log.info("setup wizard done")
 
             if (mode := self.get_state().mode) != Mode.SETUP_WIZARD:
@@ -250,21 +251,21 @@ class App:
 
         self._services.setup_wizard.on_done(handle_setup_wizard_done)
 
-        def handle_preflight_done(preflight_: preflight.Preflight, outcome: preflight.Outcome):
+        def handle_preflight_done(preflight_: preflight.PreflightWizard):
             self.log.info("preflight done")
 
             if (mode := self.get_state().mode) != Mode.PREFLIGHT:
                 self.log.warning(f"preflight done but not in preflight mode, current mode: {mode}")
                 return
 
-            match outcome:
-                case preflight.Outcome.COMPLETED:
+            match preflight_.outcome:
+                case wizardpkg.Outcome.COMPLETED:
                     self.log.info("preflight completed, starting flight...")
                     self._start_flight()
-                case preflight.Outcome.CANCELLED:
+                case wizardpkg.Outcome.CANCELLED:
                     self.log.info("preflight cancelled, returning to edit job...")
                     self._change_mode(Mode.EDIT_JOB)
-                case preflight.Outcome.NOT_DONE:
+                case wizardpkg.Outcome.NOT_DONE:
                     self.log.warning("preflight unexpectedly wasn't done?")
                     return
 
@@ -308,9 +309,9 @@ class App:
                 Mode.INITIALIZING,
                 Mode.EDIT_SETTINGS,
                 Mode.MANAGE_JOBS,
+                # Note: Setup wizard can always be restarted
+                Mode.SETUP_WIZARD,
             )
-
-            svcs.setup_wizard.setup()
 
             self._change_mode(Mode.SETUP_WIZARD)
 
@@ -338,8 +339,6 @@ class App:
             # runs, but one reporting in in place we should put together a more robust and comprehensive solution for
             # cleaning up images.
             svcs.images.clean_all()
-
-            svcs.preflight.setup()
 
             self._change_mode(Mode.PREFLIGHT)
 
