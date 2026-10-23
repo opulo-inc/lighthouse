@@ -9,12 +9,12 @@ import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Err } from './glimmer.common.result';
 import type { Ok } from './glimmer.common.result';
 import type { Result } from './glimmer.common.result';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { FiducialOptions } from './glimmer.dogfood.app.checks.measurement.fiducial_options';
 import type { Error } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { XYMeasurement } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { XYResult } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { State } from './glimmer.dogfood.app.checks.visual_home.model';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 import type { CapturedException } from './loglady.exception_capture';
 import type { CapturedFrame } from './loglady.stack_capture';
 import type { CapturedStack } from './loglady.stack_capture';
@@ -24,19 +24,19 @@ export type {
     Err,
     Ok,
     Result,
-    Outcome,
     FiducialOptions,
     Error,
     XYMeasurement,
     XYResult,
     State,
+    StepOutcome,
     CapturedException,
     CapturedFrame,
     CapturedStack,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/visual_home/rpc.py:94 */
+/** Defined in host/src/glimmer/dogfood/app/checks/visual_home/rpc.py:90 */
 export interface Check {
     state: State;
     initial_position: Vec2 | null;
@@ -47,6 +47,6 @@ export interface Check {
     is_optional: boolean;
     was_manual: boolean;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 

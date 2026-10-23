@@ -6,7 +6,7 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/model.py:22 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/model.py:28 */
 export type State =
     | 'initial'
     | 'ready'

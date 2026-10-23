@@ -10,7 +10,6 @@ import type { Vec3 } from './glimmer.common.geometry.vec3';
 import type { Err } from './glimmer.common.result';
 import type { Ok } from './glimmer.common.result';
 import type { Result } from './glimmer.common.result';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { State } from './glimmer.dogfood.app.checks.bottom_camera.model';
 import type { NozzleOptions } from './glimmer.dogfood.app.checks.measurement.nozzle_options';
 import type { Error } from './glimmer.dogfood.app.checks.measurement.rpc';
@@ -18,6 +17,7 @@ import type { ScalarMeasurement } from './glimmer.dogfood.app.checks.measurement
 import type { ScalarResult } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { XYMeasurement } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { XYResult } from './glimmer.dogfood.app.checks.measurement.rpc';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 import type { CapturedException } from './loglady.exception_capture';
 import type { CapturedFrame } from './loglady.stack_capture';
 import type { CapturedStack } from './loglady.stack_capture';
@@ -28,7 +28,6 @@ export type {
     Err,
     Ok,
     Result,
-    Outcome,
     State,
     NozzleOptions,
     Error,
@@ -36,13 +35,14 @@ export type {
     ScalarResult,
     XYMeasurement,
     XYResult,
+    StepOutcome,
     CapturedException,
     CapturedFrame,
     CapturedStack,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/bottom_camera/rpc.py:112 */
+/** Defined in host/src/glimmer/dogfood/app/checks/bottom_camera/rpc.py:109 */
 export interface Check {
     state: State;
     initial_position: Vec3;
@@ -53,6 +53,6 @@ export interface Check {
     position_result: XYResult | null;
     pixels_per_mm_result: ScalarResult | null;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 

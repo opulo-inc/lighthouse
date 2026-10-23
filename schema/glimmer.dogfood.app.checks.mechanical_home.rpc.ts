@@ -8,8 +8,8 @@
 import type { Err } from './glimmer.common.result';
 import type { Ok } from './glimmer.common.result';
 import type { Result } from './glimmer.common.result';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { State } from './glimmer.dogfood.app.checks.mechanical_home.model';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 import type { CapturedException } from './loglady.exception_capture';
 import type { CapturedFrame } from './loglady.stack_capture';
 import type { CapturedStack } from './loglady.stack_capture';
@@ -18,20 +18,20 @@ export type {
     Err,
     Ok,
     Result,
-    Outcome,
     State,
+    StepOutcome,
     CapturedException,
     CapturedFrame,
     CapturedStack,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/mechanical_home/rpc.py:78 */
+/** Defined in host/src/glimmer/dogfood/app/checks/mechanical_home/rpc.py:73 */
 export interface Check {
     is_optional: boolean;
     state: State;
     result: Result<null, CapturedException> | null;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 

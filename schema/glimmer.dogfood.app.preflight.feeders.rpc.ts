@@ -6,21 +6,35 @@
  */
 
 import type { Angle } from './glimmer.common.geometry.angle';
+import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
+import type { DogtreatFeeder } from './glimmer.dogfood.app.job.rpc';
+import type { Feeder } from './glimmer.dogfood.app.job.rpc';
+import type { PhotonFeeder } from './glimmer.dogfood.app.job.rpc';
+import type { StripFeeder } from './glimmer.dogfood.app.job.rpc';
+import type { TrayFeeder } from './glimmer.dogfood.app.job.rpc';
+import type { UnknownFeeder } from './glimmer.dogfood.app.job.rpc';
 import type { FeederState } from './glimmer.dogfood.app.preflight.feeders.model';
 import type { State } from './glimmer.dogfood.app.preflight.feeders.model';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 
 export type {
     Angle,
+    Vec2,
     Vec3,
-    Outcome,
+    DogtreatFeeder,
+    Feeder,
+    PhotonFeeder,
+    StripFeeder,
+    TrayFeeder,
+    UnknownFeeder,
     FeederState,
     State,
+    StepOutcome,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:157 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:158 */
 export interface Check {
     state: State;
     current_feeder: string | null;
@@ -29,25 +43,18 @@ export interface Check {
     is_all_feeders_done: boolean;
     is_ready_for_flight: boolean;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:182 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:183 */
 export interface FeederCheck {
     state: FeederState;
-    name: string;
-    part: string | null;
-    nozzle: string;
-    pick_position: Vec3 | null;
-    rotation: Angle;
-    feed_distance_mm: number;
-    rotation_in_tape: Angle;
-    photon_address: number | null;
+    feeder: Feeder;
     is_present: boolean;
     is_confirmed: boolean;
     is_optional: boolean;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 

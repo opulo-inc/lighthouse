@@ -8,35 +8,45 @@
 import type { Angle } from './glimmer.common.geometry.angle';
 import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { Board } from './glimmer.dogfood.app.job.rpc';
+import type { DogtreatFeeder } from './glimmer.dogfood.app.job.rpc';
 import type { Feeder } from './glimmer.dogfood.app.job.rpc';
 import type { Fiducial } from './glimmer.dogfood.app.job.rpc';
 import type { Job } from './glimmer.dogfood.app.job.rpc';
 import type { Part } from './glimmer.dogfood.app.job.rpc';
+import type { PhotonFeeder } from './glimmer.dogfood.app.job.rpc';
 import type { Placement } from './glimmer.dogfood.app.job.rpc';
+import type { StripFeeder } from './glimmer.dogfood.app.job.rpc';
+import type { TrayFeeder } from './glimmer.dogfood.app.job.rpc';
+import type { UnknownFeeder } from './glimmer.dogfood.app.job.rpc';
 import type { State } from './glimmer.dogfood.app.preflight.review.model';
 import type { View } from './glimmer.dogfood.app.preflight.review.model';
 import type { ViewableItemKey } from './glimmer.dogfood.app.preflight.review.model';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 
 export type {
     Angle,
     Vec2,
     Vec3,
-    Outcome,
     Board,
+    DogtreatFeeder,
     Feeder,
     Fiducial,
     Job,
     Part,
+    PhotonFeeder,
     Placement,
+    StripFeeder,
+    TrayFeeder,
+    UnknownFeeder,
     State,
     View,
     ViewableItemKey,
+    StepOutcome,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:72 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:71 */
 export interface Check {
     job: Job;
     state: State;
@@ -45,11 +55,11 @@ export interface Check {
     current_item: "visual_home" | "bottom_camera" | Feeder | Fiducial | Placement | null;
     settings: CalibrationSettings;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:111 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:110 */
 export interface CalibrationSettings {
     nominal_homing_fiducial_position: Vec2;
     bottom_camera_position: Vec2;

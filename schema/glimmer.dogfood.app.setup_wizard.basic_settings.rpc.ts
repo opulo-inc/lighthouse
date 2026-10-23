@@ -7,26 +7,26 @@
 
 import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { SimplifiedSettings } from './glimmer.dogfood.app.settings.model';
 import type { State } from './glimmer.dogfood.app.setup_wizard.basic_settings.model';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 import type { LightRGBA } from './glimmer.machineio.motion_controller';
 
 export type {
     Vec2,
     Vec3,
-    Outcome,
     SimplifiedSettings,
     State,
+    StepOutcome,
     LightRGBA,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/setup_wizard/basic_settings/rpc.py:65 */
+/** Defined in host/src/glimmer/dogfood/app/setup_wizard/basic_settings/rpc.py:64 */
 export interface Check {
     state: State;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
     previous_settings: SimplifiedSettings | null;
     versions: string[];
 }

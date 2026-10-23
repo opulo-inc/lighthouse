@@ -6,17 +6,17 @@
  */
 
 import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { State } from './glimmer.dogfood.app.checks.primary_nozzle.model';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 
 export type {
     Vec3,
-    Outcome,
     State,
+    StepOutcome,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/primary_nozzle/rpc.py:76 */
+/** Defined in host/src/glimmer/dogfood/app/checks/primary_nozzle/rpc.py:71 */
 export interface Check {
     state: State;
     name: string;
@@ -26,6 +26,6 @@ export interface Check {
     initial_position: Vec3;
     offset: Vec3;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 

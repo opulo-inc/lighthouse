@@ -10,7 +10,6 @@ import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Err } from './glimmer.common.result';
 import type { Ok } from './glimmer.common.result';
 import type { Result } from './glimmer.common.result';
-import type { Outcome } from './glimmer.dogfood.app.checks.base';
 import type { FiducialOptions } from './glimmer.dogfood.app.checks.measurement.fiducial_options';
 import type { Error } from './glimmer.dogfood.app.checks.measurement.rpc';
 import type { XYMeasurement } from './glimmer.dogfood.app.checks.measurement.rpc';
@@ -19,6 +18,7 @@ import type { BoardState } from './glimmer.dogfood.app.preflight.boards.model';
 import type { State as State1 } from './glimmer.dogfood.app.preflight.boards.model';
 import type { State } from './glimmer.dogfood.app.preflight.fiducial.model';
 import type { Check as Check1 } from './glimmer.dogfood.app.preflight.fiducial.rpc';
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 import type { CapturedException } from './loglady.exception_capture';
 import type { CapturedFrame } from './loglady.stack_capture';
 import type { CapturedStack } from './loglady.stack_capture';
@@ -29,7 +29,6 @@ export type {
     Err,
     Ok,
     Result,
-    Outcome,
     FiducialOptions,
     Error,
     XYMeasurement,
@@ -38,6 +37,7 @@ export type {
     State1,
     State,
     Check1,
+    StepOutcome,
     CapturedException,
     CapturedFrame,
     CapturedStack,
@@ -57,7 +57,7 @@ export interface BoardCheck {
     is_ready_for_flight: boolean;
     has_calculated_pose: boolean;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 
 
@@ -69,7 +69,7 @@ export interface Check {
     is_optional: boolean;
     is_all_boards_done: boolean;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 
 
@@ -85,6 +85,6 @@ export interface BoardCheckWithoutFiducials {
     is_ready_for_flight: boolean;
     has_calculated_pose: boolean;
     is_done: boolean;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 
