@@ -9,9 +9,11 @@ from pathlib import Path
 from types import ModuleType, NoneType
 from typing import Any, TypeAliasType, override
 
-from glimmer.common import git
+from glimmer.common import git, logging
 
 from .annotations import Visitor
+
+log = logging.named("collector")
 
 
 @dataclass(kw_only=True, slots=True)
@@ -95,7 +97,7 @@ class Collector(Visitor):
         return mod
 
     def add_item(self, pytype: Any):
-        # print("Adding item", pytype)
+        log.debug(f"adding item {pytype!r}")
 
         item = Item.create(pytype)
         self.items[pytype] = item

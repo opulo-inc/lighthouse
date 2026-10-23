@@ -18,6 +18,7 @@ from glimmer.common import logging, resources
 
 from . import collector, imports
 from .annotations import (
+    is_annotated,
     is_bool,
     is_dataclass,
     is_enum,
@@ -249,6 +250,10 @@ class AnnotationConverter:
 
             case _ if is_type_alias(annotation):
                 return lookup(annotation)
+
+            case _ if is_annotated(annotation):
+                type_ = typing.get_args(annotation)[0]
+                return self.convert(type_)
 
             case _ if is_generic_alias(annotation):
                 origin = self.convert(typing.get_origin(annotation))

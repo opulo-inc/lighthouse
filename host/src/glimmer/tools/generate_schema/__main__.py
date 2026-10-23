@@ -16,15 +16,14 @@ import glimmer.dogfood.app.preflight.boards.rpc
 import glimmer.dogfood.app.preflight.feeders.rpc
 import glimmer.dogfood.app.preflight.fiducial.rpc
 import glimmer.dogfood.app.preflight.review.rpc
-import glimmer.dogfood.app.preflight.rpc
 import glimmer.dogfood.app.rpc.app
 import glimmer.dogfood.app.rpc.cameraio
 import glimmer.dogfood.app.settings.rpc
 import glimmer.dogfood.app.setup_wizard.basic_settings.rpc
 import glimmer.dogfood.app.setup_wizard.camera_connection.rpc
 import glimmer.dogfood.app.setup_wizard.machine_connection.rpc
-import glimmer.dogfood.app.setup_wizard.rpc
 import glimmer.dogfood.common.rpc.meta_controller
+import glimmer.dogfood.common.wizard.rpc
 from glimmer.common import git, logging
 from glimmer.common.geometry import Angle, Vec2, Vec3
 
@@ -50,9 +49,7 @@ SCHEMA = [
     glimmer.dogfood.app.preflight.feeders.rpc.Check,
     glimmer.dogfood.app.preflight.fiducial.rpc.Check,
     glimmer.dogfood.app.preflight.review.rpc.Check,
-    glimmer.dogfood.app.preflight.rpc.Preflight,
     glimmer.dogfood.app.rpc.app.AppState,
-    glimmer.dogfood.app.setup_wizard.rpc.SetupWizard,
     glimmer.dogfood.app.rpc.cameraio.CameraIOState,
     glimmer.dogfood.app.settings.rpc.SettingsState,
     glimmer.dogfood.common.rpc.meta_controller.Meta,
@@ -60,6 +57,8 @@ SCHEMA = [
     glimmer.dogfood.app.setup_wizard.basic_settings.rpc.Check,
     glimmer.dogfood.app.setup_wizard.camera_connection.rpc.Check,
     glimmer.dogfood.app.setup_wizard.machine_connection.rpc.Check,
+    glimmer.dogfood.common.wizard.rpc.Wizard,
+    glimmer.dogfood.common.wizard.rpc.Step,
 ]
 
 
