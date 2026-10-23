@@ -302,9 +302,7 @@ class PhotonFeeder(BaseFeeder):
     @property
     @override
     def has_valid_config(self) -> bool:
-        if self.photon_address < 1:
-            return False
-        return super().has_valid_config
+        return self.photon_address > 0 and self.feed_distance_mm > 0
 
 
 @dataclass(kw_only=True, slots=True)
