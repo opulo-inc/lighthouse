@@ -40,7 +40,7 @@ async def test_full_flow(context: Context):
     result = await client.call("app.get", result_type=AppState)
     assert result.mode == "preflight", "app should now be in preflight mode"
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
 
     #
     # MECHANICAL HOME
@@ -59,9 +59,9 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.mechanical_home.confirm")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "mechanical_home", "should no longer be the current step"
-    assert result.steps[0].state == "completed", "should be completed"
+    assert result.steps[0].state == "done", "should be completed"
 
     assert context.pnp.is_homed(), "PNP should be homed after mechanical home step"
 
@@ -69,7 +69,7 @@ async def test_full_flow(context: Context):
     # VISUAL HOME
     #
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "visual_home", "should have moved on to visual home step"
 
     result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
@@ -83,9 +83,9 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.visual_home.confirm_measured")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "visual_home", "should no longer be the current step"
-    assert result.steps[1].state == "completed", "should be completed"
+    assert result.steps[1].state == "done", "should be completed"
 
     # Check true state of the PNP after visual home step
     datum_xy = context.simulator.lumen.datum_xy()
@@ -97,7 +97,7 @@ async def test_full_flow(context: Context):
     # PRIMARY NOZZLE
     #
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "primary_nozzle", "should have moved on to primary nozzle step"
 
     true_offset = Vec3(context.simulator.lumen.left_nozzle.offset, 0)
@@ -114,9 +114,9 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.primary_nozzle.confirm")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "primary_nozzle", "should no longer be the current step"
-    assert result.steps[2].state == "completed", "should be completed"
+    assert result.steps[2].state == "done", "should be completed"
 
     saved_offset = context.pnp.settings.nozzles["left"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
@@ -125,7 +125,7 @@ async def test_full_flow(context: Context):
     # BOTTOM CAMERA
     #
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "bottom_camera", "should have moved on to bottom camera step"
 
     true_position = context.simulator.lumen.bottom_camera_xyz().xy
@@ -153,9 +153,9 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.bottom_camera.confirm_measured_pixels_per_mm")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "bottom_camera", "should no longer be the current step"
-    assert result.steps[3].state == "completed", "should be completed"
+    assert result.steps[3].state == "done", "should be completed"
 
     assert context.pnp.settings.bottom_camera.position == true_position, (
         "should have set the bottom camera position correctly"
@@ -168,7 +168,7 @@ async def test_full_flow(context: Context):
     # SECONDARY NOZZLE
     #
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "secondary_nozzle", "should have moved on to secondary nozzle step"
 
     true_offset = Vec3(context.simulator.lumen.right_nozzle.offset, 0)
@@ -185,9 +185,9 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.secondary_nozzle.confirm_measured")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "secondary_nozzle", "should no longer be the current step"
-    assert result.steps[4].state == "completed", "should be completed"
+    assert result.steps[4].state == "done", "should be completed"
 
     saved_offset = context.pnp.settings.nozzles["right"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
@@ -196,7 +196,7 @@ async def test_full_flow(context: Context):
     # FEEDERS
     #
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "feeders", "should have moved on to feeders step"
 
     result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
@@ -229,15 +229,15 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.feeders.confirm")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "feeders", "should no longer be the current step"
-    assert result.steps[5].state == "completed", "should be completed"
+    assert result.steps[5].state == "done", "should be completed"
 
     #
     # BOARDS
     #
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "boards", "should have moved on to boards step"
 
     result = await client.call("preflight.boards.get", result_type=boards.rpc.Check)
@@ -275,15 +275,15 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.boards.confirm")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "boards", "should no longer be the current step"
-    assert result.steps[6].state == "completed", "should be completed"
+    assert result.steps[6].state == "done", "should be completed"
 
     #
     # REVIEW
     #
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "review", "should have moved on to review step"
 
     result = await client.call("preflight.review.get", result_type=review.rpc.Check)
@@ -291,7 +291,7 @@ async def test_full_flow(context: Context):
 
     await client.call("preflight.review.confirm")
 
-    result = await client.call("preflight.get", result_type=preflight.rpc.Preflight)
+    result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step is None, "preflight should be complete"
     assert result.is_cancelled is False, "preflight should not have been cancelled"
     assert result.is_done is True, "preflight should be done"

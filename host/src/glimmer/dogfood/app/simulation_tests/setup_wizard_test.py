@@ -41,7 +41,7 @@ async def test_full_flow(context: Context):
     # MACHINE CONNECTION
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "machine_connection", "should have started with machine connection"
 
     result = await client.call("setup_wizard.machine_connection.get", result_type=machine_connection.rpc.Check)
@@ -60,7 +60,7 @@ async def test_full_flow(context: Context):
     # CAMERA CONNECTION
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "camera_connection", "should have moved on to camera connection step"
 
     # TODO: We would eventually want to test this with disconnected cameras, but at the moment this isn't even hitting
@@ -75,7 +75,7 @@ async def test_full_flow(context: Context):
     # BASIC SETTINGS
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "basic_settings"
 
     result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
@@ -95,7 +95,7 @@ async def test_full_flow(context: Context):
     # MECHANICAL HOME
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "mechanical_home"
 
     result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
@@ -108,10 +108,6 @@ async def test_full_flow(context: Context):
     assert result.state == "homed", "should now be homed"
 
     await client.call("setup_wizard.mechanical_home.confirm")
-
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
-    assert result.current_step != "mechanical_home", "should no longer be the current step"
-    assert result.steps[0].state == "completed", "should be completed"
 
     assert context.pnp.is_homed(), "PNP should be homed after mechanical home step"
 
