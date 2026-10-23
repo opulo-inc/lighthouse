@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from .base import BaseCheck, Outcome
+from .base import BaseCheck, StepOutcome
 
 __all__ = [
     "BaseCheck",
-    "Outcome",
+    "StepOutcome",
 ]

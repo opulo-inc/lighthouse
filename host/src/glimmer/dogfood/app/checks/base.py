@@ -6,25 +6,15 @@
 
 from __future__ import annotations
 
-import enum
 from dataclasses import dataclass, field
-from typing import ClassVar
 
-from glimmer.common.statemachine import StateEnum
-
-
-class Outcome(StateEnum):
-    NOT_DONE = enum.auto()
-    COMPLETED = enum.auto()
-    SKIPPED = enum.auto()
+from glimmer.dogfood.common.wizard import StepOutcome
 
 
 @dataclass(kw_only=True)
 class BaseCheck:
-    NAME: ClassVar[str] = "unset"
-
-    outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)
+    outcome: StepOutcome = field(init=False, default=StepOutcome.NOT_DONE)
 
     @property
     def is_done(self) -> bool:
-        return self.outcome != Outcome.NOT_DONE
+        return self.outcome != StepOutcome.NOT_DONE
