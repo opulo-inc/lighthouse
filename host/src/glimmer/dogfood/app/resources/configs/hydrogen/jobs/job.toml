@@ -52,66 +52,74 @@ thickness = 1.1
 
 
 [[feeders]]
+type = "photon"
 name = "photon:1"
 photon_address = 1
 is_enabled = true
-pick_xyz = [50, 100, 5]
+position = [50, 100, 5]
 part_name = "R-0603-51R"
 feed_distance_mm = 4.0
 
 [[feeders]]
+type = "photon"
 name = "photon:2"
 photon_address = 2
 is_enabled = true
-pick_xyz = [65, 100, 5]
+position = [65, 100, 5]
 part_name = "R-0603-1K5"
 feed_distance_mm = 4.0
 
 [[feeders]]
+type = "photon"
 name = "photon:3"
 photon_address = 3
 is_enabled = true
-pick_xyz = [80, 100, 5]
+position = [80, 100, 5]
 part_name = "C-0805-10u"
 feed_distance_mm = 4.0
 
 [[feeders]]
+type = "photon"
 name = "photon:4"
 photon_address = 4
 is_enabled = true
-pick_xyz = [95, 100, 5]
+position = [95, 100, 5]
 part_name = "C-0603-100n"
 feed_distance_mm = 4.0
 
 [[feeders]]
+type = "photon"
 name = "photon:5"
 photon_address = 5
 is_enabled = true
-pick_xyz = [110, 100, 5]
+position = [110, 100, 5]
 part_name = "FB-0603"
 feed_distance_mm = 4.0
 
 [[feeders]]
+type = "photon"
 name = "photon:6"
 photon_address = 6
 is_enabled = true
-pick_xyz = [125, 100, 5]
+position = [125, 100, 5]
 part_name = "D-SOD-123-30V"
 feed_distance_mm = 4.0
 
 [[feeders]]
+type = "photon"
 name = "photon:7"
 photon_address = 7
 is_enabled = true
-pick_xyz = [140, 100, 5]
+position = [140, 100, 5]
 part_name = "OPA4991"
 feed_distance_mm = 16.0
 
 [[feeders]]
+type = "photon"
 name = "photon:8"
 photon_address = 8
 is_enabled = true
-pick_xyz = [155, 100, 5]
+position = [155, 100, 5]
 part_name = "LM358PWR"
 feed_distance_mm = 8.0
 
