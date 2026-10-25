@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from asyncio import CancelledError
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -137,3 +138,20 @@ def test_stack_enter_exception():
     # The first context manager should still have been entered and exited completely.
     assert cm1.enter_count == 1
     assert cm1.exit_count == 1
+
+
+def test_stack_exit_base_exception_in_context():
+    # Checks that a BaseException (CancelledError) raised in the context is correctly wrapped in a BaseExceptionGroup.
+    cm1 = ContextManagerStub()
+    cm2 = ContextManagerStub()
+
+    stack = lifespan.Stack()
+
+    with pytest.raises(BaseExceptionGroup) as exc_info:
+        with stack:
+            stack.enter(cm1)
+            stack.enter(cm2)
+            raise CancelledError("from context")
+
+    exceptions = exc_info.value.exceptions
+    assert [e.args[0] for e in exceptions] == ["from context"]

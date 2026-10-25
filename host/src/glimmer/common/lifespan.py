@@ -78,7 +78,7 @@ class Stack:
 
         if exceptions:
             msg = "Lifespan stack exited with exceptions"
-            raise ExceptionGroup(msg, exceptions) from None
+            raise BaseExceptionGroup(msg, exceptions) from None
 
 
 @contextlib.contextmanager
