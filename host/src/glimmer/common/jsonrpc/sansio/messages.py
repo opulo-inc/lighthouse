@@ -24,6 +24,7 @@ See:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Self
 
 import pydantic
@@ -71,6 +72,16 @@ class Notification(_Base):
     name: str
     ts: int = pydantic.Field(default_factory=time_ms)
     value: pydantic.SerializeAsAny[Result] = None
+
+    def prepare(self) -> PreparedNotification:
+        encoded = self.encode()
+        return PreparedNotification(original=self, encoded=encoded)
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class PreparedNotification:
+    original: Notification
+    encoded: str
 
 
 class Error(_Base):

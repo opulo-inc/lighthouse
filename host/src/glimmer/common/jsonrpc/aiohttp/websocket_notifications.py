@@ -28,7 +28,7 @@ class WebsocketNotifications:
     case of having a very small number of clients.
     """
 
-    subscribe: Callable[[], AsyncGenerator[sansio.Notification]]
+    subscribe: Callable[[], AsyncGenerator[sansio.Notification | sansio.PreparedNotification]]
 
     connections: websocket.ConnectionManager = field(default_factory=websocket.ConnectionManager, init=False)
 
@@ -59,6 +59,13 @@ class WebsocketNotifications:
     async def _sender(self, connection: websocket.Connection):
         log = logging.named("jsonrpc.notifications")
         async for notification in self.subscribe():
-            log.debug(f"notifying {connection.id} of {notification.name}")
+            match notification:
+                case sansio.Notification() as msg:
+                    prepared = msg.prepare()
+                case sansio.PreparedNotification() as prepared:
+                    pass
+
+            log.debug(f"notifying {connection.id} of {prepared.original.name}")
             # TODO: Handle encode errors
-            await connection.send_str(notification.encode())
+            # TODO: Handle slow clients
+            await connection.send_str(prepared.encoded)
