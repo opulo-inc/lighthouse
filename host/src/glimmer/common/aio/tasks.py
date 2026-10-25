@@ -3,6 +3,26 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import asyncio
+import contextlib
+from collections.abc import AsyncGenerator
+
+from .types import AsyncCoroutine
+
+
+@contextlib.asynccontextmanager
+async def background_task[V](coro: AsyncCoroutine[V]) -> AsyncGenerator[asyncio.Task[V]]:
+    """A context manager that starts a long-running task and ensures it is cancelled and awaited on exit.
+
+    This avoids the usual problems associated with "fire-and-forget" background tasks in asyncio, since the
+    task's lifetime is limited to the context manager's scope, and the task will always be properly cancelled and
+    awaited.
+    """
+    async with asyncio.TaskGroup() as tg:
+        task = tg.create_task(coro)
+        try:
+            yield task
+        finally:
+            task.cancel()
 
 
 async def cancel_and_wait(*tasks: asyncio.Task | None, loop: asyncio.AbstractEventLoop | None = None) -> None:
