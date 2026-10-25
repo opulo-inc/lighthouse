@@ -6,8 +6,15 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator
 from typing import Any
+
+
+async def aenumerate[V = Any](iterable: AsyncIterable[V], start=0):
+    index = start
+    async for value in iterable:
+        yield index, value
+        index += 1
 
 
 async def amerge[V = Any](*streams: AsyncIterator[V]) -> AsyncGenerator[V]:
