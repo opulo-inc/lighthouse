@@ -2,13 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .app import App, ReadOnlyServices, Services
+from .app import App, Services
 from .model import AppState, Mode
 
 __all__ = [
     "App",
     "AppState",
     "Mode",
-    "ReadOnlyServices",
     "Services",
 ]

@@ -12,7 +12,6 @@ import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Err, is_err, is_ok
-from glimmer.dogfood.app import service_context
 from glimmer.dogfood.common import rpc
 
 from .rpc import Controller, SettingsState
@@ -26,12 +25,10 @@ def service(tmp_path: Path) -> Service:
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(
-        ctx=service_context.create_passthrough(service),
-        ro_ctx=service_context.create_passthrough(service),
-    )
+    rpcsvc = rpc.ServiceStub()
+    rpcsvc.register(Controller(rpcsvc=rpcsvc, svc=service))
 
-    async with rpc.create_test_client(controller) as client:
+    async with rpc.create_test_client(rpcsvc) as client:
         yield client
 
 

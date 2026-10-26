@@ -6,20 +6,14 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Final
 
-from glimmer.common.events import Emitter, Listen
+from glimmer.common.events import Emitter
 from glimmer.dogfood.common import store
 
 from .models import Job
 
 type IStore = store.singleton.IStore[Job]
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Final[Listen[Job]]
-
-    def get(self) -> Job: ...
 
 
 @dataclass(kw_only=True, slots=True)

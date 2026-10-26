@@ -8,7 +8,7 @@ import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import InitVar, dataclass, field
-from typing import Final, Protocol
+from typing import Final
 
 from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO
 from glimmer.common import lifespan, logging
@@ -53,17 +53,6 @@ class Services:
     flight_report: Final[flight_report.Service]
 
 
-class ReadOnlyServices(Protocol):
-    settings: Final[settings.IReadOnlyService]
-    setup_wizard: Final[setup_wizard.IReadOnlyService]
-    images: Final[managed_images.IReader]
-    projects: Final[projects.IReadOnlyService]
-    job: Final[job.IReadOnlyService]
-    preflight: Final[preflight.IReadOnlyService]
-    flight: Final[flight.IReadOnlyService]
-    autopilot: Final[flight.IReadOnlyAutopilot]
-
-
 @dataclass(kw_only=True, repr=False, slots=True)
 class App:
     app_paths: Final[AppPaths] = field(
@@ -84,8 +73,9 @@ class App:
     on_state_changed: Final[Emitter[AppState]] = field(init=False, repr=False, default_factory=Emitter)
     log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
+    services: Services = field(init=False, repr=False)
+
     _state: AppState = field(init=False, repr=False, default_factory=AppState)
-    _services: Services = field(init=False, repr=False)
     _op_lock: Final[threading.RLock] = field(init=False, default_factory=threading.RLock, repr=False)
 
     def __post_init__(
@@ -157,7 +147,6 @@ class App:
                 feeders=feeders_,
                 machine=preflight_machine_adapters.create_machine(
                     pnp=self.pnp,
-                    feeders=feeders_,
                 ),
                 job=job_,
                 images=images,
@@ -183,7 +172,7 @@ class App:
                 feeders=feeders_,
             )
 
-            self._services = Services(
+            self.services = Services(
                 settings=settings_,
                 images=images,
                 setup_wizard=setup_wizard_,
@@ -202,11 +191,7 @@ class App:
     @contextmanager
     def context(self) -> Generator[Services]:
         with self._op_lock:
-            yield self._services
-
-    @contextmanager
-    def readonly_context(self) -> Generator[ReadOnlyServices]:
-        yield self._services
+            yield self.services
 
     def get_state(self) -> AppState:
         return self._state
@@ -221,9 +206,9 @@ class App:
         with lifespan.Stack() as stack:
             stack.enter(lifespan.StartupShutdown(self.machineio))
             stack.enter(lifespan.StartupShutdown(self.cameraio))
-            stack.enter(self._services.images)
-            stack.enter(self._services.autopilot)
-            stack.enter(self._services.flight_report)
+            stack.enter(self.services.images)
+            stack.enter(self.services.autopilot)
+            stack.enter(self.services.flight_report)
             stack.enter(self._job_persistence)
 
             self._setup_events()
@@ -253,7 +238,7 @@ class App:
 
             self._change_mode(Mode.EDIT_SETTINGS)
 
-        self._services.setup_wizard.on_done(handle_setup_wizard_done)
+        self.services.setup_wizard.on_done(handle_setup_wizard_done)
 
         def handle_preflight_done(preflight_: preflight.PreflightWizard):
             self.log.info("preflight done")
@@ -273,7 +258,7 @@ class App:
                     self.log.warning("preflight unexpectedly wasn't done?")
                     return
 
-        self._services.preflight.on_done(handle_preflight_done)
+        self.services.preflight.on_done(handle_preflight_done)
 
     def _set_initial_mode(self):
         with self.context() as svcs:
@@ -375,11 +360,11 @@ class App:
         # app as if preflight had already been run, without actually running a flight.
 
         # Initialize and confirm all feeders
-        self._services.feeders.photon.check_presence_all()
-        for feeder in self._services.feeders.list_enabled():
+        self.services.feeders.photon.check_presence_all()
+        for feeder in self.services.feeders.list_enabled():
             match feeder:
                 case feeders.PhotonFeeder():
-                    self._services.feeders.photon.confirm(feeder.name)
+                    self.services.feeders.photon.confirm(feeder.name)
                 case _:
                     pass
 

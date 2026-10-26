@@ -9,17 +9,16 @@ Handles serving images from an image manager over HTTP
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Final
 
 from aiohttp import web
-
-from glimmer.dogfood.app.service_context import IServiceContext
 
 from .model import IReader
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class Handlers:
-    ctx: IServiceContext[IReader]
+    reader: Final[IReader]
 
     def routes(self) -> web.RouteTableDef:
         routes = web.RouteTableDef()
@@ -31,8 +30,7 @@ class Handlers:
         ulid = request.match_info["ulid"]
 
         try:
-            with self.ctx() as svc:
-                ref = svc.ref(ulid)
+            ref = self.reader.ref(ulid)
         except KeyError as err:
             raise web.HTTPNotFound(text=f"Image {ulid} not found") from err
         except ValueError as err:
@@ -53,6 +51,5 @@ class Handlers:
         )
 
     async def list_images(self, request: web.Request) -> web.Response:
-        with self.ctx() as svc:
-            data = [str(ref.ulid) for ref in svc.list()]
+        data = [str(ref.ulid) for ref in self.reader.list()]
         return web.json_response(data)

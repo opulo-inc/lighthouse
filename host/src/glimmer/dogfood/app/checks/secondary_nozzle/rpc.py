@@ -10,80 +10,70 @@ from typing import Final
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.checks import measurement
-from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 
 from . import model as m
-from .service import IReadOnlyService, Service
+from .service import Service
 
 
 @rpc.controller(prefix="secondary_nozzle")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    prefix: Final[str | None] = None
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            notify(Check.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(check: m.Check):
+            self.rpcsvc.notify(
+                rpc.join_prefix(self.prefix, "secondary_nozzle"),
+                Check.from_model(check),
+            )
 
-            def handle_changed(check: m.Check):
-                notify(Check.from_model(check))
-
-            return svc.on_changed(handle_changed)
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
     async def get(self) -> Check | None:
-        with self.ro_ctx() as svc:
-            return Check.from_model(svc.get())
+        return Check.from_model(self.svc.get())
 
     @rpc.method
     def start(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.start()
+        check = self.svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def move_to_reference(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.move_to_reference()
+        check = self.svc.move_to_reference()
         return Check.from_model(check)
 
     @rpc.method
     def measure(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.measure()
+        check = self.svc.measure()
         return Check.from_model(check)
 
     @rpc.method
     def adjust_position(self, *, position: Vec2 | Vec3) -> Check:
-        with self.ctx() as svc:
-            check = svc.adjust_position(position)
+        check = self.svc.adjust_position(position)
         return Check.from_model(check)
 
     @rpc.method
     def adjust_options(self, *, options: measurement.NozzleOptions) -> Check:
-        with self.ctx() as svc:
-            check = svc.adjust_options(options)
+        check = self.svc.adjust_options(options)
         return Check.from_model(check)
 
     @rpc.method
     def confirm_measured(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_measured()
+        check = self.svc.confirm_measured()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_manual(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_manual()
+        check = self.svc.confirm_manual()
         return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.skip()
+        check = self.svc.skip()
         return Check.from_model(check)
 
 

@@ -6,11 +6,10 @@ from __future__ import annotations
 
 from . import rpc
 from .model import Check, State
-from .service import IReadOnlyService, Service
+from .service import Service
 
 __all__ = [
     "Check",
-    "IReadOnlyService",
     "Service",
     "State",
     "rpc",

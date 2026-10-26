@@ -8,7 +8,7 @@ import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Final
 
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Angle, Vec2, Vec3
@@ -35,12 +35,6 @@ from .model import (
 )
 
 type IStore = storepkg.singleton.IStore[Flight]
-
-
-class IReadOnlyService(Protocol):
-    def get(self) -> Flight: ...
-
-    on_changed: Final[Emitter[Flight]]
 
 
 @dataclass(kw_only=True, slots=True)

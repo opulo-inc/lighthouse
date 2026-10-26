@@ -14,20 +14,19 @@ from glimmer.dogfood.common import rpc
 @rpc.controller(prefix="app")
 @dataclass(kw_only=True, repr=False, slots=True)
 class AppController:
+    rpcsvc: Final[rpc.IService]
     app: Final[App]
+
+    def __post_init__(self):
+        def notify_changed(state: AppState):
+            self.rpcsvc.notify("app", state)
+
+        notify_changed(self.app.get_state())
+        self.app.on_state_changed(notify_changed)
 
     @rpc.method
     async def get(self) -> AppState:
         return self.app.get_state()
-
-    @rpc.notifier
-    def changed(self, notify):
-        notify(self.app.get_state())
-
-        def handle_changed(state: AppState):
-            notify(state)
-
-        return self.app.on_state_changed(handle_changed)
 
     @rpc.method
     def reload_config(self) -> None:

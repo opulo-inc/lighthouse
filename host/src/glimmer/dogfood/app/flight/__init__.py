@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from . import rpc
-from .autopilot import Autopilot, AutopilotState, IReadOnlyAutopilot
+from .autopilot import Autopilot, AutopilotState
 from .machine import IMachine
 from .machine_stub import MachineStubber
 from .model import (
@@ -51,7 +51,7 @@ from .model import (
     TakeoverState,
     TargetPartPose,
 )
-from .service import IReadOnlyService, Service
+from .service import Service
 
 __all__ = [
     "AlignError",
@@ -70,8 +70,6 @@ __all__ = [
     "Flight",
     "Flight",
     "IMachine",
-    "IReadOnlyAutopilot",
-    "IReadOnlyService",
     "LastAction",
     "LastActionType",
     "MachineAlignError",

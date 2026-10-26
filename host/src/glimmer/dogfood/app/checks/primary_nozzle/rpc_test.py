@@ -11,7 +11,7 @@ import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import service_context, settings
+from glimmer.dogfood.app import settings
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -46,12 +46,12 @@ async def client(
         machine=machine,
         settings=settings_service,
     )
-    controller = Controller(
-        ctx=service_context.create_passthrough(service),
-        ro_ctx=service_context.create_passthrough(service),
-    )
 
-    async with rpc.create_test_client(controller) as client:
+    rpcsvc = rpc.ServiceStub()
+    rpcsvc.register(Controller(rpcsvc=rpcsvc, svc=service))
+
+    async with rpc.create_test_client(rpcsvc) as client:
+        service.reset()
         yield client
 
 

@@ -13,7 +13,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
-from glimmer.dogfood.app import managed_images, service_context
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.checks import measurement
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
@@ -58,12 +58,17 @@ def service(
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(
-        ctx=service_context.create_passthrough(service),
-        ro_ctx=service_context.create_passthrough(service),
+    rpc_service = rpc.ServiceStub()
+
+    rpc_service.register(
+        Controller(
+            rpcsvc=rpc_service,
+            svc=service,
+        )
     )
 
-    async with rpc.create_test_client(controller) as client:
+    async with rpc.create_test_client(rpc_service) as client:
+        service.reset()
         yield client
 
 

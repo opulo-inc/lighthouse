@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from glimmer.dogfood.app import service_context
 from glimmer.dogfood.common import web
 
 from . import managed_images
@@ -16,10 +15,7 @@ def setup(app: App, server: web.Server):
 
     server.app.add_routes(
         managed_images.web.Handlers(
-            ctx=service_context.create_child(
-                app.readonly_context,
-                lambda svcs: svcs.images,
-            )
+            reader=app.services.images,
         ).routes(),
     )
 

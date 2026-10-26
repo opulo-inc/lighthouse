@@ -12,7 +12,6 @@ import pytest_asyncio
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -31,12 +30,12 @@ async def client(machine: IMachine) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
         machine=machine,
     )
-    controller = Controller(
-        ctx=service_context.create_passthrough(service),
-        ro_ctx=service_context.create_passthrough(service),
-    )
 
-    async with rpc.create_test_client(controller) as client:
+    rpcsvc = rpc.ServiceStub()
+    rpcsvc.register(Controller(rpcsvc=rpcsvc, svc=service))
+
+    async with rpc.create_test_client(rpcsvc) as client:
+        service.reset()
         yield client
 
 
@@ -72,7 +71,9 @@ async def test_not_homed_flow(
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
+    notified = list(
+        unique_justseen(client.notifications.of_type(type=Check, name="mechanical_home"), key=lambda c: c.state)
+    )
     notified_states = [c.state for c in notified]
 
     assert notified_states == [

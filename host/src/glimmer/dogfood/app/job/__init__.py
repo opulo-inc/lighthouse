@@ -12,12 +12,11 @@ from .models import (
     Part,
     Placement,
 )
-from .service import IReadOnlyService, IStore, Service
+from .service import IStore, Service
 
 __all__ = [
     "Board",
     "Fiducial",
-    "IReadOnlyService",
     "IStore",
     "Job",
     "Part",

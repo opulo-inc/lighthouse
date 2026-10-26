@@ -11,7 +11,6 @@ import pytest_asyncio
 import tomlkit
 
 from glimmer.common import resources
-from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -21,13 +20,12 @@ from .service import Service
 
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[rpc.TestClient]:
-    service = Service.create_with_memory_storage()
-    controller = Controller(
-        ctx=service_context.create_passthrough(service),
-        ro_ctx=service_context.create_passthrough(service),
-    )
+    svc = Service.create_with_memory_storage()
+    rpcsvc = rpc.ServiceStub()
 
-    async with rpc.create_test_client(controller) as client:
+    rpcsvc.register(Controller(rpcsvc=rpcsvc, svc=svc))
+
+    async with rpc.create_test_client(rpcsvc) as client:
         yield client
 
 

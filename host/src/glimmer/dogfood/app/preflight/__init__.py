@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from . import rpc
 from .machine import Machine, create_machine_stub
-from .service import IReadOnlyService, PreflightWizard, Service
+from .service import PreflightWizard, Service
 
 __all__ = [
-    "IReadOnlyService",
     "Machine",
     "PreflightWizard",
     "Service",

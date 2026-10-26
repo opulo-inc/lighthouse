@@ -10,99 +10,85 @@ from typing import Final
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.checks import measurement
-from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 
 from . import model as m
-from .service import IReadOnlyService, Service
+from .service import Service
 
 
 @rpc.controller(prefix="bottom_camera")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    prefix: Final[str | None] = None
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            notify(Check.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(check: m.Check):
+            self.rpcsvc.notify(
+                rpc.join_prefix(self.prefix, "bottom_camera"),
+                Check.from_model(check),
+            )
 
-            def handle_changed(check: m.Check):
-                notify(Check.from_model(check))
-
-            return svc.on_changed(handle_changed)
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
-    async def get(self) -> Check | None:
-        with self.ro_ctx() as svc:
-            return Check.from_model(svc.get())
-        return None
+    async def get(self) -> Check:
+        return Check.from_model(self.svc.get())
 
     @rpc.method
     def start(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.start()
+        check = self.svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def move_to_initial(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.move_to_initial()
+        check = self.svc.move_to_initial()
         return Check.from_model(check)
 
     @rpc.method
     def measure_position(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.measure_position()
+        check = self.svc.measure_position()
         return Check.from_model(check)
 
     @rpc.method
     def adjust_position(self, *, position: Vec3) -> Check:
-        with self.ctx() as svc:
-            check = svc.adjust_position(position)
+        check = self.svc.adjust_position(position)
         return Check.from_model(check)
 
     @rpc.method
     def adjust_options(self, *, options: measurement.NozzleOptions) -> Check:
-        with self.ctx() as svc:
-            check = svc.adjust_options(options)
+        check = self.svc.adjust_options(options)
         return Check.from_model(check)
 
     @rpc.method
     def confirm_measured_position(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_measured_position()
+        check = self.svc.confirm_measured_position()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_manual_position(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_manual_position()
+        check = self.svc.confirm_manual_position()
         return Check.from_model(check)
 
     @rpc.method
     def measure_pixels_per_mm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.measure_pixels_per_mm()
+        check = self.svc.measure_pixels_per_mm()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_measured_pixels_per_mm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_measured_pixels_per_mm()
+        check = self.svc.confirm_measured_pixels_per_mm()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_manual_pixels_per_mm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_manual_pixels_per_mm()
+        check = self.svc.confirm_manual_pixels_per_mm()
         return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.skip()
+        check = self.svc.skip()
         return Check.from_model(check)
 
 

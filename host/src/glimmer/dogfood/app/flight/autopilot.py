@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Final, Literal, Protocol, override
+from typing import Final, Literal, override
 
 from glimmer.common import lifespan, logging
 from glimmer.common.events import Emitter
@@ -14,14 +14,6 @@ from .model import LastAction, LastActionType, PauseContext, PausedOn
 from .service import Service
 from .worker import State as AutopilotState
 from .worker import Worker
-
-
-class IReadOnlyAutopilot(Protocol):
-    @property
-    def state(self) -> AutopilotState: ...
-
-    on_advanced: Final[Emitter[LastAction]]
-    on_state_changed: Final[Emitter[AutopilotState]]
 
 
 @dataclass(kw_only=True, slots=True, repr=False)

@@ -9,13 +9,13 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.dogfood.app import job, managed_images, service_context
+from glimmer.dogfood.app import job, managed_images
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.preflight.fiducial import IMachine, create_machine_stub
 from glimmer.dogfood.common import rpc
 
 from . import model as m
-from .rpc import BoardCheck, Check, create_controllers
+from .rpc import BoardCheck, Check, setup
 from .service import Service
 
 
@@ -41,12 +41,10 @@ def service(
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(
-        create_controllers(
-            ctx=service_context.create_passthrough(service),
-            ro_ctx=service_context.create_passthrough(service),
-        )
-    ) as client:
+    rpcsvc = rpc.ServiceStub()
+    setup(rpcsvc=rpcsvc, svc=service)
+
+    async with rpc.create_test_client(rpcsvc) as client:
         yield client
 
 

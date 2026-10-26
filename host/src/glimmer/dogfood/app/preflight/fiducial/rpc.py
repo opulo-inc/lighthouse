@@ -4,91 +4,76 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.checks import StepOutcome, measurement
-from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import IReadOnlyService, Service
+from .service import Service
 
 
 @rpc.controller(prefix="fiducial")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    prefix: Final[str | None] = None
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            with suppress(DoesNotExistError):
-                notify(Check.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(check: m.Check):
+            self.rpcsvc.notify(
+                rpc.join_prefix(self.prefix, "fiducial"),
+                Check.from_model(check),
+            )
 
-            def handle_changed(check: m.Check):
-                with suppress(DoesNotExistError):
-                    notify(Check.from_model(check))
-
-            return svc.on_changed(handle_changed)
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
-    async def get(self) -> Check | None:
-        with self.ro_ctx() as svc, suppress(DoesNotExistError):
-            return Check.from_model(svc.get())
-        return None
+    async def get(self) -> Check:
+        return Check.from_model(self.svc.get())
 
     @rpc.method
     def start(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.start()
+        check = self.svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def move_to_initial(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.move_to_initial()
+        check = self.svc.move_to_initial()
         return Check.from_model(check)
 
     @rpc.method
     def measure(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.measure()
+        check = self.svc.measure()
         return Check.from_model(check)
 
     @rpc.method
     def adjust_position(self, *, position: Vec2) -> Check:
-        with self.ctx() as svc:
-            check = svc.adjust_position(position)
+        check = self.svc.adjust_position(position)
         return Check.from_model(check)
 
     @rpc.method
     def adjust_options(self, *, options: measurement.FiducialOptions) -> Check:
-        with self.ctx() as svc:
-            check = svc.adjust_options(options)
+        check = self.svc.adjust_options(options)
         return Check.from_model(check)
 
     @rpc.method
     def confirm_measured(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_measured()
+        check = self.svc.confirm_measured()
         return Check.from_model(check)
 
     @rpc.method
     def confirm_manual(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm_manual()
+        check = self.svc.confirm_manual()
         return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.skip()
+        check = self.svc.skip()
         return Check.from_model(check)
 
 

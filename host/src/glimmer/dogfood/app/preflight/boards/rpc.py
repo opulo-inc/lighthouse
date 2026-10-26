@@ -4,8 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator, Sequence
-from contextlib import contextmanager, suppress
+from collections.abc import Sequence
 from typing import Final
 
 from attr import dataclass
@@ -14,137 +13,129 @@ from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.checks import StepOutcome
 from glimmer.dogfood.app.preflight import fiducial
-from glimmer.dogfood.app.service_context import IServiceContext, create_child
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import BoardService, IReadOnlyBoardService, IReadOnlyService, Service
+from .service import BoardService, Service
 
 
-def create_controllers(
-    *,
-    ctx: IServiceContext[Service],
-    ro_ctx: IServiceContext[IReadOnlyService],
+def setup(
+    rpcsvc: rpc.IService,
+    svc: Service,
+    prefix: str | None = None,
 ):
-    yield Controller(ctx=ctx, ro_ctx=ro_ctx)
-    yield BoardController(ctx=ctx, ro_ctx=ro_ctx)
-    yield fiducial.rpc.Controller(
-        ctx=create_child(ctx, lambda ctx: ctx.current_fiducial),
-        ro_ctx=create_child(ro_ctx, lambda ctx: ctx.current_fiducial),
+    rpcsvc.register(
+        Controller(
+            rpcsvc=rpcsvc,
+            svc=svc,
+            prefix=prefix,
+        ),
+        prefix=prefix,
+    )
+    rpcsvc.register(
+        BoardController(
+            rpcsvc=rpcsvc,
+            svc=svc,
+            prefix=prefix,
+        ),
+        prefix=prefix,
+    )
+    rpcsvc.register(
+        fiducial.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=svc.current_fiducial,
+            prefix=prefix,
+        ),
+        prefix=prefix,
     )
 
 
 @rpc.controller(prefix="boards")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    prefix: Final[str | None] = None
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            with suppress(DoesNotExistError):
-                notify(Check.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(check: m.Check):
+            self.rpcsvc.notify(
+                rpc.join_prefix("boards"),
+                Check.from_model(check),
+            )
 
-            def handle_changed(check: m.Check):
-                notify(Check.from_model(check))
-
-            return svc.on_changed(handle_changed)
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
-    async def get(self) -> Check | None:
-        with self.ro_ctx() as svc, suppress(DoesNotExistError):
-            return Check.from_model(svc.get())
-        return None
+    async def get(self) -> Check:
+        return Check.from_model(self.svc.get())
 
     @rpc.method
     def start(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.start()
+        check = self.svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def start_checking(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.start_checking()
+        check = self.svc.start_checking()
         return Check.from_model(check)
 
     @rpc.method
     def skip(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.skip()
+        check = self.svc.skip()
         return Check.from_model(check)
 
     @rpc.method
     def confirm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm()
+        check = self.svc.confirm()
         return Check.from_model(check)
 
 
 @rpc.controller(prefix="board")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class BoardController:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    prefix: Final[str | None] = None
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @contextmanager
-    def _board_ro_svc(self) -> Generator[IReadOnlyBoardService]:
-        with self.ro_ctx() as svc:
-            yield svc.current_board
+    @property
+    def boardsvc(self) -> BoardService:
+        return self.svc.current_board
 
-    @contextmanager
-    def _board_svc(self) -> Generator[BoardService]:
-        with self.ctx() as svc:
-            yield svc.current_board
+    def __post_init__(self):
+        def notify_changed(check: m.Check):
+            board = check.current_board
+            self.rpcsvc.notify(
+                rpc.join_prefix("boards"),
+                BoardCheck.from_model(board) if board is not None else None,
+            )
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-
-            def to_schema(check: m.Check):
-                if (board := check.current_board) is None:
-                    return None
-                return BoardCheck.from_model(board)
-
-            with suppress(DoesNotExistError):
-                notify(to_schema(svc.get()))
-
-            def handle_changed(check: m.Check):
-                notify(to_schema(check))
-
-            return svc.on_changed(handle_changed)
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
     async def get(self) -> BoardCheck | None:
-        with self._board_ro_svc() as svc, suppress(DoesNotExistError):
-            if (board := svc.get()) is None:
-                return None
-            return BoardCheck.from_model(board)
+        if (board := self.boardsvc.get()) is None:
+            return None
+        return BoardCheck.from_model(board)
 
     @rpc.method
     def start(self) -> BoardCheck:
-        with self._board_svc() as svc:
-            board = svc.start()
+        board = self.boardsvc.start()
         return BoardCheck.from_model(board)
 
     @rpc.method
     def start_checking(self) -> BoardCheck:
-        with self._board_svc() as svc:
-            board = svc.start_checking()
+        board = self.boardsvc.start_checking()
         return BoardCheck.from_model(board)
 
     @rpc.method
     def skip(self) -> BoardCheck:
-        with self._board_svc() as svc:
-            board = svc.skip()
+        board = self.boardsvc.skip()
         return BoardCheck.from_model(board)
 
     @rpc.method
     def confirm(self) -> BoardCheck:
-        with self._board_svc() as svc:
-            board = svc.confirm()
+        board = self.boardsvc.confirm()
         return BoardCheck.from_model(board)
 
 

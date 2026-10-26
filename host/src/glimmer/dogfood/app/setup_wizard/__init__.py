@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from . import rpc
 from .machine import Machine, create_machine_stub
-from .service import IReadOnlyService, Service, SetupWizard
+from .service import Service, SetupWizard
 
 __all__ = [
-    "IReadOnlyService",
     "Machine",
     "Service",
     "SetupWizard",

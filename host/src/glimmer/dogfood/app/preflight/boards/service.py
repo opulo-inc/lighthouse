@@ -7,29 +7,15 @@ from __future__ import annotations
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol, override
+from typing import Final, override
 
-from glimmer.common.events import Emitter, Listen
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import job as jobpkg
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app.preflight import fiducial
 from glimmer.dogfood.common import store
 
 from .model import BoardCheck, BoardState, Check, State
-
-
-class IReadOnlyBoardService(Protocol):
-    def get(self) -> BoardCheck | None: ...
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Final[Listen[Check]]
-    current_board: Final[IReadOnlyBoardService]
-
-    @property
-    def current_fiducial(self) -> fiducial.IReadOnlyService: ...
-
-    def get(self) -> Check: ...
 
 
 @dataclass(kw_only=True, slots=True)

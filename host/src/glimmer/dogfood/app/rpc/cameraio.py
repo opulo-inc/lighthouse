@@ -19,17 +19,16 @@ from glimmer.dogfood.common import rpc
 @rpc.controller(prefix="cameraio")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
+    rpcsvc: Final[rpc.IService]
     cameraio: Final[ICameraIO]
+
+    def __post_init__(self):
+        def notify_changed(state: CameraIOState):
+            self.rpcsvc.notify("cameraio", state)
+
+        notify_changed(self.cameraio.state())
+        self.cameraio.on_state_changed.add_listener(notify_changed)
 
     @rpc.method
     async def get(self) -> CameraIOState:
         return self.cameraio.state()
-
-    @rpc.notifier
-    def changed(self, notify):
-        notify(self.cameraio.state())
-
-        def handle_state_changed(state):
-            notify(state)
-
-        return self.cameraio.on_state_changed.add_listener(handle_state_changed)

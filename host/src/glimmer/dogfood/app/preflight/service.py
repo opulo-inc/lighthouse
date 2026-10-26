@@ -7,9 +7,9 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Final, Protocol
+from typing import Final
 
-from glimmer.common.events import Emitter, Listen
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import feeders, job, managed_images, settings
 from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.common.wizard import model as w
@@ -48,21 +48,6 @@ class StepName(StrEnum):
 
 
 type PreflightWizard = w.Wizard[StepName]
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Final[Listen[PreflightWizard]]
-
-    def get(self) -> PreflightWizard: ...
-
-    mechanical_home: Final[mechanical_home.IReadOnlyService]
-    visual_home: Final[visual_home.IReadOnlyService]
-    primary_nozzle: Final[primary_nozzle.IReadOnlyService]
-    bottom_camera: Final[bottom_camera.IReadOnlyService]
-    secondary_nozzle: Final[secondary_nozzle.IReadOnlyService]
-    check_feeders: Final[check_feeders.IReadOnlyService]
-    boards: Final[boards.IReadOnlyService]
-    review: Final[review.IReadOnlyService]
 
 
 @dataclass(kw_only=True)

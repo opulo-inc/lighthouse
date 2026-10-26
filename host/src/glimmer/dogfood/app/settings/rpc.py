@@ -8,46 +8,38 @@ from dataclasses import dataclass
 from typing import Final
 
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 
 from . import model as m
-from .service import IReadOnlyService, Service
+from .service import Service
 
 
 @rpc.controller(prefix="settings")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            on_changed = svc.on_changed
-            notify(SettingsState.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(state: m.SettingsState):
+            self.rpcsvc.notify("settings", SettingsState.from_model(state))
 
-        def handle_changed(state: m.SettingsState):
-            notify(SettingsState.from_model(state))
-
-        return on_changed(handle_changed)
+        notify_changed(self.svc.get())
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
     async def get(self) -> SettingsState:
-        with self.ro_ctx() as svc:
-            return SettingsState.from_model(svc.get())
+        return SettingsState.from_model(self.svc.get())
 
     @rpc.method
-    async def save(self, settings: m.SimplifiedSettings) -> SettingsState:
-        with self.ctx() as svc:
-            state = svc.save(settings)
-            return SettingsState.from_model(state)
+    def save(self, settings: m.SimplifiedSettings) -> SettingsState:
+        state = self.svc.save(settings)
+        return SettingsState.from_model(state)
 
     @rpc.method
-    async def save_and_apply(self, settings: m.SimplifiedSettings) -> SettingsState:
-        with self.ctx() as svc:
-            svc.save_and_apply(settings)
-            return SettingsState.from_model(svc.get())
+    def save_and_apply(self, settings: m.SimplifiedSettings) -> SettingsState:
+        self.svc.save_and_apply(settings)
+        return SettingsState.from_model(self.svc.get())
 
 
 class SettingsState(Schema, frozen=True):

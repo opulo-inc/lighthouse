@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
 from dataclasses import dataclass
 
 from glimmer.dogfood.app.checks import (
@@ -14,9 +13,7 @@ from glimmer.dogfood.app.checks import (
     secondary_nozzle,
     visual_home,
 )
-from glimmer.dogfood.app.service_context import IServiceContext, create_child
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import DoesNotExistError
 from glimmer.dogfood.common.wizard.rpc import Wizard
 
 from . import (
@@ -25,75 +22,87 @@ from . import (
     review,
 )
 from . import service as s
-from .service import IReadOnlyService, Service
+from .service import Service
 
 
-def create_controllers(
-    *,
-    ctx: IServiceContext[Service],
-    ro_ctx: IServiceContext[IReadOnlyService],
+def setup(
+    rpcsvc: rpc.IService,
+    svc: Service,
 ):
-    yield Controller(
-        ctx=ctx,
-        ro_ctx=ro_ctx,
+    rpcsvc.register(
+        Controller(rpcsvc=rpcsvc, svc=svc),
     )
-    yield mechanical_home.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.mechanical_home),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.mechanical_home),
+    rpcsvc.register(
+        mechanical_home.rpc.Controller(
+            prefix="preflight",
+            rpcsvc=rpcsvc,
+            svc=svc.mechanical_home,
+        ),
+        prefix="preflight",
     )
-    yield visual_home.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.visual_home),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.visual_home),
+    rpcsvc.register(
+        visual_home.rpc.Controller(
+            prefix="preflight",
+            rpcsvc=rpcsvc,
+            svc=svc.visual_home,
+        ),
+        prefix="preflight",
     )
-    yield primary_nozzle.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.primary_nozzle),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.primary_nozzle),
+    rpcsvc.register(
+        primary_nozzle.rpc.Controller(
+            prefix="preflight",
+            rpcsvc=rpcsvc,
+            svc=svc.primary_nozzle,
+        ),
+        prefix="preflight",
     )
-    yield bottom_camera.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.bottom_camera),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.bottom_camera),
+    rpcsvc.register(
+        bottom_camera.rpc.Controller(
+            prefix="preflight",
+            rpcsvc=rpcsvc,
+            svc=svc.bottom_camera,
+        ),
+        prefix="preflight",
     )
-    yield secondary_nozzle.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.secondary_nozzle),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.secondary_nozzle),
+    rpcsvc.register(
+        secondary_nozzle.rpc.Controller(
+            prefix="preflight",
+            rpcsvc=rpcsvc,
+            svc=svc.secondary_nozzle,
+        ),
+        prefix="preflight",
     )
-    yield from feeders.rpc.create_controllers(
-        ctx=create_child(ctx, lambda svc: svc.check_feeders),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.check_feeders),
-    )
-    yield from boards.rpc.create_controllers(
-        ctx=create_child(ctx, lambda svc: svc.boards),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.boards),
-    )
-    yield review.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.review),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.review),
+
+    feeders.rpc.setup(rpcsvc=rpcsvc, svc=svc.check_feeders, prefix="preflight")
+    boards.rpc.setup(rpcsvc=rpcsvc, svc=svc.boards, prefix="preflight")
+
+    rpcsvc.register(
+        review.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=svc.review,
+            prefix="preflight",
+        ),
+        prefix="preflight",
     )
 
 
-@rpc.controller()
+@rpc.controller(prefix="preflight")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: IServiceContext[Service]
-    ro_ctx: IServiceContext[IReadOnlyService]
+    rpcsvc: rpc.IService
+    svc: Service
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            with suppress(DoesNotExistError):
-                notify(Wizard.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(wizard: s.PreflightWizard):
+            self.rpcsvc.notify("preflight", Wizard.from_model(wizard))
 
-            def handle_changed(preflight: s.PreflightWizard):
-                notify(Wizard.from_model(preflight))
-
-            return svc.on_changed(handle_changed)
+        notify_changed(self.svc.get())
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
     async def get(self) -> Wizard | None:
-        with self.ro_ctx() as svc, suppress(DoesNotExistError):
-            return Wizard.from_model(svc.get())
+        return Wizard.from_model(self.svc.get())
 
     @rpc.method
     def cancel(self) -> None:
-        with self.ctx() as svc:
-            svc.cancel()
+        self.svc.cancel()

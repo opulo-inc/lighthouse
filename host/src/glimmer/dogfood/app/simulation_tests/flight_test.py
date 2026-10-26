@@ -89,18 +89,15 @@ class Helper:
 
     @property
     def job(self) -> job.Job:
-        with self.context.app.readonly_context() as svcs:
-            return svcs.job.get()
+        return self.context.app.services.job.get()
 
     @property
     def flight(self) -> flight.Flight:
-        with self.context.app.context() as svcs:
-            return svcs.flight.get()
+        return self.context.app.services.flight.get()
 
     @property
     def last_flight_report(self) -> Path | None:
-        with self.context.app.context() as svcs:
-            return svcs.flight_report.last_report
+        return self.context.app.services.flight_report.last_report
 
     async def start(self):
         return await self.client.call("app.internal_direct_start_flight")

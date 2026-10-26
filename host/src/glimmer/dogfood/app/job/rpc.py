@@ -10,59 +10,51 @@ from typing import Final
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 
 from . import models as m
-from .service import IReadOnlyService, Service
+from .service import Service
 
 
 @rpc.controller(prefix="job")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            notify(Job.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_job(job: m.Job):
+            self.rpcsvc.notify("job", Job.from_model(job))
 
-            def handle_changed(job: m.Job):
-                notify(Job.from_model(job))
-
-            return svc.on_changed(handle_changed)
+        notify_job(self.svc.get())
+        self.svc.on_changed(notify_job)
 
     @rpc.method
     async def get(self) -> Job:
-        with self.ro_ctx() as svc:
-            return Job.from_model(svc.get())
+        return Job.from_model(self.svc.get())
 
     @rpc.method
     def set_board_enabled(self, *, board_name: str, enabled: bool):
-        with self.ctx() as svc:
-            svc.set_board_enabled(
-                board_name=board_name,
-                is_enabled=enabled,
-            )
+        self.svc.set_board_enabled(
+            board_name=board_name,
+            is_enabled=enabled,
+        )
 
     @rpc.method
     def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool):
-        with self.ctx() as svc:
-            svc.set_fiducial_enabled(
-                board_name=board_name,
-                fiducial_name=fiducial_name,
-                is_enabled=enabled,
-            )
+        self.svc.set_fiducial_enabled(
+            board_name=board_name,
+            fiducial_name=fiducial_name,
+            is_enabled=enabled,
+        )
 
     @rpc.method
     def set_placement_enabled(self, *, board_name: str, placement_name: str, enabled: bool):
-        with self.ctx() as svc:
-            svc.set_placement_enabled(
-                board_name=board_name,
-                placement_name=placement_name,
-                is_enabled=enabled,
-            )
+        self.svc.set_placement_enabled(
+            board_name=board_name,
+            placement_name=placement_name,
+            is_enabled=enabled,
+        )
 
 
 # NOTE: Sequence is used over Mapping to preserve order, the client can reconstruct a mapping if needed.

@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Final
 
-from glimmer.common.events import Emitter, Listen
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.events import Emitter
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import feeders, job, settings
 
 from .machine import IMachine
@@ -17,12 +17,6 @@ from .model import Check, View, ViewableItem
 
 # TODO: Eventually this should be provided via settings.
 PLACEMENT_Z_CLEARANCE = 1.0
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Final[Listen[Check]]
-
-    def get(self) -> Check: ...
 
 
 @dataclass(kw_only=True, slots=True)

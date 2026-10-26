@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final
 
@@ -12,53 +11,45 @@ from loglady import CapturedException
 
 from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
-from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import DoesNotExistError
 
 from . import model as m
-from .service import IReadOnlyService, Service
+from .service import Service
 
 
 @rpc.controller(prefix="camera_connection")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: Final[IServiceContext[Service]]
-    ro_ctx: Final[IServiceContext[IReadOnlyService]]
+    prefix: Final[str | None] = None
+    rpcsvc: Final[rpc.IService]
+    svc: Final[Service]
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            with suppress(DoesNotExistError):
-                notify(Check.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(check: m.Check):
+            self.rpcsvc.notify(
+                rpc.join_prefix(self.prefix, "camera_connection"),
+                Check.from_model(check),
+            )
 
-            def handle_changed(check: m.Check):
-                notify(Check.from_model(check))
-
-            return svc.on_changed(handle_changed)
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
-    async def get(self) -> Check | None:
-        with self.ro_ctx() as svc, suppress(DoesNotExistError):
-            return Check.from_model(svc.get())
-        return None
+    async def get(self) -> Check:
+        return Check.from_model(self.svc.get())
 
     @rpc.method
     def start(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.start()
+        check = self.svc.start()
         return Check.from_model(check)
 
     @rpc.method
     def connect(self, top_device: str | None, bottom_device: str | None) -> Check:
-        with self.ctx() as svc:
-            check = svc.connect(top_device, bottom_device)
+        check = self.svc.connect(top_device, bottom_device)
         return Check.from_model(check)
 
     @rpc.method
     def confirm(self) -> Check:
-        with self.ctx() as svc:
-            check = svc.confirm()
+        check = self.svc.confirm()
         return Check.from_model(check)
 
 

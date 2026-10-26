@@ -13,7 +13,6 @@ from glimmer.common import lifespan
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import is_err
 from glimmer.common.timeout import Timeout
-from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -41,14 +40,10 @@ def autopilot(service: Service) -> Generator[Autopilot]:
 
 @pytest_asyncio.fixture
 async def client(service: Service, autopilot: Autopilot) -> AsyncGenerator[rpc.TestClient]:
-    controller = Controller(
-        ctx=service_context.create_passthrough(service),
-        ro_ctx=service_context.create_passthrough(service),
-        ap_ctx=service_context.create_passthrough(autopilot),
-        ro_ap_ctx=service_context.create_passthrough(autopilot),
-    )
+    rpcsvc = rpc.ServiceStub()
+    rpcsvc.register(Controller(rpcsvc=rpcsvc, svc=service, ap=autopilot))
 
-    async with rpc.create_test_client(controller) as client:
+    async with rpc.create_test_client(rpcsvc) as client:
         yield client
 
 

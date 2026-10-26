@@ -7,19 +7,13 @@ from __future__ import annotations
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Final
 
-from glimmer.common.events import Emitter, Listen
+from glimmer.common.events import Emitter
 from glimmer.dogfood.app import settings
 
 from .machine import IMachine
 from .model import Check
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Final[Listen[Check]]
-
-    def get(self) -> Check: ...
 
 
 @dataclass(kw_only=True, slots=True)

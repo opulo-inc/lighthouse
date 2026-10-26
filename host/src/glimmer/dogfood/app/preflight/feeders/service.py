@@ -7,26 +7,15 @@ from __future__ import annotations
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Final, Protocol
+from typing import Final
 
-from glimmer.common.events import Emitter, Listen
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import feeders
 from glimmer.dogfood.app.feeders.photon import ConfigUpdates
 
 from .machine import IMachine
 from .model import Check, FeederCheck
-
-
-class IReadOnlyFeederService(Protocol):
-    def get(self) -> FeederCheck | None: ...
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Final[Listen[Check]]
-    current_feeder: Final[IReadOnlyFeederService]
-
-    def get(self) -> Check: ...
 
 
 @dataclass(kw_only=True, slots=True)

@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
 from dataclasses import dataclass
 
 from glimmer.dogfood.app.checks import (
@@ -14,81 +13,100 @@ from glimmer.dogfood.app.checks import (
     secondary_nozzle,
     visual_home,
 )
-from glimmer.dogfood.app.service_context import IServiceContext, create_child
 from glimmer.dogfood.common import rpc
-from glimmer.dogfood.common.store import DoesNotExistError
 from glimmer.dogfood.common.wizard.rpc import Wizard
 
 from . import basic_settings, camera_connection, machine_connection
-from .service import IReadOnlyService, Service, SetupWizard
+from .service import Service, SetupWizard
 
 
-def create_controllers(
-    *,
-    ctx: IServiceContext[Service],
-    ro_ctx: IServiceContext[IReadOnlyService],
+def setup(
+    rpcsvc: rpc.IService,
+    svc: Service,
 ):
-    yield Controller(
-        ctx=ctx,
-        ro_ctx=ro_ctx,
+    rpcsvc.register(Controller(rpcsvc=rpcsvc, svc=svc))
+    rpcsvc.register(
+        machine_connection.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.machine_connection,
+        ),
+        prefix="setup_wizard",
     )
-    yield machine_connection.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.machine_connection),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.machine_connection),
+    rpcsvc.register(
+        camera_connection.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.camera_connection,
+        ),
+        prefix="setup_wizard",
     )
-    yield camera_connection.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.camera_connection),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.camera_connection),
+    rpcsvc.register(
+        basic_settings.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.basic_settings,
+        ),
+        prefix="setup_wizard",
     )
-    yield basic_settings.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.basic_settings),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.basic_settings),
+    rpcsvc.register(
+        mechanical_home.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.mechanical_home,
+        ),
+        prefix="setup_wizard",
     )
-    yield mechanical_home.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.mechanical_home),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.mechanical_home),
+    rpcsvc.register(
+        visual_home.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.visual_home,
+        ),
+        prefix="setup_wizard",
     )
-    yield visual_home.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.visual_home),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.visual_home),
+    rpcsvc.register(
+        primary_nozzle.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.primary_nozzle,
+        ),
+        prefix="setup_wizard",
     )
-    yield primary_nozzle.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.primary_nozzle),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.primary_nozzle),
+    rpcsvc.register(
+        bottom_camera.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.bottom_camera,
+        ),
+        prefix="setup_wizard",
     )
-    yield bottom_camera.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.bottom_camera),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.bottom_camera),
-    )
-    yield secondary_nozzle.rpc.Controller(
-        ctx=create_child(ctx, lambda svc: svc.secondary_nozzle),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.secondary_nozzle),
+    rpcsvc.register(
+        secondary_nozzle.rpc.Controller(
+            prefix="setup_wizard",
+            rpcsvc=rpcsvc,
+            svc=svc.secondary_nozzle,
+        ),
+        prefix="setup_wizard",
     )
 
 
-@rpc.controller()
+@rpc.controller(prefix="setup_wizard")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    ctx: IServiceContext[Service]
-    ro_ctx: IServiceContext[IReadOnlyService]
+    rpcsvc: rpc.IService
+    svc: Service
 
-    @rpc.notifier
-    def changed(self, notify):
-        with self.ro_ctx() as svc:
-            with suppress(DoesNotExistError):
-                notify(Wizard.from_model(svc.get()))
+    def __post_init__(self):
+        def notify_changed(wizard: SetupWizard):
+            self.rpcsvc.notify("setup_wizard", Wizard.from_model(wizard))
 
-            def handle_changed(wizard: SetupWizard):
-                notify(Wizard.from_model(wizard))
-
-            return svc.on_changed(handle_changed)
+        self.svc.on_changed(notify_changed)
 
     @rpc.method
     async def get(self) -> Wizard | None:
-        with self.ro_ctx() as svc, suppress(DoesNotExistError):
-            return Wizard.from_model(svc.get())
+        return Wizard.from_model(self.svc.get())
 
     @rpc.method
     def cancel(self) -> None:
-        with self.ctx() as svc:
-            svc.cancel()
+        self.svc.cancel()

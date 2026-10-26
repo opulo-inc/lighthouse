@@ -7,7 +7,7 @@ from __future__ import annotations
 from contextlib import contextmanager, suppress
 from dataclasses import InitVar, dataclass, field
 from pathlib import Path
-from typing import Final, Protocol
+from typing import Final
 
 from loglady import CapturedException
 
@@ -18,12 +18,6 @@ from glimmer.dogfood.common import store
 from . import toml
 from .applier import IApplier, create_applier_stub
 from .model import ApplyActions, ApplyResult, FullSettings, SettingsState, SimplifiedSettings
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Final[Emitter[SettingsState]]
-
-    def get(self) -> SettingsState: ...
 
 
 @dataclass(kw_only=True)

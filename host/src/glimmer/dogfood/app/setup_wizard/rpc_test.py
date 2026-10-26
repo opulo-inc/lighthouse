@@ -9,13 +9,13 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.dogfood.app import managed_images, service_context
+from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.common import rpc
 
 from . import machine_connection
 from .machine import Machine, create_machine_stub
-from .rpc import Wizard, create_controllers
+from .rpc import Wizard, setup
 from .service import Service
 
 
@@ -41,18 +41,16 @@ def service(
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(
-        create_controllers(
-            ctx=service_context.create_passthrough(service),
-            ro_ctx=service_context.create_passthrough(service),
-        )
-    ) as client:
+    rpcsvc = rpc.ServiceStub()
+    setup(rpcsvc=rpcsvc, svc=service)
+
+    async with rpc.create_test_client(rpcsvc) as client:
         yield client
 
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    wizard = await client.call("get", result_type=Wizard)
+    wizard = await client.call("setup_wizard.get", result_type=Wizard)
 
     assert wizard.state == "in_progress"
     assert wizard.current_step is not None
@@ -61,6 +59,6 @@ async def test_get(client: rpc.TestClient):
     assert wizard.is_cancelled is False
     assert wizard.is_completed is False
 
-    check = await client.call("machine_connection.get", result_type=machine_connection.rpc.Check)
+    check = await client.call("setup_wizard.machine_connection.get", result_type=machine_connection.rpc.Check)
 
     assert check is not None

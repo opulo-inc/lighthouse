@@ -10,14 +10,14 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.dogfood.app import feeders, service_context
+from glimmer.dogfood.app import feeders
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.feeders.photon import IPhotonIO
 from glimmer.dogfood.common import rpc
 from glimmer.photonio.types import PhotonNoReplyError
 
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, FeederCheck, create_controllers
+from .rpc import Check, FeederCheck, setup
 from .service import Service
 
 
@@ -41,12 +41,11 @@ def service(
 
 @pytest_asyncio.fixture
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
-    async with rpc.create_test_client(
-        create_controllers(
-            ctx=service_context.create_passthrough(service),
-            ro_ctx=service_context.create_passthrough(service),
-        )
-    ) as client:
+    rpcsvc = rpc.ServiceStub()
+    setup(rpcsvc=rpcsvc, svc=service)
+
+    async with rpc.create_test_client(rpcsvc) as client:
+        service.reset()
         yield client
 
 

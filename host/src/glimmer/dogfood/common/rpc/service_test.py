@@ -178,9 +178,7 @@ async def test_notifiers(server: Server, service: Service):
                 seen_values = [n.value for n in seen if n.name == "a"]
                 assert seen_values == [0, 1, 2, "done"]
 
-                seen_meta = [n.value for n in seen if n.name == "meta.changed" if isinstance(n.value, dict)]
-
-                print(seen_meta)
+                seen_meta = [n.value for n in seen if n.name == "meta" if isinstance(n.value, dict)]
 
                 # Initial state, no client connected
                 assert seen_meta[0]["busy"] is False
