@@ -45,9 +45,14 @@ class CapturedNotifications:
     def of_type[T = Any](
         self,
         type: type[T],
+        *,
+        name: str | None = None,
     ) -> list[T]:
         def gen():
             for notification in self.all:
+                if name is not None and notification.name != name:
+                    continue
+
                 value = notification.value
 
                 if value is None:
