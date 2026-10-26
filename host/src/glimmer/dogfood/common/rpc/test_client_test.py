@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
-from contextlib import contextmanager
+from dataclasses import dataclass
 
 import pytest
 import pytest_asyncio
@@ -16,11 +16,14 @@ from glimmer.dogfood.common import web
 
 from . import marks
 from .service import Service
-from .test_client import TestClient, create_http_test_client, create_server_test_client, create_test_client
+from .test_client import ServiceStub, TestClient, create_http_test_client, create_server_test_client, create_test_client
 
 
 @marks.controller(prefix="example")
+@dataclass()
 class ExampleController:
+    service: ServiceStub | Service
+
     @marks.method
     async def hello(self, name: str) -> str:
         return f"hello {name}"
@@ -29,13 +32,10 @@ class ExampleController:
     async def raise_error(self):
         raise ValueError("oops")
 
-    @marks.notifier
-    @contextmanager
-    def counts_to_three(self, notify):
+    @marks.method
+    def counts_to_three(self):
         for i in range(3):
-            notify(i)
-
-        yield
+            self.service.notify("count", i)
 
 
 @pytest_asyncio.fixture(params=["simple", "server", "http"])
@@ -51,7 +51,7 @@ async def client(request: pytest.FixtureRequest) -> AsyncGenerator[TestClient]:
     service = Service.create_with_server(server)
 
     with lifespan.enter(server, service):
-        service.register(ExampleController())
+        service.register(ExampleController(service))
 
         match strategy:
             case "server":
@@ -86,13 +86,14 @@ async def test_call_with_error(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_notifications(request, client: TestClient):
-    # For server and http clients, the first notification should be for the MetaController's "meta.changed" event,
+    # For server and http clients, the first notification should be for the MetaController's "meta" event,
     # because the `rpc.Service` registers the `MetaController` by default.
-    if client.notifications[0].name == "meta.changed":
-        start, end = 1, 4
-    else:
-        start, end = 0, 3
 
-    for n, notif in enumerate(client.notifications[start:end]):
-        assert notif.name == "example.counts_to_three"
+    await client.call("example.counts_to_three")
+
+    notifs = client.notifications.of_name("count")
+
+    assert len(notifs) == 3
+
+    for n, notif in enumerate(notifs):
         assert notif.value == n

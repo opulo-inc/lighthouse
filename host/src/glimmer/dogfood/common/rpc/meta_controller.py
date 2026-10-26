@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -14,17 +13,14 @@ from glimmer.common import system_info
 from glimmer.common.schema import Schema
 
 from .blocking import Span
-from .marks import controller, method, notifier
-from .types import Notify
+from .marks import controller, method
 
 if TYPE_CHECKING:
     from .service import Service
 
 
 def setup(service: Service):
-    service.register(
-        MetaController(service=service),
-    )
+    service.register(MetaController(service=service))
 
 
 @controller(prefix="meta")
@@ -35,20 +31,15 @@ class MetaController:
 
     service: Service
 
-    @notifier
-    @contextmanager
-    def changed(self, notify: Notify):
-        # NOTE: The only notifications currently wired up are just for busy state, since its the only one the client
-        # actually uses.
-        notify(Meta.from_service(self.service))
-
-        def handle_event(_):
-            notify(Meta.from_service(self.service))
+    def __post_init__(self):
+        def notify_meta(_=None):
+            self.service.notify("meta", Meta.from_service(self.service))
 
         tracker = self.service.core.blocking_tracker
 
-        with tracker.on_started.add_listener(handle_event), tracker.on_completed.add_listener(handle_event):
-            yield
+        tracker.on_started.add_listener(notify_meta)
+        tracker.on_completed.add_listener(notify_meta)
+        notify_meta()
 
     @method
     async def system_info(self) -> system_info.SystemInfo:

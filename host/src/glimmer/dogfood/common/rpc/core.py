@@ -4,16 +4,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Any, Final
 
 from glimmer.common import jsonrpc, logging
 from glimmer.common.jsonrpc import aiohttp as jsonrpc_aiohttp
 
 from . import marks
 from .blocking import IPortal, Tracker, is_blocking
-from .notifiers import Notifiers
-from .types import NotifierFunction
+from .notifications import Notifications
+
+type Notify = Callable[[str, Any], None]
 
 
 @dataclass(slots=True, repr=False)
@@ -24,17 +26,20 @@ class Core:
     portal: IPortal
 
     routes: dict[str, jsonrpc.AsyncMethod] = field(default_factory=dict)
-    notifiers: Notifiers = field(default_factory=Notifiers)
+    notifications: Notifications = field(default_factory=Notifications)
     transparent_exceptions: bool = False
 
     log: Final[logging.Logger] = field(init=False, default_factory=lambda: logging.named("rpc.core"))
 
     def register(self, controller: object, *, prefix: str | None = None):
-        for name, fn in marks.methods(controller):
-            self.register_method(fn=fn, name=marks.join_prefix(prefix, name))
+        if not isinstance(controller, Iterable):
+            controllers = [controller]
+        else:
+            controllers = controller
 
-        for name, fn in marks.notifiers(controller):
-            self.register_notifier(fn=fn, name=marks.join_prefix(prefix, name))
+        for c in controllers:
+            for name, fn in marks.methods(c):
+                self.register_method(fn=fn, name=marks.join_prefix(prefix, name))
 
     def register_method(self, fn: jsonrpc.MethodFn, name: str | None = None) -> jsonrpc.AsyncMethod:
         if is_blocking(fn):
@@ -46,8 +51,8 @@ class Core:
 
         return method
 
-    def register_notifier(self, fn: NotifierFunction, name: str | None = None):
-        self.notifiers.register(fn=fn, name=name)
+    def notify(self, name: str, value: Any):
+        self.notifications.notify(name=name, value=value)
 
     @property
     def blocking_tracker(self) -> Tracker:

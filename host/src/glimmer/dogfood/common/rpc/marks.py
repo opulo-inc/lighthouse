@@ -10,11 +10,8 @@ from typing import Final, overload
 
 from glimmer.common import marks
 
-from .types import NotifierFunction, NotifierMethod
-
 controller_marker: Final[marks.MarkDecorator] = marks.create("rpc.controller")
 method_marker: Final[marks.MarkDecorator] = marks.create("rpc.method")
-notifier_marker: Final[marks.MarkDecorator] = marks.create("rpc.notifier")
 
 
 @overload
@@ -39,17 +36,6 @@ def method(__target: marks.Markable | None = None, /, **kwargs):
     return method_marker(__target)
 
 
-@overload
-def notifier[T: NotifierFunction | NotifierMethod](__target: T, /) -> T: ...
-@overload
-def notifier(__target: None = None, /, *, name: str) -> marks.BakedMarkDecorator: ...
-def notifier(__target: marks.Markable | None = None, /, **kwargs):
-    """Decorator to mark methods as an notification stream in a controller."""
-    if __target is None:
-        return notifier_marker(**kwargs)
-    return notifier_marker(__target)
-
-
 def _get_prefix(controller: object) -> str | None:
     marker = controller_marker.get(controller.__class__)
     if marker:
@@ -57,26 +43,14 @@ def _get_prefix(controller: object) -> str | None:
     return None
 
 
-def join_prefix(prefix: str | None, name: str) -> str:
-    return ".".join(filter(None, (prefix, name)))
+def join_prefix(*parts: str | None) -> str:
+    return ".".join(filter(None, parts))
 
 
 def methods(controller: object) -> Iterable[tuple[str, MethodType]]:
     prefix = _get_prefix(controller)
 
     for name, fn, mark in method_marker.methods(type(controller)):
-        method = MethodType(fn, controller)
-
-        name_ = mark.kwargs.get("name", name)
-        prefixed_name = join_prefix(prefix, name_)
-
-        yield prefixed_name, method
-
-
-def notifiers(controller: object) -> Iterable[tuple[str, NotifierFunction]]:
-    prefix = _get_prefix(controller)
-
-    for name, fn, mark in notifier_marker.methods(type(controller)):
         method = MethodType(fn, controller)
 
         name_ = mark.kwargs.get("name", name)

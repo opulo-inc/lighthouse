@@ -4,17 +4,15 @@
 
 from glimmer.common.jsonrpc import CapturedNotifications
 
-from .core import Core
-from .marks import controller, method, notifier
-from .service import Service
+from .core import Core, Notify
+from .marks import controller, join_prefix, method
+from .service import IService, Service
 from .test_client import ServiceStub, TestClient, create_http_test_client, create_server_test_client, create_test_client
-from .types import NotifierFunction, NotifierMethod, Notify
 
 __all__ = [
     "CapturedNotifications",
     "Core",
-    "NotifierFunction",
-    "NotifierMethod",
+    "IService",
     "Notify",
     "Service",
     "ServiceStub",
@@ -23,6 +21,6 @@ __all__ = [
     "create_http_test_client",
     "create_server_test_client",
     "create_test_client",
+    "join_prefix",
     "method",
-    "notifier",
 ]

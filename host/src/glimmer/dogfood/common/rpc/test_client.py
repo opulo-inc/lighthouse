@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import contextlib
 import itertools
-from collections.abc import AsyncGenerator, Iterator
+from collections.abc import AsyncGenerator, Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Final, Literal, cast, overload
+from typing import Any, ClassVar, Final, Literal, cast, overload, override
 
 import aiohttp
 
@@ -18,18 +18,18 @@ from glimmer.dogfood.common import web
 
 from .blocking import PortalStub
 from .core import Core
-from .service import Service
+from .service import IService, Service
 
-type ControllerInstanceOrType = object | type
+type ControllerInstanceOrFactory = object | Callable[[IService], object]
 
 
 @contextlib.asynccontextmanager
 async def create_test_client(
-    service_or_controller: ServiceStub | ControllerInstanceOrType | Iterator[ControllerInstanceOrType], /
+    service_or_controller: ServiceStub | ControllerInstanceOrFactory | Iterator[ControllerInstanceOrFactory], /
 ) -> AsyncGenerator[TestClient]:
     """Creates a `TestClient` for the given service or controller.
 
-    If a controller or iterable of controllers is given, they will be registered on a new TestService instance.
+    If a controller or iterable of controllers is given, they will be registered on a new `ServiceStub` instance.
 
     This is the simplest way to create a client for use in tests, since it doesn't require setting up a server or
     making actual network requests, but it exercises the least amount of the RPC stack.
@@ -45,8 +45,8 @@ async def create_test_client(
 
             for controller in controllers:
                 match controller:
-                    case type() as controller_cls:
-                        service.register(controller_cls())
+                    case Callable() as controller_factory:
+                        service.register(controller_factory(service))
                     case _:
                         service.register(controller)
 
@@ -102,10 +102,10 @@ class TestClient:
 
     @contextlib.contextmanager
     def capture_notifications(self):
-        def callback(notification):
-            self.notifications.add(notification)
+        def handle_notify(notification: jsonrpc.PreparedNotification):
+            self.notifications.add(notification.original)
 
-        with self.core.notifiers.subscribe_with_callback(callback):
+        with self.core.notifications.on_notify.add_listener(handle_notify):
             yield self
 
     async def call_with_response(
@@ -195,7 +195,7 @@ class _HTTPDispatcher:
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
-class ServiceStub:
+class ServiceStub(IService):
     """A minimal RPC service implementation useful for tests that don't need a full server."""
 
     core: Core = field(init=False)
@@ -206,9 +206,10 @@ class ServiceStub:
             transparent_exceptions=True,
         )
 
-    def register(self, controller: object) -> None:
-        self.core.register(controller)
+    @override
+    def register(self, controller: object, *, prefix: str | None = None) -> None:
+        self.core.register(controller, prefix=prefix)
 
-    async def notifications(self) -> AsyncGenerator[jsonrpc.Notification]:
-        async for notification in self.core.notifiers.subscribe():
-            yield notification
+    @override
+    def notify(self, name: str, value: Any):
+        self.core.notify(name, value)

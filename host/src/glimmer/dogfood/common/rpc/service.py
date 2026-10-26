@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Final, override
+from typing import Any, Final, Protocol, override
 
 import aiohttp.web
 
@@ -20,8 +20,13 @@ from .blocking import Portal
 from .core import Core
 
 
+class IService(Protocol):
+    def register(self, controller: object, *, prefix: str | None = None) -> None: ...
+    def notify(self, name: str, value: Any): ...
+
+
 @dataclass(repr=False, slots=True)
-class Service(lifespan.SupportsLifespan):
+class Service(lifespan.SupportsLifespan, IService):
     webapp: aiohttp.web.Application
 
     core: Core = field(init=False)
@@ -30,7 +35,7 @@ class Service(lifespan.SupportsLifespan):
 
     _http: aiohttp_jsonrpc.HTTPPlugin = field(init=False)
     _scheduler: Scheduler = field(init=False)
-    _ws_notifications: aiohttp_jsonrpc.WebsocketNotifications = field(init=False)
+    _ws: aiohttp_jsonrpc.WebsocketNotifications = field(init=False)
 
     def __post_init__(self):
         self._scheduler = Scheduler(
@@ -51,8 +56,10 @@ class Service(lifespan.SupportsLifespan):
         self._http = aiohttp_jsonrpc.HTTPPlugin(routes=self.core.routes)
         self._http.setup(self.webapp)
 
-        self._ws_notifications = aiohttp_jsonrpc.WebsocketNotifications(subscribe=self.core.notifiers.subscribe)
-        self._ws_notifications.setup_app(self.webapp)
+        self.core.notifications.setup_app(self.webapp)
+
+        self._ws = aiohttp_jsonrpc.WebsocketNotifications(subscribe=self.core.notifications.subscribe)
+        self._ws.setup_app(self.webapp)
 
         meta_controller.setup(self)
 
@@ -67,7 +74,12 @@ class Service(lifespan.SupportsLifespan):
 
     @property
     def connected_clients_count(self) -> int:
-        return len(self._ws_notifications.connections.connections)
+        return len(self._ws.connections.connections)
 
+    @override
     def register(self, controller: object, *, prefix: str | None = None) -> None:
         self.core.register(controller, prefix=prefix)
+
+    @override
+    def notify(self, name: str, value: Any):
+        self.core.notify(name=name, value=value)

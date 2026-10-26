@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
-import json
 import threading
 import time
 
@@ -143,53 +141,54 @@ async def test_busy(server: Server, service: Service):
 @pytest.mark.asyncio
 async def test_notifiers(server: Server, service: Service):
 
-    @contextlib.contextmanager
-    def event_one(notify):
+    def publish_events():
         for i in range(3):
-            notify(i)
-        yield
-        notify("done")
+            service.core.notifications.notify("a", i)
+        service.core.notifications.notify("a", "done")
+        return "ok"
 
-    @contextlib.contextmanager
-    def event_two(notify):
-        for i in range(2):
-            notify(i)
-        yield
-        notify("done")
-
-    service.core.register_notifier(event_one)
-    service.core.register_notifier(event_two)
+    service.core.register_method(publish_events, name="publish_events")
 
     with lifespan.enter(server, service):
         async with aiohttp.ClientSession(base_url=server.url) as session:
             async with session.ws_connect("/rpc/notifications") as ws:
+                await fetch(session, 1, "publish_events")
+
+                seen = []
 
                 async def recv():
-                    msg = await ws.receive()
+                    async with asyncio.timeout(0.5):
+                        msg = await ws.receive()
                     assert msg.type == aiohttp.WSMsgType.TEXT
-                    data = json.loads(msg.data)
-                    return data["name"], data["value"]
+                    return jsonrpc.Notification.model_validate_json(msg.data)
 
-                assert (await recv())[0] == "meta.changed"
+                async def drain(max: int):
+                    async def gen():
+                        for _ in range(max):
+                            try:
+                                async with asyncio.timeout(0.001):
+                                    yield await recv()
+                            except TimeoutError:
+                                break
 
-                # While notifications within a single `@notifier` should show up in the order emitted, there's no
-                # ordering guarantee between different notifiers. So we split it into two buckets before comparing.
+                    return [v async for v in gen()]
 
-                event_one_values = []
-                event_two_values = []
+                seen = await drain(10)
 
-                for _ in range(5):
-                    name, value = await recv()
+                seen_values = [n.value for n in seen if n.name == "a"]
+                assert seen_values == [0, 1, 2, "done"]
 
-                    if name == "event_one":
-                        event_one_values.append(value)
-                    elif name == "event_two":
-                        event_two_values.append(value)
-                    else:
-                        pytest.fail(f"unexpected event name: {name}")
+                seen_meta = [n.value for n in seen if n.name == "meta.changed" if isinstance(n.value, dict)]
 
-                assert event_one_values == [0, 1, 2]
-                assert event_two_values == [0, 1]
+                print(seen_meta)
+
+                # Initial state, no client connected
+                assert seen_meta[0]["busy"] is False
+                # Client connects, calls publish_events
+                assert seen_meta[1]["busy"] is True
+                assert seen_meta[1]["clients"] == 1
+                # publish_events finishes, host is idle
+                assert seen_meta[2]["busy"] is False
 
 
 @pytest.mark.asyncio
