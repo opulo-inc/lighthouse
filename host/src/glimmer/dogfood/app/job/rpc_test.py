@@ -43,10 +43,10 @@ async def test_get(client: rpc.TestClient, generated_output: GeneratedOutputFixt
 
 @pytest.mark.asyncio
 async def test_change(client: rpc.TestClient):
-    await client.call("job.set_feeder_enabled", dict(feeder_name="photon:1", enabled=False))
+    await client.call("job.set_board_enabled", dict(board_name="ring-light", enabled=False))
 
     job = await client.call("job.get", result_type=Job)
-    assert job.feeders[0].is_enabled is False
+    assert job.boards[0].is_enabled is False
 
     # one for initial subscription, one for the change
     assert len(client.notifications) == 2

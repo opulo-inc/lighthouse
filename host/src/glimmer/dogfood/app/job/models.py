@@ -6,11 +6,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import ClassVar, Final, override
+from typing import Final, override
 
-from glimmer.common.geometry import Angle
-from glimmer.common.geometry.vec2 import Vec2
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Angle, Vec2
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
 
@@ -19,7 +17,6 @@ from glimmer.pnp.placement_pose import PlacementPose
 class Job:
     name: str = "default"
     parts: dict[str, Part] = field(default_factory=dict, repr=False)
-    feeders: dict[str, Feeder] = field(default_factory=dict, repr=False)
     boards: dict[str, Board] = field(default_factory=dict, repr=False)
 
     @property
@@ -31,27 +28,9 @@ class Job:
         for board in self.enabled_boards:
             yield from board.placeable_placements
 
-    @property
-    def enabled_feeders(self) -> Iterable[Feeder]:
-        return filter(lambda f: f.is_enabled, self.feeders.values())
-
-    @property
-    def feeders_for_preflight(self) -> Iterable[Feeder]:
-        return filter(lambda f: f.is_ready_for_preflight, self.feeders.values())
-
-    @property
-    def feeders_for_flight(self) -> Iterable[Feeder]:
-        return filter(lambda f: f.is_ready_for_preflight, self.feeders.values())
-
-    def feeder_for_part(self, part_name: str) -> Feeder | None:
-        for feeder in self.feeders.values():
-            if feeder.part == part_name:
-                return feeder
-        return None
-
     @override
     def __repr__(self):
-        return f"{self.__class__.__name__}(name={self.name}, parts=[{len(self.parts)}], feeders=[{len(self.feeders)}], boards=[{len(self.boards)}])"
+        return f"{self.__class__.__name__}(name={self.name}, parts=[{len(self.parts)}], boards=[{len(self.boards)}])"
 
 
 @dataclass(kw_only=True, slots=True)
@@ -209,143 +188,3 @@ class Placement:
         if (part := self.resolved_part) is None:
             return None
         return part.nozzle
-
-
-@dataclass(kw_only=True, slots=True)
-class BaseFeeder:
-    type: ClassVar[str] = "unknown"
-
-    job: Final[Job]
-    name: Final[str]
-    part: str | None = None
-
-    position: Vec3 | None = None
-    rotation: Angle = Angle()
-
-    is_enabled: bool = True
-    is_initialized: bool = False
-    """True if this has been initialized. For photon feeders, this means that the feeder is physically present and the
-    machine can talk to it"""
-    is_confirmed: bool = False
-    """True if the operator has checked this feeder"""
-
-    def __post_init__(self):
-        self.job.feeders[self.name] = self
-
-    @property
-    def initial_part_rotation(self) -> Angle:
-        """The initial rotation of the part as it is fed, calculated from the feeder's rotation and the part's rotation in tape."""
-        return self.rotation + self.rotation_in_tape
-
-    @property
-    def resolved_part(self) -> Part | None:
-        if self.part is None:
-            return None
-        return self.job.parts.get(self.part)
-
-    @property
-    def nozzle(self) -> str:
-        if part := self.resolved_part:
-            return part.nozzle
-        return "left"
-
-    @property
-    def rotation_in_tape(self) -> Angle:
-        if part := self.resolved_part:
-            return part.rotation_in_tape
-        return Angle()
-
-    @property
-    def has_valid_config(self) -> bool:
-        """True if the feeder has valid enough configuration to be initialized."""
-        return False
-
-    @property
-    def is_ready_for_preflight(self) -> bool:
-        """True if ready to be checked during preflight - it must at least have a part assigned, though it may not have pick_xyz assigned yet."""
-        if not self.is_enabled:
-            return False
-        if not self.has_valid_config:
-            return False
-        if not self.resolved_part:  # noqa: SIM103
-            return False
-        return True
-
-    @property
-    def is_confirmable(self) -> bool:
-        """True if the feeder is all set to go and can be confirmed by the operator."""
-        if not self.is_ready_for_preflight:
-            return False
-        if not self.is_initialized:
-            return False
-        if self.position is None:  # noqa: SIM103
-            return False
-        return True
-
-    @property
-    def is_ready_for_flight(self) -> bool:
-        """True if the feeder is completely ready to be used during flight to feed parts and has been confirmed by the operator"""
-        if not self.is_confirmable:
-            return False
-        if not self.is_confirmed:  # noqa: SIM103
-            return False
-        return True
-
-
-@dataclass(kw_only=True, slots=True)
-class PhotonFeeder(BaseFeeder):
-    type: ClassVar[str] = "photon"
-
-    feed_distance_mm: int = 0
-    photon_address: int = -1
-
-    @property
-    @override
-    def has_valid_config(self) -> bool:
-        return self.photon_address > 0 and self.feed_distance_mm > 0
-
-
-@dataclass(kw_only=True, slots=True)
-class DogtreatFeeder(BaseFeeder):
-    type: ClassVar[str] = "dogtreat"
-
-
-@dataclass(kw_only=True, slots=True)
-class StripFeeder(BaseFeeder):
-    type: ClassVar[str] = "strip"
-
-    step_distance: Vec2 | None = None
-    total: int = 0
-
-    count: int = 0
-
-    @property
-    @override
-    def is_confirmable(self) -> bool:
-        return super().is_confirmable and self.step_distance is not None and self.total > 0
-
-
-@dataclass(kw_only=True, slots=True)
-class TrayFeeder(BaseFeeder):
-    type: ClassVar[str] = "tray"
-
-    minor_step_distance: Vec2 | None = None
-    major_step_distance: Vec2 | None = None
-    stride: int = 0
-    total: int = 0
-
-    count: int = 0
-
-    @property
-    @override
-    def is_confirmable(self) -> bool:
-        return (
-            super().is_confirmable
-            and self.minor_step_distance is not None
-            and self.major_step_distance is not None
-            and self.stride > 0
-            and self.total > 0
-        )
-
-
-type Feeder = BaseFeeder | PhotonFeeder | DogtreatFeeder | StripFeeder | TrayFeeder
