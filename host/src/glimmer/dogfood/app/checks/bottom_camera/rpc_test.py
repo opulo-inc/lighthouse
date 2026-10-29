@@ -13,8 +13,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
 from glimmer.common.itertools_ext import unique_justseen
 from glimmer.common.result import Err, Ok, is_err, is_ok
-from glimmer.dogfood.app import managed_images, service_context
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import managed_images, service_context, settings
 from glimmer.dogfood.app.checks import measurement
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
@@ -34,7 +33,7 @@ def machine() -> IMachine:
 
 
 @pytest.fixture(autouse=True)
-def apply_settings(settings_service: settingspkg.Service):
+def apply_settings(settings_service: settings.Service):
     settings = settings_service.simplified()
     settings.bottom_camera_position = INITIAL_POSITION.xy
     settings.bottom_camera_focal_z = INITIAL_POSITION.z
@@ -45,7 +44,7 @@ def apply_settings(settings_service: settingspkg.Service):
 @pytest_asyncio.fixture
 async def client(
     machine: IMachine,
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
     image_saver: managed_images.WriterStub,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
@@ -72,7 +71,7 @@ async def test_get(client: rpc.TestClient):
 
 @pytest.mark.asyncio
 async def test_basic_flow(
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
@@ -176,7 +175,7 @@ async def test_basic_flow(
 
 @pytest.mark.asyncio
 async def test_manual_flow(
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,

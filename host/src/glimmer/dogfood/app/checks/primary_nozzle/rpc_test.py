@@ -11,8 +11,7 @@ import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import service_context
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import service_context, settings
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -35,7 +34,7 @@ def machine() -> IMachine:
 @pytest_asyncio.fixture
 async def client(
     machine: IMachine,
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
 ) -> AsyncGenerator[rpc.TestClient]:
     settings = settings_service.simplified()
     settings.nominal_homing_fiducial_position = REFERENCE_POSITION.xy
@@ -68,7 +67,7 @@ async def test_basic_flow(
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
 ):
     await client.call("primary_nozzle.start", result_type=Check)
     check = await client.call("primary_nozzle.move_to_reference", result_type=Check)

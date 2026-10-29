@@ -10,8 +10,7 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common.itertools_ext import unique_justseen
-from glimmer.dogfood.app import service_context
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import service_context, settings
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -21,7 +20,7 @@ from .service import Service
 
 @pytest_asyncio.fixture
 async def client(
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
         settings=settings_service,
@@ -46,7 +45,7 @@ async def test_get(client: rpc.TestClient):
 async def test_basic_flow(
     client: rpc.TestClient,
     generated_output: GeneratedOutputFixture,
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
 ):
     # Tests the flow where the machine hasn't been homed before.
     check = await client.call("basic_settings.get", result_type=Check)
