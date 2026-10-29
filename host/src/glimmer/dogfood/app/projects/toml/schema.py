@@ -61,7 +61,13 @@ class UnknownFeeder(_BaseFeeder):
 class PhotonFeeder(_BaseFeeder):
     type: Literal["photon"] = "photon"
     feed_distance_mm: int = 0
-    photon_address: int = -1
+    address: int | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "address",
+            "photon_address",
+        ),
+    )
 
 
 class DogtreatFeeder(_BaseFeeder):
@@ -167,7 +173,7 @@ class Placement(Schema):
     is_enabled: bool = True
 
 
-class Job(Schema):
+class Project(Schema):
     parts: Sequence[Part] = Field(default_factory=list, exclude_if=lambda v: not v)
     feeders: Sequence[Feeder] = Field(default_factory=list, exclude_if=lambda v: not v)
     boards: Sequence[Board] = Field(default_factory=list, exclude_if=lambda v: not v)

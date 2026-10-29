@@ -12,14 +12,15 @@ from . import pos_importer
 
 def test_import_ring_light():
     res = pos_importer.import_from_file(resources.path("ringlight-top.pos"))
-    job = unwrap(res)
+    sess = unwrap(res)
+    job = sess.job
 
     assert len(job.boards) == 1
     board = job.boards["ringlight-top-board"]
 
     assert len(board.placements) == 22
     assert len(job.parts) == 5
-    assert len(job.feeders) == 5
+    assert len(sess.feeders) == 5
 
     expected_placements = (
         ("C1", "100nF", "C_0805_2012Metric", 15.0985, 35.5456, -90.0000),

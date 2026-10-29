@@ -15,13 +15,13 @@ from glimmer.dogfood.app import service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
-from .rpc import Controller, JobList
+from .rpc import Controller, ProjectsList
 from .service import Service
 
 
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[rpc.TestClient]:
-    service = Service.create_with_memory_store()
+    service = Service.create_with_memory_storage()
     controller = Controller(
         ctx=service_context.create_passthrough(service),
         ro_ctx=service_context.create_passthrough(service),
@@ -33,36 +33,36 @@ async def client() -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_basics(client: rpc.TestClient):
-    resp = await client.call("jobs.list", result_type=JobList)
+    resp = await client.call("projects.list", result_type=ProjectsList)
     assert resp.items == []
 
-    await client.call("jobs.create", dict(name="example-job"))
+    await client.call("projects.create", dict(name="example-job"))
 
-    resp = await client.call("jobs.list", result_type=JobList)
+    resp = await client.call("projects.list", result_type=ProjectsList)
     assert resp.items == ["example-job"]
 
-    await client.call("jobs.rename", dict(name="example-job", new_name="renamed-job"))
+    await client.call("projects.rename", dict(name="example-job", new_name="renamed-job"))
 
-    resp = await client.call("jobs.list", result_type=JobList)
+    resp = await client.call("projects.list", result_type=ProjectsList)
     assert resp.items == ["renamed-job"]
 
-    await client.call("jobs.duplicate", dict(name="renamed-job", new_name="duplicated-job"))
+    await client.call("projects.duplicate", dict(name="renamed-job", new_name="duplicated-job"))
 
-    resp = await client.call("jobs.list", result_type=JobList)
+    resp = await client.call("projects.list", result_type=ProjectsList)
     assert resp.items == ["renamed-job", "duplicated-job"]
 
-    await client.call("jobs.delete", dict(name="renamed-job"))
+    await client.call("projects.delete", dict(name="renamed-job"))
 
-    resp = await client.call("jobs.list", result_type=JobList)
+    resp = await client.call("projects.list", result_type=ProjectsList)
     assert resp.items == ["duplicated-job"]
 
 
 @pytest.mark.asyncio
 async def test_import_export_toml(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
     example_job_toml = resources.read_text("roundtrip-job.toml")
-    await client.call("jobs.import_toml", dict(name="imported-job", src=example_job_toml))
+    await client.call("projects.import_toml", dict(name="imported-job", src=example_job_toml))
 
-    assert (await client.call("jobs.list", result_type=JobList)).items == ["imported-job"]
+    assert (await client.call("projects.list", result_type=ProjectsList)).items == ["imported-job"]
 
-    exported_toml = await client.call("jobs.export_toml", dict(name="imported-job"))
+    exported_toml = await client.call("projects.export_toml", dict(name="imported-job"))
     assert tomlkit.loads(exported_toml).unwrap() == tomlkit.loads(example_job_toml).unwrap()

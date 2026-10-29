@@ -10,8 +10,10 @@ from pathlib import Path
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.result import Err, Ok, Result
+from glimmer.dogfood.app.feeders import PhotonFeeder
+from glimmer.dogfood.app.job.models import Board, Job, Part, Placement
 
-from .models import Board, Job, Part, PhotonFeeder, Placement
+from .model import Project
 
 """
 Basic kicad .pos file importer.
@@ -34,18 +36,18 @@ class ImportError(ValueError):
     message: str
 
 
-def import_from_file(path: str | Path) -> Result[Job, ImportError]:
+def import_from_file(path: str | Path) -> Result[Project, ImportError]:
     path = Path(path)
     with path.open("r") as reader:
         return _import(path.stem, reader)
 
 
-def import_from_str(name: str, content: str) -> Result[Job, ImportError]:
+def import_from_str(name: str, content: str) -> Result[Project, ImportError]:
     reader = io.StringIO(content)
     return _import(name, reader)
 
 
-def _import(name: str, reader: io.TextIOBase) -> Result[Job, ImportError]:
+def _import(name: str, reader: io.TextIOBase) -> Result[Project, ImportError]:
     name = Path(name).stem
 
     job = Job(name=name)
@@ -81,6 +83,7 @@ def _import(name: str, reader: io.TextIOBase) -> Result[Job, ImportError]:
         return Err(ImportError("no placements found"))
 
     unique_parts = sorted({p.part for p in board.placements.values() if p.part is not None})
+    feeders = []
 
     for part_name in unique_parts:
         Part(
@@ -90,10 +93,11 @@ def _import(name: str, reader: io.TextIOBase) -> Result[Job, ImportError]:
             size=Vec2(0.0, 0.0),
             nozzle="left",
         )
-        PhotonFeeder(
-            job=job,
-            name=f"{part_name}-feeder",
-            part=part_name,
+        feeders.append(
+            PhotonFeeder(
+                name=f"{part_name}-feeder",
+                part=part_name,
+            )
         )
 
-    return Ok(job)
+    return Ok(Project(job=job, feeders=feeders))

@@ -16,7 +16,7 @@ from glimmer.dogfood.common import rpc
 from .service import IReadOnlyService, Service
 
 
-@rpc.controller(prefix="jobs")
+@rpc.controller(prefix="projects")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
     ctx: Final[IServiceContext[Service]]
@@ -26,17 +26,17 @@ class Controller:
     def changed(self, notify):
         with self.ro_ctx() as svc:
             on_list_changed = svc.on_list_changed
-            notify(JobList(items=svc.list()))
+            notify(ProjectsList(items=svc.list()))
 
         def handle_changed(items: Sequence[str]):
-            notify(JobList(items=items))
+            notify(ProjectsList(items=items))
 
         return on_list_changed(handle_changed)
 
     @rpc.method
-    async def list(self) -> JobList:
+    async def list(self) -> ProjectsList:
         with self.ro_ctx() as svc:
-            return JobList(items=svc.list())
+            return ProjectsList(items=svc.list())
 
     @rpc.method
     def create(self, name: str):
@@ -74,5 +74,5 @@ class Controller:
             unwrap(svc.import_pos(name, src))
 
 
-class JobList(Schema, frozen=True):
+class ProjectsList(Schema, frozen=True):
     items: Sequence[str]

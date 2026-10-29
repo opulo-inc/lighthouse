@@ -7,45 +7,48 @@ from __future__ import annotations
 from typing import override
 
 from glimmer.common.geometry import Angle, Vec2
-from glimmer.dogfood.app.job import models as m
+from glimmer.dogfood.app.feeders import service as feeders_m
+from glimmer.dogfood.app.job import models as job_m
+from glimmer.dogfood.app.projects.model import Project
 from glimmer.dogfood.common.toml import IConverter
 from glimmer.pnp.board_pose import BoardPose
 
 from . import schema as s
 
 
-class Converter(IConverter[m.Job]):
+class Converter(IConverter[Project]):
     @override
     def destructure(self, value):
         return to_schema(value).model_dump(exclude_none=True)
 
     @override
-    def restructure(self, data) -> m.Job:
-        return from_schema(s.Job.model_validate(data))
+    def restructure(self, data):
+        return from_schema(s.Project.model_validate(data))
 
 
-def from_schema(schema: s.Job) -> m.Job:
-    job = m.Job()
+def from_schema(schema: s.Project) -> Project:
+    job = job_m.Job()
 
     for p in schema.parts:
         part_from_schema(job, p)
 
-    for f in schema.feeders:
-        feeder_from_schema(job, f)
+    feeders = [feeder_from_schema(f) for f in schema.feeders]
 
     for b in schema.boards:
         board_from_schema(job, schema=b)
         board_instances_from_schema(job, b)
 
-    return job
+    return Project(job=job, feeders=feeders)
 
 
-def to_schema(value: m.Job) -> s.Job:
+def to_schema(project: Project) -> s.Project:
+    job = project.job
+    feeders = project.feeders
     boards = {}
     board_instances = []
 
     # NOTE: This is done in two passes just in case a board instance appears before the board it references.
-    for board in value.boards.values():
+    for board in job.boards.values():
         match board_to_schema(board):
             case s.Board() as b:
                 boards[b.name] = b
@@ -58,14 +61,14 @@ def to_schema(value: m.Job) -> s.Job:
             raise ValueError(msg)
         boards[instance_of].instances.append(instance)
 
-    return s.Job(
-        parts=[part_to_schema(p) for p in value.parts.values()],
-        feeders=[feeder_to_schema(f) for f in value.feeders.values()],
+    return s.Project(
+        parts=[part_to_schema(p) for p in job.parts.values()],
+        feeders=[feeder_to_schema(f) for f in feeders],
         boards=list(boards.values()),
     )
 
 
-def part_from_schema(job: m.Job, schema: s.Part) -> m.Part:
+def part_from_schema(job: job_m.Job, schema: s.Part) -> job_m.Part:
     match schema.size:
         case Vec2() as size:
             pass
@@ -75,53 +78,53 @@ def part_from_schema(job: m.Job, schema: s.Part) -> m.Part:
     kwargs = dict(schema)
     kwargs["size"] = size
 
-    return m.Part(job=job, **kwargs)
+    return job_m.Part(job=job, **kwargs)
 
 
-def part_to_schema(part: m.Part) -> s.Part:
+def part_to_schema(part: job_m.Part) -> s.Part:
     return s.Part.model_validate(part, from_attributes=True)
 
 
-def feeder_from_schema(job: m.Job, schema: s.Feeder) -> m.Feeder:
+def feeder_from_schema(schema: s.Feeder) -> feeders_m.Feeder:
     kwargs = dict(schema)
     kwargs.pop("type", None)
 
     match schema:
         case s.PhotonFeeder():
-            return m.PhotonFeeder(job=job, **kwargs)
-        case s.DogtreatFeeder():
-            return m.DogtreatFeeder(job=job, **kwargs)
+            return feeders_m.photon.PhotonFeeder(**kwargs)
         case s.StripFeeder():
-            return m.StripFeeder(job=job, **kwargs)
-        case s.TrayFeeder():
-            return m.TrayFeeder(job=job, **kwargs)
-        case s.UnknownFeeder():
+            return feeders_m.strip.StripFeeder(**kwargs)
+        # case s.TrayFeeder():
+        #     return m.TrayFeeder(job=job, **kwargs)
+        # case s.DogtreatFeeder():
+        #     return feedersm.dogtreat.Feeder(job=job, **kwargs)
+        case s.UnknownFeeder() | _:
             msg = f"Unknown feeder: {schema!r}"
             raise ValueError(msg)
 
 
-def feeder_to_schema(feeder: m.Feeder) -> s.Feeder:
+def feeder_to_schema(feeder: feeders_m.Feeder) -> s.Feeder:
     match feeder:
-        case m.PhotonFeeder():
+        case feeders_m.photon.PhotonFeeder():
             return s.PhotonFeeder.model_validate(feeder, from_attributes=True)
-        case m.DogtreatFeeder():
-            return s.DogtreatFeeder.model_validate(feeder, from_attributes=True)
-        case m.StripFeeder():
+        case feeders_m.strip.StripFeeder():
             return s.StripFeeder.model_validate(feeder, from_attributes=True)
-        case m.TrayFeeder():
-            return s.TrayFeeder.model_validate(feeder, from_attributes=True)
+        # case m.TrayFeeder():
+        #     return s.TrayFeeder.model_validate(feeder, from_attributes=True)
+        # case m.DogtreatFeeder():
+        #     return s.DogtreatFeeder.model_validate(feeder, from_attributes=True)
         case _:
             msg = f"Unknown feeder: {feeder!r}"
             raise ValueError(msg)
 
 
-def board_from_schema(job: m.Job, schema: s.Board) -> m.Board:
+def board_from_schema(job: job_m.Job, schema: s.Board) -> job_m.Board:
     pose = BoardPose.create_from_position_and_rotation(
         position=schema.position or Vec2(),
         rotation=schema.rotation or Angle(),
     )
 
-    board = m.Board(
+    board = job_m.Board(
         job=job,
         name=schema.name,
         is_enabled=schema.is_enabled,
@@ -137,7 +140,7 @@ def board_from_schema(job: m.Job, schema: s.Board) -> m.Board:
     return board
 
 
-def board_instances_from_schema(job: m.Job, schema: s.Board):
+def board_instances_from_schema(job: job_m.Job, schema: s.Board):
     board = job.boards[schema.name]
 
     for instance_schema in schema.instances:
@@ -146,7 +149,7 @@ def board_instances_from_schema(job: m.Job, schema: s.Board):
             rotation=instance_schema.rotation or Angle(),
         )
 
-        board = m.Board(
+        board = job_m.Board(
             job=job,
             name=instance_schema.name,
             instance_of=schema.name,
@@ -161,7 +164,7 @@ def board_instances_from_schema(job: m.Job, schema: s.Board):
             placement_from_schema(board, p)
 
 
-def board_to_schema(board: m.Board) -> s.Board | tuple[str, s.BoardInstance]:
+def board_to_schema(board: job_m.Board) -> s.Board | tuple[str, s.BoardInstance]:
     if board.instance_of is None:
         return s.Board(
             name=board.name,
@@ -180,19 +183,19 @@ def board_to_schema(board: m.Board) -> s.Board | tuple[str, s.BoardInstance]:
     )
 
 
-def fiducial_from_schema(board: m.Board, schema: s.Fiducial) -> m.Fiducial:
+def fiducial_from_schema(board: job_m.Board, schema: s.Fiducial) -> job_m.Fiducial:
     kwargs = dict(schema)
-    return m.Fiducial(board=board, **kwargs)
+    return job_m.Fiducial(board=board, **kwargs)
 
 
-def fiducial_to_schema(fiducial: m.Fiducial) -> s.Fiducial:
+def fiducial_to_schema(fiducial: job_m.Fiducial) -> s.Fiducial:
     return s.Fiducial.model_validate(fiducial, from_attributes=True)
 
 
-def placement_from_schema(board: m.Board, schema: s.Placement) -> m.Placement:
+def placement_from_schema(board: job_m.Board, schema: s.Placement) -> job_m.Placement:
     kwargs = dict(schema)
-    return m.Placement(board=board, **kwargs)
+    return job_m.Placement(board=board, **kwargs)
 
 
-def placement_to_schema(placement: m.Placement) -> s.Placement:
+def placement_to_schema(placement: job_m.Placement) -> s.Placement:
     return s.Placement.model_validate(placement, from_attributes=True)
