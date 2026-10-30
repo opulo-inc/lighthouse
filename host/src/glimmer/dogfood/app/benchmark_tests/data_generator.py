@@ -44,7 +44,6 @@ def create_timespan():
 
 def create_job(
     num_parts: int = 100,
-    num_feeders: int = 200,
     num_boards: int = 5,
     num_fiducials_per_board: int = 10,
     num_placements_per_board: int = 100,
@@ -72,21 +71,6 @@ def create_job(
         )
 
     part_names = list(job.parts)
-
-    for n in range(num_feeders):
-        name = next(names)
-        jobpkg.PhotonFeeder(
-            job=job,
-            name=name,
-            part=RNG.choice(part_names),
-            position=Vec3(
-                uniform_round(0, 500.0),
-                uniform_round(0, 500.0),
-                uniform_round(0.0, 50.0),
-            ),
-            feed_distance_mm=RNG.choice((0, 4, 8, 12, 16)),
-            photon_address=n,
-        )
 
     for _ in range(num_boards):
         board = jobpkg.Board(
@@ -236,8 +220,8 @@ def create_operator_align_result():
 def create_flight(job: jobpkg.Job) -> flightpkg.model.Flight:
     flight = flightpkg.model.Flight(job=job)
 
-    feeder_names = list(job.feeders)
     part_names = list(job.parts)
+    feeder_names = [f"{part}-feeder" for part in part_names]
 
     for board in flight.boards.values():
         for placement in board.placements.values():
