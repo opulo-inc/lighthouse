@@ -12,10 +12,7 @@ from glimmer import __about__
 from glimmer.common import git
 from glimmer.common.result import Err, Ok
 from glimmer.common.system_info import system_info
-from glimmer.dogfood.app import flight as flightpkg
-from glimmer.dogfood.app import job as jobpkg
-from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import feeders, flight, job, managed_images, projects, settings
 
 from . import schema
 from ._storage import Destination, FileSource, Storage
@@ -25,10 +22,11 @@ from ._storage import Destination, FileSource, Storage
 class Reporter:
     destination: Final[Destination]
 
-    settings: Final[settingspkg.Service]
-    job: Final[jobpkg.Service]
+    settings: Final[settings.Service]
+    job: Final[job.Service]
+    feeders: Final[feeders.Service]
     images: Final[managed_images.IReader]
-    flight: Final[flightpkg.Service]
+    flight: Final[flight.Service]
 
     _storage: Storage = field(init=False)
 
@@ -75,19 +73,24 @@ class Reporter:
         pass
 
     def _record_initial(self):
-        settings = self.settings.get_full()
+        full_settings = self.settings.get_full()
         job = self.job.get()
         flight = self.flight.get()
 
-        settings_toml = settingspkg.toml.encoder.encode(settings)
+        settings_toml = settings.toml.encoder.encode(full_settings)
         self._add_file(settings_toml, dest="settings.initial.toml")
 
-        job_toml = jobpkg.toml.encoder.encode(job)
-        self._add_file(job_toml, dest="job.initial.toml")
+        project_toml = projects.toml.encoder.encode(
+            projects.Project(
+                job=job,
+                feeders=self.feeders.list(),
+            )
+        )
+        self._add_file(project_toml, dest="job.initial.toml")
 
         self._handle_flight_changed(flight)
 
-    def _handle_flight_changed(self, flight: flightpkg.Flight):
+    def _handle_flight_changed(self, flight: flight.Flight):
         flight_updated = schema.FlightUpdated.from_model(flight)
         self._add_entry(flight_updated)
 

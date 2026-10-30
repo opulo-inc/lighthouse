@@ -12,10 +12,7 @@ from ulid import ULID
 
 from glimmer.common import logging
 from glimmer.common.lifespan import SupportsLifespan
-from glimmer.dogfood.app import flight as flightpkg
-from glimmer.dogfood.app import job as jobpkg
-from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import feeders, flight, job, managed_images, settings
 
 from ._prune import prune
 from .reporter import Reporter
@@ -27,10 +24,11 @@ class Service(SupportsLifespan):
 
     retain: int = field(init=False, default=5)
 
-    settings: Final[settingspkg.Service]
-    job: Final[jobpkg.Service]
+    settings: Final[settings.Service]
+    job: Final[job.Service]
     images: Final[managed_images.IReader]
-    flight: Final[flightpkg.Service]
+    flight: Final[flight.Service]
+    feeders: Final[feeders.Service]
 
     reporter: Reporter | None = field(init=False, default=None)
     last_report: Path | None = field(init=False, default=None)
@@ -59,6 +57,7 @@ class Service(SupportsLifespan):
             job=self.job,
             images=self.images,
             flight=self.flight,
+            feeders=self.feeders,
         )
 
     def finish(self):

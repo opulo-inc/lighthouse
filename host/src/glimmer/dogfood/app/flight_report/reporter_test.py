@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 
 from glimmer.common import lifespan
-from glimmer.dogfood.app import flight, job, managed_images, settings
+from glimmer.common.result import is_ok
+from glimmer.dogfood.app import feeders, flight, job, managed_images, settings
 from glimmer.dogfood.app.flight import BoardState, LastActionType, PlacementState, Service
 
 from .reporter import Reporter
@@ -18,8 +19,8 @@ from .schema import BoardUpdated, Entry, FlightUpdated, PlacementUpdated
 
 
 @pytest.fixture
-def machine_stubber() -> flight.MachineStubber:
-    return flight.MachineStubber()
+def machine_stubber(photonio_stub) -> flight.MachineStubber:
+    return flight.MachineStubber(photonio=photonio_stub)
 
 
 @pytest.fixture
@@ -37,11 +38,18 @@ def image_store(tmp_path) -> managed_images.Store:
 @pytest.fixture
 def flight_service(
     job_service: job.Service,
+    feeders_service: feeders.Service,
     flight_machine: flight.IMachine,
     image_store: managed_images.Store,
 ) -> flight.Service:
+    # TODO: I Don't like this it should be a separate helper
+    for feeder in feeders_service.photon.list():
+        feeders_service.photon.check_presence(feeder.name)
+        assert is_ok(feeders_service.photon.confirm(feeder.name))
+
     return flight.Service(
         job=job_service,
+        feeders=feeders_service,
         machine=flight_machine,
         images=image_store,
     )
@@ -54,6 +62,7 @@ def reporter(
     image_store: managed_images.Store,
     job_service: job.Service,
     settings_service: settings.Service,
+    feeders_service: feeders.Service,
 ) -> Reporter:
     dest = tmp_path / "report.zip"
     return Reporter(
@@ -62,6 +71,7 @@ def reporter(
         job=job_service,
         flight=flight_service,
         images=image_store,
+        feeders=feeders_service,
     )
 
 
@@ -128,6 +138,10 @@ def test_images(reporter: Reporter, flight_service: Service):
     with lifespan.enter(reporter):
         while not flight_service.get().is_done:
             flight_service.advance()
+
+    d1 = flight_service.get().boards["ring-light"].placements["D1"]
+    print(d1.feed_result)
+    assert d1.was_placed
 
     with zipfile.ZipFile(dest, mode="r") as archive:
         names = archive.namelist()
