@@ -6,9 +6,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Protocol
 
-from glimmer.common.events import Emitter, Listen
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok, Result, unwrap
 from glimmer.dogfood.app import job
@@ -18,12 +17,6 @@ from .core import errors
 
 type FeederService = photon.Service | strip.Service
 type Feeder = photon.PhotonFeeder | strip.StripFeeder
-
-
-class IReadOnlyService(Protocol):
-    on_changed: Listen[Sequence[Feeder]]
-
-    def list(self) -> Sequence[Feeder]: ...
 
 
 @dataclass(kw_only=True, slots=True)
