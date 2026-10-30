@@ -15,12 +15,13 @@ from typing import Any, Final, overload
 import pydantic
 import pytest
 
+from glimmer.common import protocol_stub as pstub
 from glimmer.common import resources
 from glimmer.common.pathlib_ext import sanitize_filename, sanitize_path_name
-from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import managed_images, session, settings
+from glimmer.dogfood.app.feeders.photon import IPhotonIO
 
-from . import job
+from . import feeders, job, projects
 
 
 @pytest.fixture(scope="function")
@@ -91,20 +92,76 @@ def example_job_path() -> Path:
 
 
 @pytest.fixture
-def example_job(example_job_path: Path) -> job.Job:
-    return job.toml.decoder.decode_from(example_job_path)
+def example_project(example_job_path: Path) -> projects.Project:
+    return projects.toml.decoder.decode_from(example_job_path)
+
+
+@dataclass
+class Services:
+    job: job.Service
+    feeders: feeders.Service
+    settings: settings.Service
+    photonio: IPhotonIO
+    images: managed_images.WriterStub
+    session: session.Service
 
 
 @pytest.fixture
-def job_service(example_job: job.Job) -> job.Service:
-    return job.Service.create_with_initial_job(example_job)
+def services(example_project, tmp_path: Path):
+    images_ = managed_images.WriterStub()
+    photonio_stub_ = pstub.create(IPhotonIO)
+    job_ = job.Service.create_with_initial_job(example_project.job)
+
+    feeders_ = feeders.Service.create(
+        job=job_,
+        photonio=photonio_stub_,
+    )
+
+    settings_ = settings.Service(path=tmp_path / "settings.toml")
+
+    session_ = session.Service(
+        projects=projects.Service.create_with_file_storage(tmp_path / "projects"),
+        job=job_,
+        feeders=feeders_,
+    )
+
+    session_.apply(example_project)
+
+    return Services(
+        images=images_,
+        job=job_,
+        feeders=feeders_,
+        settings=settings_,
+        photonio=photonio_stub_,
+        session=session_,
+    )
 
 
 @pytest.fixture
-def settings_service(tmp_path: Path) -> settingspkg.Service:
-    return settingspkg.Service(path=tmp_path / "settings.toml")
+def example_job(services: Services) -> job.Job:
+    return services.job.get()
 
 
 @pytest.fixture
-def image_saver() -> managed_images.WriterStub:
-    return managed_images.WriterStub()
+def photonio_stub(services: Services) -> IPhotonIO:
+    return services.photonio
+
+
+@pytest.fixture
+def job_service(services: Services) -> job.Service:
+    return services.job
+
+
+@pytest.fixture
+def feeders_service(services: Services) -> feeders.Service:
+    return services.feeders
+
+
+@pytest.fixture
+def settings_service(services: Services) -> settings.Service:
+    return services.settings
+
+
+@pytest.fixture
+def image_saver(services: Services) -> managed_images.WriterStub:
+    return services.images
