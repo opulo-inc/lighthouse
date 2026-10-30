@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from glimmer.dogfood.app import App, flight, job, jobs, preflight, service_context, settings, setup_wizard
+from glimmer.dogfood.app import App, flight, job, preflight, projects, service_context, settings, setup_wizard
 from glimmer.dogfood.common import rpc
 
 from . import app as app_rpc
@@ -36,9 +36,9 @@ def setup(app: App, rpc: rpc.Service):
         rpc.register(controller, prefix="setup_wizard")
 
     rpc.register(
-        jobs.rpc.Controller(
-            ctx=service_context.create_child(app.context, lambda services: services.jobs),
-            ro_ctx=service_context.create_child(app.readonly_context, lambda services: services.jobs),
+        projects.rpc.Controller(
+            ctx=service_context.create_child(app.context, lambda services: services.projects),
+            ro_ctx=service_context.create_child(app.readonly_context, lambda services: services.projects),
         )
     )
 

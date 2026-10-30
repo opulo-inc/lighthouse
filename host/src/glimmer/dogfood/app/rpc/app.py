@@ -43,7 +43,7 @@ class AppController:
 
     @rpc.method
     def manage_jobs(self) -> None:
-        self.app.manage_jobs()
+        self.app.manage_projects()
 
     @rpc.method
     def load_job(self, name: str) -> None:
