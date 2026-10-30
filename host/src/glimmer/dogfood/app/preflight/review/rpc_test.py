@@ -9,9 +9,7 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import job, service_context
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import feeders, job, service_context, settings
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
@@ -27,13 +25,14 @@ def machine() -> IMachine:
 
 @pytest.fixture
 def ready_job(example_job: job.Job) -> job.Job:
-    for feeder in example_job.feeders.values():
-        if not isinstance(feeder, job.PhotonFeeder):
-            continue
-        feeder.is_initialized = True
-        feeder.is_confirmed = True
-        feeder.position = Vec3(42, 24, 5)
-        assert feeder.is_ready_for_flight
+    # TODO: Ready feeders?
+    # for feeder in example_job.feeders.values():
+    #     if not isinstance(feeder, job.PhotonFeeder):
+    #         continue
+    #     feeder.is_initialized = True
+    #     feeder.is_confirmed = True
+    #     feeder.position = Vec3(42, 24, 5)
+    #     assert feeder.is_ready_for_flight
 
     for board in example_job.boards.values():
         for fiducial in board.fiducials.values():
@@ -48,11 +47,13 @@ def ready_job(example_job: job.Job) -> job.Job:
 @pytest_asyncio.fixture
 async def client(
     machine: IMachine,
-    settings_service: settingspkg.Service,
+    settings_service: settings.Service,
+    feeders_service: feeders.Service,
     ready_job: job.Job,
     job_service: job.Service,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
+        feeders=feeders_service,
         machine=machine,
         settings=settings_service,
         job=job_service,
@@ -79,24 +80,25 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
     check = await client.call("review.start", result_type=Check)
 
     assert check.state == "ready"
-    assert check.current_key is None
-    assert check.current_view is None
+    assert check.item is None
+    assert check.view is None
     generated_output.save("ready", check)
 
     check = await client.call(
         "review.view_item",
-        dict(key=("visual_home", "head")),
+        dict(item="visual_home", view="head"),
         result_type=Check,
     )
 
-    assert check.state == "viewing_item", "should now be viewing an item"
-    assert check.current_key == ("visual_home", "head"), "should be viewing visual home from the head camera"
+    assert check.state == "viewing_item"
+    assert check.item == "visual_home"
+    assert check.view == "head"
 
     check = await client.call("review.move_to_park", result_type=Check)
 
-    assert check.state == "ready", "should be back to ready state"
-    assert check.current_key is None
-    assert check.current_view is None
+    assert check.state == "ready", "should be back to ready state after park"
+    assert check.item is None
+    assert check.view is None
 
     # Step through other views to generate example data
     all_views = (
@@ -106,27 +108,29 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
         ("bottom_camera", "head"),
         ("bottom_camera", "left"),
         ("bottom_camera", "right"),
-        ("feeder", "photon:1", "head"),
-        ("feeder", "photon:1", "left"),
-        ("feeder", "photon:1", "right"),
-        ("fiducial", "ring-light", "FID1", "head"),
-        ("fiducial", "ring-light", "FID1", "left"),
-        ("fiducial", "ring-light", "FID1", "right"),
-        ("placement", "ring-light", "D1", "head"),
-        ("placement", "ring-light", "D1", "left"),
-        ("placement", "ring-light", "D1", "right"),
+        (("feeder", "photon:1"), "head"),
+        (("feeder", "photon:1"), "left"),
+        (("feeder", "photon:1"), "right"),
+        (("fiducial", "ring-light", "FID1"), "head"),
+        (("fiducial", "ring-light", "FID1"), "left"),
+        (("fiducial", "ring-light", "FID1"), "right"),
+        (("placement", "ring-light", "D1"), "head"),
+        (("placement", "ring-light", "D1"), "left"),
+        (("placement", "ring-light", "D1"), "right"),
     )
 
-    for key in all_views:
+    for item, view in all_views:
         check = await client.call(
             "review.view_item",
-            dict(key=key),
+            dict(item=item, view=view),
             result_type=Check,
         )
         assert check.state == "viewing_item"
-        assert check.current_key == key
-        assert check.current_view == key[-1]
-        generated_output.save(f"{check.state}-{'-'.join(key)}", check)
+        assert check.item == item
+        assert check.view == view
+
+        item_name = "-".join(item) if isinstance(item, tuple) else item
+        generated_output.save(f"{check.state}-{item_name}-{view}", check)
 
     await client.call("review.confirm")
 

@@ -4,25 +4,13 @@
 
 from __future__ import annotations
 
-import copy
 import enum
 from dataclasses import dataclass, field
-from typing import ClassVar, Final, Literal
+from typing import ClassVar, Literal
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
 from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
-from glimmer.dogfood.app.job import (
-    BaseFeeder,
-    Feeder,
-    Fiducial,
-    Job,
-    Placement,
-)
-from glimmer.dogfood.app.settings import SimplifiedSettings
-
-# TODO: Eventually this should be provided via settings.
-PLACEMENT_Z_CLEARANCE = 1.0
 
 
 class State(StateEnum):
@@ -38,16 +26,13 @@ class State(StateEnum):
     DONE = enum.auto()
 
 
-type ViewableItem = Feeder | Fiducial | Placement | Literal["visual_home"] | Literal["bottom_camera"]
 type View = Literal["head", "left", "right"]
 
-type ViewableItemAndView = tuple[ViewableItem, View]
-type ViewableItemKey = (
-    tuple[Literal["visual_home"], View]
-    | tuple[Literal["bottom_camera"], View]
-    | tuple[Literal["feeder"], str, View]
-    | tuple[Literal["fiducial"], str, str, View]
-    | tuple[Literal["placement"], str, str, View]
+type ViewableItem = (
+    Literal["visual_home", "bottom_camera"]
+    | tuple[Literal["feeder"], str]
+    | tuple[Literal["fiducial"], str, str]
+    | tuple[Literal["placement"], str, str]
 )
 
 
@@ -55,97 +40,35 @@ type ViewableItemKey = (
 class Check(BaseCheck):
     NAME: ClassVar[str] = "review"
 
-    job: Final[Job] = field(default_factory=Job)
-
     state: State = field(init=False, default=State.INITIAL)
-    settings: SimplifiedSettings = field(init=False, default_factory=SimplifiedSettings.create_default)
-    current_item: ViewableItem | None = field(init=False, default=None)
-    current_view: View | None = field(init=False, default=None)
-    current_position: Vec3 | None = field(init=False, default=None)
+
+    item: ViewableItem | None = field(init=False, default=None)
+    view: View | None = field(init=False, default=None)
+    position: Vec3 | None = field(init=False, default=None)
 
     @property
     def is_viewing(self) -> bool:
         return self.state == State.VIEWING_ITEM
 
-    def start(self, settings: SimplifiedSettings | None):
+    def start(self):
         self.state.assert_in(State.INITIAL)
-
-        if settings:
-            self.settings = copy.deepcopy(settings)
-
         self.state = State.READY
 
-    def start_viewing(self, key: ViewableItemKey | ViewableItemAndView) -> tuple[ViewableItem, View, Vec3 | None]:
-        item, view = self.resolve_key(key)
-
+    def start_viewing(self, item: ViewableItem, view: View, position: Vec3 | None):
         self.state = self.state.transition(
             (State.READY, State.VIEWING_ITEM),
             State.VIEWING_ITEM,
         )
 
-        self.current_item = item
-        self.current_view = view
-        self.current_position = self.item_position(item)
-
-        return self.current_item, self.current_view, self.current_position
-
-    def resolve_key(self, key: ViewableItemKey | ViewableItemAndView) -> ViewableItemAndView:
-        match key:
-            case ("visual_home" as item, view):
-                pass
-            case ("bottom_camera" as item, view):
-                pass
-            case ("feeder", feeder_name, view):
-                item = self.job.feeders[feeder_name]
-            case ("fiducial", board_name, fiducial_name, view):
-                item = self.job.boards[board_name].fiducials[fiducial_name]
-            case ("placement", board_name, placement_name, view):
-                item = self.job.boards[board_name].placements[placement_name]
-            case (item, view):
-                pass
-
-        return item, view
-
-    @property
-    def current_key(self) -> ViewableItemKey | None:
-        match (self.current_item, self.current_view):
-            case (_, None):
-                return None
-            case (None, _):
-                return None
-            case ("visual_home" as item, view):
-                return (item, view)
-            case ("bottom_camera" as item, view):
-                return (item, view)
-            case (BaseFeeder() as feeder, view):
-                return ("feeder", feeder.name, view)
-            case (Fiducial() as fiducial, view):
-                return ("fiducial", fiducial.board.name, fiducial.name, view)
-            case (Placement() as placement, view):
-                return ("placement", placement.board.name, placement.name, view)
-
-    def item_position(self, item: ViewableItem) -> Vec3 | None:
-        settings = self.settings
-        match item:
-            case "visual_home":
-                return Vec3(settings.nominal_homing_fiducial_position, settings.workplane_z)
-            case "bottom_camera":
-                return Vec3(settings.bottom_camera_position, settings.bottom_camera_focal_z)
-            case BaseFeeder() as feeder:
-                return feeder.position
-            case Fiducial() as fiducial:
-                xy = fiducial.confirmed_position or fiducial.pose.world_position
-                z = settings.workplane_z
-                return Vec3(xy, z)
-            case Placement() as placement:
-                xy = placement.pose.world_position
-                z = settings.workplane_z + PLACEMENT_Z_CLEARANCE
-                return Vec3(xy, z)
+        self.item = item
+        self.view = view
+        self.position = position
 
     def stop_viewing(self):
         self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.READY)
-        self.current_item = None
-        self.current_view = None
+        self.item = None
+        self.view = None
+        self.position = None
 
     def confirm(self):
         self.state = self.state.transition(State.READY, State.DONE)
