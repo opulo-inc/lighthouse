@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from glimmer import photonio
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import feeders, job
+from glimmer.dogfood.app.feeders.photon import IPhotonIO
 from glimmer.vision.image import VisionImage
 
 from .machine import IMachine
@@ -34,11 +36,14 @@ HEAD_POSITION = (REFERENCE_POSITION + NOZZLE_OFFSET).xy
 
 @dataclass(kw_only=True, slots=True, repr=False)
 class MachineStubber:
-    err_on_feed: bool | Placement | job.Part | str = False
+    photonio: IPhotonIO
+
+    err_on_photon_feed: bool | int = False
     err_on_pick: bool | Placement | job.Part | str = False
     err_on_align: bool | Placement | job.Part | str = False
 
     machine: IMachine = field(init=False)
+
     last_picked_part: str | None = field(init=False, default=None)
 
     def __post_init__(self):
@@ -46,7 +51,6 @@ class MachineStubber:
         pstub.method(stub.move_nozzle).return_value = None
         pstub.method(stub.set_vacuum_enabled).return_value = None
         pstub.method(stub.clear_pick).return_value = None
-        pstub.method(stub.feed).side_effect = self.feed_stub
         pstub.method(stub.pick).side_effect = self.pick_stub
         pstub.method(stub.align).side_effect = self.align_stub
         pstub.method(stub.get_part_pose).side_effect = self.get_part_pose_stub
@@ -54,6 +58,9 @@ class MachineStubber:
         pstub.method(stub.place).return_value = None
         pstub.method(stub.discard).return_value = None
         pstub.method(stub.park).return_value = None
+
+        pstub.method(self.photonio.initialize).side_effect = lambda addr: None
+        pstub.method(self.photonio.feed).side_effect = self.feed_stub
 
     def match_part(self, name: str | None, criterion: bool | Placement | job.Part | str) -> bool:  # noqa: FBT001
         match criterion:
@@ -67,19 +74,14 @@ class MachineStubber:
                 return name == expected_name
         return False
 
-    def feed_stub(self, feeder: job.Feeder):
-        if self.match_part(feeder.part, self.err_on_feed):
-            return Err(feeders.FeederError(f"simulated feeder error for {feeder.name!r} with part {feeder.part!r}"))
-        return Ok(
-            feeders.FeedInfo(
-                feeder_type=feeder.type,
-                feeder_name=feeder.name,
-                part=feeder.part or "unknown",
-                nozzle=feeder.nozzle,
-                pick_position=feeder.position or Vec3(0, 0, 0),
-                initial_rotation=feeder.initial_part_rotation,
-            )
-        )
+    def feed_stub(self, addr, distance_tenths_mm):
+        match self.err_on_photon_feed:
+            case True:
+                return photonio.FeedResult.TIMEOUT
+            case int() as fail_for if addr == fail_for:
+                return photonio.FeedResult.TIMEOUT
+            case _:
+                return photonio.FeedResult.SUCCESS
 
     def pick_stub(self, feed_info: feeders.FeedInfo):
         self.last_picked_part = feed_info.part

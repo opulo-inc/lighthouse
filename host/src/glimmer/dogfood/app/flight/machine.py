@@ -14,11 +14,6 @@ from .model import DetectionOptions, MachineAlignResult, PartPose, PickResult, T
 
 
 class IMachine(Protocol):
-    def feed(
-        self,
-        feeder: job.Feeder,
-    ) -> feeders.FeedResult: ...
-
     def pick(
         self,
         feed_info: feeders.FeedInfo,

@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, Final, Literal, Self
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Result, is_ok
 from glimmer.common.statemachine import InvalidStateError, StateEnum
-from glimmer.dogfood.app import feeders, job
+from glimmer.dogfood.app import job
+from glimmer.dogfood.app.feeders import FeedInfo
 from glimmer.dogfood.app.managed_images import ImageOrRef, ImageRef
 from glimmer.pnp.placement_pose import PlacementPose
 
@@ -202,7 +203,7 @@ class Placement:
         return self.machine_feed_result
 
     @property
-    def feed_info(self) -> feeders.FeedInfo | None:
+    def feed_info(self) -> FeedInfo | None:
         if is_ok(self.feed_result):
             return self.feed_result.value
         return None
@@ -384,7 +385,7 @@ class FeedError:
     error: Exception | None = field(default=None, hash=False)
 
 
-type FeedResult = Result[feeders.FeedInfo, FeedError]
+type FeedResult = Result[FeedInfo, FeedError]
 
 
 class PickedBy(StateEnum):
@@ -463,7 +464,7 @@ class TargetPartPose:
         return -self.initial_rotation + self.destination_rotation
 
     @classmethod
-    def create(cls, part: job.Part, feed_info: feeders.FeedInfo, destination: PlacementPose) -> Self:
+    def create(cls, part: job.Part, feed_info: FeedInfo, destination: PlacementPose) -> Self:
         return cls(
             nozzle=feed_info.nozzle,
             part_thickness=part.thickness,

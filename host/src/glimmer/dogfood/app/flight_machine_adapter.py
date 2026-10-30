@@ -9,7 +9,7 @@ from typing import override
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
-from glimmer.dogfood.app import feeders, flight, job
+from glimmer.dogfood.app import flight, job
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.vision.part_detection import PartDetector
@@ -17,12 +17,7 @@ from glimmer.pnp.vision.part_detection import PartDetector
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Machine(flight.IMachine):
-    feeders: feeders.IService
     pnp: PickAndPlace
-
-    @override
-    def feed(self, feeder):
-        return self.feeders.feed(feeder)
 
     @override
     def pick(self, feed_info):

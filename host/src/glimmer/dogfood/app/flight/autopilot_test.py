@@ -91,16 +91,16 @@ def test_pause_from_main_during_operation(machine_stubber: MachineStubber, machi
 
     def feed_stub(*args, **kwargs):
         feed_entered.set()
-        feed_continue.wait()
+        assert feed_continue.wait(timeout=5)
         return machine_stubber.feed_stub(*args, **kwargs)
 
-    pstub.method(machine.feed).side_effect = feed_stub
+    pstub.method(machine_stubber.photonio.feed).side_effect = feed_stub
     pstub.method(machine.pick).side_effect = RuntimeError("Should not be called")
 
     with lifespan.enter(autopilot):
         autopilot.resume()
 
-        feed_entered.wait()
+        assert feed_entered.wait(timeout=5)
 
         autopilot.pause(wait=False)
         assert autopilot.state == AutopilotState.PAUSING
@@ -121,7 +121,7 @@ def test_pause_from_main_during_operation(machine_stubber: MachineStubber, machi
 
 
 def test_pause_on_failure(autopilot: Autopilot, h: Helper):
-    h.machine_stubber.err_on_feed = True
+    h.machine_stubber.err_on_photon_feed = True
 
     with lifespan.enter(autopilot):
         autopilot.resume()

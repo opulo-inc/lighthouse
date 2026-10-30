@@ -9,8 +9,8 @@ from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok, Result, is_ok
 from glimmer.common.statemachine import InvalidStateError
 from glimmer.dogfood.app import feeders
-from glimmer.dogfood.app.feeders import FeedInfo, NoFeederError
-from glimmer.dogfood.app.job import Feeder, Job
+from glimmer.dogfood.app.feeders import FeedInfo, FeedResult
+from glimmer.dogfood.app.job import Job, Part
 from glimmer.pnp.placement_pose import PlacementPose
 
 from .board import Board, BoardOutcome, BoardState
@@ -437,7 +437,7 @@ def _abandon_takeover(flight: Flight, placement: Placement, state: TakeoverState
 
 def start_feeding(
     flight: Flight,
-) -> Result[Feeder, NoFeederError]:
+) -> Part:
     placement = flight.expect_current_placement
 
     placement.state = placement.state.transition(
@@ -458,8 +458,7 @@ def start_feeding(
     placement.clear_feed()
 
     placement.feed_timespan = Timespan()
-
-    feeder = flight.job.feeder_for_part(placement.part.name)
+    placement.feeder_name = None
 
     _set_last_action(
         flight,
@@ -467,15 +466,21 @@ def start_feeding(
         LastActionType.STARTED_FEEDING,
     )
 
-    if feeder is None:
-        return Err(NoFeederError(placement.part.name))
-
-    placement.feeder_name = feeder.name
-
-    return Ok(feeder)
+    return placement.part
 
 
-def finish_feeding(flight: Flight, result: feeders.FeedResult) -> bool:
+def resolve_feeder(flight: Flight, feeder_result: Result[feeders.Feeder]) -> Result[str]:
+    placement = flight.expect_current_placement
+
+    match feeder_result:
+        case Ok(feeder):
+            placement.feeder_name = feeder.name
+            return Ok(feeder.name)
+        case Err() as err:
+            return err
+
+
+def finish_feeding(flight: Flight, result: FeedResult) -> bool:
     placement = flight.expect_current_placement
 
     placement.state.assert_in(PlacementState.FEEDING)
@@ -727,19 +732,6 @@ def confirm_picked(flight: Flight) -> ConfirmPickedResult:
         feeder_name=feed_info.feeder_name,
         updated_pick_position=placement.adjusted_pick_position,
     )
-
-
-def apply_confirm_picked_job_updates(result: ConfirmPickedResult, job: Job) -> bool:
-    if not result.has_job_updates:
-        return False
-
-    if (position := result.updated_pick_position) is None:
-        return False
-
-    feeder = job.feeders[result.feeder_name]
-    feeder.position = position
-
-    return True
 
 
 def abandon_pick(flight: Flight):

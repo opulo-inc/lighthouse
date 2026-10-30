@@ -8,7 +8,8 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from glimmer.dogfood.app import job, managed_images
+from glimmer.common.result import unwrap
+from glimmer.dogfood.app import feeders, job, managed_images
 
 from .machine import IMachine
 from .machine_stub import MachineStubber
@@ -18,8 +19,8 @@ from .service import IStore, Service
 
 
 @pytest.fixture
-def machine_stubber() -> MachineStubber:
-    return MachineStubber()
+def machine_stubber(photonio_stub) -> MachineStubber:
+    return MachineStubber(photonio=photonio_stub)
 
 
 @pytest.fixture
@@ -30,11 +31,18 @@ def machine(machine_stubber: MachineStubber) -> IMachine:
 @pytest.fixture
 def service(
     job_service: job.Service,
+    feeders_service: feeders.Service,
     image_saver: managed_images.WriterStub,
     machine: IMachine,
 ) -> Service:
+    for feeder in feeders_service.photon.list():
+        feeder.is_present = True
+        feeder.is_confirmed = True
+        assert feeder.is_ready
+
     return Service(
         job=job_service,
+        feeders=feeders_service,
         machine=machine,
         images=image_saver,
     )
@@ -90,16 +98,23 @@ class Helper:
         return self.flight.boards["ring-light"].placements["D1"]
 
     @property
-    def photon1(self) -> job.Feeder:
-        return self.job.feeders["photon:1"]
+    def photon1(self) -> feeders.Feeder:
+        return self.service.feeders.photon.feeders["photon:1"]
+
+    @property
+    def r1_feeder(self) -> feeders.PhotonFeeder:
+        feeder = unwrap(self.service.feeders.feeder_for_part(self.r1.part.name))
+        assert isinstance(feeder, feeders.PhotonFeeder), "R1 feeder should be a PhotonFeeder"
+        return feeder
 
     @property
     def err_on_r1_feed(self) -> bool:
-        return self.machine_stubber.err_on_feed == self.r1.part
+        return self.machine_stubber.err_on_photon_feed == self.r1_feeder.address
 
     @err_on_r1_feed.setter
     def err_on_r1_feed(self, value: bool):
-        self.machine_stubber.err_on_feed = self.r1.part if value else False
+        assert self.r1_feeder.address is not None, "R1 feeder should have an address"
+        self.machine_stubber.err_on_photon_feed = self.r1_feeder.address if value else False
 
     @property
     def err_on_r1_pick(self) -> bool:

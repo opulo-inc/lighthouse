@@ -14,8 +14,7 @@ from glimmer.common.events import Emitter
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.common.statemachine import InvalidStateError
-from glimmer.dogfood.app import job as jobpkg
-from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import feeders, job, managed_images
 from glimmer.dogfood.common import store as storepkg
 
 from .machine import IMachine
@@ -46,7 +45,8 @@ class IReadOnlyService(Protocol):
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    job: Final[jobpkg.Service]
+    job: Final[job.Service]
+    feeders: Final[feeders.Service]
     images: Final[managed_images.IWriter]
     machine: Final[IMachine]
     store: Final[IStore] = field(
@@ -203,16 +203,19 @@ class Service:
 
     def feed(self) -> Placement:
         with self._placement_mut() as s:
-            start_result = operations.start_feeding(s.flight)
+            part = operations.start_feeding(s.flight)
+
+            feeder = self.feeders.feeder_for_part(part.name)
+            feeder_name = operations.resolve_feeder(s.flight, feeder)
             s.save()
 
-            match start_result:
-                case Err() as feed_result:
-                    pass
-                case Ok(feeder):
-                    feed_result = self.machine.feed(feeder)
+            match feeder_name:
+                case Err() as err:
+                    result = err
+                case Ok(feeder_name):
+                    result = self.feeders.feed(feeder_name)
 
-            operations.finish_feeding(s.flight, feed_result)
+            operations.finish_feeding(s.flight, result)
 
             return s.placement
 
@@ -282,8 +285,8 @@ class Service:
             result = operations.confirm_picked(s.flight)
             s.save()
 
-            if operations.apply_confirm_picked_job_updates(result, s.job):
-                s.save_job()
+            if result.updated_pick_position is not None:
+                self.feeders.correct_last_pick_position(result.feeder_name, result.updated_pick_position)
 
             if result.continue_to_align:
                 self.retry_align()
@@ -566,7 +569,7 @@ class _PlacementMut:
         return self.svc.store.get()
 
     @property
-    def job(self) -> jobpkg.Job:
+    def job(self) -> job.Job:
         return self.svc.job.get()
 
     def save(self):
