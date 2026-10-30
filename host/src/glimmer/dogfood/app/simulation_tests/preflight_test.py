@@ -204,16 +204,17 @@ async def test_full_flow(context: Context):
         "should have gone through initial -> checking_presence -> checking_feeders"
     )
     assert result.current_feeder == "photon:1", "should be at the first feeder"
-    feeder_names = [feeder.feeder.name for feeder in result.feeders]
+    feeder_names = [feeder.name for feeder in result.feeders]
 
-    def get_job_feeder(name: str):
+    def get_feeder(name: str):
         with context.app.context() as s:
-            job_ = s.job.get()
-            return job_.feeders[name]
+            feeder = s.feeders.photon.get(name)
+            assert feeder is not None
+            return feeder
 
     for name in feeder_names:
         result = await client.call("preflight.feeder.get", result_type=feeders.rpc.FeederCheck)
-        assert result.feeder.name == name, "should be at the correct feeder"
+        assert result.name == name, "should be at the correct feeder"
         assert result.state == "present", (
             "should have already checked presence and all feeders are present in the simulator"
         )
@@ -222,7 +223,7 @@ async def test_full_flow(context: Context):
         await client.call("preflight.feeder.adjust_pick_position", dict(position=(1, 2, 3)))
         await client.call("preflight.feeder.confirm_pick_position")
 
-        assert get_job_feeder(name).position == (1, 2, 3), "should have saved the pick position adjustment"
+        assert get_feeder(name).position == (1, 2, 3), "should have saved the pick position adjustment"
 
     result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
     assert result.state == "ready", "should now be ready after checking all feeders"

@@ -14,7 +14,7 @@ import pytest_asyncio
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.itertools_ext import unique_justseen
-from glimmer.common.result import is_ok
+from glimmer.common.result import is_ok, unwrap
 from glimmer.common.testing import OnFailFixture
 from glimmer.dogfood.app import flight, job
 from glimmer.dogfood.app.flight.rpc import Flight, LastAction
@@ -64,6 +64,16 @@ class Helper:
     @property
     def r1_sim_nozzle(self):
         return self.simulator.lumen.left_nozzle
+
+    @property
+    def r1_feeder(self):
+        with self.context.app.context() as svcs:
+            assert (part := self.r1_job.part)
+            return unwrap(svcs.feeders.feeder_for_part(part))
+
+    @property
+    def r1_job(self):
+        return self.job.boards["ring-light"].placements["R1"]
 
     @property
     def d1_flight(self):
@@ -511,7 +521,7 @@ async def test_operator_changes_pick_location(h: Helper):
     assert resp.state == "picked"
 
     # Make sure the new pick location is saved to the job and persisted.
-    feeder = h.job.feeders["photon:1"]
+    feeder = h.r1_feeder
     assert feeder.position == new_pick_position, "feeder pick position should be updated in the job"
 
 

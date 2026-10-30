@@ -30,7 +30,7 @@ async def test_full_flow(context: Context):
     client = context.client
 
     result = await client.call("app.get", result_type=AppState)
-    assert result.mode == "manage_jobs", "app should start in manage jobs mode"
+    assert result.mode == "manage_projects", "app should start in manage projects mode"
 
     await client.call("app.start_setup_wizard")
 
