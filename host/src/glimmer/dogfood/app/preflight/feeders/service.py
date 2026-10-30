@@ -11,7 +11,8 @@ from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
 from glimmer.common.geometry import Vec3
-from glimmer.dogfood.app import job as jobpkg
+from glimmer.dogfood.app import feeders
+from glimmer.dogfood.app.feeders.photon import ConfigUpdates
 
 from .machine import IMachine
 from .model import Check, FeederCheck
@@ -31,7 +32,7 @@ class IReadOnlyService(Protocol):
 @dataclass(kw_only=True, slots=True)
 class Service:
     machine: Final[IMachine]
-    job: Final[jobpkg.Service]
+    feeders_svc: Final[feeders.Service]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -60,20 +61,18 @@ class Service:
             check.handle_feeder_done()
 
     def reset(self):
-        job = self.job.get()
-        self._check = Check.create(job.feeders_for_preflight)
+        feeders = [feeder for feeder in self.feeders_svc.photon.list() if feeder.is_enabled]
+        self._check = Check.create(feeders)
         self.notify()
 
     def start(self) -> Check:
         with self._mut() as check:
-            job = self.job.get()
+            check.start()
 
             check.start_checking_presence()
             self.notify()
 
-            present_feeders = self.machine.initialize_feeders(
-                job.feeders_for_preflight,
-            )
+            present_feeders = self.feeders_svc.photon.check_presence_all()
 
             check.finish_checking_presence(present_feeders)
 
@@ -122,48 +121,62 @@ class FeederService:
         return self.check_presence()
 
     def check_presence(self) -> FeederCheck:
-        with self._mut() as feeder:
-            feeder.start_checking_presence()
+        with self._mut() as check:
+            check.start_checking_presence()
             self.notify()
 
-            result = self.parent.machine.check_feeder_presence(feeder=feeder.feeder)
+            result = self.parent.feeders_svc.photon.check_presence(feeder_name=check.name)
 
-            feeder.finish_checking_presence(result)
-            return feeder
+            check.finish_checking_presence(result)
+            return check
 
     def check_pick_position(self) -> FeederCheck:
-        with self._mut() as feeder:
-            feeder.set_default_pick_position(self.parent.machine.get_default_pick_position())
+        with self._mut() as check:
+            if check.feeder.position is None:
+                default = self.parent.machine.get_default_pick_position()
+                self.parent.feeders_svc.photon.set_config(
+                    check.name,
+                    ConfigUpdates(
+                        position=default,
+                    ),
+                )
 
-            nozzle, position = feeder.start_moving_to_pick_position()
+            nozzle, position = check.start_moving_to_pick_position()
             self.notify()
 
             self.parent.machine.move_nozzle(nozzle, position)
 
-            feeder.finish_moving_to_pick_position()
-            return feeder
+            check.finish_moving_to_pick_position()
+            return check
 
     def adjust_pick_position(self, position: Vec3) -> FeederCheck:
-        with self._mut() as feeder:
-            nozzle, position = feeder.adjust_pick_position(position)
+        with self._mut() as check:
+            check.assert_can_adjust_pick_position()
+
+            self.parent.feeders_svc.photon.set_config(
+                check.name,
+                ConfigUpdates(
+                    position=position,
+                ),
+            )
+
             self.notify()
 
-            self.parent.machine.move_nozzle(nozzle, position)
-            return feeder
+            self.parent.machine.move_nozzle(check.feeder.nozzle, position)
+            return check
 
     def confirm_pick_position(self) -> FeederCheck:
-        with self._mut() as feeder:
-            job = self.parent.job.get()
+        with self._mut() as check:
+            check.confirm()
 
-            feeder.confirm()
-            self.on_done.emit(feeder)
+            self.parent.feeders_svc.photon.confirm(check.name)
 
-            self.parent.job.update(job)
+            self.on_done.emit(check)
             self.notify()
 
-            self.parent.machine.move_nozzle_to_safe_z(feeder.feeder.nozzle)
+            self.parent.machine.move_nozzle_to_safe_z(check.feeder.nozzle)
 
-            return feeder
+            return check
 
     def skip(self) -> FeederCheck:
         with self._mut() as feeder:

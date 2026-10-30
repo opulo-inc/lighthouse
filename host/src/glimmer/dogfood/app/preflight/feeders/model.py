@@ -10,11 +10,10 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Final
 
 from glimmer.common.geometry import Vec3
-from glimmer.common.result import Err, Ok
+from glimmer.common.result import Err, Ok, Result
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
-from glimmer.dogfood.app.feeders import InitializeResult
-from glimmer.dogfood.app.job import Feeder
+from glimmer.dogfood.app.feeders import PhotonFeeder
 
 
 class State(StateEnum):
@@ -42,17 +41,13 @@ class Check(BaseCheck):
     state: State = field(init=False, default=State.INITIAL)
     is_optional: bool = field(init=False, default=False)
 
-    def __post_init__(self):
-        if self.is_ready_for_flight:
-            self.state = State.READY
-
     @classmethod
-    def create(cls, feeders: Iterable[Feeder]):
+    def create(cls, feeders: Iterable[PhotonFeeder]):
         return cls(feeders=[FeederCheck(feeder=feeder_) for feeder_ in feeders])
 
     @property
-    def is_ready_for_flight(self) -> bool:
-        return all(feeder.is_ready_for_flight for feeder in self.feeders)
+    def is_all_feeders_ready(self) -> bool:
+        return all(feeder.is_ready for feeder in self.feeders)
 
     @property
     def is_all_feeders_done(self) -> bool:
@@ -80,22 +75,21 @@ class Check(BaseCheck):
             raise InvalidStateError(msg)
         return feeder
 
-    def start_checking_presence(self):
-        for feeder in self.feeders:
-            feeder.feeder.is_initialized = False
+    def start(self):
+        self.state.assert_in(State.INITIAL)
 
+    def start_checking_presence(self):
         self.state = State.CHECKING_PRESENCE
 
-    def finish_checking_presence(self, results: Mapping[str, InitializeResult]):
+    def finish_checking_presence(self, results: Mapping[str, Result[None]]):
         feeders_by_name = {feeder.feeder.name: feeder for feeder in self.feeders}
 
         for feeder_name, result in results.items():
-            feeder = feeders_by_name.get(feeder_name)
-            if not feeder:
+            if not (feeder := feeders_by_name.get(feeder_name)):
                 continue
             feeder.finish_checking_presence(result)
 
-        self.is_optional = all(feeder.is_optional for feeder in self.feeders)
+        self.is_optional = self.is_all_feeders_ready
 
         if self.is_optional:
             self.finish_checking_feeders()
@@ -115,7 +109,7 @@ class Check(BaseCheck):
         self.state = self.state.transition(
             ...,
             State.READY,
-            (self.is_ready_for_flight, "feeders must be ready for flight"),
+            (self.is_all_feeders_ready, "feeders must be ready for flight"),
         )
 
     def confirm(self):
@@ -164,13 +158,13 @@ class FeederState(StateEnum):
 class FeederCheck(BaseCheck):
     NAME: ClassVar[str] = "feeder"
 
-    feeder: Final[Feeder]
+    feeder: Final[PhotonFeeder]
     state: FeederState = field(init=False, default=FeederState.INITIAL)
 
     def __post_init__(self):
         if self.is_optional:
             self.state = FeederState.READY
-        elif self.feeder.is_initialized:
+        elif self.feeder.is_present:
             self.finish_checking_presence(Ok(None))
 
     @property
@@ -179,67 +173,51 @@ class FeederCheck(BaseCheck):
 
     @property
     def is_optional(self) -> bool:
-        return self.is_ready_for_flight
+        return self.is_ready
 
     @property
-    def is_ready_for_flight(self) -> bool:
-        return self.feeder.is_ready_for_flight
+    def is_ready(self) -> bool:
+        return self.feeder.is_ready
 
     @property
     def is_present(self) -> bool:
-        return self.feeder.is_initialized
+        return self.feeder.is_present
 
     @property
     def is_confirmed(self) -> bool:
         return self.feeder.is_confirmed
 
     def start_checking_presence(self):
-        self.feeder.is_initialized = False
-        self.feeder.is_confirmed = False
         self.state = FeederState.CHECKING_PRESENCE
 
-    def finish_checking_presence(self, result: InitializeResult):
+    def finish_checking_presence(self, result: Result[None]):
         match result:
             case Ok():
-                self.feeder.is_initialized = True
                 self.state = FeederState.PRESENT
             case Err():
-                self.feeder.is_initialized = False
-                self.feeder.is_confirmed = False
                 self.state = FeederState.NOT_PRESENT
 
     def start_moving_to_pick_position(self) -> tuple[str, Vec3]:
         assert self.feeder.position is not None
         self.state = FeederState.MOVING_TO_PICK_POSITION
-        self.feeder.is_confirmed = False
         return self.feeder.nozzle, self.feeder.position
 
     def finish_moving_to_pick_position(self):
         self.state = FeederState.CHECKING_PICK_POSITION
         self.feeder.is_confirmed = False
 
-    def set_default_pick_position(self, position: Vec3) -> Vec3:
-        if self.feeder.position is None:
-            self.feeder.position = position
-            self.feeder.is_confirmed = False
-        return self.feeder.position
-
-    def adjust_pick_position(self, position: Vec3) -> tuple[str, Vec3]:
+    def assert_can_adjust_pick_position(self):
         self.state.assert_in(FeederState.CHECKING_PICK_POSITION)
-        self.feeder.position = position
-        return self.feeder.nozzle, self.feeder.position
 
     def confirm(self):
         self.state = self.state.transition(
             ...,
             FeederState.DONE,
             (
-                self.feeder.is_confirmable,
-                "feeder must be confirmable",
+                self.feeder.is_configured,
+                "feeder must be configured",
             ),
         )
-        self.feeder.is_confirmed = True
-
         self.outcome = StepOutcome.COMPLETED
 
     def skip(self):
@@ -252,8 +230,8 @@ class FeederCheck(BaseCheck):
                     "must be optional",
                 ),
                 (
-                    self.feeder.is_confirmable,
-                    "feeder must be confirmable",
+                    self.feeder.is_configured,
+                    "feeder must be configured to be skipped",
                 ),
             ),
         )

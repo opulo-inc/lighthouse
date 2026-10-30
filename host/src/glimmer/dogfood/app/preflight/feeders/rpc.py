@@ -12,7 +12,6 @@ from typing import Final
 from glimmer.common.geometry import Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.checks import StepOutcome
-from glimmer.dogfood.app.job import rpc as jobrpc
 from glimmer.dogfood.app.service_context import IServiceContext
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.store import DoesNotExistError
@@ -174,7 +173,7 @@ class Check(Schema, frozen=True):
             feeders=[FeederCheck.from_model(feeder_) for feeder_ in check.feeders],
             is_optional=check.is_optional,
             is_all_feeders_done=check.is_all_feeders_done,
-            is_ready_for_flight=check.is_ready_for_flight,
+            is_ready_for_flight=check.is_all_feeders_ready,
             is_done=check.is_done,
             outcome=check.outcome,
         )
@@ -183,11 +182,10 @@ class Check(Schema, frozen=True):
 class FeederCheck(Schema, frozen=True):
     state: m.FeederState
 
-    feeder: jobrpc.Feeder
+    name: str
 
     is_present: bool
     is_confirmed: bool
-
     is_optional: bool
     is_done: bool
 
@@ -197,7 +195,7 @@ class FeederCheck(Schema, frozen=True):
     def from_model(cls, check: m.FeederCheck):
         return cls(
             state=check.state,
-            feeder=jobrpc.feeder_from_model(check.feeder),
+            name=check.feeder.name,
             is_present=check.is_present,
             is_confirmed=check.is_confirmed,
             is_optional=check.is_optional,

@@ -10,10 +10,11 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.common.result import Ok
-from glimmer.dogfood.app import job, service_context
+from glimmer.dogfood.app import feeders, service_context
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
+from glimmer.dogfood.app.feeders.photon import IPhotonIO
 from glimmer.dogfood.common import rpc
+from glimmer.photonio.types import PhotonNoReplyError
 
 from .machine import IMachine, create_machine_stub
 from .rpc import Check, FeederCheck, create_controllers
@@ -28,11 +29,11 @@ def machine() -> IMachine:
 @pytest.fixture
 def service(
     machine: IMachine,
-    job_service: job.Service,
+    feeders_service: feeders.Service,
 ) -> Service:
     svc = Service(
         machine=machine,
-        job=job_service,
+        feeders_svc=feeders_service,
     )
     svc.reset()
     return svc
@@ -64,8 +65,12 @@ async def test_get(client: rpc.TestClient):
 async def test_check_all_flow(
     client: rpc.TestClient,
     machine: IMachine,
+    photonio_stub: IPhotonIO,
     generated_output: GeneratedOutputFixture,
 ):
+    photonio_initialize_stub = pstub.method(photonio_stub.initialize)
+    photonio_initialize_stub.side_effect = PhotonNoReplyError(summary="stub error")
+
     # Start presence check
     check = await client.call("feeders.start", result_type=Check)
 
@@ -78,33 +83,32 @@ async def test_check_all_flow(
     for n in client.notifications.of_type(type=Check):
         generated_output.save_numbered(n.state, n)
 
-    assert pstub.method(machine.initialize_feeders).was_called is True, (
-        "should've invoked machine to initialize feeders"
-    )
+    assert pstub.method(photonio_stub.initialize).was_called is True, "should've tried to initialize feeders"
 
-    feeder_names = [feeder.feeder.name for feeder in check.feeders]
+    feeder_names = [feedercheck.name for feedercheck in check.feeders]
 
     for n, expected_name in enumerate(feeder_names):
-        feeder = await client.call("feeder.get", result_type=FeederCheck)
-        assert feeder.feeder.name == expected_name
-        assert feeder.state == "initial"
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
+        feedercheck = await client.call("feeder.get", result_type=FeederCheck)
+        assert feedercheck.name == expected_name
+        assert feedercheck.state == "not_present"
+        generated_output.save_numbered(f"{check.state}-{n}-{feedercheck.state}.feeder", feedercheck)
 
-        pstub.method(machine.check_feeder_presence).return_value = Ok(None)
+        photonio_initialize_stub.side_effect = None
+        photonio_initialize_stub.return_value = None
 
-        feeder = await client.call("feeder.check_presence", result_type=FeederCheck)
+        feedercheck = await client.call("feeder.check_presence", result_type=FeederCheck)
 
-        assert feeder.state == "present"
-        assert feeder.is_present is True, "feeder should be marked present after presence check"
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
+        assert feedercheck.state == "present"
+        assert feedercheck.is_present is True, "feeder should be marked present after presence check"
+        generated_output.save_numbered(f"{check.state}-{n}-{feedercheck.state}.feeder", feedercheck)
 
-        feeder = await client.call("feeder.check_pick_position", result_type=FeederCheck)
+        feedercheck = await client.call("feeder.check_pick_position", result_type=FeederCheck)
 
-        assert feeder.state == "checking_pick_position"
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
+        assert feedercheck.state == "checking_pick_position"
+        generated_output.save_numbered(f"{check.state}-{n}-{feedercheck.state}.feeder", feedercheck)
 
-        feeder = await client.call("feeder.adjust_pick_position", dict(position=(n, n * 2, n * 3)))
-        generated_output.save_numbered(f"{check.state}-{n}-{feeder.state}.feeder", feeder)
+        feedercheck = await client.call("feeder.adjust_pick_position", dict(position=(n, n * 2, n * 3)))
+        generated_output.save_numbered(f"{check.state}-{n}-{feedercheck.state}.feeder", feedercheck)
 
         await client.call("feeder.confirm_pick_position")
 
@@ -131,25 +135,32 @@ async def test_check_all_flow(
 
 @pytest.fixture
 def confirmed_feeders(
-    job_service: job.Service,
-    machine: IMachine,
+    feeders_service: feeders.Service,
+    photonio_stub: IPhotonIO,
 ):
-    feeders = list(job_service.get().feeders_for_preflight)
-    pstub.method(machine.initialize_feeders).return_value = {feeder.name: Ok(None) for feeder in feeders}
+    photonio_initialize_stub = pstub.method(photonio_stub.initialize)
+    photonio_initialize_stub.side_effect = None
+    photonio_initialize_stub.return_value = None
+
+    feeders = [f for f in feeders_service.photon.list() if f.is_enabled]
 
     for feeder in feeders:
-        feeder.is_initialized = True
-        feeder.is_confirmed = True
+        feeders_service.photon.check_presence(feeder.name)
+        feeders_service.photon.confirm(feeder.name)
+        assert feeder.is_ready
 
     return feeders
 
 
 @pytest.mark.asyncio
 async def test_skip_all_flow(
+    service: Service,
     client: rpc.TestClient,
-    confirmed_feeders: list[job.Feeder],
+    confirmed_feeders,
     generated_output: GeneratedOutputFixture,
 ):
+    service.reset()
+
     check = await client.call("feeders.start", result_type=Check)
     generated_output.save("optional", check)
 
@@ -169,7 +180,7 @@ async def test_skip_all_flow(
 @pytest.mark.asyncio
 async def test_optional_skip_individual_flow(
     client: rpc.TestClient,
-    confirmed_feeders: list[job.Feeder],
+    confirmed_feeders: list[feeders.PhotonFeeder],
     generated_output: GeneratedOutputFixture,
 ):
     check = await client.call("feeders.start", result_type=Check)
@@ -184,7 +195,7 @@ async def test_optional_skip_individual_flow(
     # Skip all three feeders individually.
     for n, name in enumerate(feeder.name for feeder in confirmed_feeders):
         feeder = await client.call("feeder.get", result_type=FeederCheck)
-        assert feeder.feeder.name == name
+        assert feeder.name == name
         assert feeder.is_optional is True
         generated_output.save(f"optional-{n}-{check.state}", feeder)
 
