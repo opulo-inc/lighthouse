@@ -32,7 +32,7 @@ class IReadOnlyService(Protocol):
 @dataclass(kw_only=True, slots=True)
 class Service:
     machine: Final[IMachine]
-    feeders_svc: Final[feeders.Service]
+    feeders: Final[feeders.Service]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -61,7 +61,7 @@ class Service:
             check.handle_feeder_done()
 
     def reset(self):
-        feeders = [feeder for feeder in self.feeders_svc.photon.list() if feeder.is_enabled]
+        feeders = [feeder for feeder in self.feeders.photon.list() if feeder.is_enabled]
         self._check = Check.create(feeders)
         self.notify()
 
@@ -72,7 +72,7 @@ class Service:
             check.start_checking_presence()
             self.notify()
 
-            present_feeders = self.feeders_svc.photon.check_presence_all()
+            present_feeders = self.feeders.photon.check_presence_all()
 
             check.finish_checking_presence(present_feeders)
 
@@ -125,7 +125,7 @@ class FeederService:
             check.start_checking_presence()
             self.notify()
 
-            result = self.parent.feeders_svc.photon.check_presence(feeder_name=check.name)
+            result = self.parent.feeders.photon.check_presence(feeder_name=check.name)
 
             check.finish_checking_presence(result)
             return check
@@ -134,7 +134,7 @@ class FeederService:
         with self._mut() as check:
             if check.feeder.position is None:
                 default = self.parent.machine.get_default_pick_position()
-                self.parent.feeders_svc.photon.set_config(
+                self.parent.feeders.photon.set_config(
                     check.name,
                     ConfigUpdates(
                         position=default,
@@ -153,7 +153,7 @@ class FeederService:
         with self._mut() as check:
             check.assert_can_adjust_pick_position()
 
-            self.parent.feeders_svc.photon.set_config(
+            self.parent.feeders.photon.set_config(
                 check.name,
                 ConfigUpdates(
                     position=position,
@@ -169,7 +169,7 @@ class FeederService:
         with self._mut() as check:
             check.confirm()
 
-            self.parent.feeders_svc.photon.confirm(check.name)
+            self.parent.feeders.photon.confirm(check.name)
 
             self.on_done.emit(check)
             self.notify()

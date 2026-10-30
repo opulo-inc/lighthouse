@@ -1,0 +1,9 @@
+{
+  "state": "not_present",
+  "name": "photon:4",
+  "is_present": false,
+  "is_confirmed": false,
+  "is_optional": false,
+  "is_done": false,
+  "outcome": "not_done"
+}

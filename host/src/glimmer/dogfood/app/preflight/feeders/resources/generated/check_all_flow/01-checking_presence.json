@@ -4,27 +4,7 @@
   "feeders": [
     {
       "state": "initial",
-      "feeder": {
-        "name": "photon:1",
-        "part": "R-0805-330R",
-        "position": [
-          50.0,
-          100.0,
-          5.0
-        ],
-        "rotation": 90.0,
-        "nozzle": "left",
-        "rotation_in_tape": 0.0,
-        "is_enabled": true,
-        "is_initialized": false,
-        "is_confirmed": false,
-        "has_valid_config": true,
-        "is_ready_for_preflight": true,
-        "is_ready_for_flight": false,
-        "type": "photon",
-        "photon_address": 1,
-        "feed_distance_mm": 4
-      },
+      "name": "photon:1",
       "is_present": false,
       "is_confirmed": false,
       "is_optional": false,
@@ -33,27 +13,7 @@
     },
     {
       "state": "initial",
-      "feeder": {
-        "name": "photon:3",
-        "part": "WS2812B",
-        "position": [
-          80.0,
-          100.0,
-          5.0
-        ],
-        "rotation": 0,
-        "nozzle": "right",
-        "rotation_in_tape": 180.0,
-        "is_enabled": true,
-        "is_initialized": false,
-        "is_confirmed": false,
-        "has_valid_config": true,
-        "is_ready_for_preflight": true,
-        "is_ready_for_flight": false,
-        "type": "photon",
-        "photon_address": 3,
-        "feed_distance_mm": 4
-      },
+      "name": "photon:3",
       "is_present": false,
       "is_confirmed": false,
       "is_optional": false,
@@ -62,27 +22,7 @@
     },
     {
       "state": "initial",
-      "feeder": {
-        "name": "photon:4",
-        "part": "74AHCT1G32",
-        "position": [
-          95.0,
-          100.0,
-          5.0
-        ],
-        "rotation": 0,
-        "nozzle": "left",
-        "rotation_in_tape": 180.0,
-        "is_enabled": true,
-        "is_initialized": false,
-        "is_confirmed": false,
-        "has_valid_config": true,
-        "is_ready_for_preflight": true,
-        "is_ready_for_flight": false,
-        "type": "photon",
-        "photon_address": 4,
-        "feed_distance_mm": 4
-      },
+      "name": "photon:4",
       "is_present": false,
       "is_confirmed": false,
       "is_optional": false,

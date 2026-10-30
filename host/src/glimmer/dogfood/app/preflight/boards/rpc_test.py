@@ -27,7 +27,6 @@ def machine() -> IMachine:
 @pytest.fixture
 def service(
     machine: IMachine,
-    example_job: job.Job,
     job_service: job.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:

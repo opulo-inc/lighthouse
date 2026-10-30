@@ -13,7 +13,6 @@ from glimmer.dogfood.app import preflight
 from glimmer.dogfood.app.checks import (
     measurement,
 )
-from glimmer.dogfood.app.feeders import IService as Feeders
 from glimmer.dogfood.app.preflight import (
     feeders,
     fiducial,
@@ -25,14 +24,14 @@ from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from . import check_machine_adapters as cma
 
 
-def create_machine(pnp: PickAndPlace, feeders: Feeders) -> preflight.Machine:
+def create_machine(pnp: PickAndPlace) -> preflight.Machine:
     return preflight.Machine(
         mechanical_home=cma.MechanicalHomeMachine(pnp=pnp),
         visual_home=cma.VisualHomeMachine(pnp=pnp),
         primary_nozzle=cma.PrimaryNozzleMachine(pnp=pnp),
         bottom_camera=cma.BottomCameraMachine(pnp=pnp),
         secondary_nozzle=cma.SecondaryNozzleMachine(pnp=pnp),
-        feeders=FeedersMachine(pnp=pnp, feeders=feeders),
+        feeders=FeedersMachine(pnp=pnp),
         boards=BoardsMachine(pnp=pnp),
         review=ReviewMachineService(pnp=pnp),
     )
@@ -41,11 +40,6 @@ def create_machine(pnp: PickAndPlace, feeders: Feeders) -> preflight.Machine:
 @dataclass(kw_only=True, frozen=True)
 class FeedersMachine(feeders.IMachine):
     pnp: PickAndPlace
-    feeders: Feeders
-
-    @override
-    def initialize_feeders(self, feeders):
-        return {feeder.name: result for feeder, result in self.feeders.initialize_all(feeders)}
 
     @override
     def get_default_pick_position(self):
@@ -62,10 +56,6 @@ class FeedersMachine(feeders.IMachine):
     @override
     def move_nozzle_to_safe_z(self, nozzle):
         self.pnp.move_safe_z()
-
-    @override
-    def check_feeder_presence(self, feeder):
-        return self.feeders.initialize(feeder)
 
 
 @dataclass(kw_only=True, frozen=True)

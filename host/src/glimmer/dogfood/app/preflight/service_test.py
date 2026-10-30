@@ -7,8 +7,7 @@ from __future__ import annotations
 import pytest
 
 from glimmer.common import protocol_stub as pstub
-from glimmer.dogfood.app import job, managed_images
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import feeders, job, managed_images, settings
 from glimmer.dogfood.common.wizard import Outcome, State, StepOutcome, StepState
 
 from .machine import Machine, create_machine_stub
@@ -26,12 +25,14 @@ def machine() -> Machine:
 def service(
     machine: Machine,
     job_service: job.Service,
-    settings_service: settingspkg.Service,
+    feeders_service: feeders.Service,
+    settings_service: settings.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
     svc = Service(
         machine=machine,
         job=job_service,
+        feeders=feeders_service,
         settings=settings_service,
         images=image_saver,
     )

@@ -58,8 +58,8 @@ def create_controllers(
         ro_ctx=create_child(ro_ctx, lambda svc: svc.secondary_nozzle),
     )
     yield from feeders.rpc.create_controllers(
-        ctx=create_child(ctx, lambda svc: svc.feeders),
-        ro_ctx=create_child(ro_ctx, lambda svc: svc.feeders),
+        ctx=create_child(ctx, lambda svc: svc.check_feeders),
+        ro_ctx=create_child(ro_ctx, lambda svc: svc.check_feeders),
     )
     yield from boards.rpc.create_controllers(
         ctx=create_child(ctx, lambda svc: svc.boards),

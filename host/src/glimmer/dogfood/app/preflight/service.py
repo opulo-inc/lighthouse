@@ -10,17 +10,17 @@ from enum import StrEnum
 from typing import Final, Protocol
 
 from glimmer.common.events import Emitter, Listen
-from glimmer.dogfood.app import job as jobpkg
-from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app import feeders, job, managed_images, settings
 from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.common.wizard import model as w
 from glimmer.dogfood.common.wizard import service as ws
 
 from . import (
     boards,
-    feeders,
     review,
+)
+from . import (
+    feeders as check_feeders,
 )
 from .machine import Machine
 
@@ -60,16 +60,17 @@ class IReadOnlyService(Protocol):
     primary_nozzle: Final[primary_nozzle.IReadOnlyService]
     bottom_camera: Final[bottom_camera.IReadOnlyService]
     secondary_nozzle: Final[secondary_nozzle.IReadOnlyService]
-    feeders: Final[feeders.IReadOnlyService]
+    check_feeders: Final[check_feeders.IReadOnlyService]
     boards: Final[boards.IReadOnlyService]
     review: Final[review.IReadOnlyService]
 
 
 @dataclass(kw_only=True)
 class Service:
-    settings: Final[settingspkg.Service]
+    settings: Final[settings.Service]
     machine: Final[Machine]
-    job: Final[jobpkg.Service]
+    feeders: Final[feeders.Service]
+    job: Final[job.Service]
     images: Final[managed_images.IWriter]
 
     on_changed: Final[Emitter[PreflightWizard]] = field(default_factory=Emitter, repr=False, init=False)
@@ -80,7 +81,7 @@ class Service:
     primary_nozzle: primary_nozzle.Service = field(init=False, repr=False)
     bottom_camera: bottom_camera.Service = field(init=False, repr=False)
     secondary_nozzle: secondary_nozzle.Service = field(init=False, repr=False)
-    feeders: feeders.Service = field(init=False, repr=False)
+    check_feeders: check_feeders.Service = field(init=False, repr=False)
     boards: boards.Service = field(init=False, repr=False)
     review: review.Service = field(init=False, repr=False)
 
@@ -109,9 +110,9 @@ class Service:
             settings=self.settings,
             images=self.images,
         )
-        self.feeders = feeders.Service(
+        self.check_feeders = check_feeders.Service(
             machine=self.machine.feeders,
-            job=self.job,
+            feeders=self.feeders,
         )
         self.boards = boards.Service(
             machine=self.machine.boards,
@@ -120,6 +121,7 @@ class Service:
         )
         self.review = review.Service(
             machine=self.machine.review,
+            feeders=self.feeders,
             settings=self.settings,
             job=self.job,
         )
@@ -130,7 +132,7 @@ class Service:
             StepName.PRIMARY_NOZZLE: self.primary_nozzle,
             StepName.BOTTOM_CAMERA: self.bottom_camera,
             StepName.SECONDARY_NOZZLE: self.secondary_nozzle,
-            StepName.FEEDERS: self.feeders,
+            StepName.FEEDERS: self.check_feeders,
             StepName.BOARDS: self.boards,
             StepName.REVIEW: self.review,
         }

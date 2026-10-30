@@ -154,7 +154,7 @@ class App:
 
             preflight_ = preflight.Service(
                 settings=settings_,
-                feeders_svc=feeders_,
+                feeders=feeders_,
                 machine=preflight_machine_adapters.create_machine(
                     pnp=self.pnp,
                     feeders=feeders_,

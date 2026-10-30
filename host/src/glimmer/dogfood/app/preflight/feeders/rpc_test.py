@@ -33,7 +33,7 @@ def service(
 ) -> Service:
     svc = Service(
         machine=machine,
-        feeders_svc=feeders_service,
+        feeders=feeders_service,
     )
     svc.reset()
     return svc

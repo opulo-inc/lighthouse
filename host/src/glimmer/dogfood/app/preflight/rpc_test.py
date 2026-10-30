@@ -9,7 +9,7 @@ from collections.abc import AsyncGenerator
 import pytest
 import pytest_asyncio
 
-from glimmer.dogfood.app import job, managed_images, service_context
+from glimmer.dogfood.app import feeders, job, managed_images, service_context
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.checks import mechanical_home
 from glimmer.dogfood.common import rpc
@@ -28,6 +28,7 @@ def machine() -> Machine:
 def service(
     machine: Machine,
     job_service: job.Service,
+    feeders_service: feeders.Service,
     settings_service: settingspkg.Service,
     image_saver: managed_images.WriterStub,
 ) -> Service:
@@ -35,6 +36,7 @@ def service(
         machine=machine,
         job=job_service,
         settings=settings_service,
+        feeders=feeders_service,
         images=image_saver,
     )
     svc.start()
