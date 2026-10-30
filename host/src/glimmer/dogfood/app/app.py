@@ -26,10 +26,11 @@ from . import (
     flight,
     flight_machine_adapter,
     job,
-    jobs,
     managed_images,
     preflight,
     preflight_machine_adapters,
+    projects,
+    session,
     settings,
     setup_wizard,
     setup_wizard_machine_adapters,
@@ -42,9 +43,10 @@ class Services:
     settings: Final[settings.Service]
     setup_wizard: Final[setup_wizard.Service]
     images: Final[managed_images.Store]
-    jobs: Final[jobs.Service]
+    projects: Final[projects.Service]
     job: Final[job.Service]
-    feeders: Final[feeders.IService]
+    feeders: Final[feeders.Service]
+    session: Final[session.Service]
     preflight: Final[preflight.Service]
     flight: Final[flight.Service]
     autopilot: Final[flight.Autopilot]
@@ -55,7 +57,7 @@ class ReadOnlyServices(Protocol):
     settings: Final[settings.IReadOnlyService]
     setup_wizard: Final[setup_wizard.IReadOnlyService]
     images: Final[managed_images.IReader]
-    jobs: Final[jobs.IReadOnlyService]
+    projects: Final[projects.IReadOnlyService]
     job: Final[job.IReadOnlyService]
     preflight: Final[preflight.IReadOnlyService]
     flight: Final[flight.IReadOnlyService]
@@ -133,38 +135,38 @@ class App:
                 images=images,
             )
 
-            jobs_ = jobs.Service.create_with_file_store(self.app_paths.config)
+            projects_ = projects.Service.create_with_file_storage(self.app_paths.config)
 
-            current_job = job.Service.create_with_initial_job(
+            job_ = job.Service.create_with_initial_job(
                 job=job.Job(),
-                persistence=jobs_,
             )
 
             feeders_ = feeders.Service.create(
-                drivers=(
-                    feeders.DogtreatDriver(),
-                    feeders.PhotonDriver(
-                        photonio=self.machineio.photonio(),
-                    ),
-                )
+                job=job_,
+                photonio=self.machineio.photonio(),
+            )
+
+            session_ = session.Service(
+                projects=projects_,
+                job=job_,
+                feeders=feeders_,
             )
 
             preflight_ = preflight.Service(
                 settings=settings_,
+                feeders_svc=feeders_,
                 machine=preflight_machine_adapters.create_machine(
                     pnp=self.pnp,
                     feeders=feeders_,
                 ),
-                job=current_job,
+                job=job_,
                 images=images,
             )
 
             flight_ = flight.Service(
-                machine=flight_machine_adapter.Machine(
-                    pnp=self.pnp,
-                    feeders=feeders_,
-                ),
-                job=current_job,
+                feeders=feeders_,
+                machine=flight_machine_adapter.Machine(pnp=self.pnp),
+                job=job_,
                 images=images,
             )
 
@@ -175,18 +177,20 @@ class App:
             flight_report_ = flight_report.Service(
                 root=self.app_paths.state / "flight_reports",
                 settings=settings_,
-                job=current_job,
+                job=job_,
                 images=images,
                 flight=flight_,
+                feeders=feeders_,
             )
 
             self._services = Services(
                 settings=settings_,
                 images=images,
                 setup_wizard=setup_wizard_,
-                job=current_job,
-                jobs=jobs_,
+                job=job_,
+                projects=projects_,
                 feeders=feeders_,
+                session=session_,
                 preflight=preflight_,
                 flight=flight_,
                 autopilot=autopilot_,
@@ -274,7 +278,7 @@ class App:
     def _set_initial_mode(self):
         with self.context() as svcs:
             if svcs.settings.has_settings_file():
-                self._change_mode(Mode.MANAGE_JOBS)
+                self._change_mode(Mode.MANAGE_PROJECTS)
             else:
                 self.log.warning("no settings file found, starting setup wizard...")
                 self.start_setup_wizard()
@@ -283,21 +287,21 @@ class App:
         yield
         with self.context() as svcs:
             job = svcs.job.get()
-            self.log.info(f"saving job '{job.name}' before exiting...")
-            svcs.job.save()
+            self.log.info(f"saving project '{job.name}' before exiting...")
+            svcs.session.save()
 
     def reload_config(self):
         self.log.info("reloading settings & job...")
         with self.context() as svcs:
             svcs.settings.reload_and_apply()
-            svcs.job.reload()
+            svcs.session.reload()
         self.log.success("done reloading")
 
     def edit_settings(self):
         """Moves the app into edit settings mode."""
         self.get_state().mode.assert_in(
             Mode.EDIT_SETTINGS,
-            Mode.MANAGE_JOBS,
+            Mode.MANAGE_PROJECTS,
             Mode.SETUP_WIZARD,
             Mode.EDIT_JOB,
         )
@@ -308,7 +312,7 @@ class App:
             self.get_state().mode.assert_in(
                 Mode.INITIALIZING,
                 Mode.EDIT_SETTINGS,
-                Mode.MANAGE_JOBS,
+                Mode.MANAGE_PROJECTS,
                 # Note: Setup wizard can always be restarted
                 Mode.SETUP_WIZARD,
             )
@@ -317,19 +321,19 @@ class App:
 
             svcs.setup_wizard.start()
 
-    def manage_jobs(self):
-        """Saves the current job and move the app back to manage jobs mode."""
-        self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_JOBS, Mode.EDIT_SETTINGS)
+    def manage_projects(self):
+        """Saves the current project and move the app back to manage projects mode."""
         with self.context() as svcs:
-            svcs.job.save()
-        self._change_mode(Mode.MANAGE_JOBS)
+            self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_PROJECTS, Mode.EDIT_SETTINGS)
+            svcs.session.save()
+            self._change_mode(Mode.MANAGE_PROJECTS)
 
     def load_job(self, name: str):
         """Loads a job and moves the app into edit mode."""
-        self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_JOBS)
         with self.context() as svcs:
-            svcs.job.load(name)
-        self._change_mode(Mode.EDIT_JOB)
+            self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_PROJECTS)
+            svcs.session.load(name)
+            self._change_mode(Mode.EDIT_JOB)
 
     def start_preflight(self):
         with self.context() as svcs:
@@ -371,13 +375,13 @@ class App:
         # app as if preflight had already been run, without actually running a flight.
 
         # Initialize and confirm all feeders
-        job_ = self._services.job.get()
-        for feeder in job_.feeders.values():
-            self._services.feeders.initialize(feeder)
-            feeder.is_initialized = True
-            feeder.is_confirmed = True
-
-        self._services.job.update(job_)
+        self._services.feeders.photon.check_presence_all()
+        for feeder in self._services.feeders.list_enabled():
+            match feeder:
+                case feeders.PhotonFeeder():
+                    self._services.feeders.photon.confirm(feeder.name)
+                case _:
+                    pass
 
         # Setup pnp state
         self.pnp.set_homed()
