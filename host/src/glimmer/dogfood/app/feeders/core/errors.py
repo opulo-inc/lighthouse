@@ -9,12 +9,7 @@ class FeederError(Exception):
     pass
 
 
-class NoDriverError(FeederError):
-    def __init__(self, feeder_name: str, feeder_type: str):
-        super().__init__(f"No driver found for feeder {feeder_name!r} of type {feeder_type!r}")
-
-
-class NoFeederError(FeederError):
+class NoFeederForPartError(FeederError):
     def __init__(self, part_name: str):
         super().__init__(f"No feeder found for part {part_name!r}")
 
@@ -24,9 +19,19 @@ class NotEnabledError(FeederError):
         super().__init__(f"Feeder {feeder_name!r} is not enabled")
 
 
-class InvalidConfigurationError(FeederError):
+class NotPresentError(FeederError):
+    def __init__(self, feeder_name: str):
+        super().__init__(f"Feeder {feeder_name!r} is not present")
+
+
+class InvalidConfigError(FeederError):
     def __init__(self, feeder_name: str, message: str):
         super().__init__(f"Feeder {feeder_name!r} has invalid configuration: {message}")
+
+
+class NotReadyError(FeederError):
+    def __init__(self, feeder_name: str):
+        super().__init__(f"Feeder {feeder_name!r} is not ready")
 
 
 class DriverError(FeederError):
