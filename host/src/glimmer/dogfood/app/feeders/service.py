@@ -4,48 +4,103 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
-from typing import Final, override
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
 
-from glimmer.common.result import Err, Ok, Result
-from glimmer.dogfood.app.job import Feeder
+from glimmer.common.events import Emitter, Listen
+from glimmer.common.geometry import Vec3
+from glimmer.common.result import Err, Ok, Result, unwrap
+from glimmer.dogfood.app import job
 
-from . import errors
-from .types import IDriver, IService
+from . import photon, strip
+from .core import errors
+
+type FeederService = photon.Service | strip.Service
+type Feeder = photon.PhotonFeeder | strip.StripFeeder
+
+
+class IReadOnlyService(Protocol):
+    on_changed: Listen[Sequence[Feeder]]
+
+    def list(self) -> Sequence[Feeder]: ...
 
 
 @dataclass(kw_only=True, slots=True)
-class Service(IService):
-    drivers: Final[Sequence[IDriver]]
+class Service:
+    job: job.Service
+    photon: photon.Service
+    strip: strip.Service
+
+    on_changed: Emitter[Sequence[Feeder]] = field(default_factory=Emitter, repr=False)
+
+    def __post_init__(self):
+        self.photon.on_changed(lambda _: self._notify())
+        self.strip.on_changed(lambda _: self._notify())
 
     @classmethod
-    def create(cls, drivers: Iterable[IDriver]) -> Service:
-        return cls(drivers=list(drivers))
+    def create(cls, job: job.Service, photonio: photon.IPhotonIO) -> Service:
+        return cls(
+            job=job,
+            photon=photon.Service(io=photonio, job=job),
+            strip=strip.Service(job=job),
+        )
 
-    def _get_driver(self, feeder: Feeder) -> Result[IDriver, errors.NoDriverError]:
-        for driver in self.drivers:
-            if driver.supports(feeder):
-                return Ok(driver)
+    def _notify(self):
+        self.on_changed.emit(self.list())
 
-        return Err(errors.NoDriverError(feeder.name, feeder.type))
+    def list(self) -> Sequence[Feeder]:
+        feeders: list[Feeder] = []
+        for svc in (self.photon, self.strip):
+            feeders.extend(svc.list())
+        return feeders
 
-    @override
-    def initialize_all(self, feeders):
-        return [(feeder, self.initialize(feeder)) for feeder in feeders]
+    def list_enabled(self) -> Sequence[Feeder]:
+        return [f for f in self.list() if f.is_enabled]
 
-    @override
-    def initialize(self, feeder):
-        match self._get_driver(feeder):
+    def list_ready(self) -> Sequence[Feeder]:
+        return [f for f in self.list() if f.is_ready]
+
+    def list_by_part(self, part_name: str, *, ready_only=True) -> Sequence[Feeder]:
+        return [f for f in self.list() if f.part == part_name and (not ready_only or f.is_ready)]
+
+    def replace_all(self, feeders: Sequence[Feeder]):
+        self.photon.remove_all()
+        self.strip.remove_all()
+
+        for feeder in feeders:
+            match feeder:
+                case photon.PhotonFeeder():
+                    self.photon.add(feeder)
+                case strip.StripFeeder():
+                    self.strip.add(feeder)
+
+    def _lookup(self, feeder_name: str) -> Result[tuple[FeederService, Feeder], errors.FeederError]:
+        for svc in (self.photon, self.strip):
+            if feeder := svc.get(feeder_name):
+                return Ok((svc, feeder))
+
+        return Err(errors.FeederError(f"feeder {feeder_name} not found"))
+
+    def get(self, feeder_name: str) -> Feeder:
+        _, feeder = unwrap(self._lookup(feeder_name))
+        return feeder
+
+    def feeder_for_part(self, part_name: str) -> Result[Feeder, errors.NoFeederForPartError]:
+        for feeder in self.list_by_part(part_name, ready_only=True):
+            return Ok(feeder)
+        return Err(errors.NoFeederForPartError(part_name))
+
+    def feed(self, feeder_name: str):
+        match self._lookup(feeder_name):
             case Err() as err:
                 return err
-            case Ok(driver):
-                return driver.initialize(feeder)
+            case Ok((svc, feeder)):
+                return svc.feed(feeder.name)
 
-    @override
-    def feed(self, feeder):
-        match self._get_driver(feeder):
+    def correct_last_pick_position(self, feeder_name: str, position: Vec3):
+        match self._lookup(feeder_name):
             case Err() as err:
                 return err
-            case Ok(driver):
-                return driver.feed(feeder)
+            case Ok((svc, feeder)):
+                return svc.correct_last_pick_position(feeder.name, position)

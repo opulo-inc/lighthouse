@@ -2,31 +2,24 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .dogtreat import DogtreatDriver
-from .errors import (
-    FeederError,
-    InvalidConfigurationError,
-    NoDriverError,
-    NoFeederError,
-    NotEnabledError,
-)
-from .photon import PhotonDriver
-from .service import Service
-from .types import FeedInfo, FeedResult, IDriver, InitializeResult, IService, ResolveFeederResult
+from __future__ import annotations
+
+from . import photon, strip
+from .core import FeedInfo, FeedResult, errors
+from .core.errors import FeederError
+from .photon import PhotonFeeder
+from .service import Feeder, Service
+from .strip import StripFeeder
 
 __all__ = [
-    "DogtreatDriver",
     "FeedInfo",
     "FeedResult",
+    "Feeder",
     "FeederError",
-    "IDriver",
-    "IService",
-    "InitializeResult",
-    "InvalidConfigurationError",
-    "NoDriverError",
-    "NoFeederError",
-    "NotEnabledError",
-    "PhotonDriver",
-    "ResolveFeederResult",
+    "PhotonFeeder",
     "Service",
+    "StripFeeder",
+    "errors",
+    "photon",
+    "strip",
 ]
