@@ -313,8 +313,8 @@ class App:
             svcs.session.save()
             self._change_mode(Mode.MANAGE_PROJECTS)
 
-    def load_job(self, name: str):
-        """Loads a job and moves the app into edit mode."""
+    def load_project(self, name: str):
+        """Loads a project and moves the app into edit mode."""
         with self.context() as svcs:
             self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.MANAGE_PROJECTS)
             svcs.session.load(name)

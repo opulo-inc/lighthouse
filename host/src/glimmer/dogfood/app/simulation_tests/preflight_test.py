@@ -24,7 +24,7 @@ from .conftest import Context, ContextFixtureReturn
 @pytest_asyncio.fixture
 async def context(context: Context) -> ContextFixtureReturn:
     context.load_config("ring-light-two")
-    context.app.load_job("job")
+    context.app.load_project("job")
     yield context
 
 

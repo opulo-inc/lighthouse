@@ -41,12 +41,12 @@ class AppController:
         self.app.start_setup_wizard()
 
     @rpc.method
-    def manage_jobs(self) -> None:
+    def manage_projects(self) -> None:
         self.app.manage_projects()
 
     @rpc.method
-    def load_job(self, name: str) -> None:
-        self.app.load_job(name)
+    def load_project(self, name: str) -> None:
+        self.app.load_project(name)
 
     @rpc.method
     def start_preflight(self) -> None:

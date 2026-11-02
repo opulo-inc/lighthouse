@@ -27,7 +27,7 @@ from .conftest import Context
 @pytest.fixture
 def context(context: Context) -> Context:
     context.load_config("ring-light-two")
-    context.app.load_job("job")
+    context.app.load_project("job")
     context.setup_flight()
     return context
 
@@ -323,7 +323,7 @@ async def test_checked(
     onfail: OnFailFixture,
 ):
     context.load_config(name)
-    context.app.load_job("job")
+    context.app.load_project("job")
     context.setup_flight()
     client = context.client
 
