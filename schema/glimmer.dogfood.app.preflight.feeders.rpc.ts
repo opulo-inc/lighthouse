@@ -5,36 +5,18 @@
  * Generated from: host/src/glimmer/dogfood/app/preflight/feeders/rpc.py
  */
 
-import type { Angle } from './glimmer.common.geometry.angle';
-import type { Vec2 } from './glimmer.common.geometry.vec2';
-import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { DogtreatFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { Feeder } from './glimmer.dogfood.app.job.rpc';
-import type { PhotonFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { StripFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { TrayFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { UnknownFeeder } from './glimmer.dogfood.app.job.rpc';
 import type { FeederState } from './glimmer.dogfood.app.preflight.feeders.model';
 import type { State } from './glimmer.dogfood.app.preflight.feeders.model';
 import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 
 export type {
-    Angle,
-    Vec2,
-    Vec3,
-    DogtreatFeeder,
-    Feeder,
-    PhotonFeeder,
-    StripFeeder,
-    TrayFeeder,
-    UnknownFeeder,
     FeederState,
     State,
     StepOutcome,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:158 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:142 */
 export interface Check {
     state: State;
     current_feeder: string | null;
@@ -47,10 +29,10 @@ export interface Check {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:183 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:167 */
 export interface FeederCheck {
     state: FeederState;
-    feeder: Feeder;
+    name: string;
     is_present: boolean;
     is_confirmed: boolean;
     is_optional: boolean;

@@ -5,68 +5,28 @@
  * Generated from: host/src/glimmer/dogfood/app/preflight/review/rpc.py
  */
 
-import type { Angle } from './glimmer.common.geometry.angle';
-import type { Vec2 } from './glimmer.common.geometry.vec2';
 import type { Vec3 } from './glimmer.common.geometry.vec3';
-import type { Board } from './glimmer.dogfood.app.job.rpc';
-import type { DogtreatFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { Feeder } from './glimmer.dogfood.app.job.rpc';
-import type { Fiducial } from './glimmer.dogfood.app.job.rpc';
-import type { Job } from './glimmer.dogfood.app.job.rpc';
-import type { Part } from './glimmer.dogfood.app.job.rpc';
-import type { PhotonFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { Placement } from './glimmer.dogfood.app.job.rpc';
-import type { StripFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { TrayFeeder } from './glimmer.dogfood.app.job.rpc';
-import type { UnknownFeeder } from './glimmer.dogfood.app.job.rpc';
 import type { State } from './glimmer.dogfood.app.preflight.review.model';
 import type { View } from './glimmer.dogfood.app.preflight.review.model';
-import type { ViewableItemKey } from './glimmer.dogfood.app.preflight.review.model';
+import type { ViewableItem } from './glimmer.dogfood.app.preflight.review.model';
 import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 
 export type {
-    Angle,
-    Vec2,
     Vec3,
-    Board,
-    DogtreatFeeder,
-    Feeder,
-    Fiducial,
-    Job,
-    Part,
-    PhotonFeeder,
-    Placement,
-    StripFeeder,
-    TrayFeeder,
-    UnknownFeeder,
     State,
     View,
-    ViewableItemKey,
+    ViewableItem,
     StepOutcome,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:71 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:59 */
 export interface Check {
-    job: Job;
     state: State;
-    current_view: View | null;
-    current_key: ViewableItemKey | null;
-    current_item: "visual_home" | "bottom_camera" | Feeder | Fiducial | Placement | null;
-    settings: CalibrationSettings;
+    view: View | null;
+    item: ViewableItem | null;
+    position: Vec3 | null;
     is_done: boolean;
     outcome: StepOutcome;
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:110 */
-export interface CalibrationSettings {
-    nominal_homing_fiducial_position: Vec2;
-    bottom_camera_position: Vec2;
-    bottom_camera_pixels_per_mm: number;
-    bottom_camera_focal_z: number;
-    left_nozzle_offset: Vec2;
-    right_nozzle_offset: Vec2;
-    workplane_z: number;
 }
 

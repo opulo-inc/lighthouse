@@ -17,5 +17,5 @@ export type State =
 export type View = "head" | "left" | "right";
 
 
-export type ViewableItemKey = ["visual_home", View] | ["bottom_camera", View] | ["feeder", string, View] | ["fiducial", string, string, View] | ["placement", string, string, View];
+export type ViewableItem = "visual_home" | "bottom_camera" | ["feeder", string] | ["fiducial", string, string] | ["placement", string, string];
 
