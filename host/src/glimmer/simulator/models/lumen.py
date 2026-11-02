@@ -12,7 +12,9 @@ from glimmer.common.dataclasses_ext import reset_fields
 from glimmer.common.geometry import (
     Angle,
     AngleOrDegrees,
+    BBox2,
     BBox3,
+    OBBox2,
     TupleXY,
     TupleXYR,
     Vec2,
@@ -20,14 +22,13 @@ from glimmer.common.geometry import (
     Vec3,
     Vec3Like,
 )
-from glimmer.common.geometry.bbox2 import BBox2
-from glimmer.common.geometry.obbox2 import OBBox2
 
 from .board import Board, BoardDefinition
 from .camera import Camera
 from .nozzle import Nozzle
 from .part import Part, PartDefinition
 from .photon import Photon
+from .strip_feeder import StripFeeders
 from .types import TupleRGBA8, TupleXYZAB
 
 
@@ -80,6 +81,7 @@ class Lumen:
 
     # Feeders
     photon: Photon = field(init=False)
+    strip_feeders: StripFeeders = field(init=False)
 
     # History
     movement_history: list[TupleXYZAB] = field(default_factory=list)
@@ -100,6 +102,14 @@ class Lumen:
                 rotation=rotation,
             ),
         )
+        self.strip_feeders = StripFeeders(
+            spawn_part_=lambda definition, xyz, rotation: self.add_part(
+                definition=definition,
+                position=xyz.xy,
+                z_top=xyz.z,
+                rotation=rotation,
+            ),
+        )
 
     def reset(self):
         reset_fields(self)
@@ -107,8 +117,10 @@ class Lumen:
             self.left_nozzle,
             self.right_nozzle,
             self.photon,
+            self.strip_feeders,
         ):
             m.reset()
+
         # NOTE: Is is possible that something is keeping references to the replaced instances here, in which case,
         # they'll fall out of sync. We could implement reset() on these, but it doesn't seem worth it yet.
         self.top_camera = Camera.create_top(self.xy)

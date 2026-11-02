@@ -10,6 +10,7 @@ from .nozzle import Nozzle
 from .part import Part
 from .part_definition import PartDefinition
 from .photon import Photon, PhotonFeeder
+from .strip_feeder import StripFeeder, StripFeeders
 from .types import TupleRGBA8, TupleXYZAB
 
 __all__ = [
@@ -22,6 +23,8 @@ __all__ = [
     "PartDefinition",
     "Photon",
     "PhotonFeeder",
+    "StripFeeder",
+    "StripFeeders",
     "TupleRGBA8",
     "TupleXYZAB",
 ]

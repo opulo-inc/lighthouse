@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.pnp import reference_data
+from glimmer.simulator.models import StripFeeder
 from glimmer.simulator.simulator import Simulator
 from glimmer.vision.image_grid_chart import ImageGridChart
 
@@ -201,6 +202,41 @@ def render_grab_and_drop_example():
     chart.draw().save("grab-and-drop.png")
 
 
+def render_strip_feeder_example():
+    sim = Simulator()
+    v, m = sim.visualizer, sim.lumen
+
+    m.top_camera.pixels_per_mm = 15
+    m.move_xy((100, 100))
+
+    m.strip_feeders.add(
+        StripFeeder(
+            xyz=Vec3(m.xy() - Vec2(10, 0), m.workplane_z),
+            rotation=15,
+            part="LED_0603_1608Metric",
+            minor_step=Vec2(0, -4),
+            total=5,
+        )
+    )
+
+    m.strip_feeders.add(
+        StripFeeder(
+            mode="tray",
+            xyz=Vec3(m.xy() + Vec2(10, 0), m.workplane_z),
+            rotation=90,
+            part="QFN-12-1EP_3x3mm_P0.5mm_EP1.65x1.65mm",
+            minor_step=Vec2(4, 0),
+            major_step=Vec2(0, -4),
+            total=10,
+            stride=5,
+        )
+    )
+
+    rendered = v.render_top()
+
+    rendered.save("strip-feeder.png")
+
+
 def main():
     render_datum_board_example()
     render_overview_example()
@@ -212,6 +248,7 @@ def main():
     render_board_with_parts_example()
     render_profile_example()
     render_grab_and_drop_example()
+    render_strip_feeder_example()
 
 
 if __name__ == "__main__":

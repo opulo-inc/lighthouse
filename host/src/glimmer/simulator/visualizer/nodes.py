@@ -12,7 +12,7 @@ from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
-from glimmer.simulator.models import Board, Lumen, Nozzle, Part
+from glimmer.simulator.models import Board, Lumen, Nozzle, Part, PartDefinition, StripFeeder
 from glimmer.vision import Drawing
 
 from .helpers import draw_image_upright, is_visible_in_profile
@@ -478,4 +478,92 @@ class PartNode(Node):
         drawing.context.save()
         drawing.context.transform(*pose.to_affine())
         drawing.draw_rect(bb, stroke_color=color, thickness=0.1)
+        drawing.context.restore()
+
+
+@dataclass(kw_only=True)
+class WorkspaceStripFeedersNode(Node):
+    def _strip_feeder_nodes(self):
+        for feeder in self.state.strip_feeders.feeders:
+            yield StripFeederNode(state=self.state, feeder=feeder)
+
+    @override
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        for node in self._strip_feeder_nodes():
+            node.draw(drawing=drawing, view=view)
+
+
+@dataclass(kw_only=True)
+class StripFeederNode(Node):
+    feeder: ValueOrFn[StripFeeder | None]
+
+    @override
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        if view == "bottom":
+            return
+
+        if not (feeder := self.reify(self.feeder)):
+            return
+
+        color = colormaps.nth(colormaps.qualitative_light(), 10)
+        color2 = colormaps.nth(colormaps.qualitative_light(), 11)
+        color3 = colormaps.nth(colormaps.qualitative_light(), 12)
+
+        drawing.draw_reticle(
+            *feeder.xyz.xy,
+            radius=2,
+            direction=feeder.rotation,
+            feature_size=0.3,
+            stroke_color=color,
+            thickness=0.1,
+        )
+
+        if (part := feeder.part) is None:
+            return
+
+        definition = PartDefinition.create(part)
+
+        part_size = Vec2(definition.width, definition.height)
+        part_size_padded = part_size + Vec2(2, 2)
+
+        parts_bbox = BBox2.create_center_and_size(
+            feeder.nth_offset(0),
+            part_size_padded,
+        ) + BBox2.create_center_and_size(
+            feeder.nth_offset(feeder.total - 1),
+            part_size_padded,
+        )
+
+        drawing.context.save()
+        drawing.context.translate(*feeder.xyz.xy)
+        drawing.context.rotate(Angle(degrees=feeder.rotation).radians)
+
+        drawing.draw_rect(parts_bbox, fill_color="#ccc", stroke_color=color, thickness=0.1)
+
+        for n in range(feeder.total):
+            drawing.draw_rect(
+                BBox2.create_center_and_size(
+                    feeder.nth_offset(n),
+                    part_size_padded,
+                ),
+                fill_color="#aaa",
+            )
+
+        drawing.draw_arrow(
+            (0, 0),
+            feeder.minor_step,
+            1,
+            thickness=0.1,
+            stroke_color=color2,
+        )
+
+        if feeder.mode == "tray":
+            drawing.draw_arrow(
+                (0, 0),
+                feeder.major_step,
+                1,
+                thickness=0.1,
+                stroke_color=color3,
+            )
+
         drawing.context.restore()
