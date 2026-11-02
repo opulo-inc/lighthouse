@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export * from "./manage-jobs";
+export * from "./manage-projects";

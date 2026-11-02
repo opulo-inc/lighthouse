@@ -29,11 +29,11 @@ export const actions = {
     async startSetupWizard() {
         return await mutate("start_setup_wizard");
     },
-    async manageJobs() {
-        return await mutate("manage_jobs");
+    async manageProjects() {
+        return await mutate("manage_projects");
     },
-    async loadJob(name: string) {
-        return await mutate("load_job", { name });
+    async loadProject(name: string) {
+        return await mutate("load_project", { name });
     },
     async startPreflight() {
         return await mutate("start_preflight");

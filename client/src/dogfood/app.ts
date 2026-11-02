@@ -15,8 +15,8 @@ import { connectionStatus, createWebSocket, Meta } from "@glimmer/rpc";
 import appStyles from "./app.styles";
 import "./flight";
 import "./job";
-import "./jobs";
 import "./preflight";
+import "./projects";
 import "./settings";
 import "./setup-wizard";
 import { actions, store, type Mode } from "./stores/app";
@@ -71,16 +71,16 @@ export class GlDogfoodApp extends GlimmerElement {
                 ?selected=${_mode === "edit_job"}
                 ?disabled=${!["edit_job"].includes(_mode)}></gl-activity-bar-item>
             <gl-activity-bar-item
-                value="manage_jobs"
+                value="manage_projects"
                 icon="folder"
-                ?selected=${_mode === "manage_jobs"}
-                ?disabled=${!["edit_job", "manage_jobs", "edit_settings"].includes(_mode)}></gl-activity-bar-item>
+                ?selected=${_mode === "manage_projects"}
+                ?disabled=${!["edit_job", "manage_projects", "edit_settings"].includes(_mode)}></gl-activity-bar-item>
             <gl-activity-bar-item
                 value="edit_settings"
                 slot="end"
                 icon="settings"
                 ?selected=${_mode === "edit_settings" || _mode === "setup_wizard"}
-                ?disabled=${!["setup_wizard", "edit_settings", "manage_jobs", "edit_job"].includes(
+                ?disabled=${!["setup_wizard", "edit_settings", "manage_projects", "edit_job"].includes(
                     _mode,
                 )}></gl-activity-bar-item>
         </gl-activity-bar>`;
@@ -102,8 +102,8 @@ export class GlDogfoodApp extends GlimmerElement {
                 return html`<div>Initializing...</div>`;
             case "edit_settings":
                 return html`<df-settings></df-settings>`;
-            case "manage_jobs":
-                return html`<df-manage-jobs></df-manage-jobs>`;
+            case "manage_projects":
+                return html`<df-manage-projects></df-manage-projects>`;
             case "edit_job":
                 return html`<df-setup-job></df-setup-job>`;
             case "preflight":
@@ -128,8 +128,8 @@ export class GlDogfoodApp extends GlimmerElement {
         switch (selected) {
             case "edit_job":
                 return;
-            case "manage_jobs":
-                return await actions.manageJobs();
+            case "manage_projects":
+                return await actions.manageProjects();
             case "edit_settings":
                 return await actions.editSettings();
             default:

@@ -6,17 +6,17 @@
 
 import { create } from "@glimmer/rpc/controller";
 
-import { type JobList } from "./schema";
+import { type ProjectsList } from "./schema";
 
-const { store, query, mutate } = create<JobList>("jobs", {
+const { store, query, mutate } = create<ProjectsList>("projects", {
     items: [],
 });
 
 export { store };
 
 export const actions = {
-    async get(): Promise<JobList> {
-        return await query<JobList>("get");
+    async list(): Promise<ProjectsList> {
+        return await query<ProjectsList>("list");
     },
     async delete(name: string) {
         return await mutate("delete", { name });

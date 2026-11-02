@@ -16,7 +16,7 @@ import { actions as appActions } from "../stores/app";
 import { actions, store } from "./store";
 
 @element
-export class DfManageJobs extends GlimmerElement {
+export class DfManageProjects extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles];
 
     @watch(store.leaves.items)
@@ -27,12 +27,12 @@ export class DfManageJobs extends GlimmerElement {
 
         return html`<gl-tab-group>
             <gl-workbench-header>
-                <span slot="title">Jobs</span>
+                <span slot="title">Projects</span>
                 <gl-button slot="actions" variant="primary" icon="upload_file" @click=${this._handleImportClick}>
                     Import
                 </gl-button>
             </gl-workbench-header>
-            <gl-stack grow="1" padding="3" spacing="5"> ${this._renderJobsTable(_items)} </gl-stack>
+            <gl-stack grow="1" padding="3" spacing="5"> ${this._renderProjectsTable(_items)} </gl-stack>
         </gl-tab-group>`;
     }
 
@@ -56,9 +56,9 @@ export class DfManageJobs extends GlimmerElement {
         }
     };
 
-    private _renderJobsTable(items: string[]) {
+    private _renderProjectsTable(items: string[]) {
         const rows = items.map((name) => {
-            return html` <tr class="job">
+            return html` <tr class="project">
                 <td>${name}</td>
                 <td align="right">
                     <gl-button-group spacing="1">
@@ -66,36 +66,36 @@ export class DfManageJobs extends GlimmerElement {
                             title="Delete"
                             action
                             variant="danger"
-                            data-job-name="${name}"
-                            name="job.delete"
+                            data-project-name="${name}"
+                            name="project.delete"
                             icon="delete"></gl-button>
                         <gl-button
                             title="Rename"
                             action
                             variant="primary"
-                            data-job-name="${name}"
-                            name="job.rename"
+                            data-project-name="${name}"
+                            name="project.rename"
                             icon="save_as"></gl-button>
                         <gl-button
                             title="Duplicate"
                             action
                             variant="primary"
-                            data-job-name="${name}"
-                            name="job.duplicate"
+                            data-project-name="${name}"
+                            name="project.duplicate"
                             icon="file_copy"></gl-button>
                         <gl-button
                             title="Export"
                             action
                             variant="primary"
-                            data-job-name="${name}"
-                            name="job.export"
+                            data-project-name="${name}"
+                            name="project.export"
                             icon="download"></gl-button>
                         <gl-button
                             title="Load"
                             action
                             variant="accent"
-                            data-job-name="${name}"
-                            name="job.load"
+                            data-project-name="${name}"
+                            name="project.load"
                             icon="file_open"></gl-button>
                     </gl-button-group>
                 </td>
@@ -116,71 +116,71 @@ export class DfManageJobs extends GlimmerElement {
     private async _handleTableAction({
         source: {
             name: action,
-            dataset: { jobName },
+            dataset: { projectName },
         },
     }: ButtonClickEvent) {
-        if (!jobName) return;
+        if (!projectName) return;
         switch (action) {
-            case "job.load":
-                await appActions.loadJob(jobName);
+            case "project.load":
+                await appActions.loadProject(projectName);
                 break;
-            case "job.delete":
+            case "project.delete":
                 if (
-                    await confirm(`Are you sure you want to permanently delete ${jobName}?`, {
+                    await confirm(`Are you sure you want to permanently delete ${projectName}?`, {
                         icon: "warning",
                         confirmVariant: "danger",
                         confirmText: "Delete",
                     })
                 ) {
-                    await actions.delete(jobName);
+                    await actions.delete(projectName);
                 }
                 break;
-            case "job.rename":
+            case "project.rename":
                 {
                     const result = await prompt(
                         html`
-                            <gl-field label="Enter a new name for ${jobName}:">
-                                <gl-text-input name="name" value="${jobName}"></gl-text-input>
+                            <gl-field label="Enter a new name for ${projectName}:">
+                                <gl-text-input name="name" value="${projectName}"></gl-text-input>
                             </gl-field>
                         `,
                         {
-                            label: "Rename job",
+                            label: "Rename project",
                             submitText: "Rename",
                         },
                     );
                     if (result.outcome === "submit") {
                         const newName = result.formData["name"] as string;
                         if (newName) {
-                            await actions.rename(jobName, newName);
+                            await actions.rename(projectName, newName);
                         }
                     }
                 }
                 break;
-            case "job.duplicate":
+            case "project.duplicate":
                 {
                     const result = await prompt(
                         html`
                             <gl-field label="Enter a new name:">
-                                <gl-text-input name="name" value="${jobName}-copy"></gl-text-input>
+                                <gl-text-input name="name" value="${projectName}-copy"></gl-text-input>
                             </gl-field>
                         `,
                         {
-                            label: "Duplicate job",
+                            label: "Duplicate project",
                             submitText: "Duplicate",
                         },
                     );
                     if (result.outcome === "submit") {
                         const newName = result.formData["name"] as string;
                         if (newName) {
-                            await actions.duplicate(jobName, newName);
+                            await actions.duplicate(projectName, newName);
                         }
                     }
                 }
                 break;
-            case "job.export":
+            case "project.export":
                 {
-                    const result = await actions.exportToml(jobName);
-                    downloadText(result, `${jobName}.toml`, "application/toml");
+                    const result = await actions.exportToml(projectName);
+                    downloadText(result, `${projectName}.toml`, "application/toml");
                 }
                 break;
         }
