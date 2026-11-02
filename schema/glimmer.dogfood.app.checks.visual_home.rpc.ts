@@ -36,7 +36,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/visual_home/rpc.py:90 */
+/** Defined in host/src/glimmer/dogfood/app/checks/visual_home/rpc.py:80 */
 export interface Check {
     state: State;
     initial_position: Vec2 | null;

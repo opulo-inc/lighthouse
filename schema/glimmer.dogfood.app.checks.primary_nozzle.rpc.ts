@@ -16,7 +16,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/primary_nozzle/rpc.py:71 */
+/** Defined in host/src/glimmer/dogfood/app/checks/primary_nozzle/rpc.py:64 */
 export interface Check {
     state: State;
     name: string;

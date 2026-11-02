@@ -9,7 +9,7 @@
 export type FailedReason = "feed_failed" | "pick_failed" | "align_failed";
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:25 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:26 */
 export type PlacementState =
     | 'not_started'
     | 'started'
@@ -29,7 +29,7 @@ export type PlacementState =
     | 'done';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:72 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:73 */
 export type PlacementOutcome =
     | 'placed'
     | 'skipped'
@@ -37,27 +37,27 @@ export type PlacementOutcome =
     | 'failed';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:59 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:60 */
 export type TakeoverState =
     | 'feed'
     | 'pick'
     | 'align';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:372 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:373 */
 export type FeedFailedReason =
     | 'unknown'
     | 'operator'
     | 'feeder';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:390 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:391 */
 export type PickedBy =
     | 'machine'
     | 'operator';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:402 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:403 */
 export type PickFailedReason =
     | 'unknown'
     | 'operator'
@@ -65,7 +65,7 @@ export type PickFailedReason =
     | 'vacuum';
 
 
-/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:530 */
+/** Defined in host/src/glimmer/dogfood/app/flight/model/placement.py:531 */
 export type AlignedBy =
     | 'machine'
     | 'operator';

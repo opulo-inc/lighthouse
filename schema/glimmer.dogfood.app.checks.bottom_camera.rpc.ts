@@ -42,7 +42,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/bottom_camera/rpc.py:109 */
+/** Defined in host/src/glimmer/dogfood/app/checks/bottom_camera/rpc.py:95 */
 export interface Check {
     state: State;
     initial_position: Vec3;

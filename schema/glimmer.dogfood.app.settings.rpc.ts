@@ -34,7 +34,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/settings/rpc.py:53 */
+/** Defined in host/src/glimmer/dogfood/app/settings/rpc.py:45 */
 export interface SettingsState {
     settings: SimplifiedSettings;
     pending_apply_actions: ApplyActions | null;

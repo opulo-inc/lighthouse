@@ -26,7 +26,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/checks/mechanical_home/rpc.py:73 */
+/** Defined in host/src/glimmer/dogfood/app/checks/mechanical_home/rpc.py:66 */
 export interface Check {
     is_optional: boolean;
     state: State;

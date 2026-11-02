@@ -6,7 +6,7 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/model.py:20 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/model.py:19 */
 export type State =
     | 'initial'
     | 'checking_presence'
@@ -15,7 +15,7 @@ export type State =
     | 'done';
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/model.py:137 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/model.py:131 */
 export type FeederState =
     | 'initial'
     | 'checking_presence'
