@@ -9,6 +9,9 @@ import glimmer.dogfood.app.checks.mechanical_home.rpc
 import glimmer.dogfood.app.checks.primary_nozzle.rpc
 import glimmer.dogfood.app.checks.secondary_nozzle.rpc
 import glimmer.dogfood.app.checks.visual_home.rpc
+import glimmer.dogfood.app.feeders.photon.rpc
+import glimmer.dogfood.app.feeders.rpc
+import glimmer.dogfood.app.feeders.strip.rpc
 import glimmer.dogfood.app.flight.rpc
 import glimmer.dogfood.app.job.rpc
 import glimmer.dogfood.app.preflight.boards.rpc
@@ -43,6 +46,14 @@ SCHEMA = [
     glimmer.dogfood.app.checks.visual_home.rpc.Check,
     glimmer.dogfood.app.flight.rpc.Flight,
     glimmer.dogfood.app.job.rpc.Job,
+    glimmer.dogfood.app.feeders.rpc.Feeder,
+    glimmer.dogfood.app.feeders.rpc.FeedersList,
+    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeeder,
+    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersList,
+    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersMap,
+    glimmer.dogfood.app.feeders.strip.rpc.StripFeeder,
+    glimmer.dogfood.app.feeders.strip.rpc.StripFeedersList,
+    glimmer.dogfood.app.feeders.strip.rpc.StripFeedersMap,
     glimmer.dogfood.app.projects.rpc.ProjectsList,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
     glimmer.dogfood.app.preflight.boards.rpc.Check,

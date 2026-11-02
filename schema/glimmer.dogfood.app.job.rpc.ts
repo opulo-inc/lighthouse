@@ -7,16 +7,14 @@
 
 import type { Angle } from './glimmer.common.geometry.angle';
 import type { Vec2 } from './glimmer.common.geometry.vec2';
-import type { Vec3 } from './glimmer.common.geometry.vec3';
 
 export type {
     Angle,
     Vec2,
-    Vec3,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:103 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:64 */
 export interface Part {
     name: string;
     thickness: number;
@@ -28,118 +26,14 @@ export interface Part {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:326 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:164 */
 export interface Job {
     parts: Part[];
-    feeders: Feeder[];
     boards: Board[];
 }
 
 
-export type Feeder = UnknownFeeder | PhotonFeeder | DogtreatFeeder | StripFeeder | TrayFeeder;
-
-
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:157 */
-export interface UnknownFeeder {
-    name: string;
-    part: string | null;
-    position: Vec3 | null;
-    rotation: Angle;
-    nozzle: string;
-    rotation_in_tape: Angle;
-    is_enabled: boolean;
-    is_initialized: boolean;
-    is_confirmed: boolean;
-    has_valid_config: boolean;
-    is_ready_for_preflight: boolean;
-    is_ready_for_flight: boolean;
-    type: "unknown";
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:177 */
-export interface PhotonFeeder {
-    name: string;
-    part: string | null;
-    position: Vec3 | null;
-    rotation: Angle;
-    nozzle: string;
-    rotation_in_tape: Angle;
-    is_enabled: boolean;
-    is_initialized: boolean;
-    is_confirmed: boolean;
-    has_valid_config: boolean;
-    is_ready_for_preflight: boolean;
-    is_ready_for_flight: boolean;
-    type: "photon";
-    photon_address: number | null;
-    feed_distance_mm: number;
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:167 */
-export interface DogtreatFeeder {
-    name: string;
-    part: string | null;
-    position: Vec3 | null;
-    rotation: Angle;
-    nozzle: string;
-    rotation_in_tape: Angle;
-    is_enabled: boolean;
-    is_initialized: boolean;
-    is_confirmed: boolean;
-    has_valid_config: boolean;
-    is_ready_for_preflight: boolean;
-    is_ready_for_flight: boolean;
-    type: "dogtreat";
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:191 */
-export interface StripFeeder {
-    name: string;
-    part: string | null;
-    position: Vec3 | null;
-    rotation: Angle;
-    nozzle: string;
-    rotation_in_tape: Angle;
-    is_enabled: boolean;
-    is_initialized: boolean;
-    is_confirmed: boolean;
-    has_valid_config: boolean;
-    is_ready_for_preflight: boolean;
-    is_ready_for_flight: boolean;
-    type: "strip";
-    step_distance: Vec2 | null;
-    total: number;
-    count: number;
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:208 */
-export interface TrayFeeder {
-    name: string;
-    part: string | null;
-    position: Vec3 | null;
-    rotation: Angle;
-    nozzle: string;
-    rotation_in_tape: Angle;
-    is_enabled: boolean;
-    is_initialized: boolean;
-    is_confirmed: boolean;
-    has_valid_config: boolean;
-    is_ready_for_preflight: boolean;
-    is_ready_for_flight: boolean;
-    type: "tray";
-    minor_step_distance: Vec2 | null;
-    major_step_distance: Vec2 | null;
-    stride: number;
-    total: number;
-    count: number;
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:248 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:86 */
 export interface Board {
     name: string;
     is_enabled: boolean;
@@ -151,7 +45,7 @@ export interface Board {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:270 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:108 */
 export interface Fiducial {
     board_name: string;
     name: string;
@@ -163,7 +57,7 @@ export interface Fiducial {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:292 */
+/** Defined in host/src/glimmer/dogfood/app/job/rpc.py:130 */
 export interface Placement {
     board_name: string;
     name: string;
