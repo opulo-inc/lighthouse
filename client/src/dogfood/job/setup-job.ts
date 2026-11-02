@@ -7,21 +7,46 @@
 import { watch } from "@glimmer/common/yrsa";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { classMap, element, html } from "@glimmer/lit";
+import { classMap, css, element, html, nothing } from "@glimmer/lit";
 
 import Formatters from "../common/formatters";
+import { actions as feedersActions, store as feedersStore, type Feeder } from "../feeders/store";
 import { actions as appActions } from "../stores/app";
-import type { Board, Feeder, Part } from "./schema";
+import type { Board, Part } from "./schema";
 import { actions, store } from "./store";
 
 @element
 export class DfSetupJob extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, tableStyles];
+    static override styles = [
+        ...GlimmerElement.styles,
+        tableStyles,
+        css`
+            .feeder {
+                .status {
+                    &.not-configured {
+                        background-color: var(--color-red-700);
+                    }
+                    &.ready {
+                        background-color: var(--color-green-700);
+                    }
+                    &.exhausted {
+                        background-color: var(--color-yellow-700);
+                    }
+                    &.configured {
+                        background-color: var(--color-cyan-700);
+                    }
+                    &.disabled {
+                        background-color: var(--color-gray-700);
+                    }
+                }
+            }
+        `,
+    ];
 
     @watch(store.leaves.parts)
     accessor _parts!: Part[];
 
-    @watch(store.leaves.feeders)
+    @watch(feedersStore.leaves.feeders)
     accessor _feeders!: Feeder[];
 
     @watch(store.leaves.boards)
@@ -249,18 +274,40 @@ export class DfSetupJob extends GlimmerElement {
     }
 
     private _renderFeedersTable(feeders: Feeder[]) {
+        const statusBadge = (cls: string, title: string, text: string) =>
+            html`<gl-badge class="status ${cls}" pill title=${title}>
+                <span>${text}</span>
+            </gl-badge>`;
+
         const rows = feeders.map(
             ({
+                type,
                 is_enabled,
                 name,
-                photon_address,
                 part,
                 nozzle,
-                rotation_in_tape,
-                feed_distance_mm,
-                pick_position: pick_xyz,
+                position,
+                rotation,
+                is_configured,
+                is_confirmed,
+                is_exhausted,
+                is_ready,
             }) => {
-                const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
+                const [x, y, z] = position?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
+
+                let status: any = nothing;
+
+                if (!is_enabled) {
+                    status = statusBadge("disabled", "disabled", "disabled");
+                } else if (is_ready) {
+                    status = statusBadge("ready", "ready to go", "ready");
+                } else if (is_configured && is_exhausted) {
+                    status = statusBadge("exhausted", "exhausted", "exhausted");
+                } else if (is_configured) {
+                    status = statusBadge("configured", "configured, not confirmed", "configured");
+                } else {
+                    status = statusBadge("not-configured", "not configured", "not configured");
+                }
 
                 return html`<tr
                     class=${classMap({
@@ -268,17 +315,17 @@ export class DfSetupJob extends GlimmerElement {
                         "status-active": is_enabled,
                         "status-inactive": !is_enabled,
                     })}>
-                    <td>${name}</td>
-                    <td>${photon_address}</td>
-                    <td class="ref">${part ?? "-"}</td>
-                    <td>${nozzle ?? "-"}</td>
-                    <td align="right">${Formatters.mm(feed_distance_mm)} mm</td>
-                    <td align="right">${Formatters.degrees(rotation_in_tape)}°</td>
-                    <td align="right">${x}</td>
-                    <td align="right">${y}</td>
-                    <td align="right">${z}</td>
+                    <td>${type}</td>
+                    <td class="grow">${name}</td>
+                    <td align="right" class="ref">${part ?? "-"}</td>
+                    <td align="right">${nozzle}</td>
+                    <td align="right"><code>${x}, ${y}, ${z} mm ${Formatters.degrees(rotation)}°</code></td>
+                    <td align="right">
+                        <span>${status}</span>
+                    </td>
                     <td align="right">
                         <gl-button
+                            data-feeder-type="${type}"
                             data-feeder-name="${name}"
                             name="enabled"
                             toggle
@@ -289,18 +336,15 @@ export class DfSetupJob extends GlimmerElement {
                 </tr>`;
             },
         );
-        return html`<table class="is-full-width" @--button-click=${this._handleFeederAction}>
+        return html`<table class="is-full-width has-fitted-columns" @--button-click=${this._handleFeederAction}>
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Address</th>
-                    <th>Part</th>
-                    <th>Nozzle</th>
-                    <th align="right">Feed distance</th>
-                    <th align="right">Part rotation in tape</th>
-                    <th align="right">X</th>
-                    <th align="right">Y</th>
-                    <th align="right">Z</th>
+                    <th>Type</th>
+                    <th class="grow">Name</th>
+                    <th align="right">Part</th>
+                    <th align="right">Nozzle</th>
+                    <th align="right">Position</th>
+                    <th align="right">Status</th>
                     <th align="right">Enabled</th>
                 </tr>
             </thead>
@@ -321,7 +365,7 @@ export class DfSetupJob extends GlimmerElement {
         if (!feederName || !action) {
             return;
         }
-        await actions.setFeederEnabled(feederName, checked);
+        await feedersActions.setEnabled(feederName, checked);
     };
 
     private _renderPartsTable(parts: Part[]) {

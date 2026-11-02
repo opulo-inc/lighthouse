@@ -1,0 +1,1 @@
+export type * from "@glimmer/schema/glimmer.dogfood.app.feeders.rpc";

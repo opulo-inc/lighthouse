@@ -10,7 +10,6 @@ import { type Job } from "./schema";
 
 const { store, query, mutate } = create<Job>("job", {
     parts: [],
-    feeders: [],
     boards: [],
 });
 
@@ -43,9 +42,5 @@ export const actions = {
             placement_name: placementName,
             enabled,
         });
-    },
-
-    async setFeederEnabled(feederName: string, enabled: boolean) {
-        return await mutate("set_feeder_enabled", { feeder_name: feederName, enabled });
     },
 };
