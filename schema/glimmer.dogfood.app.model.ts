@@ -17,7 +17,7 @@ export type Mode =
     | 'initializing'
     | 'edit_settings'
     | 'setup_wizard'
-    | 'manage_jobs'
+    | 'manage_projects'
     | 'edit_job'
     | 'preflight'
     | 'flight';
