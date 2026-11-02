@@ -11,6 +11,7 @@ from typing import Final
 from pydantic import Field
 
 from glimmer.common.geometry import Angle, Vec3
+from glimmer.common.result import unwrap
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
@@ -55,6 +56,10 @@ class Controller:
     @rpc.method
     async def list(self) -> FeedersList:
         return FeedersList.from_model(self.svc.list())
+
+    @rpc.method
+    async def set_enabled(self, feeder_name: str, enabled: bool):  # noqa: FBT001
+        unwrap(self.svc.set_enabled(feeder_name, enabled=enabled))
 
 
 class Feeder(Schema, frozen=True):

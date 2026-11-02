@@ -131,6 +131,10 @@ class Service:
     def _reset_flags(self, feeder: StripFeeder):
         coreops.reset_flags(feeder)
 
+    def set_enabled(self, feeder_name: str, *, enabled: bool):
+        with self._modify(feeder_name) as feeder:
+            feeder.is_enabled = enabled
+
     def set_count(self, feeder_name: str, count: int = 0):
         with self._modify(feeder_name) as feeder:
             feeder.count = count

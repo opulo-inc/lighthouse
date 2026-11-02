@@ -79,6 +79,14 @@ class Service:
         _, feeder = unwrap(self._lookup(feeder_name))
         return feeder
 
+    def set_enabled(self, feeder_name: str, *, enabled: bool):
+        match self._lookup(feeder_name):
+            case Err() as err:
+                return err
+            case Ok((svc, feeder)):
+                svc.set_enabled(feeder.name, enabled=enabled)
+                return Ok(None)
+
     def feeder_for_part(self, part_name: str) -> Result[Feeder, errors.NoFeederForPartError]:
         for feeder in self.list_by_part(part_name, ready_only=True):
             return Ok(feeder)

@@ -117,6 +117,10 @@ class Service:
         feeder.is_present = False
         feeder.presence_result = None
 
+    def set_enabled(self, feeder_name: str, *, enabled: bool):
+        with self._modify(feeder_name) as feeder:
+            feeder.is_enabled = enabled
+
     # NOTE: This is separate because `set_config` allows changing part parameters which can lead to an interesting
     # edge case. If the client shows a form to the user with the part name and the editable part options and the user
     # changes the part name, the old part's options will likely be included in the submitted data, causing the

@@ -38,23 +38,27 @@ class Controller:
         return PhotonFeedersList(feeders=[PhotonFeeder.from_model(feeder) for feeder in self.svc.list()])
 
     @rpc.method
-    async def set_part(self, feeder_name: str, part_name: str | None):
+    def set_enabled(self, *, feeder_name: str, enabled: bool):
+        self.svc.set_enabled(feeder_name, enabled=enabled)
+
+    @rpc.method
+    def set_part(self, feeder_name: str, part_name: str | None):
         self.svc.set_part(feeder_name, part_name)
 
     @rpc.method
-    async def set_address(self, feeder_name: str, address: int | None):
+    def set_address(self, feeder_name: str, address: int | None):
         self.svc.set_address(feeder_name, address)
 
     @rpc.method
-    async def set_config(self, feeder_name: str, updates: s.ConfigUpdates):
+    def set_config(self, feeder_name: str, updates: s.ConfigUpdates):
         self.svc.set_config(feeder_name, updates)
 
     @rpc.method
-    async def check_presence(self, feeder_name: str) -> PresenceResult:
+    def check_presence(self, feeder_name: str) -> PresenceResult:
         return presence_result_from_model(self.svc.check_presence(feeder_name))
 
     @rpc.method
-    async def check_presence_all(self) -> Mapping[str, Result[None, CapturedException]]:
+    def check_presence_all(self) -> Mapping[str, Result[None, CapturedException]]:
         return {
             name: presence_result_from_model(
                 result,
