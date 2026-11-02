@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from . import photon, strip
+from . import photon, rpc, strip
 from .core import FeedInfo, FeedResult, errors
 from .core.errors import FeederError
 from .photon import PhotonFeeder
@@ -21,5 +21,6 @@ __all__ = [
     "StripFeeder",
     "errors",
     "photon",
+    "rpc",
     "strip",
 ]
