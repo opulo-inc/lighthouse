@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import ClassVar, Final, Protocol
@@ -14,9 +14,8 @@ from glimmer.common.events import Emitter
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok, Result, is_err, is_ok
 from glimmer.dogfood.app import job
-
-from .core import BaseFeeder, FeedResult, errors
-from .core import operations as coreops
+from glimmer.dogfood.app.feeders.core import BaseFeeder, FeedResult, errors
+from glimmer.dogfood.app.feeders.core import operations as coreops
 
 
 @dataclass(kw_only=True, slots=True)
@@ -65,7 +64,10 @@ class Service:
     def get(self, feeder_name: str) -> PhotonFeeder | None:
         return self.feeders.get(feeder_name)
 
-    def list(self) -> list[PhotonFeeder]:
+    def all(self) -> Mapping[str, PhotonFeeder]:
+        return dict(self.feeders)
+
+    def list(self) -> Sequence[PhotonFeeder]:
         return list(self.feeders.values())
 
     def add(self, feeder: PhotonFeeder) -> None:

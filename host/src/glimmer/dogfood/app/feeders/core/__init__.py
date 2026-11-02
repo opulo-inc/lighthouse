@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from . import errors, operations
+from . import errors, operations, rpc
 from .model import BaseFeeder, FeedInfo, FeedResult
 
 __all__ = [
@@ -13,4 +13,5 @@ __all__ = [
     "FeedResult",
     "errors",
     "operations",
+    "rpc",
 ]

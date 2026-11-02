@@ -12,7 +12,7 @@ from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import is_err, is_ok
 from glimmer.dogfood.app import job
 
-from .photon import ConfigUpdates, IPhotonIO, PhotonFeeder, Service
+from .service import ConfigUpdates, IPhotonIO, PhotonFeeder, Service
 
 
 @pytest.fixture
