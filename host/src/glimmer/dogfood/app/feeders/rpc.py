@@ -6,16 +6,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Annotated, Final, Literal
+from typing import Final
 
-from loglady import CapturedException
 from pydantic import Field
 
-from glimmer.common.result import map_either
+from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
-from . import core, photon, strip
 from . import service as s
 
 
@@ -37,31 +35,42 @@ class Controller:
         return FeedersList.from_model(self.svc.list())
 
 
-class UnknownFeeder(core.rpc.BaseFeeder, frozen=True):
-    type: Literal["unknown"] = "unknown"
+class Feeder(Schema, frozen=True):
+    type: str
+    name: str
+    part: str | None = None
+    position: Vec3 | None = None
+    rotation: Angle
+    is_enabled: bool = False
+    is_configured: bool = False
+    is_confirmed: bool = False
+    is_exhausted: bool = False
+    is_ready: bool = False
+    nozzle: str
 
     @classmethod
     def from_model(cls, feeder: s.Feeder):
         return cls(
+            type=feeder.type,
             name=feeder.name,
             part=feeder.part,
             position=feeder.position,
             rotation=feeder.rotation,
             is_enabled=feeder.is_enabled,
             is_configured=feeder.is_configured,
-            validation_errors=feeder.validation_errors,
             is_confirmed=feeder.is_confirmed,
             is_exhausted=feeder.is_exhausted,
-            last_feed_result=map_either(
-                feeder.last_feed_result,
-                lambda value: value,
-                lambda error: CapturedException.create(error, stack_limit=5),
-            ),
             is_ready=feeder.is_ready,
-            initial_part_rotation=feeder.initial_part_rotation,
             nozzle=feeder.nozzle,
-            rotation_in_tape=feeder.rotation_in_tape,
         )
+
+
+class FeedersList(Schema, frozen=True):
+    feeders: Sequence[Feeder] = Field(default_factory=list)
+
+    @classmethod
+    def from_model(cls, feeders: Sequence[s.Feeder]):
+        return cls(feeders=[Feeder.from_model(f) for f in feeders])
 
 
 # class DogtreatFeeder(BaseFeeder, frozen=True):
@@ -93,28 +102,3 @@ class UnknownFeeder(core.rpc.BaseFeeder, frozen=True):
 #             count=feeder.count,
 #             **BaseFeeder.from_model_kwargs(feeder),
 #         )
-
-
-type Feeder = Annotated[UnknownFeeder | photon.rpc.PhotonFeeder | strip.rpc.StripFeeder, Field(discriminator="type")]
-
-
-def feeder_from_model(feeder: s.Feeder) -> Feeder:
-    match feeder:
-        case photon.PhotonFeeder():
-            return photon.rpc.PhotonFeeder.from_model(feeder)
-        case strip.StripFeeder():
-            return strip.rpc.StripFeeder.from_model(feeder)
-        # case feeders.DogtreatFeeder():
-        #     return DogtreatFeeder.from_model(feeder)
-        # case feeders.TrayFeeder():
-        #     return TrayFeeder.from_model(feeder)
-        case _:
-            return UnknownFeeder.from_model(feeder)
-
-
-class FeedersList(Schema, frozen=True):
-    feeders: Sequence[Feeder] = Field(default_factory=list)
-
-    @classmethod
-    def from_model(cls, feeders: Sequence[s.Feeder]):
-        return cls(feeders=[feeder_from_model(f) for f in feeders])
