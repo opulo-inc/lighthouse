@@ -91,6 +91,9 @@ class Service:
             case Ok((svc, feeder)):
                 return svc.feed(feeder.name)
 
+    # TODO: This should probably be feeder-type-specific rather than generic to all. It makes sense
+    # as-is for photon, but strip feeders might be a bit weirder. It probably make sense to have different
+    # "operator feed" screens for the different types.
     def correct_last_pick_position(self, feeder_name: str, position: Vec3):
         match self._lookup(feeder_name):
             case Err() as err:

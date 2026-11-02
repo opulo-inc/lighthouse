@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import ClassVar, Final
@@ -13,9 +13,8 @@ from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import Err, Ok, Result, is_err
 from glimmer.dogfood.app import job
-
-from .core import BaseFeeder, FeedInfo
-from .core import operations as coreops
+from glimmer.dogfood.app.feeders.core import BaseFeeder, FeedInfo
+from glimmer.dogfood.app.feeders.core import operations as coreops
 
 
 @dataclass(kw_only=True, slots=True)
@@ -56,7 +55,10 @@ class Service:
     def notify(self):
         self.on_changed.emit(self.feeders)
 
-    def list(self) -> list[StripFeeder]:
+    def all(self) -> Mapping[str, StripFeeder]:
+        return dict(self.feeders)
+
+    def list(self) -> Sequence[StripFeeder]:
         return list(self.feeders.values())
 
     def get(self, feeder_name: str) -> StripFeeder | None:

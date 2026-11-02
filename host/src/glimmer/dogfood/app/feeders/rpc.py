@@ -11,7 +11,6 @@ from typing import Annotated, Final, Literal
 from loglady import CapturedException
 from pydantic import Field
 
-from glimmer.common.geometry import Vec2
 from glimmer.common.result import map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
@@ -65,23 +64,6 @@ class UnknownFeeder(core.rpc.BaseFeeder, frozen=True):
         )
 
 
-class StripFeeder(core.rpc.BaseFeeder, frozen=True):
-    type: Literal["strip"] = "strip"
-
-    step_distance: Vec2 | None = None
-    total: int = 0
-    count: int = 0
-
-    @classmethod
-    def from_model(cls, feeder: strip.StripFeeder):
-        return cls(
-            step_distance=feeder.step_distance,
-            total=feeder.total,
-            count=feeder.count,
-            **core.rpc.BaseFeeder.from_model_kwargs(feeder),
-        )
-
-
 # class DogtreatFeeder(BaseFeeder, frozen=True):
 #     type: Literal["dogtreat"] = "dogtreat"
 
@@ -113,7 +95,7 @@ class StripFeeder(core.rpc.BaseFeeder, frozen=True):
 #         )
 
 
-type Feeder = Annotated[UnknownFeeder | photon.rpc.PhotonFeeder | StripFeeder, Field(discriminator="type")]
+type Feeder = Annotated[UnknownFeeder | photon.rpc.PhotonFeeder | strip.rpc.StripFeeder, Field(discriminator="type")]
 
 
 def feeder_from_model(feeder: s.Feeder) -> Feeder:
@@ -121,7 +103,7 @@ def feeder_from_model(feeder: s.Feeder) -> Feeder:
         case photon.PhotonFeeder():
             return photon.rpc.PhotonFeeder.from_model(feeder)
         case strip.StripFeeder():
-            return StripFeeder.from_model(feeder)
+            return strip.rpc.StripFeeder.from_model(feeder)
         # case feeders.DogtreatFeeder():
         #     return DogtreatFeeder.from_model(feeder)
         # case feeders.TrayFeeder():
