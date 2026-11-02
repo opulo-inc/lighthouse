@@ -14,7 +14,29 @@ from glimmer.common.geometry import Angle, Vec3
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
+from . import photon, strip
 from . import service as s
+
+
+def setup(
+    rpcsvc: rpc.IService,
+    svc: s.Service,
+):
+    rpcsvc.register(
+        Controller(rpcsvc=rpcsvc, svc=svc),
+    )
+    rpcsvc.register(
+        photon.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=svc.photon,
+        ),
+    )
+    rpcsvc.register(
+        strip.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=svc.strip,
+        ),
+    )
 
 
 @rpc.controller(prefix="feeders")
