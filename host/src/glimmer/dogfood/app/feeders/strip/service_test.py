@@ -142,3 +142,50 @@ def test_feed(service: Service):
     assert f1.is_ready is True, "should be ready again"
 
     assert is_ok(service.feed(f1.name))
+
+
+def test_tray_mode(service: Service):
+    f1 = StripFeeder(
+        name="feeder1",
+        position=Vec3(100, 100, 10),
+        mode="tray",
+        step_distance=Vec2(1, 0),
+        major_step_distance=Vec2(0, 1),
+        stride=5,
+        total=20,
+        count=0,
+        part="WS2812B",
+    )
+
+    service.add(f1)
+
+    assert f1.is_configured, "should be fully configured"
+
+    service.confirm(f1.name)
+    assert f1.is_ready, "should be ready to use"
+
+    # First feed
+    result = service.feed(f1.name)
+    assert is_ok(result)
+    assert result.value.pick_position == (100, 100, 10), "should match the feeder's position"
+    assert f1.count == 1
+
+    # Second feed should move along `step_distance`, but not `major_step_distance`
+    result = service.feed(f1.name)
+    assert is_ok(result)
+    assert result.value.pick_position == (101, 100, 10), "should have moved along `step_distance`"
+
+    # Feed up until stride and check that it hasn't *yet* moved by the `major_step_distance`
+    for _ in range(3):
+        result = service.feed(f1.name)
+        assert is_ok(result)
+    assert f1.count == 5
+    assert result.value.pick_position == (104, 100, 10), "should not have moved by `major_step_distance` yet"
+
+    # Feed one more time to trigger the `major_step_distance`
+    result = service.feed(f1.name)
+    assert is_ok(result)
+    assert f1.count == 6
+    assert result.value.pick_position == (100, 101, 10), (
+        "should have moved by `major_step_distance` and reset minor axis"
+    )

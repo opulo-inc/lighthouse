@@ -71,34 +71,3 @@ class FeedersList(Schema, frozen=True):
     @classmethod
     def from_model(cls, feeders: Sequence[s.Feeder]):
         return cls(feeders=[Feeder.from_model(f) for f in feeders])
-
-
-# class DogtreatFeeder(BaseFeeder, frozen=True):
-#     type: Literal["dogtreat"] = "dogtreat"
-
-#     @classmethod
-#     def from_model(cls, feeder: m.DogtreatFeeder):
-#         return cls(
-#             **BaseFeeder.from_model_kwargs(feeder),
-#         )
-
-
-# class TrayFeeder(BaseFeeder, frozen=True):
-#     type: Literal["tray"] = "tray"
-
-#     minor_step_distance: Vec2 | None = None
-#     major_step_distance: Vec2 | None = None
-#     stride: int = 0
-#     total: int = 0
-#     count: int = 0
-
-#     @classmethod
-#     def from_model(cls, feeder: feeders.TrayFeeder):
-#         return cls(
-#             minor_step_distance=feeder.minor_step_distance,
-#             major_step_distance=feeder.major_step_distance,
-#             stride=feeder.stride,
-#             total=feeder.total,
-#             count=feeder.count,
-#             **BaseFeeder.from_model_kwargs(feeder),
-#         )

@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import ClassVar, Final
+from typing import ClassVar, Final, Literal
 
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2, Vec3
@@ -21,14 +21,27 @@ from glimmer.dogfood.app.feeders.core import operations as coreops
 class StripFeeder(BaseFeeder):
     type: ClassVar[str] = "strip"
 
+    mode: Literal["strip", "tray"] = "strip"
     step_distance: Vec2 | None = None
+
+    # Only used if mode is "tray"
+    major_step_distance: Vec2 | None = None
+    stride: int = 0
+
     total: int = 0
     count: int = 0
 
     def nth_position(self, n: int) -> Vec3:
         if (pos := self.position) is None or (step := self.step_distance) is None:
             return Vec3()
-        return pos + step.scale(n)
+
+        match self.mode:
+            case "strip":
+                return pos + step.scale(n)
+            case "tray":
+                if (major_step := self.major_step_distance) is None:
+                    return Vec3()
+                return pos + step.scale(n % self.stride) + major_step.scale(n // self.stride)
 
 
 def _validate_fields(feeder: StripFeeder):
@@ -37,9 +50,18 @@ def _validate_fields(feeder: StripFeeder):
     if feeder.step_distance is None:
         yield "step_distance", "step distance must be set"
 
+    if feeder.mode == "tray":
+        if feeder.major_step_distance is None:
+            yield "major_step_distance", "major step distance must be set"
+        if feeder.stride <= 0:
+            yield "stride", "stride must be greater than 0"
+
 
 class ConfigUpdates(coreops.ConfigUpdates, frozen=True):
+    mode: Literal["strip", "tray"] | None = None
     step_distance: Vec2 | None = None
+    major_step_distance: Vec2 | None = None
+    stride: int | None = None
     count: int | None = None
     total: int | None = None
 
@@ -100,6 +122,7 @@ class Service:
                 feeder.resolved_part = self.job.get().parts.get(part_name)
 
         self._validate(feeder)
+
         self.notify()
 
     def _validate(self, feeder: StripFeeder):
@@ -120,8 +143,14 @@ class Service:
         with self._modify(feeder_name) as feeder:
             coreops.set_config(feeder, updates)
 
+            if updates.mode is not None:
+                feeder.mode = updates.mode
             if updates.step_distance is not None:
                 feeder.step_distance = updates.step_distance
+            if updates.major_step_distance is not None:
+                feeder.major_step_distance = updates.major_step_distance
+            if updates.stride is not None:
+                feeder.stride = updates.stride
             if updates.total is not None:
                 feeder.total = updates.total
             if updates.count is not None:
