@@ -11,7 +11,7 @@ from typing import Final
 from glimmer.common.events import Emitter
 from glimmer.dogfood.common import store
 
-from .models import Job
+from .models import Job, Part
 
 type IStore = store.singleton.IStore[Job]
 
@@ -38,6 +38,10 @@ class Service:
     def update(self, job: Job):
         self.store.save(job)
         self.on_changed.emit(job)
+
+    def update_part(self, part: Part):
+        with self._mut() as job:
+            job.parts[part.name] = part
 
     def set_board_enabled(self, *, board_name: str, is_enabled: bool):
         with self._mut() as job:
