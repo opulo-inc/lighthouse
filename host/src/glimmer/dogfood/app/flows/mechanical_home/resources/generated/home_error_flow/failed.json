@@ -1,7 +1,7 @@
 {
   "is_optional": false,
   "state": "failed",
-  "result": {
+  "home_result": {
     "error": {
       "type": "RuntimeError",
       "module": "builtins",
@@ -15,6 +15,5 @@
       "suppress_context": false
     }
   },
-  "is_done": false,
   "outcome": "not_done"
 }

@@ -1,7 +1,6 @@
 {
   "is_optional": false,
   "state": "initial",
-  "result": null,
-  "is_done": false,
+  "home_result": null,
   "outcome": "not_done"
 }

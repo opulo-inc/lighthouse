@@ -1,9 +1,8 @@
 {
   "is_optional": true,
   "state": "homed",
-  "result": {
+  "home_result": {
     "value": null
   },
-  "is_done": false,
   "outcome": "not_done"
 }

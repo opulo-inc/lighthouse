@@ -16,7 +16,7 @@ from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, Controller
+from .rpc import Controller, Flow
 from .service import Service
 
 
@@ -41,39 +41,40 @@ async def client(machine: IMachine) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    response = await client.call("mechanical_home.get", result_type=Check)
-    assert isinstance(response, Check)
+    response = await client.call("flows.mechanical_home.get", result_type=Flow)
+    assert isinstance(response, Flow)
     assert response.state == "initial"
 
 
 @pytest.mark.asyncio
 async def test_not_homed_flow(
+    machine: IMachine,
     client: rpc.TestClient,
     generated_output: GeneratedOutputFixture,
 ):
     # Tests the flow where the machine hasn't been homed before.
-    check = await client.call("mechanical_home.get", result_type=Check)
+    check = await client.call("flows.mechanical_home.get", result_type=Flow)
     assert check.state == "initial", "should be at the initial state, since it hasn't been started"
 
-    check = await client.call("mechanical_home.start", result_type=Check)
+    check = await client.call("flows.mechanical_home.start", result_type=Flow)
 
     assert check.state == "prepared", "should have proceeded to prepared since homing is required"
     assert check.is_optional is False, "should not be optional"
 
-    check = await client.call("mechanical_home.home", result_type=Check)
+    check = await client.call("flows.mechanical_home.home", result_type=Flow)
 
     assert check.state == "homed"
-    assert isinstance(check.result, Ok)
+    assert isinstance(check.home_result, Ok)
 
-    check = await client.call("mechanical_home.confirm", result_type=Check)
+    pstub.method(machine.is_mechanically_homed).return_value = True
+
+    check = await client.call("flows.mechanical_home.confirm", result_type=Flow)
 
     assert check.state == "done"
     assert check.outcome == "completed"
 
     # Check notifications
-    notified = list(
-        unique_justseen(client.notifications.of_type(type=Check, name="mechanical_home"), key=lambda c: c.state)
-    )
+    notified = list(unique_justseen(client.notifications.of_type(type=Flow), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
@@ -97,13 +98,13 @@ async def test_already_homed_skip_flow(
 ):
     pstub.method(machine.is_mechanically_homed).return_value = True
 
-    check = await client.call("mechanical_home.start", result_type=Check)
+    check = await client.call("flows.mechanical_home.start", result_type=Flow)
 
     assert check.state == "homed", "should be set to homed since it is already homed"
     assert check.is_optional is True, "should be optional since it was already homed"
     generated_output.save("optional", check)
 
-    check = await client.call("mechanical_home.skip", result_type=Check)
+    check = await client.call("flows.mechanical_home.skip", result_type=Flow)
 
     assert check.state == "done"
     assert check.outcome == "skipped"
@@ -114,18 +115,18 @@ async def test_already_homed_skip_flow(
 async def test_already_homed_recheck_flow(client: rpc.TestClient, machine: IMachine):
     pstub.method(machine.is_mechanically_homed).return_value = True
 
-    check = await client.call("mechanical_home.start", result_type=Check)
+    check = await client.call("flows.mechanical_home.start", result_type=Flow)
 
     assert check.state == "homed"
     assert check.is_optional is True
 
-    check = await client.call("mechanical_home.prepare", result_type=Check)
+    check = await client.call("flows.mechanical_home.prepare", result_type=Flow)
 
     assert check.is_optional is False, "should not be optional after prepare, since it disables steppers"
 
-    await client.call("mechanical_home.home", result_type=Check)
+    await client.call("flows.mechanical_home.home", result_type=Flow)
 
-    check = await client.call("mechanical_home.confirm", result_type=Check)
+    check = await client.call("flows.mechanical_home.confirm", result_type=Flow)
 
     assert check.state == "done"
     assert check.outcome == "completed"
@@ -139,23 +140,24 @@ async def test_home_error_flow(
 ):
     pstub.method(machine.mechanical_home).return_value = Err(RuntimeError("homing failed"))
 
-    await client.call("mechanical_home.start", result_type=Check)
-    check = await client.call("mechanical_home.home", result_type=Check)
+    await client.call("flows.mechanical_home.start", result_type=Flow)
+    check = await client.call("flows.mechanical_home.home", result_type=Flow)
 
     assert check.state == "failed"
-    assert isinstance(check.result, Err)
-    assert check.result.error.string == "homing failed"
+    assert isinstance(check.home_result, Err)
+    assert check.home_result.error.string == "homing failed"
     generated_output.save("failed", check)
 
     # retry
     pstub.method(machine.mechanical_home).return_value = Ok(None)
 
-    check = await client.call("mechanical_home.home", result_type=Check)
+    check = await client.call("flows.mechanical_home.home", result_type=Flow)
 
     assert check.state == "homed"
-    assert isinstance(check.result, Ok)
+    assert isinstance(check.home_result, Ok)
+    pstub.method(machine.is_mechanically_homed).return_value = True
 
-    check = await client.call("mechanical_home.confirm", result_type=Check)
+    check = await client.call("flows.mechanical_home.confirm", result_type=Flow)
 
     assert check.state == "done"
     assert check.outcome == "completed"

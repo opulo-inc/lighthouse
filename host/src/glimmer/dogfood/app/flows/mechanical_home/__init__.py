@@ -6,11 +6,11 @@ from __future__ import annotations
 
 from . import rpc
 from .machine import IMachine, create_machine_stub
-from .model import Check, State
+from .model import Flow, State
 from .service import Service
 
 __all__ = [
-    "Check",
+    "Flow",
     "IMachine",
     "Service",
     "State",
