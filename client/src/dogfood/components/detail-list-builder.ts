@@ -118,6 +118,18 @@ export class DetailsListBuilder {
             ${this.mm(z)}`;
     };
 
+    public xyzr = (xyz: Vec3 | null, r: number | null) => {
+        const [x, y, z] = xyz ?? [null, null, null];
+        return html`<label class="x">X</label>
+            ${this.mm(x)}
+            <label class="y">Y</label>
+            ${this.mm(y)}
+            <label class="z">Z</label>
+            ${this.mm(z)}
+            <label class="r">R</label>
+            ${this.degrees(r)}`;
+    };
+
     public xyr = (xy: Vec2 | null, r: number | null) => {
         const [x, y] = xy ?? [null, null];
         r = r ?? null;
