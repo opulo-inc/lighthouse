@@ -35,6 +35,7 @@ from . import (
     setup_wizard,
     setup_wizard_machine_adapters,
 )
+from .flows import setup_photon_feeder
 from .model import AppState, Mode
 
 
@@ -51,6 +52,8 @@ class Services:
     flight: Final[flight.Service]
     autopilot: Final[flight.Autopilot]
     flight_report: Final[flight_report.Service]
+
+    setup_photon_feeder: Final[setup_photon_feeder.Service]
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
@@ -184,6 +187,10 @@ class App:
                 flight=flight_,
                 autopilot=autopilot_,
                 flight_report=flight_report_,
+                setup_photon_feeder=setup_photon_feeder.Service(
+                    machine=preflight_.machine.feeders,
+                    photon=feeders_.photon,
+                ),
             )
 
         self.log.success("created all services, ready to start")
