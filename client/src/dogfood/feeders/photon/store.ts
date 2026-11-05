@@ -1,0 +1,26 @@
+/*
+ * Copyright (c) 2025 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { create } from "@glimmer/rpc/controller";
+
+import { type ConfigUpdates, type PhotonFeeder, type PhotonFeedersMap } from "./schema";
+
+export type { PhotonFeeder };
+
+const { store, mutate } = create<PhotonFeedersMap>("feeders.photon", {
+    feeders: {},
+});
+
+export { store };
+
+export const actions = {
+    async setConfig(feeder_name: string, updates: ConfigUpdates) {
+        await mutate("set_config", { feeder_name, updates });
+    },
+    async feed(feeder_name: string, require_ready: boolean = true) {
+        await mutate("feed", { feeder_name, require_ready });
+    },
+};
