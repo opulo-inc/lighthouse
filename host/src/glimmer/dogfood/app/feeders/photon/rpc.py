@@ -27,27 +27,26 @@ class Controller:
     def __post_init__(self):
         def notify_feeders(feeders: Mapping[str, s.PhotonFeeder]):
             self.rpcsvc.notify(
-                "feeders.photon", {feeder.name: PhotonFeeder.from_model(feeder) for feeder in feeders.values()}
+                "feeders.photon",
+                PhotonFeedersMap(feeders={feeder.name: PhotonFeeder.from_model(feeder) for feeder in feeders.values()}),
             )
 
         notify_feeders(self.svc.all())
         self.svc.on_changed(notify_feeders)
 
     @rpc.method
+    async def all(self) -> PhotonFeedersMap:
+        return PhotonFeedersMap(feeders={feeder.name: PhotonFeeder.from_model(feeder) for feeder in self.svc.list()})
+
+    @rpc.method
     async def list(self) -> PhotonFeedersList:
         return PhotonFeedersList(feeders=[PhotonFeeder.from_model(feeder) for feeder in self.svc.list()])
 
     @rpc.method
-    def set_enabled(self, *, feeder_name: str, enabled: bool):
-        self.svc.set_enabled(feeder_name, enabled=enabled)
-
-    @rpc.method
-    def set_part(self, feeder_name: str, part_name: str | None):
-        self.svc.set_part(feeder_name, part_name)
-
-    @rpc.method
-    def set_address(self, feeder_name: str, address: int | None):
-        self.svc.set_address(feeder_name, address)
+    async def get(self, feeder_name: str) -> PhotonFeeder | None:
+        if (feeder := self.svc.get(feeder_name)) is None:
+            return None
+        return PhotonFeeder.from_model(feeder)
 
     @rpc.method
     def set_config(self, feeder_name: str, updates: s.ConfigUpdates):
@@ -67,8 +66,8 @@ class Controller:
         }
 
     @rpc.method
-    def feed(self, feeder_name: str) -> core.rpc.FeedResult:
-        return core.rpc.feed_result_from_model(self.svc.feed(feeder_name))
+    def feed(self, feeder_name: str, *, require_ready: bool = True) -> core.rpc.FeedResult:
+        return core.rpc.feed_result_from_model(self.svc.feed(feeder_name, require_ready=require_ready))
 
 
 type PresenceResult = Result[None, CapturedException]
@@ -88,6 +87,9 @@ def presence_result_from_model(presence_result: Result[None] | None) -> Presence
         lambda value: value,
         lambda error: CapturedException.create(error, stack_limit=5),
     )
+
+
+ConfigUpdates = s.ConfigUpdates
 
 
 class PhotonFeeder(core.rpc.BaseFeeder, frozen=True):

@@ -100,14 +100,14 @@ def test_setup_config(service: Service):
     assert "feed_distance_mm" not in f1.validation_errors, "feed_distance_mm should no longer be in validation errors"
 
     # Set part to non-existent part
-    service.set_part(f1.name, "NON_EXISTENT_PART")
+    service.set_config(f1.name, ConfigUpdates(part="NON_EXISTENT_PART"))
 
     assert f1.resolved_part is None
     assert f1.validation_errors is not None, "should still have validation errors"
     assert "part" in f1.validation_errors, "part should still be in validation errors"
 
     # Set to valid part
-    service.set_part(f1.name, "WS2812B")
+    service.set_config(f1.name, ConfigUpdates(part="WS2812B"))
 
     assert f1.part == "WS2812B"
     assert f1.resolved_part is not None
@@ -116,7 +116,7 @@ def test_setup_config(service: Service):
     assert not f1.is_configured, "should still not be completely configured"
 
     # Set address
-    service.set_address(f1.name, 1)
+    service.set_config(f1.name, ConfigUpdates(address=1))
 
     assert f1.address == 1
 
@@ -142,7 +142,7 @@ def test_check_presence(service: Service, photon_stub: IPhotonIO):
 
     # Set valid address, but have io return an error
     pstub.method(photon_stub.initialize).side_effect = photonio.PhotonError(summary="stub error")
-    service.set_address(f1.name, 1)
+    service.set_config(f1.name, ConfigUpdates(address=1))
     result = service.check_presence(f1.name)
 
     assert is_err(result)

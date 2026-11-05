@@ -41,6 +41,7 @@ def _validate_fields(feeder: PhotonFeeder):
 
 
 class ConfigUpdates(coreops.ConfigUpdates, frozen=True):
+    address: int | None = None
     feed_distance_mm: int | None = None
 
 
@@ -117,38 +118,19 @@ class Service:
         feeder.is_present = False
         feeder.presence_result = None
 
-    def set_enabled(self, feeder_name: str, *, enabled: bool):
-        with self._modify(feeder_name) as feeder:
-            feeder.is_enabled = enabled
-
-    # NOTE: This is separate because `set_config` allows changing part parameters which can lead to an interesting
-    # edge case. If the client shows a form to the user with the part name and the editable part options and the user
-    # changes the part name, the old part's options will likely be included in the submitted data, causing the
-    # the old part's options be applied to the new part, which is likely unintended.
-    # TODO: Consider if it's possible to consolidate this with set_config while avoiding unintended part option carryover.
-    def set_part(self, feeder_name: str, part_name: str | None = None):
-        with self._modify(feeder_name) as feeder:
-            feeder.part = part_name
-
-    def set_address(self, feeder_name: str, address: int | None = None):
-        with self._modify(feeder_name) as feeder:
-            if address is None or feeder.address != address:
-                self._reset_flags(feeder)
-
-            feeder.address = address
-
-    def set_config(self, feeder_name: str, updates: ConfigUpdates) -> None:
+    def set_config(self, feeder_name: str, updates: ConfigUpdates):
         with self._modify(feeder_name) as feeder:
             coreops.set_config(feeder, updates)
+
+            if updates.address is not None and updates.address != feeder.address:
+                self._reset_flags(feeder)
+                feeder.address = updates.address
 
             if updates.feed_distance_mm is not None:
                 feeder.feed_distance_mm = updates.feed_distance_mm
 
-            # TODO: Should part saving be moved elsewhere??
-            if (part := feeder.resolved_part) is not None:
-                job = self.job.get()
-                job.parts[part.name] = part
-                self.job.update(job)
+            if part := coreops.set_part_config(feeder, updates):
+                self.job.update_part(part)
 
     def _io_wrap[**P, R](self, fn: Callable[P, R], *args: P.args, **kwargs: P.kwargs) -> Result[R]:
         try:
@@ -204,9 +186,9 @@ class Service:
 
             return Ok(None)
 
-    def feed(self, feeder_name: str) -> FeedResult:
+    def feed(self, feeder_name: str, *, require_ready: bool = True) -> FeedResult:
         with self._modify(feeder_name) as feeder_:
-            if is_err(result := coreops.start_feed(feeder_)):
+            if is_err(result := coreops.start_feed(feeder_, require_ready=require_ready)):
                 return result
 
             assert feeder_.address is not None
