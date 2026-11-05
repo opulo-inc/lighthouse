@@ -7,17 +7,17 @@
 import { create } from "@glimmer/rpc/controller";
 
 import createBottomCameraStore from "../../checks/bottom-camera/store";
-import createMechanicalHomeStore from "../../checks/mechanical-home/store";
 import createPrimaryNozzleStore from "../../checks/primary-nozzle/store";
 import createSecondaryNozzleStore from "../../checks/secondary-nozzle/store";
 import createVisualHomeStore from "../../checks/visual-home/store";
-import type { Preflight, Step } from "./schema";
-export type { Preflight, Step };
+import type { Step, Wizard } from "./schema";
+export type { Step, Wizard };
 
-const { store, query, mutate } = create<Preflight>("preflight", {
+const { store, query, mutate } = create<Wizard>("preflight", {
     current_step: null,
     steps: [],
     outcome: "not_done",
+    state: "initial",
     is_cancelled: false,
     is_completed: false,
     is_done: false,
@@ -27,14 +27,13 @@ export { store };
 
 export const actions = {
     async get() {
-        return await query<Preflight>("get");
+        return await query<Wizard>("get");
     },
     async cancel() {
         return await mutate("cancel");
     },
 };
 
-export const mechanicalHomeStore = createMechanicalHomeStore("preflight.mechanical_home");
 export const visualHomeStore = createVisualHomeStore("preflight.visual_home");
 export const primaryNozzleStore = createPrimaryNozzleStore("preflight.primary_nozzle");
 export const secondaryNozzleStore = createSecondaryNozzleStore("preflight.secondary_nozzle");

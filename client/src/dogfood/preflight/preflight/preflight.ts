@@ -10,7 +10,6 @@ import { element, html, nothing } from "@glimmer/lit";
 
 import {
     bottomCameraStore,
-    mechanicalHomeStore,
     primaryNozzleStore,
     secondaryNozzleStore,
     store,
@@ -20,10 +19,10 @@ import {
 import styles from "./styles";
 
 import "../../checks/bottom-camera";
-import "../../checks/mechanical-home";
 import "../../checks/primary-nozzle";
 import "../../checks/secondary-nozzle";
 import "../../checks/visual-home";
+import "../../flows/mechanical-home";
 import "../boards";
 import "../feeders";
 import "../review";
@@ -64,8 +63,10 @@ export class DfPreflight extends GlimmerElement {
             }[name] ?? name;
 
         const icon = {
+            initial: "check_box_outline_blank",
             not_done: "check_box_outline_blank",
             completed: "check_box",
+            done: "check_box",
             in_progress: "check_indeterminate_small",
             skipped: "fast_forward",
         }[state];
@@ -82,7 +83,7 @@ export class DfPreflight extends GlimmerElement {
 
         switch (current) {
             case "mechanical_home":
-                return html`<pf-mechanical-home .store=${mechanicalHomeStore}></pf-mechanical-home>`;
+                return html`<pf-mechanical-home></pf-mechanical-home>`;
             case "visual_home":
                 return html`<pf-visual-home .store=${visualHomeStore}></pf-visual-home>`;
             case "primary_nozzle":
