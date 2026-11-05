@@ -30,7 +30,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/photon/rpc.py:89 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/photon/rpc.py:95 */
 export interface PhotonFeeder {
     type: "photon";
     name: string;
@@ -57,13 +57,13 @@ export interface PhotonFeeder {
 export type PresenceResult = Result<null, CapturedException>;
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/photon/rpc.py:108 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/photon/rpc.py:114 */
 export interface PhotonFeedersList {
     feeders: PhotonFeeder[];
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/photon/rpc.py:112 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/photon/rpc.py:118 */
 export interface PhotonFeedersMap {
     feeders: Record<string, PhotonFeeder>;
 }
