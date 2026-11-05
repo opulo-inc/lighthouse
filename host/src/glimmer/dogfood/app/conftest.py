@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import itertools
-import json
 import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -17,7 +16,6 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.common import resources
-from glimmer.common.dataclasses_ext import DataclassInstance
 from glimmer.common.pathlib_ext import sanitize_filename, sanitize_path_name
 from glimmer.dogfood.app import managed_images, session, settings
 from glimmer.dogfood.app.feeders.photon import IPhotonIO
@@ -66,14 +64,8 @@ class GeneratedOutputFixture:
 
         dst = self.destination / name
 
-        match value:
-            case pydantic.BaseModel():
-                out = value.model_dump_json(indent=2)
-            case DataclassInstance():
-                adapter = pydantic.TypeAdapter(type(value))
-                out = adapter.dump_json(value).decode("utf-8")
-            case _:
-                out = json.dumps(value, indent=2)
+        adapter = pydantic.TypeAdapter(type(value))
+        out = adapter.dump_json(value, indent=2).decode("utf-8")
 
         dst.write_text(out)
 
