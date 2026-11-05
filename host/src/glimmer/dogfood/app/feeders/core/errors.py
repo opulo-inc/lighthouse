@@ -25,8 +25,11 @@ class NotPresentError(FeederError):
 
 
 class InvalidConfigError(FeederError):
-    def __init__(self, feeder_name: str, message: str):
-        super().__init__(f"Feeder {feeder_name!r} has invalid configuration: {message}")
+    def __init__(self, feeder_name: str, message: str | None = None):
+        msg = f"Feeder {feeder_name!r} has invalid configuration"
+        if message:
+            msg = f"{msg}: {message}"
+        super().__init__(msg)
 
 
 class NotReadyError(FeederError):
