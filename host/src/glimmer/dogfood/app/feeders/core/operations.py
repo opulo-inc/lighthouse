@@ -10,6 +10,7 @@ from glimmer.common.geometry.angle import Angle
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.schema import Schema
+from glimmer.dogfood.app.job.models import Part
 
 from . import errors
 from .model import BaseFeeder, FeedInfo, FeedResult
@@ -47,11 +48,14 @@ def validate_fields(feeder: BaseFeeder) -> Generator[tuple[str, str]]:
 
 
 class ConfigUpdates(Schema, frozen=True):
-    position: Vec3 | None = None
-    rotation: Angle | None = None
     is_enabled: bool | None = None
 
-    # part fields
+    position: Vec3 | None = None
+    rotation: Angle | None = None
+
+    part: str | None = None
+    """NOTE: If this field is changed, the fields below will be ignored"""
+
     rotation_in_tape: Angle | None = None
     nozzle: str | None = None
 
@@ -66,16 +70,41 @@ def set_config(feeder: BaseFeeder, updates: ConfigUpdates):
     if updates.is_enabled is not None:
         feeder.is_enabled = updates.is_enabled
 
-    # TODO: NOTE: This is a little messy since it modifies something owned by job
-    if (part := feeder.resolved_part) is not None:
-        if updates.rotation_in_tape is not None:
-            part.rotation_in_tape = updates.rotation_in_tape
-        if updates.nozzle is not None:
-            part.nozzle = updates.nozzle
+
+def set_part_config(feeder: BaseFeeder, updates: ConfigUpdates) -> Part | None:
+    """Updates fields on the part configuration of the feeder.
+
+    Returns `Part` if the part configuration was updated, otherwise `None`.
+    """
+    # NOTE: Because `ConfigUpdates` has both the part field and fields that change part configuration, we need
+    # to handle changes carefully to avoid unintentionally applying old part options to a new part.
+    # Specifcally, the client shows a *single* form to the user with both the part and the editable part
+    # options. When the user changes the part, the client gathers *all* the form data and send sit over. This
+    # includes the old part's options. This can lead to unintended application of old part options to the new
+    # part. So if the part changed, we ignore the part-related fields.
+    # NOTE: This is a little messy since it modifies something owned by job
+
+    if updates.part is not None and updates.part != feeder.part:
+        feeder.part = updates.part
+        return None
+
+    if (part := feeder.resolved_part) is None:
+        return None
+
+    if updates.rotation_in_tape is not None:
+        part.rotation_in_tape = updates.rotation_in_tape
+    if updates.nozzle is not None:
+        part.nozzle = updates.nozzle
+
+    return part
 
 
-def start_feed(feeder: BaseFeeder) -> Result[None]:
-    if not feeder.is_ready:
+def start_feed(feeder: BaseFeeder, *, require_ready: bool = True) -> Result[None]:
+    if not feeder.is_configured:
+        feeder.last_feed_result = Err(errors.InvalidConfigError(feeder_name=feeder.name))
+        return feeder.last_feed_result
+
+    if require_ready and not feeder.is_ready:
         feeder.last_feed_result = Err(errors.NotReadyError(feeder_name=feeder.name))
         return feeder.last_feed_result
 
