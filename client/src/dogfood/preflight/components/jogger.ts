@@ -69,7 +69,7 @@ export class DfJoggerXY extends DfJoggerBase<Vec2> {
 @customElement("df-jogger-xyz")
 export class DfJoggerXYZ extends DfJoggerBase<Vec3> {
     @dotProperty()
-    position?: Vec3;
+    position?: Vec3 | null;
 
     @dotProperty()
     adjustPosition!: (position: Vec3) => Promise<unknown>;
