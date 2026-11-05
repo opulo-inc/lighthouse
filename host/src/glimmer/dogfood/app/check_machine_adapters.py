@@ -12,11 +12,11 @@ from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.checks import (
     bottom_camera,
     measurement,
-    mechanical_home,
     primary_nozzle,
     secondary_nozzle,
     visual_home,
 )
+from glimmer.dogfood.app.flows import mechanical_home
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator

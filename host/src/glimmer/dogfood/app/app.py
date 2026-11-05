@@ -35,7 +35,7 @@ from . import (
     setup_wizard,
     setup_wizard_machine_adapters,
 )
-from .flows import setup_photon_feeder
+from .flows import mechanical_home, setup_photon_feeder
 from .model import AppState, Mode
 
 
@@ -53,6 +53,7 @@ class Services:
     autopilot: Final[flight.Autopilot]
     flight_report: Final[flight_report.Service]
 
+    mechanical_home: Final[mechanical_home.Service]
     setup_photon_feeder: Final[setup_photon_feeder.Service]
 
 
@@ -119,13 +120,22 @@ class App:
                 root_path=self.app_paths.state / "images",
             )
 
+            setup_wizard_machine = setup_wizard_machine_adapters.create_machine(
+                machineio=self.machineio,
+                pnp=self.pnp,
+            )
+
+            mechanical_home_ = mechanical_home.Service(
+                machine=setup_wizard_machine.mechanical_home,
+            )
+
             setup_wizard_ = setup_wizard.Service(
                 settings=settings_,
-                machine=setup_wizard_machine_adapters.create_machine(
-                    machineio=self.machineio,
-                    pnp=self.pnp,
-                ),
+                machine=setup_wizard_machine,
                 images=images,
+                flows=setup_wizard.Flows(
+                    mechanical_home=mechanical_home_,
+                ),
             )
 
             projects_ = projects.Service.create_with_file_storage(self.app_paths.config)
@@ -145,14 +155,17 @@ class App:
                 feeders=feeders_,
             )
 
+            pf_machine = preflight_machine_adapters.create_machine(
+                pnp=self.pnp,
+            )
+
             preflight_ = preflight.Service(
                 settings=settings_,
                 feeders=feeders_,
-                machine=preflight_machine_adapters.create_machine(
-                    pnp=self.pnp,
-                ),
+                machine=pf_machine,
                 job=job_,
                 images=images,
+                flows=preflight.Flows(mechanical_home=mechanical_home_),
             )
 
             flight_ = flight.Service(
@@ -191,6 +204,7 @@ class App:
                     machine=preflight_.machine.feeders,
                     photon=feeders_.photon,
                 ),
+                mechanical_home=mechanical_home_,
             )
 
         self.log.success("created all services, ready to start")
