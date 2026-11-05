@@ -12,7 +12,7 @@ from typing import Any, Final, Protocol
 
 from glimmer.common.events import Emitter
 
-from .model import Step, StepOutcome, Wizard
+from .model import State, Step, StepOutcome, Wizard
 
 
 class IStepService(Protocol):
@@ -71,6 +71,9 @@ class Service[S: StrEnum]:
 
     def handle_step_done(self, step_name: S, outcome: StepOutcome):
         with self.mut() as wizard:
+            if wizard.state != State.IN_PROGRESS:
+                return
+
             is_done = wizard.finish_current_step(step_name, outcome)
 
             if is_done:
