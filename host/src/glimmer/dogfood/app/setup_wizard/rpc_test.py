@@ -11,12 +11,13 @@ import pytest_asyncio
 
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app.flows import mechanical_home
 from glimmer.dogfood.common import rpc
 
 from . import machine_connection
 from .machine import Machine, create_machine_stub
 from .rpc import Wizard, setup
-from .service import Service
+from .service import Flows, Service
 
 
 @pytest.fixture
@@ -34,6 +35,11 @@ def service(
         machine=machine,
         settings=settings_service,
         images=image_saver,
+        flows=Flows(
+            mechanical_home=mechanical_home.Service(
+                machine=machine.mechanical_home,
+            ),
+        ),
     )
     svc.start()
     return svc

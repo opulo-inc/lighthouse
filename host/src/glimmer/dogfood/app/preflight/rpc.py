@@ -8,7 +8,6 @@ from dataclasses import dataclass
 
 from glimmer.dogfood.app.checks import (
     bottom_camera,
-    mechanical_home,
     primary_nozzle,
     secondary_nozzle,
     visual_home,
@@ -31,14 +30,6 @@ def setup(
 ):
     rpcsvc.register(
         Controller(rpcsvc=rpcsvc, svc=svc),
-    )
-    rpcsvc.register(
-        mechanical_home.rpc.Controller(
-            prefix="preflight",
-            rpcsvc=rpcsvc,
-            svc=svc.mechanical_home,
-        ),
-        prefix="preflight",
     )
     rpcsvc.register(
         visual_home.rpc.Controller(

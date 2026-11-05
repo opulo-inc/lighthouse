@@ -8,10 +8,11 @@ import pytest
 
 from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app import feeders, job, managed_images, settings
+from glimmer.dogfood.app.flows import mechanical_home
 from glimmer.dogfood.common.wizard import Outcome, State, StepOutcome, StepState
 
 from .machine import Machine, create_machine_stub
-from .service import Service
+from .service import Flows, Service
 
 
 @pytest.fixture
@@ -35,6 +36,11 @@ def service(
         feeders=feeders_service,
         settings=settings_service,
         images=image_saver,
+        flows=Flows(
+            mechanical_home=mechanical_home.Service(
+                machine=machine.mechanical_home,
+            ),
+        ),
     )
     return svc
 

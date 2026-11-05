@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from . import rpc
 from .machine import Machine, create_machine_stub
-from .service import PreflightWizard, Service
+from .service import Flows, PreflightWizard, Service
 
 __all__ = [
+    "Flows",
     "Machine",
     "PreflightWizard",
     "Service",

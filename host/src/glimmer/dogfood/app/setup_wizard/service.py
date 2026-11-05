@@ -14,10 +14,12 @@ from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.checks import (
     bottom_camera,
-    mechanical_home,
     primary_nozzle,
     secondary_nozzle,
     visual_home,
+)
+from glimmer.dogfood.app.flows import (
+    mechanical_home,
 )
 from glimmer.dogfood.common import wizard as wizardpkg
 
@@ -51,11 +53,17 @@ class StepName(StrEnum):
 type SetupWizard = wizardpkg.Wizard[StepName]
 
 
+@dataclass(kw_only=True, repr=False, slots=True, frozen=True)
+class Flows:
+    mechanical_home: Final[mechanical_home.Service]
+
+
 @dataclass(kw_only=True)
 class Service:
     settings: Final[settingspkg.Service]
     machine: Final[Machine]
     images: Final[managed_images.IWriter]
+    flows: Final[Flows]
 
     on_changed: Final[Emitter[SetupWizard]] = field(default_factory=Emitter)
     on_done: Final[Emitter[SetupWizard]] = field(default_factory=Emitter)
@@ -63,7 +71,6 @@ class Service:
     machine_connection: machine_connection.Service = field(init=False)
     camera_connection: camera_connection.Service = field(init=False)
     basic_settings: basic_settings.Service = field(init=False)
-    mechanical_home: mechanical_home.Service = field(init=False)
     visual_home: visual_home.Service = field(init=False)
     primary_nozzle: primary_nozzle.Service = field(init=False)
     bottom_camera: bottom_camera.Service = field(init=False)
@@ -83,9 +90,6 @@ class Service:
         )
         self.basic_settings = basic_settings.Service(
             settings=self.settings,
-        )
-        self.mechanical_home = mechanical_home.Service(
-            machine=self.machine.mechanical_home,
         )
         self.visual_home = visual_home.Service(
             machine=self.machine.visual_home,
@@ -111,7 +115,7 @@ class Service:
             StepName.MACHINE_CONNECTION: self.machine_connection,
             StepName.CAMERA_CONNECTION: self.camera_connection,
             StepName.BASIC_SETTINGS: self.basic_settings,
-            StepName.MECHANICAL_HOME: self.mechanical_home,
+            StepName.MECHANICAL_HOME: self.flows.mechanical_home,
             StepName.VISUAL_HOME: self.visual_home,
             StepName.PRIMARY_NOZZLE: self.primary_nozzle,
             StepName.BOTTOM_CAMERA: self.bottom_camera,

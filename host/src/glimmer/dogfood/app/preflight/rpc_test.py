@@ -11,12 +11,12 @@ import pytest_asyncio
 
 from glimmer.dogfood.app import feeders, job, managed_images
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.checks import mechanical_home
+from glimmer.dogfood.app.flows import mechanical_home
 from glimmer.dogfood.common import rpc
 
 from .machine import Machine, create_machine_stub
 from .rpc import Wizard, setup
-from .service import Service
+from .service import Flows, Service
 
 
 @pytest.fixture
@@ -38,6 +38,11 @@ def service(
         settings=settings_service,
         feeders=feeders_service,
         images=image_saver,
+        flows=Flows(
+            mechanical_home=mechanical_home.Service(
+                machine=machine.mechanical_home,
+            ),
+        ),
     )
     svc.start()
     return svc
@@ -47,6 +52,12 @@ def service(
 async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
     rpcsvc = rpc.ServiceStub()
     setup(rpcsvc=rpcsvc, svc=service)
+    rpcsvc.register(
+        mechanical_home.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=service.flows.mechanical_home,
+        )
+    )
 
     async with rpc.create_test_client(rpcsvc) as client:
         yield client
@@ -63,6 +74,6 @@ async def test_get(client: rpc.TestClient):
     assert wizard.is_cancelled is False
     assert wizard.is_completed is False
 
-    check = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    flow = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
 
-    assert check is not None
+    assert flow is not None
