@@ -6,7 +6,8 @@
 
 import { create } from "@glimmer/rpc/controller";
 
-import { type Job } from "./schema";
+import { type Board, type Fiducial, type Job, type Part, type Placement } from "./schema";
+export { type Board, type Fiducial, type Job, type Part, type Placement };
 
 const { store, query, mutate } = create<Job>("job", {
     parts: [],
