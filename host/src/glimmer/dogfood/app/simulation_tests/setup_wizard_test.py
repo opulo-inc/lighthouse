@@ -10,7 +10,8 @@ import pytest_asyncio
 from glimmer.common.geometry import Vec3
 from glimmer.common.result import is_ok
 from glimmer.dogfood.app import setup_wizard
-from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
+from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle, visual_home
+from glimmer.dogfood.app.flows import mechanical_home
 from glimmer.dogfood.app.rpc.app import AppState
 from glimmer.dogfood.app.setup_wizard import basic_settings, camera_connection, machine_connection
 
@@ -98,31 +99,32 @@ async def test_full_flow(context: Context):
     result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "mechanical_home"
 
-    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
     assert result.is_optional is False, "mechanical home should not be optional"
     assert result.state == "prepared", "mechanical home step should have already disabled steppers"
 
-    await client.call("setup_wizard.mechanical_home.home")
+    await client.call("flows.mechanical_home.home")
 
-    result = await client.call("setup_wizard.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
     assert result.state == "homed", "should now be homed"
-
-    await client.call("setup_wizard.mechanical_home.confirm")
-
     assert context.pnp.is_homed(), "PNP should be homed after mechanical home step"
 
-    return
+    await client.call("flows.mechanical_home.confirm")
+
+    assert context.pnp.is_homed(), "PNP should be homed after mechanical home step"
 
     #
     # VISUAL HOME
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "visual_home", "should have moved on to visual home step"
 
     result = await client.call("setup_wizard.visual_home.get", result_type=visual_home.rpc.Check)
     assert result.is_optional is False, "visual home should not be optional"
     assert result.state == "started", "should be at 'started', waiting for the operator to start the step"
+
+    return
 
     await client.call("setup_wizard.visual_home.measure")
 
@@ -131,7 +133,7 @@ async def test_full_flow(context: Context):
 
     await client.call("setup_wizard.visual_home.confirm_measured")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step != "visual_home", "should no longer be the current step"
     assert result.steps[1].state == "completed", "should be completed"
 

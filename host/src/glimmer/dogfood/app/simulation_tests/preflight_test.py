@@ -9,7 +9,8 @@ import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import preflight
-from glimmer.dogfood.app.checks import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
+from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle, visual_home
+from glimmer.dogfood.app.flows import mechanical_home
 from glimmer.dogfood.app.preflight import (
     boards,
     feeders,
@@ -48,16 +49,16 @@ async def test_full_flow(context: Context):
 
     assert result.current_step == "mechanical_home", "should have immediately started mechanical home step"
 
-    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
     assert result.is_optional is False, "mechanical home should not be optional"
     assert result.state == "prepared", "mechanical home step should have already disabled steppers"
 
-    await client.call("preflight.mechanical_home.home")
+    await client.call("flows.mechanical_home.home")
 
-    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
     assert result.state == "homed", "should now be homed"
 
-    await client.call("preflight.mechanical_home.confirm")
+    await client.call("flows.mechanical_home.confirm")
 
     result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "mechanical_home", "should no longer be the current step"
@@ -312,11 +313,11 @@ async def test_optional_homing_flow(context: Context):
 
     await client.call("app.start_preflight")
 
-    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
     assert result.is_optional is True, "mechanical home should be optional when already homed"
     assert result.state == "homed", "should start at homed, since it was previously homed"
 
-    await client.call("preflight.mechanical_home.skip")
+    await client.call("flows.mechanical_home.skip")
 
     result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
     assert result.is_optional is True, "visual home should be optional when already visually homed"
@@ -340,12 +341,12 @@ async def test_dependent_homing_flow(context: Context):
 
     await client.call("app.start_preflight")
 
-    result = await client.call("preflight.mechanical_home.get", result_type=mechanical_home.rpc.Check)
+    result = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
     assert result.state == "homed"
 
-    await client.call("preflight.mechanical_home.prepare")
-    await client.call("preflight.mechanical_home.home")
-    await client.call("preflight.mechanical_home.confirm")
+    await client.call("flows.mechanical_home.prepare")
+    await client.call("flows.mechanical_home.home")
+    await client.call("flows.mechanical_home.confirm")
 
     result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
     assert result.is_optional is False, "visual home should not be optional after re-doing mechanical home"
