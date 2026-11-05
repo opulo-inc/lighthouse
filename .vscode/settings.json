@@ -123,4 +123,5 @@
     "cssVariables.lookupFiles": [
         "client/dist/design-tokens.css",
     ],
+    "lit-plugin.rules.no-nullable-attribute-binding": "off",
 }
