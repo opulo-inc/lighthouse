@@ -101,12 +101,12 @@ class OkResponse(_Base):
             raise TypeError(msg)
         return self.result
 
-    def decode_result[T](self, type_: type[T]) -> T:
+    def decode_result[T](self, type_: type[T], *, extra: pydantic.config.ExtraValues = "ignore") -> T:
         if isinstance(self.result, type_):
             return self.result
 
         adapter = pydantic.TypeAdapter(type_)
-        return adapter.validate_python(self.result)
+        return adapter.validate_python(self.result, extra=extra)
 
 
 class ErrResponse(_Base):

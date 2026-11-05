@@ -154,7 +154,7 @@ class TestClient:
         if result_type is None:
             return cast(Any, response.result)
 
-        return response.decode_result(result_type)
+        return response.decode_result(result_type, extra="forbid")
 
 
 type _Dispatcher = AsyncCoroutineFactory[[jsonrpc.Request], jsonrpc.Response]
