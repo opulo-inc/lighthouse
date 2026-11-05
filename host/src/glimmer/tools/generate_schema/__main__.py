@@ -5,7 +5,6 @@
 from ulid import ULID
 
 import glimmer.dogfood.app.checks.bottom_camera.rpc
-import glimmer.dogfood.app.checks.mechanical_home.rpc
 import glimmer.dogfood.app.checks.primary_nozzle.rpc
 import glimmer.dogfood.app.checks.secondary_nozzle.rpc
 import glimmer.dogfood.app.checks.visual_home.rpc
@@ -13,6 +12,7 @@ import glimmer.dogfood.app.feeders.photon.rpc
 import glimmer.dogfood.app.feeders.rpc
 import glimmer.dogfood.app.feeders.strip.rpc
 import glimmer.dogfood.app.flight.rpc
+import glimmer.dogfood.app.flows.mechanical_home.rpc
 import glimmer.dogfood.app.flows.setup_photon_feeder.rpc
 import glimmer.dogfood.app.job.rpc
 import glimmer.dogfood.app.preflight.boards.rpc
@@ -41,7 +41,7 @@ log = logging.named("converter")
 # argument types, but manually wiring this up for now isn't too bad.
 SCHEMA = [
     glimmer.dogfood.app.checks.bottom_camera.rpc.Check,
-    glimmer.dogfood.app.checks.mechanical_home.rpc.Check,
+    glimmer.dogfood.app.flows.mechanical_home.rpc.Flow,
     glimmer.dogfood.app.checks.primary_nozzle.rpc.Check,
     glimmer.dogfood.app.checks.secondary_nozzle.rpc.Check,
     glimmer.dogfood.app.flows.setup_photon_feeder.rpc.m.Flow,
