@@ -24,7 +24,11 @@ log = logging.named("rpc.notifier")
 @dataclass
 class Notifications:
     """
-    Gathers notifications and relays them to RPC clients asynchronously.
+    Gathers notifications on channels and relays them to RPC clients asynchronously.
+
+    Notifications are sent to specific named **channels** (matching the notification name), and the most recent
+    notification for each channel is retained and delivered to new subscribers upon subscription. The state of all
+    channels can be considered the current state of the world for RPC clients.
 
     - `notify()` can be called from any thread and enqueues the notification for the relayer.
     - `relay()` is a long-running task that pulls notifications from the relay queue and broadcasts it to each
@@ -33,9 +37,9 @@ class Notifications:
        asynchronously, intended to be wired directly into `aiohttp_jsonrpc.WebsocketNotifications` or similar.
 
     Note:
-    - `subscribe()` will first yield the latest state for all notifications and then continue yielding new notifications
-      as they arrive. This ensures that new clients or reconnections can *always* fetch the current state, but also
-      means that this keeps at least the most recent message for each notification name in memory.
+    - `subscribe()` will first yield the latest notification for all channels and then continue yielding new
+      notifications as they arrive. This ensures that new clients or reconnections can *always* fetch the current state,
+      but also means that this keeps at least the most recent message for each channel name in memory.
     - It is safe to call `notify()` before the relay task / web server starts, notifications will be queued and
       delivered once the relay task is running. Keep in mind that the relay task will still deliver "stale"
       notifications as it catches up with the queue.
@@ -76,8 +80,11 @@ class Notifications:
         finally:
             log.debug("relay task stopped")
 
-    def latest(self, name: str) -> jsonrpc.PreparedNotification | None:
-        """Returns the latest prepared notification for the given event name."""
+    def latest(self) -> Mapping[str, jsonrpc.PreparedNotification]:
+        return dict(self._latest)
+
+    def latest_from(self, name: str) -> jsonrpc.PreparedNotification | None:
+        """Returns the latest prepared notification for the given channe."""
         return self._latest.get(name)
 
     def notify(self, name: str, value: Any):

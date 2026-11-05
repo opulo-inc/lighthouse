@@ -22,20 +22,20 @@ def test_latest():
     nb = jsonrpc.Notification(name="nb", value=1).prepare()
     na2 = jsonrpc.Notification(name="na", value=2).prepare()
 
-    assert nots.latest("na") is None
-    assert nots.latest("nb") is None
+    assert nots.latest_from("na") is None
+    assert nots.latest_from("nb") is None
 
     nots.send(na)
-    assert nots.latest("na") == na
-    assert nots.latest("nb") is None
+    assert nots.latest_from("na") == na
+    assert nots.latest_from("nb") is None
 
     nots.send(nb)
-    assert nots.latest("na") == na
-    assert nots.latest("nb") == nb
+    assert nots.latest_from("na") == na
+    assert nots.latest_from("nb") == nb
 
     nots.send(na2)
-    assert nots.latest("na") == na2
-    assert nots.latest("nb") == nb
+    assert nots.latest_from("na") == na2
+    assert nots.latest_from("nb") == nb
 
 
 @contextlib.asynccontextmanager
