@@ -8,16 +8,13 @@ import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfoo
 import { html } from "@glimmer/lit";
 
 import "./mechanical-home";
-import type { Check } from "./schema";
-import createStore from "./store";
+import { store, type Flow } from "./store";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
-const store = createStore("preflight/mechanical_home");
-
-const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
+const entries = examplesToEntries(createExamples<Flow>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store.store, data, {
+        setupExample(store, data, {
             busy: ["preparing", "homing"].includes(data.state),
         });
     },
