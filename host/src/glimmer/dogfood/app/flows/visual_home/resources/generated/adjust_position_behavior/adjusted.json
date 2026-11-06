@@ -1,22 +1,27 @@
 {
-  "state": "moving_to_initial",
+  "state": "modified",
   "initial_position": [
-    12.0,
-    13.0
+    42.0,
+    24.0
   ],
   "measured_position": null,
   "position": [
-    12.0,
-    13.0
+    50.0,
+    50.0
   ],
   "options": {
     "light_sensitivity": 0.5,
     "diameter": 1.0,
     "margin": 0.25
   },
-  "result": null,
+  "result": {
+    "error": {
+      "message": "oh no",
+      "error": null,
+      "image_url": null
+    }
+  },
   "is_optional": false,
   "was_manual": false,
-  "is_done": false,
   "outcome": "not_done"
 }

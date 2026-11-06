@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
-from unittest import mock
-
 import pytest
 
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app.flows import mechanical_home, visual_home
 from glimmer.dogfood.common.wizard import Outcome, State, StepOutcome, StepState
 
 from .machine import Machine, create_machine_stub
@@ -32,7 +31,14 @@ def service(
         settings=settings_service,
         images=image_saver,
         flows=Flows(
-            mechanical_home=mock.MagicMock(),
+            mechanical_home=mechanical_home.Service(
+                machine=machine.mechanical_home,
+            ),
+            visual_home=visual_home.Service(
+                machine=machine.visual_home,
+                settings=settings_service,
+                images=image_saver,
+            ),
         ),
     )
     return svc

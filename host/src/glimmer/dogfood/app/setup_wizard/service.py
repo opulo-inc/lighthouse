@@ -16,10 +16,10 @@ from glimmer.dogfood.app.checks import (
     bottom_camera,
     primary_nozzle,
     secondary_nozzle,
-    visual_home,
 )
 from glimmer.dogfood.app.flows import (
     mechanical_home,
+    visual_home,
 )
 from glimmer.dogfood.common import wizard as wizardpkg
 
@@ -56,6 +56,7 @@ type SetupWizard = wizardpkg.Wizard[StepName]
 @dataclass(kw_only=True, repr=False, slots=True, frozen=True)
 class Flows:
     mechanical_home: Final[mechanical_home.Service]
+    visual_home: Final[visual_home.Service]
 
 
 @dataclass(kw_only=True)
@@ -71,7 +72,6 @@ class Service:
     machine_connection: machine_connection.Service = field(init=False)
     camera_connection: camera_connection.Service = field(init=False)
     basic_settings: basic_settings.Service = field(init=False)
-    visual_home: visual_home.Service = field(init=False)
     primary_nozzle: primary_nozzle.Service = field(init=False)
     bottom_camera: bottom_camera.Service = field(init=False)
     secondary_nozzle: secondary_nozzle.Service = field(init=False)
@@ -90,11 +90,6 @@ class Service:
         )
         self.basic_settings = basic_settings.Service(
             settings=self.settings,
-        )
-        self.visual_home = visual_home.Service(
-            machine=self.machine.visual_home,
-            settings=self.settings,
-            images=self.images,
         )
         self.primary_nozzle = primary_nozzle.Service(
             machine=self.machine.primary_nozzle,
@@ -116,7 +111,7 @@ class Service:
             StepName.CAMERA_CONNECTION: self.camera_connection,
             StepName.BASIC_SETTINGS: self.basic_settings,
             StepName.MECHANICAL_HOME: self.flows.mechanical_home,
-            StepName.VISUAL_HOME: self.visual_home,
+            StepName.VISUAL_HOME: self.flows.visual_home,
             StepName.PRIMARY_NOZZLE: self.primary_nozzle,
             StepName.BOTTOM_CAMERA: self.bottom_camera,
             StepName.SECONDARY_NOZZLE: self.secondary_nozzle,

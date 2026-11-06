@@ -10,7 +10,6 @@ from glimmer.dogfood.app.checks import (
     bottom_camera,
     primary_nozzle,
     secondary_nozzle,
-    visual_home,
 )
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.wizard.rpc import Wizard
@@ -30,14 +29,6 @@ def setup(
 ):
     rpcsvc.register(
         Controller(rpcsvc=rpcsvc, svc=svc),
-    )
-    rpcsvc.register(
-        visual_home.rpc.Controller(
-            prefix="preflight",
-            rpcsvc=rpcsvc,
-            svc=svc.visual_home,
-        ),
-        prefix="preflight",
     )
     rpcsvc.register(
         primary_nozzle.rpc.Controller(

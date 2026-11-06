@@ -11,8 +11,8 @@ from typing import Final
 
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app import feeders, job, managed_images, settings
-from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle, visual_home
-from glimmer.dogfood.app.flows import mechanical_home
+from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle
+from glimmer.dogfood.app.flows import mechanical_home, visual_home
 from glimmer.dogfood.common.wizard import model as w
 from glimmer.dogfood.common.wizard import service as ws
 
@@ -54,6 +54,7 @@ type PreflightWizard = w.Wizard[StepName]
 @dataclass(kw_only=True, slots=True, frozen=True, repr=False)
 class Flows:
     mechanical_home: mechanical_home.Service
+    visual_home: visual_home.Service
 
 
 @dataclass(kw_only=True)
@@ -68,7 +69,6 @@ class Service:
     on_changed: Final[Emitter[PreflightWizard]] = field(default_factory=Emitter, repr=False, init=False)
     on_done: Final[Emitter[PreflightWizard]] = field(default_factory=Emitter, repr=False, init=False)
 
-    visual_home: visual_home.Service = field(init=False, repr=False)
     primary_nozzle: primary_nozzle.Service = field(init=False, repr=False)
     bottom_camera: bottom_camera.Service = field(init=False, repr=False)
     secondary_nozzle: secondary_nozzle.Service = field(init=False, repr=False)
@@ -79,11 +79,6 @@ class Service:
     _wizard: ws.Service[StepName] = field(init=False, repr=False)
 
     def __post_init__(self):
-        self.visual_home = visual_home.Service(
-            machine=self.machine.visual_home,
-            settings=self.settings,
-            images=self.images,
-        )
         self.primary_nozzle = primary_nozzle.Service(
             machine=self.machine.primary_nozzle,
             settings=self.settings,
@@ -116,7 +111,7 @@ class Service:
 
         step_services = {
             StepName.MECHANICAL_HOME: self.flows.mechanical_home,
-            StepName.VISUAL_HOME: self.visual_home,
+            StepName.VISUAL_HOME: self.flows.visual_home,
             StepName.PRIMARY_NOZZLE: self.primary_nozzle,
             StepName.BOTTOM_CAMERA: self.bottom_camera,
             StepName.SECONDARY_NOZZLE: self.secondary_nozzle,

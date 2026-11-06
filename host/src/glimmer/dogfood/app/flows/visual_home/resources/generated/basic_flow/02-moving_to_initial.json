@@ -1,5 +1,5 @@
 {
-  "state": "started",
+  "state": "moving_to_initial",
   "initial_position": [
     12.0,
     13.0
@@ -15,8 +15,7 @@
     "margin": 0.25
   },
   "result": null,
-  "is_optional": true,
+  "is_optional": false,
   "was_manual": false,
-  "is_done": false,
   "outcome": "not_done"
 }

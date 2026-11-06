@@ -1,5 +1,5 @@
 {
-  "state": "failed",
+  "state": "done",
   "initial_position": [
     12.0,
     13.0
@@ -14,15 +14,8 @@
     "diameter": 1.0,
     "margin": 0.25
   },
-  "result": {
-    "error": {
-      "message": "failed",
-      "error": null,
-      "image_url": null
-    }
-  },
-  "is_optional": false,
+  "result": null,
+  "is_optional": true,
   "was_manual": false,
-  "is_done": false,
-  "outcome": "not_done"
+  "outcome": "skipped"
 }

@@ -11,7 +11,7 @@ import pytest_asyncio
 
 from glimmer.dogfood.app import feeders, job, managed_images
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.flows import mechanical_home
+from glimmer.dogfood.app.flows import mechanical_home, visual_home
 from glimmer.dogfood.common import rpc
 
 from .machine import Machine, create_machine_stub
@@ -41,6 +41,11 @@ def service(
         flows=Flows(
             mechanical_home=mechanical_home.Service(
                 machine=machine.mechanical_home,
+            ),
+            visual_home=visual_home.Service(
+                machine=machine.visual_home,
+                settings=settings_service,
+                images=image_saver,
             ),
         ),
     )

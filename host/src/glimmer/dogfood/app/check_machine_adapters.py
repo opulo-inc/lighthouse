@@ -14,9 +14,8 @@ from glimmer.dogfood.app.checks import (
     measurement,
     primary_nozzle,
     secondary_nozzle,
-    visual_home,
 )
-from glimmer.dogfood.app.flows import mechanical_home
+from glimmer.dogfood.app.flows import mechanical_home, visual_home
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator

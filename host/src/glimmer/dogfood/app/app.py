@@ -35,7 +35,7 @@ from . import (
     setup_wizard,
     setup_wizard_machine_adapters,
 )
-from .flows import mechanical_home, setup_photon_feeder
+from .flows import mechanical_home, setup_photon_feeder, visual_home
 from .model import AppState, Mode
 
 
@@ -54,6 +54,7 @@ class Services:
     flight_report: Final[flight_report.Service]
 
     mechanical_home: Final[mechanical_home.Service]
+    visual_home: Final[visual_home.Service]
     setup_photon_feeder: Final[setup_photon_feeder.Service]
 
 
@@ -128,6 +129,11 @@ class App:
             mechanical_home_ = mechanical_home.Service(
                 machine=setup_wizard_machine.mechanical_home,
             )
+            visual_home_ = visual_home.Service(
+                machine=setup_wizard_machine.visual_home,
+                settings=settings_,
+                images=images,
+            )
 
             setup_wizard_ = setup_wizard.Service(
                 settings=settings_,
@@ -135,6 +141,7 @@ class App:
                 images=images,
                 flows=setup_wizard.Flows(
                     mechanical_home=mechanical_home_,
+                    visual_home=visual_home_,
                 ),
             )
 
@@ -165,7 +172,10 @@ class App:
                 machine=pf_machine,
                 job=job_,
                 images=images,
-                flows=preflight.Flows(mechanical_home=mechanical_home_),
+                flows=preflight.Flows(
+                    mechanical_home=mechanical_home_,
+                    visual_home=visual_home_,
+                ),
             )
 
             flight_ = flight.Service(
@@ -200,11 +210,12 @@ class App:
                 flight=flight_,
                 autopilot=autopilot_,
                 flight_report=flight_report_,
+                mechanical_home=mechanical_home_,
+                visual_home=visual_home_,
                 setup_photon_feeder=setup_photon_feeder.Service(
                     machine=preflight_.machine.feeders,
                     photon=feeders_.photon,
                 ),
-                mechanical_home=mechanical_home_,
             )
 
         self.log.success("created all services, ready to start")

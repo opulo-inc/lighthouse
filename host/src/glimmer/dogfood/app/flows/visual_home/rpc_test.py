@@ -21,7 +21,7 @@ from glimmer.dogfood.common import rpc
 from glimmer.vision.image import VisionImage
 
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, Controller
+from .rpc import Controller, Flow
 from .service import Service
 
 
@@ -74,8 +74,8 @@ async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("visual_home.get", result_type=Check)
-    assert check.state == "initial"
+    flow = await client.call("flows.visual_home.get", result_type=Flow)
+    assert flow.state == "initial"
 
 
 @pytest.mark.asyncio
@@ -86,10 +86,10 @@ async def test_basic_flow(
 ):
     # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
     # to finish
-    check = await client.call("visual_home.start", result_type=Check)
+    flow = await client.call("flows.visual_home.start", result_type=Flow)
 
-    assert check.state == "started"
-    assert check.is_optional is False, "should be required"
+    assert flow.state == "started"
+    assert flow.is_optional is False, "should be required"
 
     pstub.method(machine.measure_visual_home_position).return_value = Ok(
         measurement.XYMeasurement(
@@ -98,23 +98,22 @@ async def test_basic_flow(
         )
     )
 
-    check = await client.call("visual_home.measure", result_type=Check)
+    flow = await client.call("flows.visual_home.measure", result_type=Flow)
 
-    assert check.state == "measured", "should have successfully measured"
-    assert check.position == (42, 24), "should have the measured position"
-    assert check.initial_position == (12, 13), "initial position should match settings"
-    assert is_ok(check.result), "should have a successful result"
-    assert check.result.value.image_url is not None, "should have a URL, since there is a result image"
+    assert flow.state == "measured", "should have successfully measured"
+    assert flow.position == (42, 24), "should have the measured position"
+    assert flow.initial_position == (12, 13), "initial position should match settings"
+    assert is_ok(flow.result), "should have a successful result"
+    assert flow.result.value.image_url is not None, "should have a URL, since there is a result image"
 
-    check = await client.call("visual_home.confirm_measured", result_type=Check)
+    flow = await client.call("flows.visual_home.confirm_measured", result_type=Flow)
 
-    assert check.state == "done", "should be done after confirming measured"
-    assert check.was_manual is False
-    assert check.is_done is True
-    assert check.outcome == "completed"
+    assert flow.state == "done", "should be done after confirming measured"
+    assert flow.was_manual is False
+    assert flow.outcome == "completed"
 
     # Check notifications
-    notified = list(unique_justseen(client.notifications.of_type(type=Check), key=lambda c: c.state))
+    notified = list(unique_justseen(client.notifications.of_type(type=Flow), key=lambda c: c.state))
     notified_states = [c.state for c in notified]
 
     assert notified_states == [
@@ -127,8 +126,8 @@ async def test_basic_flow(
         "done",
     ], "should have received notifications for each state change"
 
-    for check in notified:
-        generated_output.save_numbered(check.state, check)
+    for flow in notified:
+        generated_output.save_numbered(flow.state, flow)
 
 
 @pytest.fixture
@@ -144,17 +143,17 @@ async def test_optional_skip_flow(
     generated_output: GeneratedOutputFixture,
 ):
     # Tests the flow where the machine has already been visually homed before, so the check is optional and can be skipped
-    check = await client.call("visual_home.start")
+    flow = await client.call("flows.visual_home.start")
 
-    assert check.state == "started"
-    assert check.is_optional is True, "should be optional"
-    generated_output.save("optional", check)
+    assert flow.state == "started"
+    assert flow.is_optional is True, "should be optional"
+    generated_output.save("optional", flow)
 
-    check = await client.call("visual_home.skip")
+    flow = await client.call("flows.visual_home.skip")
 
-    assert check.state == "done"
-    assert check.outcome == "skipped"
-    generated_output.save("skipped", check)
+    assert flow.state == "done"
+    assert flow.outcome == "skipped"
+    generated_output.save("skipped", flow)
 
 
 @pytest.mark.asyncio
@@ -163,11 +162,11 @@ async def test_optional_recheck_flow(
     homed_machine: IMachine,
 ):
     # Tests the flow where the machine has already been visually homed before, but the user wants to re-check it
-    await client.call("visual_home.start")
+    await client.call("flows.visual_home.start")
 
-    check = await client.call("visual_home.get", result_type=Check)
-    assert check.state == "started"
-    assert check.is_optional is True, "should be optional"
+    flow = await client.call("flows.visual_home.get", result_type=Flow)
+    assert flow.state == "started"
+    assert flow.is_optional is True, "should be optional"
 
     pstub.method(homed_machine.measure_visual_home_position).return_value = Ok(
         measurement.XYMeasurement(
@@ -175,20 +174,19 @@ async def test_optional_recheck_flow(
         )
     )
 
-    await client.call("visual_home.measure")
+    await client.call("flows.visual_home.measure")
 
-    check = await client.call("visual_home.get", result_type=Check)
-    assert check.state == "measured"
-    assert check.position == (100, 200), "should have the new measured position"
-    assert is_ok(check.result), "should have a successful result"
+    flow = await client.call("flows.visual_home.get", result_type=Flow)
+    assert flow.state == "measured"
+    assert flow.position == (100, 200), "should have the new measured position"
+    assert is_ok(flow.result), "should have a successful result"
 
-    await client.call("visual_home.confirm_measured")
+    await client.call("flows.visual_home.confirm_measured")
 
-    check = await client.call("visual_home.get", result_type=Check)
-    assert check.state == "done"
-    assert check.was_manual is False
-    assert check.is_done is True
-    assert check.outcome == "completed"
+    flow = await client.call("flows.visual_home.get", result_type=Flow)
+    assert flow.state == "done"
+    assert flow.was_manual is False
+    assert flow.outcome == "completed"
 
 
 @pytest.mark.asyncio
@@ -198,9 +196,9 @@ async def test_measure_fail_and_retry_flow(
     generated_output: GeneratedOutputFixture,
 ):
     # Tests the flow where the measurement fails the first time, but succeeds on a retry
-    check = await client.call("visual_home.start", result_type=Check)
+    flow = await client.call("flows.visual_home.start", result_type=Flow)
 
-    assert check.state == "started"
+    assert flow.state == "started"
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(
         measurement.Error(
@@ -208,11 +206,11 @@ async def test_measure_fail_and_retry_flow(
         )
     )
 
-    check = await client.call("visual_home.measure", result_type=Check)
+    flow = await client.call("flows.visual_home.measure", result_type=Flow)
 
-    assert check.state == "failed", "should be in failed state after failed measurement"
-    assert is_err(check.result), "should have an error result"
-    generated_output.save("failed", check)
+    assert flow.state == "failed", "should be in failed state after failed measurement"
+    assert is_err(flow.result), "should have an error result"
+    generated_output.save("failed", flow)
 
     # Retry with a successful measurement
     pstub.method(machine.measure_visual_home_position).return_value = Ok(
@@ -221,19 +219,19 @@ async def test_measure_fail_and_retry_flow(
         )
     )
 
-    check = await client.call("visual_home.measure", result_type=Check)
+    flow = await client.call("flows.visual_home.measure", result_type=Flow)
 
-    assert check.state == "measured", "should be in measured state after successful retry"
-    assert check.position == (55, 66), "should have the new measured position"
-    assert is_ok(check.result), "should have a successful result"
+    assert flow.state == "measured", "should be in measured state after successful retry"
+    assert flow.position == (55, 66), "should have the new measured position"
+    assert is_ok(flow.result), "should have a successful result"
 
-    check = await client.call("visual_home.confirm_measured")
+    flow = await client.call("flows.visual_home.confirm_measured")
 
-    assert check.state == "done"
-    assert check.outcome == "completed"
+    assert flow.state == "done"
+    assert flow.outcome == "completed"
 
     # Check notifications
-    notified_states = list(unique_justseen(c.state for c in client.notifications.of_type(type=Check)))
+    notified_states = list(unique_justseen(c.state for c in client.notifications.of_type(type=Flow)))
 
     assert notified_states == [
         "initial",
@@ -257,8 +255,8 @@ async def test_measure_and_fail_manual_flow(
     # Tests the flow where the measurement fails, and the operator manually confirms the position
     set_nominal_homing_fiducial_position((42, 24))
 
-    check = await client.call("visual_home.start", result_type=Check)
-    assert check.state == "started"
+    flow = await client.call("flows.visual_home.start", result_type=Flow)
+    assert flow.state == "started"
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(
         measurement.Error(
@@ -266,16 +264,16 @@ async def test_measure_and_fail_manual_flow(
         )
     )
 
-    check = await client.call("visual_home.measure", result_type=Check)
+    flow = await client.call("flows.visual_home.measure", result_type=Flow)
 
-    assert check.state == "failed"
-    assert is_err(check.result)
+    assert flow.state == "failed"
+    assert is_err(flow.result)
 
-    check = await client.call("visual_home.confirm_manual", result_type=Check)
+    flow = await client.call("flows.visual_home.confirm_manual", result_type=Flow)
 
-    assert check.state == "done"
-    assert check.outcome == "completed"
-    assert check.was_manual is True
+    assert flow.state == "done"
+    assert flow.outcome == "completed"
+    assert flow.was_manual is True
 
 
 @pytest.mark.asyncio
@@ -289,38 +287,38 @@ async def test_adjust_position_behavior(
     # measurement fails and is saved when it succeeds.
     set_nominal_homing_fiducial_position((42, 24))
 
-    await client.call("visual_home.start")
+    await client.call("flows.visual_home.start")
 
     pstub.method(machine.measure_visual_home_position).return_value = Err(measurement.Error(message="oh no"))
 
-    check = await client.call("visual_home.measure")
+    flow = await client.call("flows.visual_home.measure")
 
-    assert check.state == "failed"
-    assert check.initial_position == (42, 24), "should be set from the machine"
-    assert check.position == check.initial_position, "position should be restored after failed measurement"
+    assert flow.state == "failed"
+    assert flow.initial_position == (42, 24), "should be set from the machine"
+    assert flow.position == flow.initial_position, "position should be restored after failed measurement"
 
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(42, 24)), (
         "the last move should have been to return to the initial position"
     )
 
-    check = await client.call(
-        "visual_home.adjust_position",
+    flow = await client.call(
+        "flows.visual_home.adjust_position",
         dict(position=Vec2(50, 50)),
-        result_type=Check,
+        result_type=Flow,
     )
 
-    assert check.state == "modified", "should be in modified state after adjustment"
-    assert check.position == (50, 50), "should move to the adjusted position"
-    generated_output.save("adjusted", check)
+    assert flow.state == "modified", "should be in modified state after adjustment"
+    assert flow.position == (50, 50), "should move to the adjusted position"
+    generated_output.save("adjusted", flow)
 
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(50, 50)), (
         "the last move should have been to the adjusted position"
     )
 
-    check = await client.call("visual_home.measure", result_type=Check)
+    flow = await client.call("flows.visual_home.measure", result_type=Flow)
 
-    assert check.state == "failed", "should still be failed since the measurement failed again"
-    assert check.position == (50, 50), "position should be restored to the adjusted position after failed measurement"
+    assert flow.state == "failed", "should still be failed since the measurement failed again"
+    assert flow.position == (50, 50), "position should be restored to the adjusted position after failed measurement"
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(50, 50)), (
         "the last move should have been to return to the adjusted position"
     )
@@ -331,10 +329,10 @@ async def test_adjust_position_behavior(
         )
     )
 
-    check = await client.call("visual_home.measure", result_type=Check)
+    flow = await client.call("flows.visual_home.measure", result_type=Flow)
 
-    assert check.state == "measured", "should be measured after successful measurement"
-    assert check.position == (75, 75), "position should be updated to the successfully measured position"
+    assert flow.state == "measured", "should be measured after successful measurement"
+    assert flow.position == (75, 75), "position should be updated to the successfully measured position"
     assert pstub.method(machine.move_head_uncalibrated).last_call == pstub.call(Vec2(75, 75)), (
         "the last move should have been to the successfully measured position"
     )

@@ -10,9 +10,8 @@ from glimmer.dogfood.app.checks import (
     bottom_camera,
     primary_nozzle,
     secondary_nozzle,
-    visual_home,
 )
-from glimmer.dogfood.app.flows import mechanical_home
+from glimmer.dogfood.app.flows import mechanical_home, visual_home
 
 from . import camera_connection, machine_connection
 

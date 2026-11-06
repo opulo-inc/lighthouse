@@ -9,8 +9,8 @@ import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import preflight
-from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle, visual_home
-from glimmer.dogfood.app.flows import mechanical_home
+from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle
+from glimmer.dogfood.app.flows import mechanical_home, visual_home
 from glimmer.dogfood.app.preflight import (
     boards,
     feeders,
@@ -73,16 +73,16 @@ async def test_full_flow(context: Context):
     result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step == "visual_home", "should have moved on to visual home step"
 
-    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("flows.visual_home.get", result_type=visual_home.rpc.Flow)
     assert result.is_optional is False, "visual home should not be optional"
     assert result.state == "started", "should be at 'started', waiting for the operator to start the step"
 
-    await client.call("preflight.visual_home.measure")
+    await client.call("flows.visual_home.measure")
 
-    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("flows.visual_home.get", result_type=visual_home.rpc.Flow)
     assert result.state == "measured", "should be at 'measured', waiting for the operator to confirm the measurement"
 
-    await client.call("preflight.visual_home.confirm_measured")
+    await client.call("flows.visual_home.confirm_measured")
 
     result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "visual_home", "should no longer be the current step"
@@ -319,11 +319,11 @@ async def test_optional_homing_flow(context: Context):
 
     await client.call("flows.mechanical_home.skip")
 
-    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("flows.visual_home.get", result_type=visual_home.rpc.Flow)
     assert result.is_optional is True, "visual home should be optional when already visually homed"
     assert result.state == "started", "should start at started, since it was previously visually homed"
 
-    await client.call("preflight.visual_home.skip")
+    await client.call("flows.visual_home.skip")
     await client.call("preflight.cancel")
 
     # App should now be back in idle after cancel
@@ -348,6 +348,6 @@ async def test_dependent_homing_flow(context: Context):
     await client.call("flows.mechanical_home.home")
     await client.call("flows.mechanical_home.confirm")
 
-    result = await client.call("preflight.visual_home.get", result_type=visual_home.rpc.Check)
+    result = await client.call("flows.visual_home.get", result_type=visual_home.rpc.Flow)
     assert result.is_optional is False, "visual home should not be optional after re-doing mechanical home"
     assert result.state == "started", "should be at started, waiting for the operator to begin measurement"
