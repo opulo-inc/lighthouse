@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { create as _create } from "@glimmer/rpc/controller";
+import { create } from "@glimmer/rpc/controller";
 
 import { type Flow } from "./schema";
 export { type Flow };
 
-const { store, query, mutate, isBusy } = _create<Flow>("flows.mechanical_home", {
+const { store, query, mutate, isBusy } = create<Flow>("flows.mechanical_home", {
     state: "initial",
     is_optional: false,
     home_result: null,

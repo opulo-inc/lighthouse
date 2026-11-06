@@ -5,9 +5,10 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, hold, html, live, nothing } from "@glimmer/lit";
+import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
+import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
@@ -15,57 +16,53 @@ import "@glimmer/dogfood/components/host-error";
 import { defineButtons } from "../../preflight/components/buttons";
 import "../../preflight/components/jogger";
 import { baseStepStyles } from "../../preflight/components/step-layout";
-
-import { useSelector, useStore } from "@glimmer/common/yrsa";
 import type { FiducialOptions } from "./schema";
-import { type Store } from "./store";
+import { actions, type Flow, isBusy, store } from "./store";
 
 @element
 export class PfVisualHome extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @dotProperty()
-    store!: Store;
+    @watch(store.select((flow) => flow))
+    accessor _flow!: Flow;
+
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: async () => await this.store.actions.skip(),
+                action: actions.skip,
                 variant: "accent",
             },
             continue: {
-                action: async () => await this.store.actions.measure(),
+                action: actions.measure,
                 variant: "primary",
             },
             retry: {
-                action: async () => await this.store.actions.measure(),
+                action: actions.measure,
             },
             confirmManual: {
-                action: async () => await this.store.actions.confirmManual(),
+                action: actions.confirmManual,
                 label: "Manual",
                 variant: "danger",
             },
             confirmMeasured: {
-                action: async () => await this.store.actions.confirmMeasured(),
+                action: actions.confirmMeasured,
                 label: "Confirm",
                 variant: "success",
             },
         },
         {
-            busy: () => this.store.isBusy.get(),
+            busy: () => isBusy.get(),
         },
     );
 
-    override connectedCallback(): void {
-        super.connectedCallback();
-        useStore(this, this.store.store);
-        useSelector(this, this.store.isBusy);
-    }
-
     protected override render(): unknown {
-        const { store, _buttons } = this;
-        const { actions } = store;
-        const { state, is_optional, position, options } = store.store.get();
+        const {
+            _flow: { state, is_optional, position, options },
+            _buttons,
+        } = this;
 
         const sidebarParts = [
             this._renderInfo(),
@@ -132,7 +129,7 @@ export class PfVisualHome extends GlimmerElement {
     }
 
     private _renderCamera() {
-        const { state, result } = this.store.store.get();
+        const { state, result } = this._flow;
         const showVision = state == "measured" || state == "failed";
 
         return html`<df-cameras
@@ -145,7 +142,7 @@ export class PfVisualHome extends GlimmerElement {
     }
 
     private _renderInfo() {
-        const { state, result, position, initial_position, measured_position } = this.store.store.get();
+        const { state, result, position, initial_position, measured_position } = this._flow;
         const isDetected = state == "measured";
         const [ix, iy] = initial_position ?? [0, 0];
         const [mx, my] = measured_position ?? [0, 0];
@@ -181,7 +178,7 @@ export class PfVisualHome extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter, margin }: FiducialOptions) {
-        const canUpdateValues = !this.store.isBusy.get();
+        const canUpdateValues = !this._isBusy;
 
         return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <gl-icon slot="actions" spin ?hidden=${canUpdateValues}></gl-icon>
@@ -225,10 +222,10 @@ export class PfVisualHome extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const currentOptions = this.store.store.get().options;
+        const currentOptions = this._flow.options;
 
         const options = { ...currentOptions, ...formData };
 
-        return await this.store.actions.adjustOptions(options);
+        return await actions.adjustOptions(options);
     }
 }

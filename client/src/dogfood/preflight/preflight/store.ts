@@ -9,7 +9,6 @@ import { create } from "@glimmer/rpc/controller";
 import createBottomCameraStore from "../../checks/bottom-camera/store";
 import createPrimaryNozzleStore from "../../checks/primary-nozzle/store";
 import createSecondaryNozzleStore from "../../checks/secondary-nozzle/store";
-import createVisualHomeStore from "../../checks/visual-home/store";
 import type { Step, Wizard } from "./schema";
 export type { Step, Wizard };
 
@@ -34,7 +33,6 @@ export const actions = {
     },
 };
 
-export const visualHomeStore = createVisualHomeStore("preflight.visual_home");
 export const primaryNozzleStore = createPrimaryNozzleStore("preflight.primary_nozzle");
 export const secondaryNozzleStore = createSecondaryNozzleStore("preflight.secondary_nozzle");
 export const bottomCameraStore = createBottomCameraStore("preflight.bottom_camera");
