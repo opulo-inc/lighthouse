@@ -8,8 +8,9 @@ import pytest
 import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.common.result import is_ok
-from glimmer.dogfood.app import setup_wizard
+from glimmer.dogfood.app import settings, setup_wizard
 from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle
 from glimmer.dogfood.app.flows import mechanical_home, visual_home
 from glimmer.dogfood.app.rpc.app import AppState
@@ -29,6 +30,7 @@ async def context(context: Context) -> ContextFixtureReturn:
 @pytest.mark.asyncio
 async def test_full_flow(context: Context):
     client = context.client
+    datum_xy = context.simulator.lumen.datum_xy()
 
     result = await client.call("app.get", result_type=AppState)
     assert result.mode == "manage_projects", "app should start in manage projects mode"
@@ -84,6 +86,16 @@ async def test_full_flow(context: Context):
 
     await client.call("setup_wizard.basic_settings.select_version", params=dict(version="latest"))
 
+    ss = await client.call("settings.get", result_type=settings.rpc.SettingsState)
+    settings_ = ss.settings
+    settings_.nominal_homing_fiducial_position = datum_xy
+    settings_.left_nozzle_offset = Vec2(context.simulator.lumen.left_nozzle.offset)
+    settings_.right_nozzle_offset = Vec2(context.simulator.lumen.right_nozzle.offset)
+    settings_.bottom_camera_position = context.simulator.lumen.bottom_camera.xy()
+    settings_.bottom_camera_pixels_per_mm = context.simulator.lumen.bottom_camera.pixels_per_mm
+    settings_.top_camera_pixels_per_mm = context.simulator.lumen.top_camera.pixels_per_mm
+    await client.call("settings.save_and_apply", params=dict(settings=settings_))
+
     result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
     assert result.state == "pending"
 
@@ -124,8 +136,6 @@ async def test_full_flow(context: Context):
     assert result.is_optional is False, "visual home should not be optional"
     assert result.state == "started", "should be at 'started', waiting for the operator to start the step"
 
-    return
-
     await client.call("flows.visual_home.measure")
 
     result = await client.call("flows.visual_home.get", result_type=visual_home.rpc.Flow)
@@ -135,9 +145,9 @@ async def test_full_flow(context: Context):
 
     result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step != "visual_home", "should no longer be the current step"
-    assert result.steps[1].state == "completed", "should be completed"
+    assert result.steps[1].state == "done", "should be completed"
+    assert result.steps[1].outcome == "completed", "should be completed"
 
-    datum_xy = context.simulator.lumen.datum_xy()
     assert context.pnp.is_xy_calibrated(), "PNP should be visually homed after visual home step"
     assert context.pnp.head_position() == datum_xy, "should be at the true position"
     assert context.pnp.state().xy_offset == (0, 0), "should have no x,y offset"
@@ -146,7 +156,7 @@ async def test_full_flow(context: Context):
     # PRIMARY NOZZLE
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "primary_nozzle", "should have moved on to primary nozzle step"
 
     true_offset = Vec3(context.simulator.lumen.left_nozzle.offset, 0)
@@ -163,9 +173,9 @@ async def test_full_flow(context: Context):
 
     await client.call("setup_wizard.primary_nozzle.confirm")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step != "primary_nozzle", "should no longer be the current step"
-    assert result.steps[2].state == "completed", "should be completed"
+    assert result.steps[2].state == "done"
 
     saved_offset = context.pnp.settings.nozzles["left"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
@@ -174,7 +184,7 @@ async def test_full_flow(context: Context):
     # BOTTOM CAMERA
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "bottom_camera", "should have moved on to bottom camera step"
 
     true_position = context.simulator.lumen.bottom_camera_xyz().xy
@@ -202,9 +212,9 @@ async def test_full_flow(context: Context):
 
     await client.call("setup_wizard.bottom_camera.confirm_measured_pixels_per_mm")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step != "bottom_camera", "should no longer be the current step"
-    assert result.steps[3].state == "completed", "should be completed"
+    assert result.steps[3].state == "done"
 
     assert context.pnp.settings.bottom_camera.position == true_position, (
         "should have set the bottom camera position correctly"
@@ -217,7 +227,7 @@ async def test_full_flow(context: Context):
     # SECONDARY NOZZLE
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step == "secondary_nozzle", "should have moved on to secondary nozzle step"
 
     true_offset = Vec3(context.simulator.lumen.right_nozzle.offset, 0)
@@ -234,9 +244,9 @@ async def test_full_flow(context: Context):
 
     await client.call("setup_wizard.secondary_nozzle.confirm_measured")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.SetupWizard)
+    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
     assert result.current_step != "secondary_nozzle", "should no longer be the current step"
-    assert result.steps[4].state == "completed", "should be completed"
+    assert result.steps[4].state == "done"
 
     saved_offset = context.pnp.settings.nozzles["right"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
