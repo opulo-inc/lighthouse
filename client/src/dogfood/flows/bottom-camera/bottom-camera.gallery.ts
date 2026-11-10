@@ -9,21 +9,18 @@ import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfoo
 import { html } from "@glimmer/lit";
 
 import "./bottom-camera";
-import type { Check } from "./schema";
-import createStore from "./store";
+import { store, type Flow } from "./store";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
-const store = createStore("preflight/bottom_camera");
-
-const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
+const entries = examplesToEntries(createExamples<Flow>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store.store, data, {
+        setupExample(store, data, {
             busy: ["measuring_position", "measuring_pixels_per_mm", "moving_to_initial"].includes(data.state),
         });
     },
     render() {
-        return html`<pf-bottom-camera .store=${store}></pf-bottom-camera>`;
+        return html`<pf-bottom-camera></pf-bottom-camera>`;
     },
 }));
 

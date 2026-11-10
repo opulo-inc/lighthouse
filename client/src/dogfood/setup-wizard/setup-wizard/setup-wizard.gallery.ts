@@ -8,23 +8,24 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./setup-wizard";
-import { store, type SetupWizard } from "./store";
+import { store, type Wizard } from "./store";
 
 import { mapValues } from "@glimmer/common/object";
 
-const exampleData: SetupWizard = {
+const exampleData: Wizard = {
     current_step: "mechanical_home",
     steps: [
-        { name: "machine_connection", state: "completed" },
-        { name: "camera_connection", state: "completed" },
-        { name: "basic_settings", state: "completed" },
-        { name: "mechanical_home", state: "completed" },
-        { name: "visual_home", state: "completed" },
-        { name: "primary_nozzle", state: "skipped" },
-        { name: "bottom_camera", state: "completed" },
-        { name: "secondary_nozzle", state: "completed" },
-        { name: "review", state: "not_done" },
+        { name: "machine_connection", outcome: "completed", state: "done", is_done: true },
+        { name: "camera_connection", outcome: "completed", state: "done", is_done: true },
+        { name: "basic_settings", outcome: "completed", state: "done", is_done: true },
+        { name: "mechanical_home", outcome: "completed", state: "done", is_done: true },
+        { name: "visual_home", outcome: "completed", state: "done", is_done: true },
+        { name: "primary_nozzle", outcome: "skipped", state: "done", is_done: true },
+        { name: "bottom_camera", outcome: "completed", state: "done", is_done: true },
+        { name: "secondary_nozzle", outcome: "completed", state: "done", is_done: true },
+        { name: "review", outcome: "not_done", state: "in_progress", is_done: false },
     ],
+    state: "in_progress",
     outcome: "not_done",
     is_cancelled: false,
     is_completed: false,
@@ -38,7 +39,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as unknown as SetupWizard);
+            store.set(data as unknown as Wizard);
         },
         render() {
             return html`<df-setup-wizard></df-setup-wizard>`;

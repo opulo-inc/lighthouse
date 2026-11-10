@@ -6,7 +6,7 @@
 
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, hold, html, live, nothing } from "@glimmer/lit";
+import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/cameras";
@@ -14,77 +14,75 @@ import "../../components/host-error";
 import { defineButtons } from "../../preflight/components/buttons";
 import { baseStepStyles } from "../../preflight/components/step-layout";
 
-import { useSelector, useStore } from "@glimmer/common/yrsa";
-import type { NozzleOptions, Vec2, Vec3 } from "./schema";
-import { type Store } from "./store";
+import { watch } from "@glimmer/common/yrsa";
+import type { Flow, NozzleOptions, Vec2, Vec3 } from "./schema";
+import { actions, isBusy, store } from "./store";
 
 @element
 export class PfBottomCamera extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @dotProperty()
-    store!: Store;
+    @watch(store.select((flow) => flow))
+    accessor _flow!: Flow;
+
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: async () => await this.store.actions.skip(),
+                action: actions.skip,
                 variant: "accent",
             },
             continue: {
-                action: async () => await this.store.actions.measurePosition(),
+                action: actions.measurePosition,
                 variant: "primary",
             },
             confirmMeasuredPosition: {
                 action: async () => {
-                    await this.store.actions.confirmMeasuredPosition();
-                    await this.store.actions.measurePixelsPerMM();
+                    await actions.confirmMeasuredPosition();
+                    await actions.measurePixelsPerMM();
                 },
                 label: "Confirm",
                 variant: "success",
             },
             confirmManualPosition: {
                 action: async () => {
-                    await this.store.actions.confirmManualPosition();
-                    await this.store.actions.measurePixelsPerMM();
+                    await actions.confirmManualPosition();
+                    await actions.measurePixelsPerMM();
                 },
                 label: "Manual",
                 variant: "danger",
             },
             retryMeasurePosition: {
-                action: async () => await this.store.actions.measurePosition(),
+                action: actions.measurePosition,
                 label: "Retry",
             },
             confirmMeasuredPixelsPerMM: {
-                action: async () => await this.store.actions.confirmMeasuredPixelsPerMM(),
+                action: actions.confirmMeasuredPixelsPerMM,
                 label: "Confirm",
                 variant: "success",
             },
             confirmManualPixelsPerMM: {
-                action: async () => await this.store.actions.confirmManualPixelsPerMM(),
+                action: actions.confirmManualPixelsPerMM,
                 label: "Keep",
                 variant: "danger",
             },
             retryMeasurePixelsPerMM: {
-                action: async () => await this.store.actions.measurePixelsPerMM(),
+                action: actions.measurePixelsPerMM,
                 label: "Retry",
             },
         },
         {
-            busy: () => this.store.isBusy.get(),
+            busy: () => isBusy.get(),
         },
     );
 
-    override connectedCallback(): void {
-        super.connectedCallback();
-        useStore(this, this.store.store);
-        useSelector(this, this.store.isBusy);
-    }
-
     override render() {
-        const { store, _buttons } = this;
-        const { actions } = store;
-        const { state, initial_position, position, pixels_per_mm, initial_pixels_per_mm, options } = store.store.get();
+        const {
+            _flow: { state, initial_position, position, pixels_per_mm, initial_pixels_per_mm, options },
+            _buttons,
+        } = this;
 
         const cameraPart = this._renderCamera();
 
@@ -206,13 +204,13 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private get _currentResult() {
-        const { state, position_result, pixels_per_mm_result } = this.store.store.get();
+        const { state, position_result, pixels_per_mm_result } = this._flow;
         const result = state.startsWith("position") ? position_result : pixels_per_mm_result;
         return result;
     }
 
     private _renderCamera() {
-        const { state } = this.store.store.get();
+        const { state } = this._flow;
         const { _currentResult } = this;
 
         const showVision = [
@@ -232,7 +230,7 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private _renderPositionInfo(isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
-        const error = this.store.store.get().position_result?.error;
+        const error = this._flow.position_result?.error;
 
         return html`<gl-panel slot="sidebar" label="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
@@ -258,7 +256,7 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private _renderPixelsPerMMInfo(isDetected: boolean, initial: number, current: number) {
-        const error = this.store.store.get().pixels_per_mm_result?.error;
+        const error = this._flow.pixels_per_mm_result?.error;
 
         return html`<gl-panel slot="sidebar" label="Bottom camera" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
@@ -274,7 +272,7 @@ export class PfBottomCamera extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
-        const canUpdateValues = !this.store.isBusy.get();
+        const canUpdateValues = !this._isBusy;
 
         return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
@@ -310,10 +308,10 @@ export class PfBottomCamera extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const currentOptions = this.store.store.get().options;
+        const currentOptions = this._flow.options;
 
         const options = { ...currentOptions, ...formData };
 
-        return await this.store.actions.adjustOptions(options);
+        return await actions.adjustOptions(options);
     }
 }

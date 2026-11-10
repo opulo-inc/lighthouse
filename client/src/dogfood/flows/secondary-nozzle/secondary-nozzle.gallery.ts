@@ -7,22 +7,19 @@
 import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
 
-import type { Check } from "./schema";
 import "./secondary-nozzle";
-import createStore from "./store";
+import { store, type Flow } from "./store";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
-const store = createStore("preflight/secondary_nozzle");
-
-const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
+const entries = examplesToEntries(createExamples<Flow>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store.store, data, {
+        setupExample(store, data, {
             busy: ["measuring", "moving_to_reference"].includes(data.state),
         });
     },
     render() {
-        return html`<pf-secondary-nozzle .store=${store}></pf-secondary-nozzle>`;
+        return html`<pf-secondary-nozzle></pf-secondary-nozzle>`;
     },
 }));
 

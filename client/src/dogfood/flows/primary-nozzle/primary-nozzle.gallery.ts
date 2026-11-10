@@ -8,21 +8,18 @@ import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfoo
 import { html } from "@glimmer/lit";
 
 import "./primary-nozzle";
-import type { Check } from "./schema";
-import createStore from "./store";
+import { type Flow, store } from "./store";
 
 import examplesJson from "glob:./example-data/**/*.json";
 
-const store = createStore("preflight/primary_nozzle");
-
-const entries = examplesToEntries(createExamples<Check>(examplesJson), ({ data }) => ({
+const entries = examplesToEntries(createExamples<Flow>(examplesJson), ({ data }) => ({
     setup() {
-        setupExample(store.store, data, {
+        setupExample(store, data, {
             busy: ["measuring", "moving_to_initial"].includes(data.state),
         });
     },
     render() {
-        return html`<pf-primary-nozzle .store=${store}></pf-primary-nozzle>`;
+        return html`<pf-primary-nozzle></pf-primary-nozzle>`;
     },
 }));
 

@@ -5,4 +5,3 @@
  */
 
 export * from "./primary-nozzle";
-export { default as createStore, type Store } from "./store";

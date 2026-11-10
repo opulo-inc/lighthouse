@@ -4,67 +4,65 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, hold, html, live, nothing } from "@glimmer/lit";
+import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import { defineButtons } from "../../preflight/components/buttons";
 import "../../preflight/components/jogger";
 import { baseStepStyles } from "../../preflight/components/step-layout";
 
-import { useSelector, useStore } from "@glimmer/common/yrsa";
-import type { NozzleOptions, Vec3 } from "./schema";
-import { type Store } from "./store";
+import type {} from "./schema";
+import { actions, type Flow, isBusy, type NozzleOptions, store, type Vec3 } from "./store";
 
 @element
 export class PfSecondaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @dotProperty()
-    store!: Store;
+    @watch(store.select((flow) => flow))
+    accessor _flow!: Flow;
+
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: async () => this.store.actions.skip(),
+                action: actions.skip,
                 variant: "accent",
             },
             continue: {
-                action: async () => this.store.actions.measure(),
+                action: actions.measure,
                 variant: "primary",
             },
             retry: {
-                action: async () => this.store.actions.measure(),
+                action: actions.measure,
             },
             confirmManual: {
-                action: async () => this.store.actions.confirmManual(),
+                action: actions.confirmManual,
                 label: "Manual",
                 variant: "danger",
             },
             confirmMeasured: {
-                action: async () => this.store.actions.confirmMeasured(),
+                action: actions.confirmMeasured,
                 label: "Confirm",
                 variant: "success",
             },
         },
         {
-            busy: () => this.store.isBusy.get(),
+            busy: () => isBusy.get(),
         },
     );
 
-    override connectedCallback(): void {
-        super.connectedCallback();
-        useStore(this, this.store.store);
-        useSelector(this, this.store.isBusy);
-    }
-
     protected override render(): unknown {
-        const { store, _buttons } = this;
-        const { actions } = store;
-        const { state, name, position, initial_offset, offset, options } = store.store.get();
+        const {
+            _flow: { state, name, position, initial_offset, offset, options },
+            _buttons,
+        } = this;
 
         const cameraPart = this._renderCamera();
 
@@ -157,7 +155,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
     }
 
     private _renderCamera() {
-        const { result, state } = this.store.store.get();
+        const { result, state } = this._flow;
 
         const showVision = state == "measured";
 
@@ -171,7 +169,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
     }
 
     private _renderInfo(name: string, isDetected: boolean, [ix, iy, iz]: Vec3, [x, y, z]: Vec3) {
-        const error = this.store.store.get().result?.error;
+        const error = this._flow.result?.error;
 
         return html`<gl-panel slot="sidebar" label="Secondary nozzle" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
@@ -196,7 +194,7 @@ export class PfSecondaryNozzle extends GlimmerElement {
     }
 
     private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleOptions) {
-        const canUpdateValues = !this.store.isBusy.get();
+        const canUpdateValues = !this._isBusy;
 
         return html` <gl-panel slot="sidebar" label="Detection options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
@@ -232,10 +230,10 @@ export class PfSecondaryNozzle extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const currentOptions = this.store.store.get().options;
+        const currentOptions = this._flow.options;
 
         const options = { ...currentOptions, ...formData };
 
-        return await this.store.actions.adjustOptions(options);
+        return await actions.adjustOptions(options);
     }
 }

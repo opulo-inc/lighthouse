@@ -8,22 +8,23 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import "./preflight";
-import { store, type Preflight } from "./store";
+import { store, type Wizard } from "./store";
 
 import { mapValues } from "@glimmer/common/object";
 
-const exampleData: Preflight = {
+const exampleData: Wizard = {
     current_step: "boards",
     steps: [
-        { name: "mechanical_home", state: "completed" },
-        { name: "visual_home", state: "completed" },
-        { name: "primary_nozzle", state: "skipped" },
-        { name: "bottom_camera", state: "completed" },
-        { name: "secondary_nozzle", state: "completed" },
-        { name: "feeders", state: "skipped" },
-        { name: "boards", state: "in_progress" },
-        { name: "review", state: "not_done" },
+        { name: "mechanical_home", state: "done", outcome: "completed", is_done: true },
+        { name: "visual_home", state: "done", outcome: "completed", is_done: true },
+        { name: "primary_nozzle", state: "done", outcome: "skipped", is_done: true },
+        { name: "bottom_camera", state: "done", outcome: "completed", is_done: true },
+        { name: "secondary_nozzle", state: "done", outcome: "completed", is_done: true },
+        { name: "feeders", state: "done", outcome: "skipped", is_done: true },
+        { name: "boards", state: "in_progress", outcome: "not_done", is_done: false },
+        { name: "review", state: "initial", outcome: "not_done", is_done: false },
     ],
+    state: "in_progress",
     outcome: "not_done",
     is_cancelled: false,
     is_completed: false,
@@ -37,7 +38,7 @@ const entries = mapValues(
     (data) => ({
         setup() {
             store.set(store.getInitial());
-            store.set(data as unknown as Preflight);
+            store.set(data as unknown as Wizard);
         },
         render() {
             return html`<df-preflight></df-preflight>`;

@@ -19,7 +19,7 @@ const entries = examplesToEntries(createExamples<Flow>(examplesJson), ({ data })
         });
     },
     render() {
-        return html`<pf-visual-home .store=${store}></pf-visual-home>`;
+        return html`<pf-visual-home></pf-visual-home>`;
     },
 }));
 

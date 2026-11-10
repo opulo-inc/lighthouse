@@ -4,54 +4,52 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector, useStore } from "@glimmer/common/yrsa";
+import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, html } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 
 import { defineButtons } from "../../preflight/components/buttons";
 import "../../preflight/components/jogger";
 import { baseStepStyles } from "../../preflight/components/step-layout";
 
-import { type Store } from "./store";
+import { actions, type Flow, isBusy, store } from "./store";
 
 @element
 export class PfPrimaryNozzle extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, baseStepStyles];
 
-    @dotProperty()
-    store!: Store;
+    @watch(store.select((flow) => flow))
+    accessor _flow!: Flow;
+
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     private _buttons = defineButtons(
         {
             skip: {
-                action: async () => this.store.actions.skip(),
+                action: actions.skip,
                 variant: "accent",
             },
             continue: {
-                action: async () => this.store.actions.moveToReference(),
+                action: actions.moveToReference,
             },
             confirm: {
-                action: async () => this.store.actions.confirm(),
+                action: actions.confirm,
                 label: "Confirm",
                 variant: "success",
             },
         },
         {
-            busy: () => this.store.isBusy.get(),
+            busy: () => isBusy.get(),
         },
     );
 
-    override connectedCallback(): void {
-        super.connectedCallback();
-        useStore(this, this.store.store);
-        useSelector(this, this.store.isBusy);
-    }
-
     override render() {
-        const { store, _buttons } = this;
-        const { actions } = store;
-        const { state, name, position, initial_offset, offset } = store.store.get();
+        const {
+            _flow: { state, name, position, initial_offset, offset },
+            _buttons,
+        } = this;
 
         const joggerPart = html`<df-jogger-xyz
             .position=${position}

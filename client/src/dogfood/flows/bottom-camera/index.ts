@@ -5,4 +5,3 @@
  */
 
 export * from "./bottom-camera";
-export { default as createStore, type Store } from "./store";
