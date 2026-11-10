@@ -12,13 +12,11 @@ from typing import Final
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.checks import (
+from glimmer.dogfood.app.flows import (
     bottom_camera,
+    mechanical_home,
     primary_nozzle,
     secondary_nozzle,
-)
-from glimmer.dogfood.app.flows import (
-    mechanical_home,
     visual_home,
 )
 from glimmer.dogfood.common import wizard as wizardpkg
@@ -57,6 +55,9 @@ type SetupWizard = wizardpkg.Wizard[StepName]
 class Flows:
     mechanical_home: Final[mechanical_home.Service]
     visual_home: Final[visual_home.Service]
+    primary_nozzle: Final[primary_nozzle.Service]
+    bottom_camera: Final[bottom_camera.Service]
+    secondary_nozzle: Final[secondary_nozzle.Service]
 
 
 @dataclass(kw_only=True)
@@ -72,9 +73,6 @@ class Service:
     machine_connection: machine_connection.Service = field(init=False)
     camera_connection: camera_connection.Service = field(init=False)
     basic_settings: basic_settings.Service = field(init=False)
-    primary_nozzle: primary_nozzle.Service = field(init=False)
-    bottom_camera: bottom_camera.Service = field(init=False)
-    secondary_nozzle: secondary_nozzle.Service = field(init=False)
     # review: review.Service = field(init=False)
 
     _wizard: wizardpkg.Service[StepName] = field(init=False, repr=False)
@@ -91,20 +89,6 @@ class Service:
         self.basic_settings = basic_settings.Service(
             settings=self.settings,
         )
-        self.primary_nozzle = primary_nozzle.Service(
-            machine=self.machine.primary_nozzle,
-            settings=self.settings,
-        )
-        self.bottom_camera = bottom_camera.Service(
-            machine=self.machine.bottom_camera,
-            settings=self.settings,
-            images=self.images,
-        )
-        self.secondary_nozzle = secondary_nozzle.Service(
-            machine=self.machine.secondary_nozzle,
-            settings=self.settings,
-            images=self.images,
-        )
 
         step_services = {
             StepName.MACHINE_CONNECTION: self.machine_connection,
@@ -112,9 +96,9 @@ class Service:
             StepName.BASIC_SETTINGS: self.basic_settings,
             StepName.MECHANICAL_HOME: self.flows.mechanical_home,
             StepName.VISUAL_HOME: self.flows.visual_home,
-            StepName.PRIMARY_NOZZLE: self.primary_nozzle,
-            StepName.BOTTOM_CAMERA: self.bottom_camera,
-            StepName.SECONDARY_NOZZLE: self.secondary_nozzle,
+            StepName.PRIMARY_NOZZLE: self.flows.primary_nozzle,
+            StepName.BOTTOM_CAMERA: self.flows.bottom_camera,
+            StepName.SECONDARY_NOZZLE: self.flows.secondary_nozzle,
         }
 
         self._wizard = wizardpkg.Service(step_services=step_services)

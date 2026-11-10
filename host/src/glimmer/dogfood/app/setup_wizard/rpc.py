@@ -6,11 +6,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from glimmer.dogfood.app.checks import (
-    bottom_camera,
-    primary_nozzle,
-    secondary_nozzle,
-)
 from glimmer.dogfood.common import rpc
 from glimmer.dogfood.common.wizard.rpc import Wizard
 
@@ -44,30 +39,6 @@ def setup(
             prefix="setup_wizard",
             rpcsvc=rpcsvc,
             svc=svc.basic_settings,
-        ),
-        prefix="setup_wizard",
-    )
-    rpcsvc.register(
-        primary_nozzle.rpc.Controller(
-            prefix="setup_wizard",
-            rpcsvc=rpcsvc,
-            svc=svc.primary_nozzle,
-        ),
-        prefix="setup_wizard",
-    )
-    rpcsvc.register(
-        bottom_camera.rpc.Controller(
-            prefix="setup_wizard",
-            rpcsvc=rpcsvc,
-            svc=svc.bottom_camera,
-        ),
-        prefix="setup_wizard",
-    )
-    rpcsvc.register(
-        secondary_nozzle.rpc.Controller(
-            prefix="setup_wizard",
-            rpcsvc=rpcsvc,
-            svc=svc.secondary_nozzle,
         ),
         prefix="setup_wizard",
     )

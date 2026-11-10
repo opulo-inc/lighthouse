@@ -1,0 +1,186 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from collections.abc import AsyncGenerator
+
+import pytest
+import pytest_asyncio
+
+from glimmer.common import protocol_stub as pstub
+from glimmer.common.geometry import Vec3
+from glimmer.common.itertools_ext import unique_justseen
+from glimmer.common.result import Err, Ok, is_err, is_ok
+from glimmer.dogfood.app import managed_images
+from glimmer.dogfood.app import settings as settingspkg
+from glimmer.dogfood.app.checks import measurement
+from glimmer.dogfood.app.conftest import GeneratedOutputFixture
+from glimmer.dogfood.common import rpc
+from glimmer.vision.image import VisionImage
+
+from .machine import IMachine, create_machine_stub
+from .rpc import Controller, Flow
+from .service import Service
+
+REFERENCE_POSITION = Vec3(10, 20, 5)
+INITIAL_OFFSET = Vec3(1, -1, 0)
+INITIAL_POSITION = REFERENCE_POSITION - INITIAL_OFFSET
+MEASURED_POSITION = (REFERENCE_POSITION - INITIAL_OFFSET).xy
+
+
+@pytest.fixture
+def machine() -> IMachine:
+    machine = create_machine_stub()
+    pstub.method(machine.measure_secondary_nozzle_position).return_value = Ok(
+        measurement.XYMeasurement(
+            MEASURED_POSITION,
+            image=VisionImage.create_empty(),
+        )
+    )
+    return machine
+
+
+@pytest.fixture
+def service(
+    machine: IMachine,
+    settings_service: settingspkg.Service,
+    image_saver: managed_images.WriterStub,
+) -> Service:
+    settings = settings_service.simplified()
+    settings.bottom_camera_position = REFERENCE_POSITION.xy
+    settings.bottom_camera_focal_z = REFERENCE_POSITION.z
+    settings.right_nozzle_offset = INITIAL_OFFSET.xy
+    settings_service.save_and_apply(settings)
+
+    return Service(
+        machine=machine,
+        settings=settings_service,
+        images=image_saver,
+    )
+
+
+@pytest_asyncio.fixture
+async def client(service: Service) -> AsyncGenerator[rpc.TestClient]:
+    rpcsvc = rpc.ServiceStub()
+    rpcsvc.register(Controller(rpcsvc=rpcsvc, svc=service))
+
+    async with rpc.create_test_client(rpcsvc) as client:
+        service.reset()
+        yield client
+
+
+@pytest.mark.asyncio
+async def test_get(client: rpc.TestClient):
+    check = await client.call("flows.secondary_nozzle.get")
+    assert isinstance(check, Flow)
+    assert check.state == "initial"
+
+
+@pytest.mark.asyncio
+async def test_basic_flow(
+    client: rpc.TestClient,
+    machine: IMachine,
+    generated_output: GeneratedOutputFixture,
+    settings_service: settingspkg.Service,
+):
+    # Runs through the typical workflow where secondary nozzle adjustment is required and just requires a single,
+    # successful measurement to finish
+    check = await client.call("flows.secondary_nozzle.get", result_type=Flow)
+    assert check.state == "initial"
+
+    check = await client.call("flows.secondary_nozzle.start", result_type=Flow)
+    assert check.state == "started"
+    assert check.offset == INITIAL_OFFSET
+    assert check.reference_position == REFERENCE_POSITION
+
+    check = await client.call("flows.secondary_nozzle.move_to_reference", result_type=Flow)
+
+    assert pstub.method(machine.move_secondary_nozzle_uncalibrated).last_call == pstub.call(INITIAL_POSITION)
+
+    check = await client.call("flows.secondary_nozzle.measure", result_type=Flow)
+
+    assert check.state == "measured", "should be measured after successful measurement"
+    assert is_ok(check.result), "result should be Ok"
+    assert check.position.xy == MEASURED_POSITION, "position should be updated to the measured position"
+    assert check.offset == INITIAL_OFFSET, "offset should remain the same since the initial offset is correct"
+    assert check.result.value.image_url is not None, "should have published the measurement's image"
+
+    check = await client.call("flows.secondary_nozzle.confirm_measured", result_type=Flow)
+
+    assert check.state == "done", "should be done after confirming measurement"
+    assert check.outcome == "completed", "outcome should be completed"
+    assert check.was_manual is False, "should not be marked as manual"
+
+    assert pstub.method(machine.confirm_secondary_nozzle_offset).last_call == pstub.call(INITIAL_OFFSET), (
+        "should've saved the nozzle offset"
+    )
+
+    # Check saved calibration
+    settings = settings_service.simplified()
+    assert settings.left_nozzle_offset == INITIAL_OFFSET.xy, "should've saved the nozzle offset to calibration"
+
+    # Check notifications
+    notified = list(unique_justseen(client.notifications.of_type(type=Flow), key=lambda c: c.state))
+    notified_states = [c.state for c in notified]
+    assert notified_states == [
+        "initial",
+        "started",
+        "moving_to_reference",
+        "moved_to_reference",
+        "measuring",
+        "measured",
+        "done",
+    ], "should have notified all state changes in order"
+
+    for check in notified:
+        generated_output.save_numbered(check.state, check)
+
+
+@pytest.mark.asyncio
+async def test_measure_fail_and_manual_flow(
+    client: rpc.TestClient,
+    machine: IMachine,
+    generated_output: GeneratedOutputFixture,
+    settings_service: settingspkg.Service,
+):
+    # Runs through a workflow where the measurement fails and the operator has to confirm manually
+    check = await client.call("flows.secondary_nozzle.start", result_type=Flow)
+    check = await client.call("flows.secondary_nozzle.move_to_reference", result_type=Flow)
+
+    pstub.method(machine.measure_secondary_nozzle_position).return_value = Err(
+        measurement.Error(
+            "measurement failed",
+        )
+    )
+
+    check = await client.call("flows.secondary_nozzle.measure", result_type=Flow)
+
+    assert check.state == "failed", "should be in failed state after measurement failure"
+    assert is_err(check.result), "result should be Err"
+    generated_output.save("failed", check)
+
+    check = await client.call(
+        "flows.secondary_nozzle.adjust_position",
+        dict(position=(10, 20)),
+        result_type=Flow,
+    )
+    assert check.state == "modified", "should be in modified state after adjusting position"
+    generated_output.save("modified", check)
+
+    check = await client.call("flows.secondary_nozzle.confirm_manual", result_type=Flow)
+
+    assert check.position == Vec3(10, 20, INITIAL_POSITION.z), "position should be updated to the adjusted position"
+    assert check.offset == (0, 0, 0), "offset should be updated based on the adjusted position"
+    assert check.state == "done", "should be done after confirming manual"
+    assert check.outcome == "completed", "outcome should be completed"
+    assert check.was_manual is True, "should be marked as manual"
+
+    # Check saved calibration
+    assert pstub.method(machine.confirm_secondary_nozzle_offset).last_call == pstub.call(check.offset), (
+        "should've confirmed the manually confirmed nozzle offset"
+    )
+
+    settings = settings_service.simplified()
+    assert settings.left_nozzle_offset == check.offset.xy, "should've saved the nozzle offset to calibration"

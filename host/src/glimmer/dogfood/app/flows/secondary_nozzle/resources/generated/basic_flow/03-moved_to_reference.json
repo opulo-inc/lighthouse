@@ -1,0 +1,36 @@
+{
+  "state": "moved_to_reference",
+  "name": "secondary",
+  "reference_position": [
+    10.0,
+    20.0,
+    5.0
+  ],
+  "initial_offset": [
+    1.0,
+    -1.0,
+    0.0
+  ],
+  "position": [
+    9.0,
+    21.0,
+    5.0
+  ],
+  "initial_position": [
+    9.0,
+    21.0,
+    5.0
+  ],
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0
+  },
+  "result": null,
+  "offset": [
+    1.0,
+    -1.0,
+    0.0
+  ],
+  "was_manual": false,
+  "outcome": "not_done"
+}

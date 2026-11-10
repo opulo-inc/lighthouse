@@ -11,8 +11,7 @@ from typing import Final
 
 from glimmer.common.events import Emitter
 from glimmer.dogfood.app import feeders, job, managed_images, settings
-from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle
-from glimmer.dogfood.app.flows import mechanical_home, visual_home
+from glimmer.dogfood.app.flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.common.wizard import model as w
 from glimmer.dogfood.common.wizard import service as ws
 
@@ -55,6 +54,9 @@ type PreflightWizard = w.Wizard[StepName]
 class Flows:
     mechanical_home: mechanical_home.Service
     visual_home: visual_home.Service
+    primary_nozzle: primary_nozzle.Service
+    bottom_camera: bottom_camera.Service
+    secondary_nozzle: secondary_nozzle.Service
 
 
 @dataclass(kw_only=True)
@@ -69,9 +71,6 @@ class Service:
     on_changed: Final[Emitter[PreflightWizard]] = field(default_factory=Emitter, repr=False, init=False)
     on_done: Final[Emitter[PreflightWizard]] = field(default_factory=Emitter, repr=False, init=False)
 
-    primary_nozzle: primary_nozzle.Service = field(init=False, repr=False)
-    bottom_camera: bottom_camera.Service = field(init=False, repr=False)
-    secondary_nozzle: secondary_nozzle.Service = field(init=False, repr=False)
     check_feeders: check_feeders.Service = field(init=False, repr=False)
     boards: boards.Service = field(init=False, repr=False)
     review: review.Service = field(init=False, repr=False)
@@ -79,20 +78,6 @@ class Service:
     _wizard: ws.Service[StepName] = field(init=False, repr=False)
 
     def __post_init__(self):
-        self.primary_nozzle = primary_nozzle.Service(
-            machine=self.machine.primary_nozzle,
-            settings=self.settings,
-        )
-        self.bottom_camera = bottom_camera.Service(
-            machine=self.machine.bottom_camera,
-            settings=self.settings,
-            images=self.images,
-        )
-        self.secondary_nozzle = secondary_nozzle.Service(
-            machine=self.machine.secondary_nozzle,
-            settings=self.settings,
-            images=self.images,
-        )
         self.check_feeders = check_feeders.Service(
             machine=self.machine.feeders,
             feeders=self.feeders,
@@ -112,9 +97,9 @@ class Service:
         step_services = {
             StepName.MECHANICAL_HOME: self.flows.mechanical_home,
             StepName.VISUAL_HOME: self.flows.visual_home,
-            StepName.PRIMARY_NOZZLE: self.primary_nozzle,
-            StepName.BOTTOM_CAMERA: self.bottom_camera,
-            StepName.SECONDARY_NOZZLE: self.secondary_nozzle,
+            StepName.PRIMARY_NOZZLE: self.flows.primary_nozzle,
+            StepName.BOTTOM_CAMERA: self.flows.bottom_camera,
+            StepName.SECONDARY_NOZZLE: self.flows.secondary_nozzle,
             StepName.FEEDERS: self.check_feeders,
             StepName.BOARDS: self.boards,
             StepName.REVIEW: self.review,

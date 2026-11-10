@@ -1,0 +1,30 @@
+{
+  "state": "initial",
+  "name": "primary",
+  "reference_position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "initial_offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "initial_position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "outcome": "not_done"
+}

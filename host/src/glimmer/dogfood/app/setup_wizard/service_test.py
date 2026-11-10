@@ -8,7 +8,7 @@ import pytest
 
 from glimmer.dogfood.app import managed_images
 from glimmer.dogfood.app import settings as settingspkg
-from glimmer.dogfood.app.flows import mechanical_home, visual_home
+from glimmer.dogfood.app.flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.common.wizard import Outcome, State, StepOutcome, StepState
 
 from .machine import Machine, create_machine_stub
@@ -36,6 +36,20 @@ def service(
             ),
             visual_home=visual_home.Service(
                 machine=machine.visual_home,
+                settings=settings_service,
+                images=image_saver,
+            ),
+            primary_nozzle=primary_nozzle.Service(
+                machine=machine.primary_nozzle,
+                settings=settings_service,
+            ),
+            secondary_nozzle=secondary_nozzle.Service(
+                machine=machine.secondary_nozzle,
+                settings=settings_service,
+                images=image_saver,
+            ),
+            bottom_camera=bottom_camera.Service(
+                machine=machine.bottom_camera,
                 settings=settings_service,
                 images=image_saver,
             ),

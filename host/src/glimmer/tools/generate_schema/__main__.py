@@ -4,14 +4,14 @@
 
 from ulid import ULID
 
-import glimmer.dogfood.app.checks.bottom_camera.rpc
-import glimmer.dogfood.app.checks.primary_nozzle.rpc
-import glimmer.dogfood.app.checks.secondary_nozzle.rpc
 import glimmer.dogfood.app.feeders.photon.rpc
 import glimmer.dogfood.app.feeders.rpc
 import glimmer.dogfood.app.feeders.strip.rpc
 import glimmer.dogfood.app.flight.rpc
+import glimmer.dogfood.app.flows.bottom_camera.rpc
 import glimmer.dogfood.app.flows.mechanical_home.rpc
+import glimmer.dogfood.app.flows.primary_nozzle.rpc
+import glimmer.dogfood.app.flows.secondary_nozzle.rpc
 import glimmer.dogfood.app.flows.setup_photon_feeder.rpc
 import glimmer.dogfood.app.flows.visual_home.rpc
 import glimmer.dogfood.app.job.rpc
@@ -40,10 +40,10 @@ log = logging.named("converter")
 # TODO: Eventually we should re-use rpc.Service and introspect all the controllers for their return types and
 # argument types, but manually wiring this up for now isn't too bad.
 SCHEMA = [
-    glimmer.dogfood.app.checks.bottom_camera.rpc.Check,
+    glimmer.dogfood.app.flows.bottom_camera.rpc.Flow,
     glimmer.dogfood.app.flows.mechanical_home.rpc.Flow,
-    glimmer.dogfood.app.checks.primary_nozzle.rpc.Check,
-    glimmer.dogfood.app.checks.secondary_nozzle.rpc.Check,
+    glimmer.dogfood.app.flows.primary_nozzle.rpc.Flow,
+    glimmer.dogfood.app.flows.secondary_nozzle.rpc.Flow,
     glimmer.dogfood.app.flows.setup_photon_feeder.rpc.m.Flow,
     glimmer.dogfood.app.flows.visual_home.rpc.Flow,
     glimmer.dogfood.app.flight.rpc.Flight,

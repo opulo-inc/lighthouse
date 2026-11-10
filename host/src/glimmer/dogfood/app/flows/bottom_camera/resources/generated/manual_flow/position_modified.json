@@ -1,0 +1,28 @@
+{
+  "state": "position_modified",
+  "outcome": "not_done",
+  "initial_position": [
+    10.0,
+    20.0,
+    5.0
+  ],
+  "initial_pixels_per_mm": 42.0,
+  "position": [
+    15.0,
+    25.0,
+    3.0
+  ],
+  "pixels_per_mm": 42.0,
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0
+  },
+  "position_result": {
+    "error": {
+      "message": "measurement failed",
+      "error": null,
+      "image_url": null
+    }
+  },
+  "pixels_per_mm_result": null
+}

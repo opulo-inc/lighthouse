@@ -1,0 +1,22 @@
+{
+  "state": "initial",
+  "outcome": "not_done",
+  "initial_position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "initial_pixels_per_mm": 1.0,
+  "position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "pixels_per_mm": 1.0,
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0
+  },
+  "position_result": null,
+  "pixels_per_mm_result": null
+}

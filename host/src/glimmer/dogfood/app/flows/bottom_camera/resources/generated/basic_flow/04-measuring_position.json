@@ -1,0 +1,22 @@
+{
+  "state": "measuring_position",
+  "outcome": "not_done",
+  "initial_position": [
+    10.0,
+    20.0,
+    5.0
+  ],
+  "initial_pixels_per_mm": 42.0,
+  "position": [
+    10.0,
+    20.0,
+    5.0
+  ],
+  "pixels_per_mm": 42.0,
+  "options": {
+    "light_sensitivity": 0.5,
+    "diameter": 1.0
+  },
+  "position_result": null,
+  "pixels_per_mm_result": null
+}

@@ -35,7 +35,7 @@ from . import (
     setup_wizard,
     setup_wizard_machine_adapters,
 )
-from .flows import mechanical_home, setup_photon_feeder, visual_home
+from .flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, setup_photon_feeder, visual_home
 from .model import AppState, Mode
 
 
@@ -55,6 +55,9 @@ class Services:
 
     mechanical_home: Final[mechanical_home.Service]
     visual_home: Final[visual_home.Service]
+    bottom_camera: Final[bottom_camera.Service]
+    primary_nozzle: Final[primary_nozzle.Service]
+    secondary_nozzle: Final[secondary_nozzle.Service]
     setup_photon_feeder: Final[setup_photon_feeder.Service]
 
 
@@ -134,6 +137,20 @@ class App:
                 settings=settings_,
                 images=images,
             )
+            primary_nozzle_ = primary_nozzle.Service(
+                machine=setup_wizard_machine.primary_nozzle,
+                settings=settings_,
+            )
+            secondary_nozzle_ = secondary_nozzle.Service(
+                machine=setup_wizard_machine.secondary_nozzle,
+                settings=settings_,
+                images=images,
+            )
+            bottom_camera_ = bottom_camera.Service(
+                machine=setup_wizard_machine.bottom_camera,
+                settings=settings_,
+                images=images,
+            )
 
             setup_wizard_ = setup_wizard.Service(
                 settings=settings_,
@@ -142,6 +159,9 @@ class App:
                 flows=setup_wizard.Flows(
                     mechanical_home=mechanical_home_,
                     visual_home=visual_home_,
+                    primary_nozzle=primary_nozzle_,
+                    bottom_camera=bottom_camera_,
+                    secondary_nozzle=secondary_nozzle_,
                 ),
             )
 
@@ -175,6 +195,9 @@ class App:
                 flows=preflight.Flows(
                     mechanical_home=mechanical_home_,
                     visual_home=visual_home_,
+                    primary_nozzle=primary_nozzle_,
+                    secondary_nozzle=secondary_nozzle_,
+                    bottom_camera=bottom_camera_,
                 ),
             )
 
@@ -212,6 +235,9 @@ class App:
                 flight_report=flight_report_,
                 mechanical_home=mechanical_home_,
                 visual_home=visual_home_,
+                primary_nozzle=primary_nozzle_,
+                secondary_nozzle=secondary_nozzle_,
+                bottom_camera=bottom_camera_,
                 setup_photon_feeder=setup_photon_feeder.Service(
                     machine=preflight_.machine.feeders,
                     photon=feeders_.photon,

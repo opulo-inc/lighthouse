@@ -5,7 +5,14 @@
 from __future__ import annotations
 
 from glimmer.dogfood.app import App, feeders, flight, job, preflight, projects, settings, setup_wizard
-from glimmer.dogfood.app.flows import mechanical_home, setup_photon_feeder, visual_home
+from glimmer.dogfood.app.flows import (
+    bottom_camera,
+    mechanical_home,
+    primary_nozzle,
+    secondary_nozzle,
+    setup_photon_feeder,
+    visual_home,
+)
 from glimmer.dogfood.common import rpc
 
 from . import app as app_rpc
@@ -52,6 +59,24 @@ def setup(app: App, rpcsvc: rpc.Service):
         visual_home.rpc.Controller(
             rpcsvc=rpcsvc,
             svc=app.services.visual_home,
+        ),
+    )
+    rpcsvc.register(
+        primary_nozzle.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.primary_nozzle,
+        ),
+    )
+    rpcsvc.register(
+        secondary_nozzle.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.secondary_nozzle,
+        ),
+    )
+    rpcsvc.register(
+        bottom_camera.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.bottom_camera,
         ),
     )
     rpcsvc.register(

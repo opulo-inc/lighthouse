@@ -9,8 +9,7 @@ import pytest_asyncio
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import preflight
-from glimmer.dogfood.app.checks import bottom_camera, primary_nozzle, secondary_nozzle
-from glimmer.dogfood.app.flows import mechanical_home, visual_home
+from glimmer.dogfood.app.flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.preflight import (
     boards,
     feeders,
@@ -103,17 +102,17 @@ async def test_full_flow(context: Context):
 
     true_offset = Vec3(context.simulator.lumen.left_nozzle.offset, 0)
 
-    result = await client.call("preflight.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
+    result = await client.call("flows.primary_nozzle.get", result_type=primary_nozzle.rpc.Flow)
     assert result.state == "started", "should have been started"
     assert result.name == "left", "should be for the left nozzle"
 
-    await client.call("preflight.primary_nozzle.move_to_reference")
+    await client.call("flows.primary_nozzle.move_to_reference")
 
-    result = await client.call("preflight.primary_nozzle.get", result_type=primary_nozzle.rpc.Check)
+    result = await client.call("flows.primary_nozzle.get", result_type=primary_nozzle.rpc.Flow)
     assert result.state == "pending", "should be at reference point"
     assert result.offset == true_offset, "should be at the true offset"
 
-    await client.call("preflight.primary_nozzle.confirm")
+    await client.call("flows.primary_nozzle.confirm")
 
     result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "primary_nozzle", "should no longer be the current step"
@@ -132,27 +131,27 @@ async def test_full_flow(context: Context):
     true_position = context.simulator.lumen.bottom_camera_xyz().xy
     true_pixels_per_mm = context.simulator.lumen.bottom_camera.pixels_per_mm
 
-    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("flows.bottom_camera.get", result_type=bottom_camera.rpc.Flow)
     assert result.state == "started", "should have been started"
 
-    await client.call("preflight.bottom_camera.measure_position")
+    await client.call("flows.bottom_camera.measure_position")
 
-    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("flows.bottom_camera.get", result_type=bottom_camera.rpc.Flow)
     assert result.state == "position_measured"
     assert result.position.xy == true_position, "should have measured the correct position"
 
-    await client.call("preflight.bottom_camera.confirm_measured_position")
+    await client.call("flows.bottom_camera.confirm_measured_position")
 
-    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("flows.bottom_camera.get", result_type=bottom_camera.rpc.Flow)
     assert result.state == "position_confirmed"
 
-    await client.call("preflight.bottom_camera.measure_pixels_per_mm")
+    await client.call("flows.bottom_camera.measure_pixels_per_mm")
 
-    result = await client.call("preflight.bottom_camera.get", result_type=bottom_camera.rpc.Check)
+    result = await client.call("flows.bottom_camera.get", result_type=bottom_camera.rpc.Flow)
     assert result.state == "pixels_per_mm_measured"
     assert result.pixels_per_mm == true_pixels_per_mm, "should have measured the correct pixels_per_mm"
 
-    await client.call("preflight.bottom_camera.confirm_measured_pixels_per_mm")
+    await client.call("flows.bottom_camera.confirm_measured_pixels_per_mm")
 
     result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "bottom_camera", "should no longer be the current step"
@@ -174,17 +173,17 @@ async def test_full_flow(context: Context):
 
     true_offset = Vec3(context.simulator.lumen.right_nozzle.offset, 0)
 
-    result = await client.call("preflight.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
+    result = await client.call("flows.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Flow)
     assert result.state == "started", "should have been started"
     assert result.name == "right", "should be for the right nozzle"
 
-    await client.call("preflight.secondary_nozzle.measure")
+    await client.call("flows.secondary_nozzle.measure")
 
-    result = await client.call("preflight.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Check)
+    result = await client.call("flows.secondary_nozzle.get", result_type=secondary_nozzle.rpc.Flow)
     assert result.state == "measured"
     assert result.offset == true_offset, "should have measured the correct offset"
 
-    await client.call("preflight.secondary_nozzle.confirm_measured")
+    await client.call("flows.secondary_nozzle.confirm_measured")
 
     result = await client.call("preflight.get", result_type=preflight.rpc.Wizard)
     assert result.current_step != "secondary_nozzle", "should no longer be the current step"
