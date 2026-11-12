@@ -28,6 +28,7 @@ class Service:
     on_done: Final[Emitter[Flow]] = field(default_factory=Emitter, init=False, repr=False)
     on_changed: Final[Emitter[Flow | None]] = field(default_factory=Emitter, init=False, repr=False)
 
+    _feeder_name: str | None = field(default=None, init=False)
     _flow: Flow | None = field(default=None, init=False)
 
     def get(self) -> Flow | None:
@@ -39,6 +40,15 @@ class Service:
             raise InvalidStateError(msg)
         return flow
 
+    def feeder(self):
+        feeder = self.photon.get(feeder_name=self.expect().feeder_name)
+        assert feeder is not None
+        return feeder
+
+    def set_feeder(self, feeder_name: str | None):
+        self._feeder_name = feeder_name
+        self.reset()
+
     @contextmanager
     def _mut(self) -> Generator[Flow]:
         yield self.expect()
@@ -47,16 +57,8 @@ class Service:
     def notify(self):
         self.on_changed.emit(self._flow)
 
-    def feeder(self):
-        feeder = self.photon.get(feeder_name=self.expect().feeder_name)
-        assert feeder is not None
-        return feeder
-
-    def reset(self, feeder_name: str | None):
-        if feeder_name is None:
-            self._flow = None
-        else:
-            self._flow = Flow(feeder_name=feeder_name)
+    def reset(self):
+        self._flow = Flow(feeder_name=self._feeder_name) if self._feeder_name else None
         self.notify()
 
     def start(self) -> Flow:

@@ -31,7 +31,7 @@ class Controller:
         def notify_changed(flow: m.Flow | None):
             self.rpcsvc.notify(
                 "flows.setup_photon_feeder",
-                Flow.model_validate(flow),
+                Flow.model_validate(flow) if flow else None,
             )
 
         self.svc.on_changed(notify_changed)
