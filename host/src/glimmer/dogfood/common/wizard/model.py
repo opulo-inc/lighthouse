@@ -36,7 +36,7 @@ class StepOutcome(StateEnum):
 
 
 @dataclass(kw_only=True, slots=True)
-class Step[StepNameT: enum.StrEnum]:
+class Step[StepNameT: enum.StrEnum | str]:
     name: StepNameT
     state: StepState = field(init=False, default=StepState.INITIAL)
     outcome: StepOutcome = field(init=False, default=StepOutcome.NOT_DONE)
@@ -47,7 +47,8 @@ class Step[StepNameT: enum.StrEnum]:
 
 
 @dataclass(kw_only=True, slots=True, repr=False)
-class Wizard[StepNameT: enum.StrEnum]:
+class Wizard[StepNameT: enum.StrEnum | str]:
+    name: str
     steps: Sequence[Step[StepNameT]] = field(default_factory=list)
     state: State = field(init=False, default=State.INITIAL)
     outcome: Outcome = field(init=False, default=Outcome.NOT_DONE)

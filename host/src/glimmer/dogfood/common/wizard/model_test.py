@@ -21,7 +21,7 @@ class Name(enum.StrEnum):
 
 @pytest.fixture
 def wizard() -> Wizard[Name]:
-    return Wizard(steps=[Step(name=Name.A), Step(name=Name.B), Step(name=Name.C)])
+    return Wizard(name="test", steps=[Step(name=Name.A), Step(name=Name.B), Step(name=Name.C)])
 
 
 def test_initial_state(wizard: Wizard[Name]):
@@ -85,7 +85,7 @@ def test_finish_last_step_completes_wizard(started: Wizard[Name]):
 
 
 def test_single_step_wizard_completes_immediately():
-    wizard = Wizard(steps=[Step(name=Name.A)])
+    wizard = Wizard(name="test", steps=[Step(name=Name.A)])
     wizard.start()
 
     assert wizard.finish_current_step(Name.A, StepOutcome.COMPLETED) is True

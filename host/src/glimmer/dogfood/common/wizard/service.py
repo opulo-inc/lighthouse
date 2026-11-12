@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from enum import StrEnum
 from typing import Any, Final, Protocol
 
@@ -16,14 +16,20 @@ from .model import State, Step, StepOutcome, Wizard
 
 
 class IStepService(Protocol):
+    # NOTE: Any is used here because Python's type system is too dumb to express that it should emit something with a
+    # .outcome
+    @property
+    def on_done(self) -> Emitter[Any]: ...
+
     def reset(self) -> Any: ...
     def start(self) -> Any: ...
 
 
 @dataclass()
-class Service[S: StrEnum]:
+class Service[S: StrEnum | str]:
     """Simple service helper for wizards, providing some common operations"""
 
+    name: InitVar[str]
     step_services: Mapping[S, IStepService] = field(repr=False, default_factory=dict)
 
     on_changed: Final[Emitter[Wizard[S]]] = field(default_factory=Emitter, repr=False, init=False)
@@ -31,8 +37,19 @@ class Service[S: StrEnum]:
 
     _wizard: Wizard[S] = field(init=False, repr=False)
 
-    def __post_init__(self):
-        self._wizard = Wizard[S](steps=[Step(name=name) for name in self.step_services])
+    def __post_init__(self, name: str):
+        self._wizard = Wizard[S](
+            name=name,
+            steps=[Step(name=name) for name in self.step_services],
+        )
+
+        for step_name, svc in self.step_services.items():
+            svc.on_done(
+                lambda s, name=step_name: self.handle_step_done(
+                    step_name=name,
+                    outcome=s.outcome,
+                )
+            )
 
     def get(self) -> Wizard[S]:
         return self._wizard

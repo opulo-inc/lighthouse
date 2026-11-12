@@ -12,6 +12,7 @@ from . import model as m
 
 
 class Wizard(Schema, frozen=True):
+    name: str
     steps: Sequence[Step]
     state: m.State
     outcome: m.Outcome
@@ -25,6 +26,7 @@ class Wizard(Schema, frozen=True):
         current_step = model.current_step
 
         return cls(
+            name=model.name,
             state=model.state,
             steps=[Step.from_model(model=step) for step in model.steps],
             outcome=model.outcome,
