@@ -35,6 +35,9 @@ export const actions = {
     async loadProject(name: string) {
         return await mutate("load_project", { name });
     },
+    async startSetupPhotonFeederWizard(feeder_name: string) {
+        return await mutate("start_setup_photon_feeder_wizard", { feeder_name });
+    },
     async startPreflight() {
         return await mutate("start_preflight");
     },

@@ -10,7 +10,8 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { classMap, css, element, html, nothing } from "@glimmer/lit";
 
 import Formatters from "../common/formatters";
-import { actions as feedersActions, store as feedersStore, type Feeder } from "../feeders/store";
+import { actions as photonActions } from "../feeders/photon/store";
+import { store as feedersStore, type Feeder } from "../feeders/store";
 import { actions as appActions } from "../stores/app";
 import type { Board, Part } from "./schema";
 import { actions, store } from "./store";
@@ -327,10 +328,16 @@ export class DfSetupJob extends GlimmerElement {
                         <gl-button
                             data-feeder-type="${type}"
                             data-feeder-name="${name}"
+                            name="setup"
+                            action
+                            icon="tune"></gl-button>
+                        <gl-button
+                            data-feeder-type="${type}"
+                            data-feeder-name="${name}"
                             name="enabled"
                             toggle
-                            icon="check_box_outline_blank"
-                            checked-icon="check"
+                            icon="toggle_off"
+                            checked-icon="toggle_on"
                             ?checked=${is_enabled}></gl-button>
                     </td>
                 </tr>`;
@@ -345,7 +352,7 @@ export class DfSetupJob extends GlimmerElement {
                     <th align="right">Nozzle</th>
                     <th align="right">Position</th>
                     <th align="right">Status</th>
-                    <th align="right">Enabled</th>
+                    <th align="right"></th>
                 </tr>
             </thead>
             <tbody>
@@ -358,14 +365,25 @@ export class DfSetupJob extends GlimmerElement {
         const {
             source: {
                 name: action,
-                dataset: { feederName },
+                dataset: { feederType, feederName },
                 checked,
             },
         } = e;
-        if (!feederName || !action) {
+        if (!feederType || !feederName || !action) {
             return;
         }
-        await feedersActions.setEnabled(feederName, checked);
+
+        console.log(feederType, feederName);
+        if (feederType === "photon") {
+            switch (action) {
+                case "enabled":
+                    await photonActions.setEnabled(feederName, checked);
+                    break;
+                case "setup":
+                    await appActions.startSetupPhotonFeederWizard(feederName);
+                    break;
+            }
+        }
     };
 
     private _renderPartsTable(parts: Part[]) {

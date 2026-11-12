@@ -122,7 +122,7 @@ export class DfSetupPhotonFeeder extends GlimmerElement {
             .adjustPosition=${actions.move}
             name="pick position">
             <gl-stack slot="extras" spacing="3" class="long-buttons">
-                <gl-button quiet> Reset to floor position </gl-button>
+                <gl-button quiet hidden> Reset to floor position </gl-button>
             </gl-stack>
         </df-jogger-xyz>`;
 

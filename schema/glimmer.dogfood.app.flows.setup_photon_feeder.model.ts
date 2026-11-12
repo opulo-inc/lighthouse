@@ -5,27 +5,26 @@
  * Generated from: host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py
  */
 
+import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 
-/** Defined in host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py:36 */
+export type {
+    StepOutcome,
+};
+
+
+/** Defined in host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py:31 */
 export interface Flow {
     feeder_name: string;
     state: State;
-    outcome: Outcome;
+    outcome: StepOutcome;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py:19 */
+/** Defined in host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py:14 */
 export type State =
     | 'initial'
     | 'set_address'
     | 'set_config'
     | 'review'
     | 'done';
-
-
-/** Defined in host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py:13 */
-export type Outcome =
-    | 'not_done'
-    | 'completed'
-    | 'cancelled';
 

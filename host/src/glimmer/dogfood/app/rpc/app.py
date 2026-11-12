@@ -49,6 +49,10 @@ class AppController:
         self.app.load_project(name)
 
     @rpc.method
+    def start_setup_photon_feeder_wizard(self, feeder_name: str) -> None:
+        self.app.start_setup_photon_feeeder_wizard(feeder_name)
+
+    @rpc.method
     def start_preflight(self) -> None:
         self.app.start_preflight()
 

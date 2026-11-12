@@ -17,8 +17,11 @@ const { store, mutate } = create<PhotonFeedersMap>("feeders.photon", {
 export { store };
 
 export const actions = {
-    async setConfig(feeder_name: string, updates: ConfigUpdates) {
+    async setConfig(feeder_name: string, updates: Partial<ConfigUpdates>) {
         await mutate("set_config", { feeder_name, updates });
+    },
+    async setEnabled(feeder_name: string, enabled: boolean) {
+        return await actions.setConfig(feeder_name, { is_enabled: enabled });
     },
     async feed(feeder_name: string, require_ready: boolean = true) {
         await mutate("feed", { feeder_name, require_ready });
