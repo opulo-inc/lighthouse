@@ -16,17 +16,16 @@ from . import model as m
 from .service import Service
 
 
-@rpc.controller(prefix="fiducial")
+@rpc.controller(prefix="preflight.fiducial")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    prefix: Final[str | None] = None
     rpcsvc: Final[rpc.IService]
     svc: Final[Service]
 
     def __post_init__(self):
         def notify_changed(check: m.Check):
             self.rpcsvc.notify(
-                rpc.join_prefix(self.prefix, "fiducial"),
+                "preflight.fiducial",
                 Check.from_model(check),
             )
 

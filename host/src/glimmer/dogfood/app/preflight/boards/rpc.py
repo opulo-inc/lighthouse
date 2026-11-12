@@ -22,45 +22,37 @@ from .service import BoardService, Service
 def setup(
     rpcsvc: rpc.IService,
     svc: Service,
-    prefix: str | None = None,
 ):
     rpcsvc.register(
         Controller(
             rpcsvc=rpcsvc,
             svc=svc,
-            prefix=prefix,
         ),
-        prefix=prefix,
     )
     rpcsvc.register(
         BoardController(
             rpcsvc=rpcsvc,
             svc=svc,
-            prefix=prefix,
         ),
-        prefix=prefix,
     )
     rpcsvc.register(
         fiducial.rpc.Controller(
             rpcsvc=rpcsvc,
             svc=svc.current_fiducial,
-            prefix=prefix,
         ),
-        prefix=prefix,
     )
 
 
-@rpc.controller(prefix="boards")
+@rpc.controller(prefix="preflight.boards")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    prefix: Final[str | None] = None
     rpcsvc: Final[rpc.IService]
     svc: Final[Service]
 
     def __post_init__(self):
         def notify_changed(check: m.Check):
             self.rpcsvc.notify(
-                rpc.join_prefix("boards"),
+                "preflight.boards",
                 Check.from_model(check),
             )
 
@@ -91,10 +83,9 @@ class Controller:
         return Check.from_model(check)
 
 
-@rpc.controller(prefix="board")
+@rpc.controller(prefix="preflight.board")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class BoardController:
-    prefix: Final[str | None] = None
     rpcsvc: Final[rpc.IService]
     svc: Final[Service]
 
@@ -106,7 +97,7 @@ class BoardController:
         def notify_changed(check: m.Check):
             board = check.current_board
             self.rpcsvc.notify(
-                rpc.join_prefix("boards"),
+                "preflight.boards",
                 BoardCheck.from_model(board) if board is not None else None,
             )
 

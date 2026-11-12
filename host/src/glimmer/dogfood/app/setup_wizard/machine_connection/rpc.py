@@ -17,17 +17,16 @@ from . import model as m
 from .service import Service
 
 
-@rpc.controller(prefix="machine_connection")
+@rpc.controller(prefix="setup_wizard.machine_connection")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    prefix: Final[str | None] = None
     rpcsvc: Final[rpc.IService]
     svc: Final[Service]
 
     def __post_init__(self):
         def notify_changed(check: m.Check):
             self.rpcsvc.notify(
-                rpc.join_prefix(self.prefix, "machine_connection"),
+                "setup_wizard.machine_connection",
                 Check.from_model(check),
             )
 

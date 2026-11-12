@@ -20,37 +20,31 @@ from .service import FeederService, Service
 def setup(
     rpcsvc: rpc.IService,
     svc: Service,
-    prefix: str | None = None,
 ):
     rpcsvc.register(
         Controller(
             rpcsvc=rpcsvc,
             svc=svc,
-            prefix=prefix,
-        ),
-        prefix=prefix,
+        )
     )
     rpcsvc.register(
         FeederController(
             rpcsvc=rpcsvc,
             svc=svc,
-            prefix=prefix,
         ),
-        prefix=prefix,
     )
 
 
-@rpc.controller(prefix="feeders")
+@rpc.controller(prefix="preflight.feeders")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Controller:
-    prefix: Final[str | None] = None
     rpcsvc: Final[rpc.IService]
     svc: Final[Service]
 
     def __post_init__(self):
         def notify_changed(check: m.Check):
             self.rpcsvc.notify(
-                rpc.join_prefix("feeders"),
+                "preflight.feeders",
                 Check.from_model(check),
             )
 
@@ -81,10 +75,9 @@ class Controller:
         return Check.from_model(check)
 
 
-@rpc.controller(prefix="feeder")
+@rpc.controller(prefix="preflight.feeder")
 @dataclass(kw_only=True, slots=True, frozen=True)
 class FeederController:
-    prefix: Final[str | None] = None
     rpcsvc: Final[rpc.IService]
     svc: Final[Service]
 
@@ -92,7 +85,7 @@ class FeederController:
         def notify_changed(check: m.Check):
             current = check.current_feeder
             self.rpcsvc.notify(
-                rpc.join_prefix(self.prefix, "feeder"),
+                "preflight.feeder",
                 FeederCheck.from_model(current) if current is not None else None,
             )
 
