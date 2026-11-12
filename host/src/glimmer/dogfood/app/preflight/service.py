@@ -5,15 +5,11 @@
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
-from typing import Final
 
-from glimmer.common.events import Emitter
-from glimmer.dogfood.app import feeders, job, managed_images, settings
-from glimmer.dogfood.app.flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
-from glimmer.dogfood.common.wizard import model as w
-from glimmer.dogfood.common.wizard import service as ws
+from glimmer.dogfood.app.flows import mechanical_home, visual_home
+from glimmer.dogfood.common import wizard as wizardpkg
 
 from . import (
     boards,
@@ -22,17 +18,9 @@ from . import (
 from . import (
     feeders as check_feeders,
 )
-from .machine import Machine
 
 type StepService = (
-    boards.Service
-    | bottom_camera.Service
-    | feeders.Service
-    | mechanical_home.Service
-    | primary_nozzle.Service
-    | review.Service
-    | secondary_nozzle.Service
-    | visual_home.Service
+    boards.Service | check_feeders.Service | mechanical_home.Service | review.Service | visual_home.Service
 )
 
 
@@ -47,83 +35,31 @@ class StepName(StrEnum):
     REVIEW = enum.auto()
 
 
-type PreflightWizard = w.Wizard[StepName]
+type PreflightWizard = wizardpkg.Wizard[StepName]
+type PreflightWizardService = wizardpkg.Service[StepName]
 
 
 @dataclass(kw_only=True, slots=True, frozen=True, repr=False)
 class Flows:
     mechanical_home: mechanical_home.Service
     visual_home: visual_home.Service
-    primary_nozzle: primary_nozzle.Service
-    bottom_camera: bottom_camera.Service
-    secondary_nozzle: secondary_nozzle.Service
+    feeders: check_feeders.Service
+    boards: boards.Service
+    review: review.Service
 
 
-@dataclass(kw_only=True)
-class Service:
-    settings: Final[settings.Service]
-    machine: Final[Machine]
-    feeders: Final[feeders.Service]
-    job: Final[job.Service]
-    images: Final[managed_images.IWriter]
-    flows: Final[Flows]
+def create(flows: Flows) -> PreflightWizardService:
+    step_services: dict[StepName, StepService] = {
+        StepName.MECHANICAL_HOME: flows.mechanical_home,
+        StepName.VISUAL_HOME: flows.visual_home,
+        StepName.FEEDERS: flows.feeders,
+        StepName.BOARDS: flows.boards,
+        StepName.REVIEW: flows.review,
+    }
 
-    on_changed: Final[Emitter[PreflightWizard]] = field(default_factory=Emitter, repr=False, init=False)
-    on_done: Final[Emitter[PreflightWizard]] = field(default_factory=Emitter, repr=False, init=False)
+    wizard = wizardpkg.Service(
+        name="preflight",
+        step_services=step_services,
+    )
 
-    check_feeders: check_feeders.Service = field(init=False, repr=False)
-    boards: boards.Service = field(init=False, repr=False)
-    review: review.Service = field(init=False, repr=False)
-
-    _wizard: ws.Service[StepName] = field(init=False, repr=False)
-
-    def __post_init__(self):
-        self.check_feeders = check_feeders.Service(
-            machine=self.machine.feeders,
-            feeders=self.feeders,
-        )
-        self.boards = boards.Service(
-            machine=self.machine.boards,
-            images=self.images,
-            job=self.job,
-        )
-        self.review = review.Service(
-            machine=self.machine.review,
-            feeders=self.feeders,
-            settings=self.settings,
-            job=self.job,
-        )
-
-        step_services = {
-            StepName.MECHANICAL_HOME: self.flows.mechanical_home,
-            StepName.VISUAL_HOME: self.flows.visual_home,
-            StepName.PRIMARY_NOZZLE: self.flows.primary_nozzle,
-            StepName.BOTTOM_CAMERA: self.flows.bottom_camera,
-            StepName.SECONDARY_NOZZLE: self.flows.secondary_nozzle,
-            StepName.FEEDERS: self.check_feeders,
-            StepName.BOARDS: self.boards,
-            StepName.REVIEW: self.review,
-        }
-
-        self._wizard = ws.Service(step_services=step_services)
-        self._wizard.on_changed.add_listener(self.on_changed.emit)
-        self._wizard.on_done.add_listener(self.on_done.emit)
-
-        for name, svc in step_services.items():
-            svc.on_done(
-                lambda check, name=name: self._wizard.handle_step_done(
-                    step_name=name,
-                    outcome=w.StepOutcome(check.outcome),
-                )
-            )
-
-    def get(self) -> PreflightWizard:
-        return self._wizard.get()
-
-    def start(self):
-        """Starts or re-starts preflight."""
-        self._wizard.reset()
-        self._wizard.start()
-
-    def cancel(self):
-        self._wizard.cancel()
+    return wizard
