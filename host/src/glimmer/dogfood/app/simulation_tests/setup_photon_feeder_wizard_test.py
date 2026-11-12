@@ -15,6 +15,7 @@ from glimmer.dogfood.app.feeders import photon
 from glimmer.dogfood.app.feeders.photon.rpc import PhotonFeeder
 from glimmer.dogfood.app.flows.setup_photon_feeder import Outcome, State
 from glimmer.dogfood.app.flows.setup_photon_feeder import rpc as flowrpc
+from glimmer.dogfood.app.model import Mode
 
 from .conftest import Context, ContextFixtureReturn
 
@@ -43,8 +44,29 @@ class Helper:
 
     async def get_feeder(self) -> PhotonFeeder:
         return await self.context.client.call(
-            "feeders.photon.get", dict(feeder_name=self.feeder_name), result_type=photon.rpc.PhotonFeeder
+            "feeders.photon.get",
+            dict(feeder_name=self.feeder_name),
+            result_type=photon.rpc.PhotonFeeder,
         )
+
+    def expect_wizard(self, wizard_name: str):
+        assert self.context.app.get_state().mode == Mode.WIZARD
+        wizard = self.context.app.services.wizards.current
+        assert wizard is not None, f"expected {wizard_name}"
+        assert wizard.get().name == wizard_name
+        return wizard
+
+    def expect_wizard_step(self, wizard_name: str, step_name: str):
+        wizard = self.expect_wizard(wizard_name)
+        current_step = wizard.get().current_step
+        assert current_step is not None, f"expected step {step_name}"
+        assert current_step.name == step_name
+        return current_step
+
+    def expect_wizard_done(self, wizard_name: str):
+        wizard = self.context.app.services.wizards.current
+        assert wizard is not None, f"expected {wizard_name}"
+        assert wizard.get().is_done, f"expected wizard {wizard_name} to be done"
 
 
 @pytest.fixture
@@ -71,13 +93,12 @@ async def test_unconfigured(context: Context, helper: Helper, generated_output: 
         )
     )
 
-    # TODO: app.start_setup_photon_feeder_flow(feeder_name)
-    app.services.setup_photon_feeder.reset(helper.feeder_name)
+    app.start_setup_photon_feeeder_wizard(helper.feeder_name)
+
+    # Should skip past the homing steps here.
+    helper.expect_wizard_step("setup_photon_feeder", "setup_photon_feeder")
 
     result = await helper.flow_call("get")
-    assert result.state == State.INITIAL
-
-    result = await helper.flow_call("start")
     assert result.state == State.SET_ADDRESS
 
     feeder = await helper.get_feeder()
@@ -154,6 +175,10 @@ async def test_unconfigured(context: Context, helper: Helper, generated_output: 
     feeder = await helper.get_feeder()
     assert feeder.is_confirmed is True
 
+    # Check that the wizard is no longer active
+    helper.expect_wizard_done("setup_photon_feeder")
+    assert app.get_state().mode == Mode.EDIT_JOB, "wizard should no longer be active"
+
 
 @pytest.mark.asyncio
 async def test_pre_configured(context: Context, helper: Helper):
@@ -170,13 +195,10 @@ async def test_pre_configured(context: Context, helper: Helper):
 
     helper.feeder_name = "photon:1"
 
-    # TODO: app.start_setup_photon_feeder_flow(feeder_name)
-    app.services.setup_photon_feeder.reset(helper.feeder_name)
+    app.start_setup_photon_feeeder_wizard(helper.feeder_name)
+    helper.expect_wizard_step("setup_photon_feeder", "setup_photon_feeder")
 
     result = await helper.flow_call("get")
-    assert result.state == State.INITIAL
-
-    result = await helper.flow_call("start")
     assert result.state == State.SET_ADDRESS
 
     feeder = await helper.get_feeder()
@@ -210,6 +232,10 @@ async def test_pre_configured(context: Context, helper: Helper):
     assert result.state == State.DONE
     assert result.outcome == Outcome.COMPLETED
 
+    # Check that the wizard is no longer active
+    helper.expect_wizard_done("setup_photon_feeder")
+    assert app.get_state().mode == Mode.EDIT_JOB, "wizard should no longer be active"
+
 
 @pytest.mark.asyncio
 async def test_pre_confirmd(context: Context, helper: Helper):
@@ -226,13 +252,10 @@ async def test_pre_confirmd(context: Context, helper: Helper):
 
     helper.feeder_name = "photon:1"
 
-    # TODO: app.start_setup_photon_feeder_flow(feeder_name)
-    app.services.setup_photon_feeder.reset(helper.feeder_name)
+    app.start_setup_photon_feeeder_wizard(helper.feeder_name)
+    helper.expect_wizard_step("setup_photon_feeder", "setup_photon_feeder")
 
     result = await helper.flow_call("get")
-    assert result.state == State.INITIAL
-
-    result = await helper.flow_call("start")
     assert result.state == State.SET_ADDRESS
 
     feeder = await helper.get_feeder()
@@ -261,3 +284,65 @@ async def test_pre_confirmd(context: Context, helper: Helper):
     result = await helper.flow_call("confirm")
     assert result.state == State.DONE
     assert result.outcome == Outcome.COMPLETED
+
+    # Check that the wizard is no longer active
+    helper.expect_wizard_done("setup_photon_feeder")
+    assert app.get_state().mode == Mode.EDIT_JOB, "wizard should no longer be active"
+
+
+@pytest.mark.asyncio
+async def test_not_homed(context: Context, helper: Helper):
+    app = context.app
+
+    helper.feeder_name = "photon:1"
+
+    app.pnp.clear_homed()
+    app.pnp.clear_xy_calibrated()
+
+    app.start_setup_photon_feeeder_wizard(helper.feeder_name)
+
+    # Should require mechanical homing now
+    helper.expect_wizard_step("setup_photon_feeder", "mechanical_home")
+
+    result = await helper.flow_call("get")
+    assert result.state == State.INITIAL, "should be at initial state, since the homing steps aren't done yet"
+
+    await context.client.call("flows.mechanical_home.prepare")
+    await context.client.call("flows.mechanical_home.home")
+    await context.client.call("flows.mechanical_home.confirm")
+    await context.client.call("flows.visual_home.move_to_initial")
+    await context.client.call("flows.visual_home.measure")
+    await context.client.call("flows.visual_home.confirm_measured")
+
+    # Now it should be at the feeder step
+    result = await helper.flow_call("get")
+    assert result.state == State.SET_ADDRESS
+
+    feeder = await helper.get_feeder()
+    await helper.flow_call("update_address", params=dict(address=feeder.address))
+    await helper.flow_call("confirm_address")
+    await helper.flow_call("confirm_config")
+    await helper.flow_call("confirm")
+
+    # Check that the wizard is no longer active
+    helper.expect_wizard_done("setup_photon_feeder")
+    assert app.get_state().mode == Mode.EDIT_JOB, "wizard should no longer be active"
+
+
+@pytest.mark.asyncio
+async def test_cancel_and_start_again(context: Context, helper: Helper):
+    app = context.app
+
+    helper.feeder_name = "photon:1"
+
+    app.start_setup_photon_feeeder_wizard(helper.feeder_name)
+    helper.expect_wizard_step("setup_photon_feeder", "setup_photon_feeder")
+
+    await context.client.call("wizards.cancel")
+
+    # Check that the wizard is no longer active
+    # helper.expect_wizard_done("setup_photon_feeder")
+    assert app.get_state().mode == Mode.EDIT_JOB, "wizard should no longer be active"
+
+    app.start_setup_photon_feeeder_wizard(helper.feeder_name)
+    helper.expect_wizard_step("setup_photon_feeder", "setup_photon_feeder")

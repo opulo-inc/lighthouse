@@ -7,13 +7,14 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from glimmer.common.geometry import Vec3
-from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.common.result import is_ok
-from glimmer.dogfood.app import settings, setup_wizard
+from glimmer.dogfood.app import settings
 from glimmer.dogfood.app.flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.rpc.app import AppState
 from glimmer.dogfood.app.setup_wizard import basic_settings, camera_connection, machine_connection
+from glimmer.dogfood.app.wizards.rpc import Wizard, Wizards
+from glimmer.dogfood.common.rpc import TestClient
 
 from .conftest import Context, ContextFixtureReturn
 
@@ -24,6 +25,12 @@ async def context(context: Context) -> ContextFixtureReturn:
     # Start disconnected
     context.machineio.gcodeio().disconnect()
     yield context
+
+
+async def _get_wizard(client: TestClient) -> Wizard:
+    wizards = await client.call("wizards.get", result_type=Wizards)
+    assert wizards.current is not None, "there should be a current wizard"
+    return wizards.current
 
 
 @pytest.mark.asyncio
@@ -37,13 +44,16 @@ async def test_full_flow(context: Context):
     await client.call("app.start_setup_wizard")
 
     result = await client.call("app.get", result_type=AppState)
-    assert result.mode == "setup_wizard", "app should now be in setup_wizard mode"
+    assert result.mode == "wizard", "app should now be in wizard mode"
+
+    result = await _get_wizard(client)
+    assert result.name == "setup", "current wizard should be the setup wizard"
 
     #
     # MACHINE CONNECTION
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "machine_connection", "should have started with machine connection"
 
     result = await client.call("setup_wizard.machine_connection.get", result_type=machine_connection.rpc.Check)
@@ -62,7 +72,7 @@ async def test_full_flow(context: Context):
     # CAMERA CONNECTION
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "camera_connection", "should have moved on to camera connection step"
 
     # TODO: We would eventually want to test this with disconnected cameras, but at the moment this isn't even hitting
@@ -77,7 +87,7 @@ async def test_full_flow(context: Context):
     # BASIC SETTINGS
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "basic_settings"
 
     result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
@@ -107,7 +117,7 @@ async def test_full_flow(context: Context):
     # MECHANICAL HOME
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "mechanical_home"
 
     result = await client.call("flows.mechanical_home.get", result_type=mechanical_home.rpc.Flow)
@@ -128,7 +138,7 @@ async def test_full_flow(context: Context):
     # VISUAL HOME
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "visual_home", "should have moved on to visual home step"
 
     result = await client.call("flows.visual_home.get", result_type=visual_home.rpc.Flow)
@@ -142,7 +152,7 @@ async def test_full_flow(context: Context):
 
     await client.call("flows.visual_home.confirm_measured")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step != "visual_home", "should no longer be the current step"
     assert result.steps[1].state == "done", "should be completed"
     assert result.steps[1].outcome == "completed", "should be completed"
@@ -155,7 +165,7 @@ async def test_full_flow(context: Context):
     # PRIMARY NOZZLE
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "primary_nozzle", "should have moved on to primary nozzle step"
 
     true_offset = Vec3(context.simulator.lumen.left_nozzle.offset, 0)
@@ -172,7 +182,7 @@ async def test_full_flow(context: Context):
 
     await client.call("flows.primary_nozzle.confirm")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step != "primary_nozzle", "should no longer be the current step"
     assert result.steps[2].state == "done"
 
@@ -183,7 +193,7 @@ async def test_full_flow(context: Context):
     # BOTTOM CAMERA
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "bottom_camera", "should have moved on to bottom camera step"
 
     true_position = context.simulator.lumen.bottom_camera_xyz().xy
@@ -211,7 +221,7 @@ async def test_full_flow(context: Context):
 
     await client.call("flows.bottom_camera.confirm_measured_pixels_per_mm")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step != "bottom_camera", "should no longer be the current step"
     assert result.steps[3].state == "done"
 
@@ -226,7 +236,7 @@ async def test_full_flow(context: Context):
     # SECONDARY NOZZLE
     #
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step == "secondary_nozzle", "should have moved on to secondary nozzle step"
 
     true_offset = Vec3(context.simulator.lumen.right_nozzle.offset, 0)
@@ -243,9 +253,16 @@ async def test_full_flow(context: Context):
 
     await client.call("flows.secondary_nozzle.confirm_measured")
 
-    result = await client.call("setup_wizard.get", result_type=setup_wizard.rpc.Wizard)
+    result = await _get_wizard(client)
     assert result.current_step != "secondary_nozzle", "should no longer be the current step"
     assert result.steps[4].state == "done"
 
     saved_offset = context.pnp.settings.nozzles["right"].offset
     assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
+
+    #
+    # Finish
+    #
+
+    result = await _get_wizard(client)
+    assert result.is_done is True
