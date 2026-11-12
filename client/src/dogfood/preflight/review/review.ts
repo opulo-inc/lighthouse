@@ -7,12 +7,11 @@
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
+import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
+import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { css, element, html, nothing } from "@glimmer/lit";
-
-import { defineButtons } from "../components/buttons";
-import { baseStepStyles } from "../components/step-layout";
 
 import type {
     Board,

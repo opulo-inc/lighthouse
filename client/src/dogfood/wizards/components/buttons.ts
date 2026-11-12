@@ -4,13 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { SemanticColorName } from "@glimmer/design-tokens";
-
 import { mapValues } from "@glimmer/common/object";
 import { uppercaseFirstLetter } from "@glimmer/common/string";
+import type { SemanticColorName } from "@glimmer/design-tokens";
 import { html, ifDefined, nothing } from "@glimmer/lit";
 
-import { actions } from "../preflight/store";
+import { actions } from "../store";
 
 export type Action = () => Promise<unknown>;
 

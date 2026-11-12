@@ -4,14 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { watch } from "@glimmer/common/yrsa";
+import "@glimmer/dogfood/components/host-error";
+import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
+import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 
-import "../../components/host-error";
-import { defineButtons } from "../../preflight/components/buttons";
-import { baseStepStyles } from "../../preflight/components/step-layout";
-
-import { watch } from "@glimmer/common/yrsa";
 import type { CapturedException, Result, State, StepOutcome } from "./schema";
 import { actions, isBusy, store } from "./store";
 
@@ -57,6 +56,9 @@ export class PfMechanicalHome extends GlimmerElement {
             busy: () => isBusy.get(),
         },
     );
+
+    @watch(isBusy)
+    accessor _isBusy!: boolean;
 
     protected override render(): unknown {
         const { _buttons, _state, _home_result, _is_optional } = this;

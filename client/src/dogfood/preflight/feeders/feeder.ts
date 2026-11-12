@@ -6,13 +6,12 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
+import "@glimmer/dogfood/components/host-error";
+import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
+import "@glimmer/dogfood/wizards/components/jogger";
+import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
-
-import "../../components/host-error";
-import { defineButtons } from "../components/buttons";
-import "../components/jogger";
-import { baseStepStyles } from "../components/step-layout";
 
 import type { FeederCheck, Vec3 } from "./schema";
 import { feederActions, feederStore, isFeederBusy } from "./store";

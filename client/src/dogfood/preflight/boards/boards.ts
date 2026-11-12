@@ -6,12 +6,11 @@
 
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
+import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
+import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
-
-import { defineButtons } from "../components/buttons";
-import { baseStepStyles } from "../components/step-layout";
 
 import "./board";
 import type { BoardCheckWithoutFiducials, Check } from "./schema";

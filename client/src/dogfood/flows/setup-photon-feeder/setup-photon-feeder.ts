@@ -9,20 +9,20 @@ import { computed, watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { DetailsListBuilder, styles as detailsListStyles } from "@glimmer/dogfood/components/detail-list-builder";
 import "@glimmer/dogfood/components/host-error";
+import type { ConfigUpdates } from "@glimmer/dogfood/feeders/photon/schema";
 import {
     actions as photonActions,
     store as photonStore,
     type PhotonFeeder,
 } from "@glimmer/dogfood/feeders/photon/store";
 import { store as jobStore, type Part } from "@glimmer/dogfood/job/store";
-import { defineButtons } from "@glimmer/dogfood/preflight/components/buttons";
-import "@glimmer/dogfood/preflight/components/jogger";
-import { baseStepStyles } from "@glimmer/dogfood/preflight/components/step-layout";
+import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
+import "@glimmer/dogfood/wizards/components/jogger";
+import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import { css, element, html, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import type { ConfigUpdates } from "@glimmer/dogfood/feeders/photon/schema";
 import type { Flow } from "./schema";
 import { actions, isBusy, store } from "./store";
 

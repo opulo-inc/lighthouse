@@ -4,15 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { attribute, customElement, dotProperty, hold, html, ifDefined, nothing, property } from "@glimmer/lit";
-
+import { SelectorController } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { ButtonClickEvent, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
+import { attribute, customElement, dotProperty, hold, html, ifDefined, nothing, property } from "@glimmer/lit";
 import * as PromiseTracker from "@glimmer/rpc/promise-tracker";
-
-import { SelectorController } from "@glimmer/common/yrsa";
 import type { Vec2 } from "@glimmer/schema/glimmer.common.geometry.vec2";
 import type { Vec3 } from "@glimmer/schema/glimmer.common.geometry.vec3";
+
 import styles from "./jogger.styles";
 
 export type { Vec2, Vec3 };

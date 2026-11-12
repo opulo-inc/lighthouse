@@ -8,13 +8,12 @@ import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
+import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
+import "@glimmer/dogfood/wizards/components/jogger";
+import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, hold, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
-
-import { defineButtons } from "../../preflight/components/buttons";
-import "../../preflight/components/jogger";
-import { baseStepStyles } from "../../preflight/components/step-layout";
 
 import type {} from "./schema";
 import { actions, type Flow, isBusy, type NozzleOptions, store, type Vec3 } from "./store";

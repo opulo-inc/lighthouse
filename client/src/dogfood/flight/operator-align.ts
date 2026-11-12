@@ -5,16 +5,15 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import "@glimmer/dogfood/components/cameras";
 import "@glimmer/dogfood/components/host-error";
+import type { XYR } from "@glimmer/dogfood/wizards/components/jogger";
+import "@glimmer/dogfood/wizards/components/step-layout";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
-import "../components/cameras";
-import type { XYR } from "../preflight/components/jogger";
-import "../preflight/components/step-layout";
-
-import Formatters from "../common/formatters";
 import styles from "./operator-align.styles";
 import type { DetectionOptions, Placement } from "./schema";
 import { actions, isBusy, store } from "./store";

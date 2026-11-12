@@ -5,13 +5,12 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
+import { Formatters } from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/host-error";
+import "@glimmer/dogfood/wizards/components/step-layout";
 import type { GlSwitch } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, nothing } from "@glimmer/lit";
-
-import { Formatters } from "../common/formatters";
-import "../preflight/components/step-layout";
 
 import styles from "./operator-pick.styles";
 import type { Placement, Vec3 } from "./schema";

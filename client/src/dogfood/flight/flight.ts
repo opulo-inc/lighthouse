@@ -6,13 +6,12 @@
 
 import { humanize } from "@glimmer/common/string";
 import { watch } from "@glimmer/common/yrsa";
+import { actions as appActions } from "@glimmer/dogfood/stores/app";
+import "@glimmer/dogfood/wizards/components/step-layout";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 import "@glimmer/workbenches/base/workbench-layout";
-
-import "../preflight/components/step-layout";
-import { actions as appActions } from "../stores/app";
 
 import styles from "./flight.styles";
 import "./operator-align";

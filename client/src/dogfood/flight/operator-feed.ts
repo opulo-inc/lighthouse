@@ -4,13 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { watch } from "@glimmer/common/yrsa";
+import { Formatters } from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/host-error";
+import "@glimmer/dogfood/wizards/components/step-layout";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, nothing } from "@glimmer/lit";
 
-import { watch } from "@glimmer/common/yrsa";
-import { Formatters } from "../common/formatters";
-import "../preflight/components/step-layout";
 import styles from "./operator-feed.styles";
 import type { Placement } from "./schema";
 import { actions, isBusy, store } from "./store";

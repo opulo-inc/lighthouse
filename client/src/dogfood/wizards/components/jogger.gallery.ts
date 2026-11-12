@@ -9,6 +9,7 @@ import { create, watch } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { customElement, html } from "@glimmer/lit";
+
 import "./jogger";
 import type { Vec2, Vec3, XYR } from "./jogger";
 

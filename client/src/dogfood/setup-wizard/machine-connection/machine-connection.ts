@@ -5,14 +5,13 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
+import "@glimmer/dogfood/components/host-error";
+import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
+import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { GlimmerElement } from "@glimmer/elements";
 import { css, element, html, live, query } from "@glimmer/lit";
-
-import "../../components/host-error";
-import { defineButtons } from "../../preflight/components/buttons";
-import { baseStepStyles } from "../../preflight/components/step-layout";
-
 import { getFormData } from "@glimmer/lit/forms";
+
 import type { Check } from "./schema";
 import { actions, isBusy, store } from "./store";
 
