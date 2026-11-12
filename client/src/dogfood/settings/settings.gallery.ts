@@ -17,7 +17,7 @@ export default {
                 const settings = (req.params as { settings: SimplifiedSettings }).settings;
                 await wait(2000);
                 notify({
-                    name: "settings.changed",
+                    name: "settings",
                     value: { settings, apply_result: { value: "ok" } },
                     ts: 1,
                 });
@@ -35,7 +35,7 @@ export default {
                 const settings = (req.params as { settings: SimplifiedSettings }).settings;
                 await wait(2000);
                 notify({
-                    name: "settings.changed",
+                    name: "settings",
                     value: { settings, apply_result: { error: { error: "error" } } },
                     ts: 1,
                 });
