@@ -20,7 +20,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:59 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:58 */
 export interface Check {
     state: State;
     view: View | null;

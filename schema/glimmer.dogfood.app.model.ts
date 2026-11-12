@@ -16,9 +16,8 @@ export interface AppState {
 export type Mode =
     | 'initializing'
     | 'edit_settings'
-    | 'setup_wizard'
     | 'manage_projects'
     | 'edit_job'
-    | 'preflight'
+    | 'wizard'
     | 'flight';
 

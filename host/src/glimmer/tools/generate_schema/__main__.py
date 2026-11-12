@@ -26,6 +26,7 @@ import glimmer.dogfood.app.settings.rpc
 import glimmer.dogfood.app.setup_wizard.basic_settings.rpc
 import glimmer.dogfood.app.setup_wizard.camera_connection.rpc
 import glimmer.dogfood.app.setup_wizard.machine_connection.rpc
+import glimmer.dogfood.app.wizards.rpc
 import glimmer.dogfood.common.rpc.meta_controller
 import glimmer.dogfood.common.wizard.rpc
 from glimmer.common import git, logging
@@ -40,39 +41,40 @@ log = logging.named("converter")
 # TODO: Eventually we should re-use rpc.Service and introspect all the controllers for their return types and
 # argument types, but manually wiring this up for now isn't too bad.
 SCHEMA = [
+    glimmer.dogfood.app.feeders.photon.rpc.ConfigUpdates,
+    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeeder,
+    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersList,
+    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersMap,
+    glimmer.dogfood.app.feeders.rpc.Feeder,
+    glimmer.dogfood.app.feeders.rpc.FeedersList,
+    glimmer.dogfood.app.feeders.strip.rpc.StripFeeder,
+    glimmer.dogfood.app.feeders.strip.rpc.StripFeedersList,
+    glimmer.dogfood.app.feeders.strip.rpc.StripFeedersMap,
+    glimmer.dogfood.app.flight.rpc.Flight,
     glimmer.dogfood.app.flows.bottom_camera.rpc.Flow,
     glimmer.dogfood.app.flows.mechanical_home.rpc.Flow,
     glimmer.dogfood.app.flows.primary_nozzle.rpc.Flow,
     glimmer.dogfood.app.flows.secondary_nozzle.rpc.Flow,
     glimmer.dogfood.app.flows.setup_photon_feeder.rpc.m.Flow,
     glimmer.dogfood.app.flows.visual_home.rpc.Flow,
-    glimmer.dogfood.app.flight.rpc.Flight,
     glimmer.dogfood.app.job.rpc.Job,
-    glimmer.dogfood.app.feeders.rpc.Feeder,
-    glimmer.dogfood.app.feeders.rpc.FeedersList,
-    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeeder,
-    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersList,
-    glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersMap,
-    glimmer.dogfood.app.feeders.photon.rpc.ConfigUpdates,
-    glimmer.dogfood.app.feeders.strip.rpc.StripFeeder,
-    glimmer.dogfood.app.feeders.strip.rpc.StripFeedersList,
-    glimmer.dogfood.app.feeders.strip.rpc.StripFeedersMap,
-    glimmer.dogfood.app.projects.rpc.ProjectsList,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
     glimmer.dogfood.app.preflight.boards.rpc.Check,
     glimmer.dogfood.app.preflight.feeders.rpc.Check,
     glimmer.dogfood.app.preflight.fiducial.rpc.Check,
     glimmer.dogfood.app.preflight.review.rpc.Check,
+    glimmer.dogfood.app.projects.rpc.ProjectsList,
     glimmer.dogfood.app.rpc.app.AppState,
     glimmer.dogfood.app.rpc.cameraio.CameraIOState,
     glimmer.dogfood.app.settings.rpc.SettingsState,
-    glimmer.dogfood.common.rpc.meta_controller.Meta,
-    glimmer.dogfood.common.rpc.meta_controller.system_info.SystemInfo,
     glimmer.dogfood.app.setup_wizard.basic_settings.rpc.Check,
     glimmer.dogfood.app.setup_wizard.camera_connection.rpc.Check,
     glimmer.dogfood.app.setup_wizard.machine_connection.rpc.Check,
-    glimmer.dogfood.common.wizard.rpc.Wizard,
+    glimmer.dogfood.app.wizards.rpc.Wizards,
+    glimmer.dogfood.common.rpc.meta_controller.Meta,
+    glimmer.dogfood.common.rpc.meta_controller.system_info.SystemInfo,
     glimmer.dogfood.common.wizard.rpc.Step,
+    glimmer.dogfood.common.wizard.rpc.Wizard,
 ]
 
 

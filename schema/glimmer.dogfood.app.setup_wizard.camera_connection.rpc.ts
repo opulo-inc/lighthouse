@@ -26,7 +26,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/setup_wizard/camera_connection/rpc.py:56 */
+/** Defined in host/src/glimmer/dogfood/app/setup_wizard/camera_connection/rpc.py:55 */
 export interface Check {
     state: State;
     top_device: string | null;

@@ -22,7 +22,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/setup_wizard/basic_settings/rpc.py:55 */
+/** Defined in host/src/glimmer/dogfood/app/setup_wizard/basic_settings/rpc.py:54 */
 export interface Check {
     state: State;
     is_done: boolean;

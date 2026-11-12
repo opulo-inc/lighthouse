@@ -42,7 +42,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/flows/bottom_camera/rpc.py:95 */
+/** Defined in host/src/glimmer/dogfood/app/flows/bottom_camera/rpc.py:94 */
 export interface Flow {
     state: State;
     outcome: StepOutcome;

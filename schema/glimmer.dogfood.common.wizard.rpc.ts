@@ -20,6 +20,7 @@ export type {
 
 /** Defined in host/src/glimmer/dogfood/common/wizard/rpc.py:14 */
 export interface Wizard {
+    name: string;
     steps: Step[];
     state: State;
     outcome: Outcome;
@@ -30,7 +31,7 @@ export interface Wizard {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/common/wizard/rpc.py:38 */
+/** Defined in host/src/glimmer/dogfood/common/wizard/rpc.py:40 */
 export interface Step {
     name: string;
     state: StepState;
