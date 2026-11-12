@@ -223,7 +223,7 @@ export type CameraIOActions = {
 export type CameraIOStore = CameraIOState & CameraIOActions;
 
 export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
-    subscribe<CameraIOState>("cameraio.changed", set);
+    subscribe<CameraIOState>("cameraio", set);
 
     const setControls = throttle(async (camera: CameraName, controls: ControlValues) => {
         await mutate("cameraio.set_controls", { camera, controls });

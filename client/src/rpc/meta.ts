@@ -29,7 +29,7 @@ export type BlockingCall = {
 };
 
 const store = create<Meta>(({ set }) => {
-    subscribe<Meta>("host", set);
+    subscribe<Meta>("meta", set);
     return {
         started_ms: 0,
         clients: 0,
