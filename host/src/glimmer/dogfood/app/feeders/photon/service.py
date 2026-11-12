@@ -71,8 +71,9 @@ class Service:
     def list(self) -> Sequence[PhotonFeeder]:
         return list(self.feeders.values())
 
-    def add(self, feeder: PhotonFeeder) -> None:
+    def add(self, feeder: PhotonFeeder) -> PhotonFeeder:
         self._update(feeder)
+        return feeder
 
     def remove(self, feeder_name: str) -> None:
         self.feeders.pop(feeder_name, None)

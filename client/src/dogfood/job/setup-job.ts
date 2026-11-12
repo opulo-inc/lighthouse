@@ -5,7 +5,7 @@
  */
 
 import { watch } from "@glimmer/common/yrsa";
-import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
+import { ButtonClickEvent, confirm, GlimmerElement, prompt } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { classMap, css, element, html, nothing } from "@glimmer/lit";
 
@@ -328,37 +328,46 @@ export class DfSetupJob extends GlimmerElement {
                         <gl-button
                             data-feeder-type="${type}"
                             data-feeder-name="${name}"
+                            name="enabled"
+                            toggle
+                            icon="toggle_off"
+                            checked-icon="toggle_on"
+                            ?checked=${is_enabled}></gl-button>
+                        <gl-button
+                            data-feeder-type="${type}"
+                            data-feeder-name="${name}"
                             name="setup"
                             action
                             icon="tune"></gl-button>
                         <gl-button
                             data-feeder-type="${type}"
                             data-feeder-name="${name}"
-                            name="enabled"
-                            toggle
-                            icon="toggle_off"
-                            checked-icon="toggle_on"
-                            ?checked=${is_enabled}></gl-button>
+                            name="remove"
+                            action
+                            icon="delete"></gl-button>
                     </td>
                 </tr>`;
             },
         );
         return html`<table class="is-full-width has-fitted-columns" @--button-click=${this._handleFeederAction}>
-            <thead>
-                <tr>
-                    <th>Type</th>
-                    <th class="grow">Name</th>
-                    <th align="right">Part</th>
-                    <th align="right">Nozzle</th>
-                    <th align="right">Position</th>
-                    <th align="right">Status</th>
-                    <th align="right"></th>
-                </tr>
-            </thead>
-            <tbody>
-                ${rows}
-            </tbody>
-        </table>`;
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th class="grow">Name</th>
+                        <th align="right">Part</th>
+                        <th align="right">Nozzle</th>
+                        <th align="right">Position</th>
+                        <th align="right">Status</th>
+                        <th align="right"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows}
+                </tbody>
+            </table>
+            <gl-center>
+                <gl-button @--button-click=${this._handleAddFeeder}>Add feeder</gl-button>
+            </gl-center> `;
     }
 
     private _handleFeederAction = async (e: ButtonClickEvent) => {
@@ -382,8 +391,47 @@ export class DfSetupJob extends GlimmerElement {
                 case "setup":
                     await appActions.startSetupPhotonFeederWizard(feederName);
                     break;
+                case "remove":
+                    if (await confirm(`Are you sure you want to remove ${feederName}?`)) {
+                        await photonActions.remove(feederName);
+                    }
+                    break;
             }
         }
+    };
+
+    private _handleAddFeeder = async (e: ButtonClickEvent) => {
+        const result = await prompt(
+            html`
+                <gl-field label="Feeder name">
+                    <gl-text-input name="feeder_name" required></gl-text-input>
+                </gl-field>
+                <gl-field label="Type">
+                    <gl-combobox name="feeder_type" value="photon">
+                        <gl-menu-item value="photon">Photon</gl-menu-item>
+                        <gl-menu-item value="strip">Strip/tray</gl-menu-item>
+                    </gl-combobox>
+                </gl-field>
+            `,
+            {
+                label: "Add Feeder",
+                submitText: "Add",
+            },
+        );
+
+        if (result.outcome != "submit") {
+            return;
+        }
+
+        const feederName = result.formData["feeder_name"];
+        const feederType = result.formData["feeder_type"];
+
+        if (feederType == "photon") {
+            await photonActions.add(feederName as string);
+            return;
+        }
+
+        console.warn("Unimplemented feeder type:", feederType);
     };
 
     private _renderPartsTable(parts: Part[]) {

@@ -17,6 +17,12 @@ const { store, mutate } = create<PhotonFeedersMap>("feeders.photon", {
 export { store };
 
 export const actions = {
+    async add(feeder_name: string) {
+        return await mutate<PhotonFeeder>("add", { feeder_name });
+    },
+    async remove(feeder_name: string) {
+        return await mutate("remove", { feeder_name });
+    },
     async setConfig(feeder_name: string, updates: Partial<ConfigUpdates>) {
         await mutate("set_config", { feeder_name, updates });
     },

@@ -49,6 +49,20 @@ class Controller:
         return PhotonFeeder.from_model(feeder)
 
     @rpc.method
+    async def add(self, feeder_name: str) -> PhotonFeeder:
+        return PhotonFeeder.from_model(
+            self.svc.add(
+                s.PhotonFeeder(
+                    name=feeder_name,
+                )
+            )
+        )
+
+    @rpc.method
+    async def remove(self, feeder_name: str) -> None:
+        self.svc.remove(feeder_name)
+
+    @rpc.method
     def set_config(self, feeder_name: str, updates: s.ConfigUpdates):
         self.svc.set_config(feeder_name, updates)
 
