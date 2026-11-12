@@ -50,7 +50,7 @@ class Service:
     def start(self) -> Flow:
         with self._mut() as flow:
             settings = self.settings.simplified()
-            rough_position = settings.nominal_homing_fiducial_position
+            rough_position = settings.homing_fiducial_hunt_position
             is_homed = self.machine.is_visually_homed()
 
             flow.state = flow.state.transition(State.INITIAL, State.STARTED)
@@ -152,6 +152,7 @@ class Service:
 
         self.machine.confirm_visual_home_position(confirmed_position)
         self.on_done.emit(flow)
+
         return flow
 
     def confirm_manual(self) -> Flow:
@@ -165,8 +166,14 @@ class Service:
 
             confirmed_position = flow.position
 
+            # save the changed hunt position
+            settings = self.settings.simplified()
+            settings.homing_fiducial_hunt_position = confirmed_position
+            self.settings.save(settings)
+
         self.machine.confirm_visual_home_position(confirmed_position)
         self.on_done.emit(flow)
+
         return flow
 
     def skip(self) -> Flow:

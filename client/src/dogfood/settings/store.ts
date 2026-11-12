@@ -29,6 +29,7 @@ const { store, query, mutate, isBusy, isMutating } = create<SettingsState>("sett
         left_nozzle_offset: [0, 0],
         right_nozzle_offset: [0, 0],
         nominal_homing_fiducial_position: [0, 0],
+        homing_fiducial_hunt_position: [0, 0],
         top_camera_device: null,
         top_camera_rotation: 0,
         top_camera_flip_horizontal: false,

@@ -26,6 +26,8 @@ class FullSettings:
     pnp: PickAndPlaceSettings = field(default_factory=PickAndPlaceSettings)
     machineio: LumenMachineIOSettings = field(default_factory=LumenMachineIOSettings)
 
+    homing_fiducial_hunt_position: Vec2 = field(default_factory=Vec2)
+
 
 @dataclass(kw_only=True, slots=True)
 class SimplifiedSettings:
@@ -44,10 +46,13 @@ class SimplifiedSettings:
     place_dwell_time: float
     left_nozzle_offset: Vec2
     right_nozzle_offset: Vec2
-    # NOTE: The measured visual home position is not included here, as it's a transient value that is only valid during
-    # the current session. The remainder the values should be (mostly) consistent across sessions, and are in fact
-    # derived from the nominal visual home position. If this is changed, it invalidates all other calibration values!
+
+    # NOTE: Note: all other calibration positions (nozzle offset, camera position, etc.) are derived from the nominal
+    # visual home position. If this is changed, it invalidates all other calibration values! This typically shouldn't
+    # be changed unless it is wildly different from the hunt position.
     nominal_homing_fiducial_position: Vec2
+    # This is the uncalibrated starting position for finding the homing fiducial.
+    homing_fiducial_hunt_position: Vec2
 
     # Camera configuration
     top_camera_device: str | None = None
@@ -101,6 +106,7 @@ class SimplifiedSettings:
             pick_dwell_time=settings.pnp.pick_dwell_time,
             place_dwell_time=settings.pnp.place_dwell_time,
             nominal_homing_fiducial_position=settings.pnp.homing_fiducial_position,
+            homing_fiducial_hunt_position=settings.homing_fiducial_hunt_position,
             left_nozzle_offset=settings.pnp.nozzles["left"].offset,
             right_nozzle_offset=settings.pnp.nozzles["right"].offset,
             top_camera_device=settings.cameraio.top.config.device,
@@ -180,6 +186,7 @@ class SimplifiedSettings:
         settings.pnp.pick_dwell_time = self.pick_dwell_time
         settings.pnp.place_dwell_time = self.place_dwell_time
         settings.pnp.homing_fiducial_position = self.nominal_homing_fiducial_position
+        settings.homing_fiducial_hunt_position = self.homing_fiducial_hunt_position
         settings.pnp.nozzles["left"].offset = self.left_nozzle_offset
         settings.pnp.nozzles["right"].offset = self.right_nozzle_offset
         settings.cameraio.top.config.device = self.top_camera_device

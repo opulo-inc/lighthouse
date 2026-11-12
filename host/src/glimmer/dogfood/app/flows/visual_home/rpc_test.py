@@ -35,6 +35,7 @@ def set_nominal_homing_fiducial_position(settings_service: settingspkg.Service):
     def setter(value: Vec2Like):
         settings = settings_service.simplified()
         settings.nominal_homing_fiducial_position = Vec2(value)
+        settings.homing_fiducial_hunt_position = Vec2(value)
         settings_service.save_and_apply(settings)
 
     return setter
@@ -251,6 +252,7 @@ async def test_measure_and_fail_manual_flow(
     client: rpc.TestClient,
     machine: IMachine,
     set_nominal_homing_fiducial_position,
+    settings_service: settingspkg.Service,
 ):
     # Tests the flow where the measurement fails, and the operator manually confirms the position
     set_nominal_homing_fiducial_position((42, 24))
@@ -269,11 +271,21 @@ async def test_measure_and_fail_manual_flow(
     assert flow.state == "failed"
     assert is_err(flow.result)
 
+    flow = await client.call("flows.visual_home.adjust_position", dict(position=Vec2(50, 50)), result_type=Flow)
     flow = await client.call("flows.visual_home.confirm_manual", result_type=Flow)
+
+    assert flow.position == (50, 50), "should have the manually adjusted position"
 
     assert flow.state == "done"
     assert flow.outcome == "completed"
     assert flow.was_manual is True
+
+    # Check the saved settings, it should have updated the hunt position but not the nominal one.
+    settings = settings_service.simplified()
+    assert settings.homing_fiducial_hunt_position == (50, 50), (
+        "hunt position should be updated to the manually confirmed position"
+    )
+    assert settings.nominal_homing_fiducial_position == (42, 24), "nominal position should remain unchanged"
 
 
 @pytest.mark.asyncio

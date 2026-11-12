@@ -109,10 +109,13 @@ export const Templates = {
                 ${xyField(settings.right_nozzle_offset, "right_nozzle_offset")}
             </gl-field>
             <gl-field
-                label="Homing fiducial position"
-                caption=${isInitial
-                    ? "Rough position"
-                    : "Rough position, note that changing this will invalidate bottom camera position"}>
+                label="Homing fiducial hunt position"
+                caption="Physical, uncalibrated coordinates for where to start looking for the homing fiducial.">
+                ${xyField(settings.homing_fiducial_hunt_position, "homing_fiducial_hunt_position")}
+            </gl-field>
+            <gl-field
+                label="Homing fiducial nominal position"
+                caption="After visually homing, this is the 'true' calibrated position. Changing this invalidates positions of other items, like the bottom camera and feeders.">
                 ${xyField(settings.nominal_homing_fiducial_position, "nominal_homing_fiducial_position")}
             </gl-field>`;
     },
@@ -349,6 +352,7 @@ export function formToSimplifiedSettings(form: HTMLFormElement): SimplifiedSetti
     FieldDataHelpers.xyToVec2(data, "park_position");
     FieldDataHelpers.xyToVec2(data, "discard_position");
     FieldDataHelpers.xyToVec2(data, "nominal_homing_fiducial_position");
+    FieldDataHelpers.xyToVec2(data, "homing_fiducial_hunt_position");
     FieldDataHelpers.xyToVec2(data, "left_nozzle_offset");
     FieldDataHelpers.xyToVec2(data, "right_nozzle_offset");
     FieldDataHelpers.emptyStringAsNull(data, "top_camera_device");

@@ -98,6 +98,7 @@ async def test_full_flow(context: Context):
     ss = await client.call("settings.get", result_type=settings.rpc.SettingsState)
     settings_ = ss.settings
     settings_.nominal_homing_fiducial_position = datum_xy
+    settings_.homing_fiducial_hunt_position = datum_xy + Vec2(1, 1)
     settings_.left_nozzle_offset = Vec2(context.simulator.lumen.left_nozzle.offset)
     settings_.right_nozzle_offset = Vec2(context.simulator.lumen.right_nozzle.offset)
     settings_.bottom_camera_position = context.simulator.lumen.bottom_camera.xy()

@@ -59,6 +59,7 @@ async def context(
     with app.context() as svcs:
         settings = svcs.settings.get_full()
         settings.pnp = create_settings_from_simulator(simulator)
+        settings.homing_fiducial_hunt_position = settings.pnp.homing_fiducial_position
         svcs.settings.save_and_apply_full(settings)
 
     web_ = web.Server(port=43924)
@@ -109,6 +110,7 @@ class Context:
         with self.app.context() as svcs:
             settings = svcs.settings.get_full()
             settings.pnp = create_settings_from_simulator(self.simulator)
+            settings.homing_fiducial_hunt_position = settings.pnp.homing_fiducial_position
             svcs.settings.save_and_apply_full(settings)
 
         # Sanity checks to make sure the settings were applied.
