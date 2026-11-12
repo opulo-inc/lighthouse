@@ -13,7 +13,7 @@ from glimmer.common.result import is_ok
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.feeders import photon
 from glimmer.dogfood.app.feeders.photon.rpc import PhotonFeeder
-from glimmer.dogfood.app.flows.setup_photon_feeder import Outcome, State
+from glimmer.dogfood.app.flows.setup_photon_feeder import State, StepOutcome
 from glimmer.dogfood.app.flows.setup_photon_feeder import rpc as flowrpc
 from glimmer.dogfood.app.model import Mode
 
@@ -170,7 +170,7 @@ async def test_unconfigured(context: Context, helper: Helper, generated_output: 
     # Confirm
     result = await helper.flow_call("confirm")
     assert result.state == State.DONE
-    assert result.outcome == Outcome.COMPLETED
+    assert result.outcome == StepOutcome.COMPLETED
 
     feeder = await helper.get_feeder()
     assert feeder.is_confirmed is True
@@ -230,7 +230,7 @@ async def test_pre_configured(context: Context, helper: Helper):
     # Confirm
     result = await helper.flow_call("confirm")
     assert result.state == State.DONE
-    assert result.outcome == Outcome.COMPLETED
+    assert result.outcome == StepOutcome.COMPLETED
 
     # Check that the wizard is no longer active
     helper.expect_wizard_done("setup_photon_feeder")
@@ -283,7 +283,7 @@ async def test_pre_confirmd(context: Context, helper: Helper):
     # Confirm
     result = await helper.flow_call("confirm")
     assert result.state == State.DONE
-    assert result.outcome == Outcome.COMPLETED
+    assert result.outcome == StepOutcome.COMPLETED
 
     # Check that the wizard is no longer active
     helper.expect_wizard_done("setup_photon_feeder")

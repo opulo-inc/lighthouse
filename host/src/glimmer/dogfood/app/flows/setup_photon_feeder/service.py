@@ -17,7 +17,7 @@ from glimmer.dogfood.app.feeders import photon
 from glimmer.dogfood.app.feeders.photon.service import ConfigUpdates
 
 from .machine import IMachine
-from .model import Flow, Outcome, State
+from .model import Flow, State, StepOutcome
 
 
 @dataclass(kw_only=True, slots=True)
@@ -64,7 +64,7 @@ class Service:
     def start(self) -> Flow:
         with self._mut() as flow:
             flow.state = flow.state.transition(
-                (State.INITIAL, State.REVIEW),
+                (State.INITIAL, State.SET_CONFIG, State.REVIEW),
                 State.SET_ADDRESS,
             )
             return flow
@@ -96,6 +96,9 @@ class Service:
     def confirm_address(self) -> Flow:
         with self._mut() as flow:
             feeder = self.feeder()
+
+            if not feeder.is_present:
+                self.check_presence()
 
             flow.state = flow.state.transition(
                 State.SET_ADDRESS,
@@ -159,16 +162,7 @@ class Service:
                     (feeder.is_confirmed, "feeder must have confirmed"),
                 ),
             )
-            flow.outcome = Outcome.COMPLETED
-
-            self.on_done.emit(flow)
-
-            return flow
-
-    def cancel(self) -> Flow:
-        with self._mut() as flow:
-            flow.state = State.DONE
-            flow.outcome = Outcome.CANCELLED
+            flow.outcome = StepOutcome.COMPLETED
 
             self.on_done.emit(flow)
 

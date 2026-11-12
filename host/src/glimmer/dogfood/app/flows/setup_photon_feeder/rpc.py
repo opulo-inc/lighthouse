@@ -18,7 +18,7 @@ from .service import Service
 class Flow(Schema, frozen=True, from_attributes=True):
     feeder_name: str
     state: m.State
-    outcome: m.Outcome
+    outcome: m.StepOutcome
 
 
 @rpc.controller(prefix="flows.setup_photon_feeder")
@@ -63,7 +63,3 @@ class Controller:
     @rpc.method
     def confirm(self) -> Flow:
         return Flow.model_validate(self.svc.confirm())
-
-    @rpc.method
-    def cancel(self) -> Flow:
-        return Flow.model_validate(self.svc.cancel())

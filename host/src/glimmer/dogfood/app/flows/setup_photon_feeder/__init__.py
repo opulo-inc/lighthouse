@@ -6,15 +6,15 @@ from __future__ import annotations
 
 from . import rpc
 from .machine import IMachine, create_machine_stub
-from .model import Flow, Outcome, State
+from .model import Flow, State, StepOutcome
 from .service import Service
 
 __all__ = [
     "Flow",
     "IMachine",
-    "Outcome",
     "Service",
     "State",
+    "StepOutcome",
     "create_machine_stub",
     "rpc",
 ]

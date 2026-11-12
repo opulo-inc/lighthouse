@@ -8,12 +8,7 @@ import enum
 from dataclasses import dataclass, field
 
 from glimmer.common.statemachine import StateEnum
-
-
-class Outcome(StateEnum):
-    NOT_DONE = enum.auto()
-    COMPLETED = enum.auto()
-    CANCELLED = enum.auto()
+from glimmer.dogfood.common.wizard import StepOutcome
 
 
 class State(StateEnum):
@@ -37,4 +32,4 @@ class State(StateEnum):
 class Flow:
     feeder_name: str
     state: State = field(default=State.INITIAL)
-    outcome: Outcome = field(default=Outcome.NOT_DONE)
+    outcome: StepOutcome = field(default=StepOutcome.NOT_DONE)
