@@ -4,15 +4,14 @@
 
 from __future__ import annotations
 
-from . import rpc
 from .machine import Machine, create_machine_stub
-from .service import Flows, Service, SetupWizard
+from .service import Flows, SetupWizard, SetupWizardService, create
 
 __all__ = [
     "Flows",
     "Machine",
-    "Service",
     "SetupWizard",
+    "SetupWizardService",
+    "create",
     "create_machine_stub",
-    "rpc",
 ]

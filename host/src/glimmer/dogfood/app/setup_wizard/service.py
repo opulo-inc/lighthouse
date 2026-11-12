@@ -5,13 +5,10 @@
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-from glimmer.common.events import Emitter
-from glimmer.dogfood.app import managed_images
-from glimmer.dogfood.app import settings as settingspkg
 from glimmer.dogfood.app.flows import (
     bottom_camera,
     mechanical_home,
@@ -22,7 +19,6 @@ from glimmer.dogfood.app.flows import (
 from glimmer.dogfood.common import wizard as wizardpkg
 
 from . import basic_settings, camera_connection, machine_connection
-from .machine import Machine
 
 type StepService = (
     machine_connection.Service
@@ -49,6 +45,7 @@ class StepName(StrEnum):
 
 
 type SetupWizard = wizardpkg.Wizard[StepName]
+type SetupWizardService = wizardpkg.Service[StepName]
 
 
 @dataclass(kw_only=True, repr=False, slots=True, frozen=True)
@@ -59,67 +56,24 @@ class Flows:
     bottom_camera: Final[bottom_camera.Service]
     secondary_nozzle: Final[secondary_nozzle.Service]
 
+    machine_connection: Final[machine_connection.Service]
+    camera_connection: Final[camera_connection.Service]
+    basic_settings: Final[basic_settings.Service]
 
-@dataclass(kw_only=True)
-class Service:
-    settings: Final[settingspkg.Service]
-    machine: Final[Machine]
-    images: Final[managed_images.IWriter]
-    flows: Final[Flows]
 
-    on_changed: Final[Emitter[SetupWizard]] = field(default_factory=Emitter)
-    on_done: Final[Emitter[SetupWizard]] = field(default_factory=Emitter)
-
-    machine_connection: machine_connection.Service = field(init=False)
-    camera_connection: camera_connection.Service = field(init=False)
-    basic_settings: basic_settings.Service = field(init=False)
-    # review: review.Service = field(init=False)
-
-    _wizard: wizardpkg.Service[StepName] = field(init=False, repr=False)
-
-    def __post_init__(self):
-        self.machine_connection = machine_connection.Service(
-            machine=self.machine.machine_connection,
-            settings=self.settings,
-        )
-        self.camera_connection = camera_connection.Service(
-            machine=self.machine.camera_connection,
-            settings=self.settings,
-        )
-        self.basic_settings = basic_settings.Service(
-            settings=self.settings,
-        )
-
-        step_services = {
-            StepName.MACHINE_CONNECTION: self.machine_connection,
-            StepName.CAMERA_CONNECTION: self.camera_connection,
-            StepName.BASIC_SETTINGS: self.basic_settings,
-            StepName.MECHANICAL_HOME: self.flows.mechanical_home,
-            StepName.VISUAL_HOME: self.flows.visual_home,
-            StepName.PRIMARY_NOZZLE: self.flows.primary_nozzle,
-            StepName.BOTTOM_CAMERA: self.flows.bottom_camera,
-            StepName.SECONDARY_NOZZLE: self.flows.secondary_nozzle,
-        }
-
-        self._wizard = wizardpkg.Service(step_services=step_services)
-        self._wizard.on_changed.add_listener(self.on_changed.emit)
-        self._wizard.on_done.add_listener(self.on_done.emit)
-
-        for name, svc in step_services.items():
-            svc.on_done(
-                lambda check, name=name: self._wizard.handle_step_done(
-                    step_name=name,
-                    outcome=check.outcome,
-                )
-            )
-
-    def get(self) -> SetupWizard:
-        return self._wizard.get()
-
-    def start(self):
-        """Starts or re-starts preflight."""
-        self._wizard.reset()
-        self._wizard.start()
-
-    def cancel(self):
-        self._wizard.cancel()
+def create(flows: Flows) -> SetupWizardService:
+    step_services: dict[StepName, StepService] = {
+        StepName.MACHINE_CONNECTION: flows.machine_connection,
+        StepName.CAMERA_CONNECTION: flows.camera_connection,
+        StepName.BASIC_SETTINGS: flows.basic_settings,
+        StepName.MECHANICAL_HOME: flows.mechanical_home,
+        StepName.VISUAL_HOME: flows.visual_home,
+        StepName.PRIMARY_NOZZLE: flows.primary_nozzle,
+        StepName.BOTTOM_CAMERA: flows.bottom_camera,
+        StepName.SECONDARY_NOZZLE: flows.secondary_nozzle,
+    }
+    wizard = wizardpkg.Service(
+        name="setup",
+        step_services=step_services,
+    )
+    return wizard
