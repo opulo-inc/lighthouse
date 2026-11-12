@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from glimmer.dogfood.app import App, feeders, flight, job, preflight, projects, settings, setup_wizard
+from glimmer.dogfood.app import App, feeders, flight, job, projects, settings, wizards
 from glimmer.dogfood.app.flows import (
     bottom_camera,
     mechanical_home,
@@ -13,6 +13,12 @@ from glimmer.dogfood.app.flows import (
     setup_photon_feeder,
     visual_home,
 )
+from glimmer.dogfood.app.preflight import boards as preflight_boards
+from glimmer.dogfood.app.preflight import feeders as preflight_feeders
+from glimmer.dogfood.app.preflight import review as preflight_review
+from glimmer.dogfood.app.setup_wizard import basic_settings as setup_basic_settings
+from glimmer.dogfood.app.setup_wizard import camera_connection as setup_camera_connection
+from glimmer.dogfood.app.setup_wizard import machine_connection as setup_machine_connection
 from glimmer.dogfood.common import rpc
 
 from . import app as app_rpc
@@ -38,8 +44,42 @@ def setup(app: App, rpcsvc: rpc.Service):
     rpcsvc.register(job.rpc.Controller(rpcsvc=rpcsvc, svc=app.services.job))
 
     feeders.rpc.setup(rpcsvc=rpcsvc, svc=app.services.feeders)
-    setup_wizard.rpc.setup(rpcsvc=rpcsvc, svc=app.services.setup_wizard)
-    preflight.rpc.setup(rpcsvc=rpcsvc, svc=app.services.preflight)
+
+    rpcsvc.register(wizards.rpc.Controller(rpcsvc=rpcsvc, svc=app.services.wizards))
+
+    rpcsvc.register(
+        setup_machine_connection.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.flows.machine_connection,
+        )
+    )
+    rpcsvc.register(
+        setup_camera_connection.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.flows.camera_connection,
+        )
+    )
+    rpcsvc.register(
+        setup_basic_settings.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.flows.basic_settings,
+        )
+    )
+
+    preflight_boards.rpc.setup(
+        rpcsvc=rpcsvc,
+        svc=app.services.flows.preflight_boards,
+    )
+    preflight_feeders.rpc.setup(
+        rpcsvc=rpcsvc,
+        svc=app.services.flows.preflight_feeders,
+    )
+    rpcsvc.register(
+        preflight_review.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.flows.preflight_review,
+        )
+    )
 
     rpcsvc.register(
         flight.rpc.Controller(
@@ -52,37 +92,37 @@ def setup(app: App, rpcsvc: rpc.Service):
     rpcsvc.register(
         mechanical_home.rpc.Controller(
             rpcsvc=rpcsvc,
-            svc=app.services.mechanical_home,
+            svc=app.services.flows.mechanical_home,
         ),
     )
     rpcsvc.register(
         visual_home.rpc.Controller(
             rpcsvc=rpcsvc,
-            svc=app.services.visual_home,
+            svc=app.services.flows.visual_home,
         ),
     )
     rpcsvc.register(
         primary_nozzle.rpc.Controller(
             rpcsvc=rpcsvc,
-            svc=app.services.primary_nozzle,
+            svc=app.services.flows.primary_nozzle,
         ),
     )
     rpcsvc.register(
         secondary_nozzle.rpc.Controller(
             rpcsvc=rpcsvc,
-            svc=app.services.secondary_nozzle,
+            svc=app.services.flows.secondary_nozzle,
         ),
     )
     rpcsvc.register(
         bottom_camera.rpc.Controller(
             rpcsvc=rpcsvc,
-            svc=app.services.bottom_camera,
+            svc=app.services.flows.bottom_camera,
         ),
     )
     rpcsvc.register(
         setup_photon_feeder.rpc.Controller(
             rpcsvc=rpcsvc,
-            svc=app.services.setup_photon_feeder,
+            svc=app.services.flows.setup_photon_feeder,
         )
     )
 
