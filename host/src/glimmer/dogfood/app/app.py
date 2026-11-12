@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import enum
 import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
@@ -14,7 +15,7 @@ from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO
 from glimmer.common import lifespan, logging
 from glimmer.common.app_paths import AppPaths
 from glimmer.common.events import Emitter
-from glimmer.common.statemachine import InvalidStateError
+from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.app import flight_report
 from glimmer.dogfood.common import wizard as wizardpkg
 from glimmer.machineio import IMachineIO
@@ -34,31 +35,55 @@ from . import (
     settings,
     setup_wizard,
     setup_wizard_machine_adapters,
+    wizards,
 )
 from .flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, setup_photon_feeder, visual_home
 from .model import AppState, Mode
+from .preflight import boards as preflight_boards
+from .preflight import feeders as preflight_feeders
+from .preflight import review as preflight_review
+from .setup_wizard import basic_settings, camera_connection, machine_connection
+
+
+class WizardName(StateEnum):
+    SETUP = enum.auto()
+    SETUP_PHOTON_FEEDER = enum.auto()
+    PREFLIGHT = enum.auto()
 
 
 @dataclass(kw_only=True, repr=False, slots=True, frozen=True)
-class Services:
-    settings: Final[settings.Service]
-    setup_wizard: Final[setup_wizard.Service]
-    images: Final[managed_images.Store]
-    projects: Final[projects.Service]
-    job: Final[job.Service]
-    feeders: Final[feeders.Service]
-    session: Final[session.Service]
-    preflight: Final[preflight.Service]
-    flight: Final[flight.Service]
-    autopilot: Final[flight.Autopilot]
-    flight_report: Final[flight_report.Service]
-
+class Flows:
+    machine_connection: Final[machine_connection.Service]
+    camera_connection: Final[camera_connection.Service]
+    basic_settings: Final[basic_settings.Service]
     mechanical_home: Final[mechanical_home.Service]
     visual_home: Final[visual_home.Service]
     bottom_camera: Final[bottom_camera.Service]
     primary_nozzle: Final[primary_nozzle.Service]
     secondary_nozzle: Final[secondary_nozzle.Service]
     setup_photon_feeder: Final[setup_photon_feeder.Service]
+    preflight_boards: Final[preflight_boards.Service]
+    preflight_feeders: Final[preflight_feeders.Service]
+    preflight_review: Final[preflight_review.Service]
+
+
+@dataclass(kw_only=True, repr=False, slots=True, frozen=True)
+class Services:
+    settings: Final[settings.Service]
+    images: Final[managed_images.Store]
+    projects: Final[projects.Service]
+    job: Final[job.Service]
+    feeders: Final[feeders.Service]
+    session: Final[session.Service]
+    flight: Final[flight.Service]
+    autopilot: Final[flight.Autopilot]
+    flight_report: Final[flight_report.Service]
+
+    flows: Final[Flows]
+    preflight: Final[preflight.PreflightWizardService]
+    setup_wizard: Final[setup_wizard.SetupWizardService]
+    setup_photon_feeder_wizard: Final[wizardpkg.Service]
+    wizards: Final[wizards.Service]
 
 
 @dataclass(kw_only=True, repr=False, slots=True)
@@ -124,47 +149,6 @@ class App:
                 root_path=self.app_paths.state / "images",
             )
 
-            setup_wizard_machine = setup_wizard_machine_adapters.create_machine(
-                machineio=self.machineio,
-                pnp=self.pnp,
-            )
-
-            mechanical_home_ = mechanical_home.Service(
-                machine=setup_wizard_machine.mechanical_home,
-            )
-            visual_home_ = visual_home.Service(
-                machine=setup_wizard_machine.visual_home,
-                settings=settings_,
-                images=images,
-            )
-            primary_nozzle_ = primary_nozzle.Service(
-                machine=setup_wizard_machine.primary_nozzle,
-                settings=settings_,
-            )
-            secondary_nozzle_ = secondary_nozzle.Service(
-                machine=setup_wizard_machine.secondary_nozzle,
-                settings=settings_,
-                images=images,
-            )
-            bottom_camera_ = bottom_camera.Service(
-                machine=setup_wizard_machine.bottom_camera,
-                settings=settings_,
-                images=images,
-            )
-
-            setup_wizard_ = setup_wizard.Service(
-                settings=settings_,
-                machine=setup_wizard_machine,
-                images=images,
-                flows=setup_wizard.Flows(
-                    mechanical_home=mechanical_home_,
-                    visual_home=visual_home_,
-                    primary_nozzle=primary_nozzle_,
-                    bottom_camera=bottom_camera_,
-                    secondary_nozzle=secondary_nozzle_,
-                ),
-            )
-
             projects_ = projects.Service.create_with_file_storage(self.app_paths.config)
 
             job_ = job.Service.create_with_initial_job(
@@ -182,22 +166,100 @@ class App:
                 feeders=feeders_,
             )
 
+            wizards_ = wizards.Service()
+
+            sw_machine = setup_wizard_machine_adapters.create_machine(
+                machineio=self.machineio,
+                pnp=self.pnp,
+            )
             pf_machine = preflight_machine_adapters.create_machine(
                 pnp=self.pnp,
             )
 
-            preflight_ = preflight.Service(
-                settings=settings_,
-                feeders=feeders_,
-                machine=pf_machine,
-                job=job_,
-                images=images,
+            flows_ = Flows(
+                machine_connection=machine_connection.Service(
+                    machine=sw_machine.machine_connection,
+                    settings=settings_,
+                ),
+                camera_connection=camera_connection.Service(
+                    machine=sw_machine.camera_connection,
+                    settings=settings_,
+                ),
+                basic_settings=basic_settings.Service(
+                    settings=settings_,
+                ),
+                mechanical_home=mechanical_home.Service(
+                    machine=sw_machine.mechanical_home,
+                ),
+                visual_home=visual_home.Service(
+                    machine=sw_machine.visual_home,
+                    settings=settings_,
+                    images=images,
+                ),
+                primary_nozzle=primary_nozzle.Service(
+                    machine=sw_machine.primary_nozzle,
+                    settings=settings_,
+                ),
+                secondary_nozzle=secondary_nozzle.Service(
+                    machine=sw_machine.secondary_nozzle,
+                    settings=settings_,
+                    images=images,
+                ),
+                bottom_camera=bottom_camera.Service(
+                    machine=sw_machine.bottom_camera,
+                    settings=settings_,
+                    images=images,
+                ),
+                setup_photon_feeder=setup_photon_feeder.Service(
+                    machine=pf_machine.feeders,
+                    photon=feeders_.photon,
+                ),
+                preflight_boards=preflight_boards.Service(
+                    machine=pf_machine.boards,
+                    job=job_,
+                    images=images,
+                ),
+                preflight_feeders=preflight_feeders.Service(
+                    machine=pf_machine.feeders,
+                    feeders=feeders_,
+                ),
+                preflight_review=preflight_review.Service(
+                    machine=pf_machine.review,
+                    job=job_,
+                    feeders=feeders_,
+                    settings=settings_,
+                ),
+            )
+
+            setup_wizard_ = setup_wizard.create(
+                flows=setup_wizard.Flows(
+                    machine_connection=flows_.machine_connection,
+                    camera_connection=flows_.camera_connection,
+                    basic_settings=flows_.basic_settings,
+                    mechanical_home=flows_.mechanical_home,
+                    visual_home=flows_.visual_home,
+                    primary_nozzle=flows_.primary_nozzle,
+                    bottom_camera=flows_.bottom_camera,
+                    secondary_nozzle=flows_.secondary_nozzle,
+                ),
+            )
+
+            setup_photon_feeder_wizard = wizardpkg.Service(
+                WizardName.SETUP_PHOTON_FEEDER,
+                step_services={
+                    "mechanical_home": flows_.mechanical_home,
+                    "visual_home": flows_.visual_home,
+                    "setup_photon_feeder": flows_.setup_photon_feeder,
+                },
+            )
+
+            preflight_ = preflight.create(
                 flows=preflight.Flows(
-                    mechanical_home=mechanical_home_,
-                    visual_home=visual_home_,
-                    primary_nozzle=primary_nozzle_,
-                    secondary_nozzle=secondary_nozzle_,
-                    bottom_camera=bottom_camera_,
+                    mechanical_home=flows_.mechanical_home,
+                    visual_home=flows_.visual_home,
+                    feeders=flows_.preflight_feeders,
+                    boards=flows_.preflight_boards,
+                    review=flows_.preflight_review,
                 ),
             )
 
@@ -224,24 +286,18 @@ class App:
             self.services = Services(
                 settings=settings_,
                 images=images,
-                setup_wizard=setup_wizard_,
                 job=job_,
                 projects=projects_,
                 feeders=feeders_,
                 session=session_,
-                preflight=preflight_,
                 flight=flight_,
                 autopilot=autopilot_,
                 flight_report=flight_report_,
-                mechanical_home=mechanical_home_,
-                visual_home=visual_home_,
-                primary_nozzle=primary_nozzle_,
-                secondary_nozzle=secondary_nozzle_,
-                bottom_camera=bottom_camera_,
-                setup_photon_feeder=setup_photon_feeder.Service(
-                    machine=preflight_.machine.feeders,
-                    photon=feeders_.photon,
-                ),
+                setup_wizard=setup_wizard_,
+                preflight=preflight_,
+                wizards=wizards_,
+                flows=flows_,
+                setup_photon_feeder_wizard=setup_photon_feeder_wizard,
             )
 
         self.log.success("created all services, ready to start")
@@ -287,24 +343,8 @@ class App:
         self._set_state(appstate)
 
     def _setup_events(self):
-        def handle_setup_wizard_done(setup_wizard_: setup_wizard.SetupWizard):
-            self.log.info("setup wizard done")
 
-            if (mode := self.get_state().mode) != Mode.SETUP_WIZARD:
-                self.log.warning(f"setup wizard done but not in setup wizard mode, current mode: {mode}")
-                return
-
-            self._change_mode(Mode.EDIT_SETTINGS)
-
-        self.services.setup_wizard.on_done(handle_setup_wizard_done)
-
-        def handle_preflight_done(preflight_: preflight.PreflightWizard):
-            self.log.info("preflight done")
-
-            if (mode := self.get_state().mode) != Mode.PREFLIGHT:
-                self.log.warning(f"preflight done but not in preflight mode, current mode: {mode}")
-                return
-
+        def handle_preflight_wizard_done(preflight_: preflight.PreflightWizard):
             match preflight_.outcome:
                 case wizardpkg.Outcome.COMPLETED:
                     self.log.info("preflight completed, starting flight...")
@@ -316,7 +356,31 @@ class App:
                     self.log.warning("preflight unexpectedly wasn't done?")
                     return
 
-        self.services.preflight.on_done(handle_preflight_done)
+        def handle_wizard_done(wizard: wizardpkg.Wizard):
+            with self.context() as svcs:
+                self.log.info(f"wizard {wizard.name} done")
+
+                if (mode := self.get_state().mode) != Mode.WIZARD:
+                    self.log.warning(f"wizard done but not in wizard mode, current mode: {mode}")
+                    return
+
+                svcs.wizards.expect_is_current_and_done(wizard.name)
+
+                match wizard.name:
+                    case WizardName.SETUP:
+                        self.log.info("setup wizard done")
+                        self._change_mode(Mode.EDIT_SETTINGS)
+                    case WizardName.PREFLIGHT:
+                        self.log.info("preflight wizard done")
+                        handle_preflight_wizard_done(wizard)
+                    case WizardName.SETUP_PHOTON_FEEDER:
+                        self.log.info("setup photon feeder wizard done")
+                        self._change_mode(Mode.EDIT_JOB)
+                    case unknown:
+                        self.log.warning(f"unknown wizard done: {unknown}")
+                        self._change_mode(Mode.EDIT_SETTINGS)
+
+        self.services.wizards.on_wizard_done(handle_wizard_done)
 
     def _set_initial_mode(self):
         with self.context() as svcs:
@@ -345,24 +409,9 @@ class App:
         self.get_state().mode.assert_in(
             Mode.EDIT_SETTINGS,
             Mode.MANAGE_PROJECTS,
-            Mode.SETUP_WIZARD,
             Mode.EDIT_JOB,
         )
         self._change_mode(Mode.EDIT_SETTINGS)
-
-    def start_setup_wizard(self):
-        with self.context() as svcs:
-            self.get_state().mode.assert_in(
-                Mode.INITIALIZING,
-                Mode.EDIT_SETTINGS,
-                Mode.MANAGE_PROJECTS,
-                # Note: Setup wizard can always be restarted
-                Mode.SETUP_WIZARD,
-            )
-
-            self._change_mode(Mode.SETUP_WIZARD)
-
-            svcs.setup_wizard.start()
 
     def manage_projects(self):
         """Saves the current project and move the app back to manage projects mode."""
@@ -378,22 +427,57 @@ class App:
             svcs.session.load(name)
             self._change_mode(Mode.EDIT_JOB)
 
+    def start_setup_wizard(self):
+        with self.context() as svcs:
+            self.get_state().mode.assert_in(
+                Mode.INITIALIZING,
+                Mode.EDIT_SETTINGS,
+                Mode.MANAGE_PROJECTS,
+                Mode.WIZARD,
+            )
+
+            svcs.wizards.start(svcs.setup_wizard)
+
+            self._change_mode(Mode.WIZARD)
+
+    def start_setup_photon_feeeder_wizard(self, feeder_name: str):
+        with self.context() as svcs:
+            self.get_state().mode.assert_in(Mode.EDIT_JOB)
+
+            svcs.flows.setup_photon_feeder.set_feeder(feeder_name=feeder_name)
+
+            svcs.wizards.start(svcs.setup_photon_feeder_wizard)
+
+            if self.pnp.is_homed():
+                self.log.info("skipping mechanical home")
+                svcs.flows.mechanical_home.skip()
+            if self.pnp.is_xy_calibrated():
+                self.log.info("skipping visual home")
+                svcs.flows.visual_home.skip()
+
+            self._change_mode(Mode.WIZARD)
+
     def start_preflight(self):
         with self.context() as svcs:
-            self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.PREFLIGHT)
+            self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.WIZARD)
 
             # TODO: This is a temporary solution to ensure we don't constantly fill the disk with images from previous
             # runs, but one reporting in in place we should put together a more robust and comprehensive solution for
             # cleaning up images.
             svcs.images.clean_all()
 
-            self._change_mode(Mode.PREFLIGHT)
+            svcs.wizards.start(svcs.preflight)
 
-            svcs.preflight.start()
+            self._change_mode(Mode.WIZARD)
 
     def _start_flight(self):
         with self.context() as svcs:
-            self.get_state().mode.assert_in(Mode.EDIT_JOB, Mode.PREFLIGHT, Mode.FLIGHT)
+            mode = self.get_state().mode
+            mode.assert_in(Mode.EDIT_JOB, Mode.WIZARD, Mode.FLIGHT)
+
+            if mode == Mode.WIZARD:
+                svcs.wizards.expect_is_current_and_done("preflight")
+
             svcs.flight_report.finish()
 
             svcs.flight.setup()
