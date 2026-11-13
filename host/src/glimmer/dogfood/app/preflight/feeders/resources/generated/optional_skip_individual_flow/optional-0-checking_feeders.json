@@ -1,9 +1,0 @@
-{
-  "state": "present",
-  "name": "photon:1",
-  "is_present": true,
-  "is_confirmed": true,
-  "is_optional": true,
-  "is_done": false,
-  "outcome": "not_done"
-}

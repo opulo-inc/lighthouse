@@ -8,7 +8,6 @@ from dataclasses import dataclass
 
 from glimmer.dogfood.app.flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
 from glimmer.dogfood.app.preflight import (
-    feeders,
     fiducial,
     review,
 )
@@ -21,7 +20,6 @@ class Machine:
     primary_nozzle: primary_nozzle.IMachine
     bottom_camera: bottom_camera.IMachine
     secondary_nozzle: secondary_nozzle.IMachine
-    feeders: feeders.IMachine
     boards: fiducial.IMachine
     review: review.IMachine
 
@@ -33,7 +31,6 @@ def create_machine_stub() -> Machine:
         primary_nozzle=primary_nozzle.create_machine_stub(),
         bottom_camera=bottom_camera.create_machine_stub(),
         secondary_nozzle=secondary_nozzle.create_machine_stub(),
-        feeders=feeders.create_machine_stub(),
         boards=fiducial.create_machine_stub(),
         review=review.create_machine_stub(),
     )

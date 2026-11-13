@@ -70,9 +70,11 @@ def setup(app: App, rpcsvc: rpc.Service):
         rpcsvc=rpcsvc,
         svc=app.services.flows.preflight_boards,
     )
-    preflight_feeders.rpc.setup(
-        rpcsvc=rpcsvc,
-        svc=app.services.flows.preflight_feeders,
+    rpcsvc.register(
+        preflight_feeders.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.flows.preflight_feeders,
+        )
     )
     rpcsvc.register(
         preflight_review.rpc.Controller(

@@ -60,7 +60,7 @@ SCHEMA = [
     glimmer.dogfood.app.job.rpc.Job,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
     glimmer.dogfood.app.preflight.boards.rpc.Check,
-    glimmer.dogfood.app.preflight.feeders.rpc.Check,
+    glimmer.dogfood.app.preflight.feeders.rpc.Flow,
     glimmer.dogfood.app.preflight.fiducial.rpc.Check,
     glimmer.dogfood.app.preflight.review.rpc.Check,
     glimmer.dogfood.app.projects.rpc.ProjectsList,

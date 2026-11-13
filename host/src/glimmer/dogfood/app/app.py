@@ -16,16 +16,17 @@ from glimmer.common import lifespan, logging
 from glimmer.common.app_paths import AppPaths
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError, StateEnum
-from glimmer.dogfood.app import flight_report
 from glimmer.dogfood.common import wizard as wizardpkg
 from glimmer.machineio import IMachineIO
 from glimmer.machineio.lumen_machineio import LumenMachineIO, LumenMachineIOSettings
 from glimmer.pnp import PickAndPlace
 
 from . import (
+    check_machine_adapters,
     feeders,
     flight,
     flight_machine_adapter,
+    flight_report,
     job,
     managed_images,
     preflight,
@@ -176,6 +177,13 @@ class App:
                 pnp=self.pnp,
             )
 
+            setup_photon_feeder_ = setup_photon_feeder.Service(
+                machine=check_machine_adapters.SetupPhotonFeederMachine(
+                    pnp=self.pnp,
+                ),
+                photon=feeders_.photon,
+            )
+
             flows_ = Flows(
                 machine_connection=machine_connection.Service(
                     machine=sw_machine.machine_connection,
@@ -210,18 +218,15 @@ class App:
                     settings=settings_,
                     images=images,
                 ),
-                setup_photon_feeder=setup_photon_feeder.Service(
-                    machine=pf_machine.feeders,
-                    photon=feeders_.photon,
-                ),
+                setup_photon_feeder=setup_photon_feeder_,
                 preflight_boards=preflight_boards.Service(
                     machine=pf_machine.boards,
                     job=job_,
                     images=images,
                 ),
                 preflight_feeders=preflight_feeders.Service(
-                    machine=pf_machine.feeders,
                     feeders=feeders_,
+                    setup_photon_feeder=setup_photon_feeder_,
                 ),
                 preflight_review=preflight_review.Service(
                     machine=pf_machine.review,

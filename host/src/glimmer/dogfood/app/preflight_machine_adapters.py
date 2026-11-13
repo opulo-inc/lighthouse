@@ -7,14 +7,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.common.geometry import Vec3
 from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app import preflight
 from glimmer.dogfood.app.checks import (
     measurement,
 )
 from glimmer.dogfood.app.preflight import (
-    feeders,
     fiducial,
     review,
 )
@@ -31,31 +29,9 @@ def create_machine(pnp: PickAndPlace) -> preflight.Machine:
         primary_nozzle=cma.PrimaryNozzleMachine(pnp=pnp),
         bottom_camera=cma.BottomCameraMachine(pnp=pnp),
         secondary_nozzle=cma.SecondaryNozzleMachine(pnp=pnp),
-        feeders=FeedersMachine(pnp=pnp),
         boards=BoardsMachine(pnp=pnp),
         review=ReviewMachineService(pnp=pnp),
     )
-
-
-@dataclass(kw_only=True, frozen=True)
-class FeedersMachine(feeders.IMachine):
-    pnp: PickAndPlace
-
-    @override
-    def get_default_pick_position(self):
-        return Vec3(
-            self.pnp.settings.homing_fiducial_position,
-            self.pnp.settings.workplane_z + 5,
-        )
-
-    @override
-    def move_nozzle(self, nozzle, position):
-        self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
-        self.pnp.move_nozzle_z(nozzle, z=position.z)
-
-    @override
-    def move_nozzle_to_safe_z(self, nozzle):
-        self.pnp.move_safe_z()
 
 
 @dataclass(kw_only=True, frozen=True)

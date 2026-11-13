@@ -5,237 +5,27 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import ClassVar, Final
 
-from glimmer.common.geometry import Vec3
-from glimmer.common.result import Err, Ok, Result
-from glimmer.common.statemachine import InvalidStateError, StateEnum
-from glimmer.dogfood.app.checks import BaseCheck, StepOutcome
-from glimmer.dogfood.app.feeders import PhotonFeeder
+from glimmer.common.statemachine import StateEnum
+from glimmer.dogfood.app.checks import BaseCheck
+from glimmer.dogfood.common.wizard import StepOutcome
 
 
 class State(StateEnum):
     INITIAL = enum.auto()
-    """Step hasn't started and hasn't populated any useful information yet"""
 
-    CHECKING_PRESENCE = enum.auto()
-    """Checking for feeder presence and populating initial state of feeders"""
+    OVERVIEW = enum.auto()
+    """Overview of the feeders, shown before checking any individual feeder and shown to confirm before proceededing"""
 
-    CHECKING_FEEDERS = enum.auto()
-    """Checking each individual feeder"""
-
-    READY = enum.auto()
-    """All feeders have been checked and are ready for operator confirmation"""
+    CHECKING_FEEDER = enum.auto()
+    """Checking an individual feeder"""
 
     DONE = enum.auto()
 
 
 @dataclass(kw_only=True)
-class Check(BaseCheck):
-    NAME: ClassVar[str] = "feeders"
-
-    feeders: Sequence[FeederCheck] = field(default_factory=list)
-
+class Flow(BaseCheck):
     state: State = field(init=False, default=State.INITIAL)
-    is_optional: bool = field(init=False, default=False)
-
-    @classmethod
-    def create(cls, feeders: Iterable[PhotonFeeder]):
-        return cls(feeders=[FeederCheck(feeder=feeder_) for feeder_ in feeders])
-
-    @property
-    def is_all_feeders_ready(self) -> bool:
-        return all(feeder.is_ready for feeder in self.feeders)
-
-    @property
-    def is_all_feeders_done(self) -> bool:
-        return all(feeder.is_done for feeder in self.feeders)
-
-    @property
-    def is_checking(self) -> bool:
-        return self.state == State.CHECKING_FEEDERS
-
-    @property
-    def current_feeder(self) -> FeederCheck | None:
-        if not self.is_checking:
-            return None
-
-        for feeder in self.feeders:
-            if not feeder.is_done:
-                return feeder
-
-        return None
-
-    @property
-    def expect_current_feeder(self) -> FeederCheck:
-        if (feeder := self.current_feeder) is None:
-            msg = "expected a current feeder"
-            raise InvalidStateError(msg)
-        return feeder
-
-    def start(self):
-        self.state.assert_in(State.INITIAL)
-
-    def start_checking_presence(self):
-        self.state = State.CHECKING_PRESENCE
-
-    def finish_checking_presence(self, results: Mapping[str, Result[None]]):
-        feeders_by_name = {feeder.feeder.name: feeder for feeder in self.feeders}
-
-        for feeder_name, result in results.items():
-            if not (feeder := feeders_by_name.get(feeder_name)):
-                continue
-            feeder.finish_checking_presence(result)
-
-        self.is_optional = self.is_all_feeders_ready
-
-        if self.is_optional:
-            self.finish_checking_feeders()
-        else:
-            self.start_checking_feeders()
-
-    def start_checking_feeders(self):
-        self.state = State.CHECKING_FEEDERS
-        # once checking starts, finishing this is no longer optional.
-        self.is_optional = False
-
-    def handle_feeder_done(self):
-        if self.state == State.CHECKING_FEEDERS and self.is_all_feeders_done:
-            self.finish_checking_feeders()
-
-    def finish_checking_feeders(self):
-        self.state = self.state.transition(
-            ...,
-            State.READY,
-            (self.is_all_feeders_ready, "feeders must be ready for flight"),
-        )
-
-    def confirm(self):
-        self.state = self.state.transition(
-            State.READY,
-            State.DONE,
-        )
-        self.outcome = StepOutcome.COMPLETED
-
-    def skip(self):
-        self.state = self.state.transition(
-            State.READY,
-            State.DONE,
-            (self.is_optional, "must be optional"),
-        )
-        self.outcome = StepOutcome.SKIPPED
-
-
-class FeederState(StateEnum):
-    INITIAL = enum.auto()
-    """Initial state, not started, so presence not yet checked"""
-
-    CHECKING_PRESENCE = enum.auto()
-    """Checking that the feeder is present"""
-
-    NOT_PRESENT = enum.auto()
-    """Checked presence but not present"""
-
-    PRESENT = enum.auto()
-    """Present but not yet starting moving to pick position"""
-
-    MOVING_TO_PICK_POSITION = enum.auto()
-    """Moving to the pick location"""
-
-    CHECKING_PICK_POSITION = enum.auto()
-    """Waiting for the operator to confirm pick position"""
-
-    READY = enum.auto()
-    """Ready - typically set when the feeder has already been checked in a previous preflight run"""
-
-    DONE = enum.auto()
-    """Confirmed or skipped, if optional"""
-
-
-@dataclass(kw_only=True)
-class FeederCheck(BaseCheck):
-    NAME: ClassVar[str] = "feeder"
-
-    feeder: Final[PhotonFeeder]
-    state: FeederState = field(init=False, default=FeederState.INITIAL)
-
-    def __post_init__(self):
-        if self.is_optional:
-            self.state = FeederState.READY
-        elif self.feeder.is_present:
-            self.finish_checking_presence(Ok(None))
-
-    @property
-    def name(self) -> str:
-        return self.feeder.name
-
-    @property
-    def is_optional(self) -> bool:
-        return self.is_ready
-
-    @property
-    def is_ready(self) -> bool:
-        return self.feeder.is_ready
-
-    @property
-    def is_present(self) -> bool:
-        return self.feeder.is_present
-
-    @property
-    def is_confirmed(self) -> bool:
-        return self.feeder.is_confirmed
-
-    def start_checking_presence(self):
-        self.state = FeederState.CHECKING_PRESENCE
-
-    def finish_checking_presence(self, result: Result[None]):
-        match result:
-            case Ok():
-                self.state = FeederState.PRESENT
-            case Err():
-                self.state = FeederState.NOT_PRESENT
-
-    def start_moving_to_pick_position(self) -> tuple[str, Vec3]:
-        assert self.feeder.position is not None
-        self.state = FeederState.MOVING_TO_PICK_POSITION
-        return self.feeder.nozzle, self.feeder.position
-
-    def finish_moving_to_pick_position(self):
-        self.state = FeederState.CHECKING_PICK_POSITION
-        self.feeder.is_confirmed = False
-
-    def assert_can_adjust_pick_position(self):
-        self.state.assert_in(FeederState.CHECKING_PICK_POSITION)
-
-    def confirm(self):
-        self.state = self.state.transition(
-            ...,
-            FeederState.DONE,
-            (
-                self.feeder.is_configured,
-                "feeder must be configured",
-            ),
-        )
-        self.outcome = StepOutcome.COMPLETED
-
-    def skip(self):
-        self.state = self.state.transition(
-            ...,
-            FeederState.DONE,
-            (
-                (
-                    self.is_optional,
-                    "must be optional",
-                ),
-                (
-                    self.feeder.is_configured,
-                    "feeder must be configured to be skipped",
-                ),
-            ),
-        )
-
-        self.feeder.is_confirmed = True
-
-        self.outcome = StepOutcome.SKIPPED
+    outcome: StepOutcome = field(init=False, default=StepOutcome.NOT_DONE)
+    current_feeder: str | None = field(init=False, default=None)

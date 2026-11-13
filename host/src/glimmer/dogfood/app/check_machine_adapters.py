@@ -12,7 +12,14 @@ from glimmer.common.result import Err, Ok
 from glimmer.dogfood.app.checks import (
     measurement,
 )
-from glimmer.dogfood.app.flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, visual_home
+from glimmer.dogfood.app.flows import (
+    bottom_camera,
+    mechanical_home,
+    primary_nozzle,
+    secondary_nozzle,
+    setup_photon_feeder,
+    visual_home,
+)
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator
@@ -257,3 +264,17 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
                     image=result.annotated_image,
                 )
             )
+
+
+@dataclass(kw_only=True, frozen=True)
+class SetupPhotonFeederMachine(setup_photon_feeder.IMachine):
+    pnp: PickAndPlace
+
+    @override
+    def move_nozzle(self, nozzle, position):
+        self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
+        self.pnp.move_nozzle_z(nozzle, z=position.z)
+
+    @override
+    def move_nozzle_to_safe_z(self, nozzle):
+        self.pnp.move_safe_z()

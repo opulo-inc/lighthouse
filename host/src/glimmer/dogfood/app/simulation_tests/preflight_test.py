@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from glimmer.dogfood.app.flows import mechanical_home, visual_home
+from glimmer.dogfood.app.flows import mechanical_home, setup_photon_feeder, visual_home
 from glimmer.dogfood.app.preflight import (
     boards,
     feeders,
@@ -108,34 +108,39 @@ async def test_full_flow(context: Context):
     result = await _get_wizard(client)
     assert result.current_step == "feeders", "should have moved on to feeders step"
 
-    result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
-    assert result.state == "checking_feeders", (
-        "should have gone through initial -> checking_presence -> checking_feeders"
-    )
-    assert result.current_feeder == "photon:1", "should be at the first feeder"
-    feeder_names = [feeder.name for feeder in result.feeders]
+    result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Flow)
+    assert result.state == "overview", "should be at the overview page"
 
-    def get_feeder(name: str):
-        with context.app.context() as s:
-            feeder = s.feeders.photon.get(name)
-            assert feeder is not None
-            return feeder
+    # TODO: Test strip feeders as well
+    feeder_names = [feeder.name for feeder in context.app.services.feeders.list() if feeder.type == "photon"]
 
     for name in feeder_names:
-        result = await client.call("preflight.feeder.get", result_type=feeders.rpc.FeederCheck)
-        assert result.name == name, "should be at the correct feeder"
-        assert result.state == "present", (
-            "should have already checked presence and all feeders are present in the simulator"
+        result = await client.call(
+            "preflight.feeders.start_checking_feeder",
+            params=dict(feeder_name=name),
+            result_type=feeders.rpc.Flow,
         )
+        assert result.state == "checking_feeder"
+        assert result.current_feeder == name
 
-        await client.call("preflight.feeder.check_pick_position")
-        await client.call("preflight.feeder.adjust_pick_position", dict(position=(1, 2, 3)))
-        await client.call("preflight.feeder.confirm_pick_position")
+        result = await client.call("flows.setup_photon_feeder.get", result_type=setup_photon_feeder.rpc.Flow)
+        assert result.state == "set_address"
+        assert result.feeder_name == name
 
-        assert get_feeder(name).position == (1, 2, 3), "should have saved the pick position adjustment"
+        await client.call("flows.setup_photon_feeder.confirm_address")
+        await client.call("flows.setup_photon_feeder.confirm_config")
 
-    result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Check)
-    assert result.state == "ready", "should now be ready after checking all feeders"
+        # Adjust position and make sure it's saved.
+        await client.call("feeders.photon.set_config", dict(feeder_name=name, updates=dict(position=(1, 2, 3))))
+
+        await client.call("flows.setup_photon_feeder.confirm")
+
+        result = await client.call("preflight.feeders.get", result_type=feeders.rpc.Flow)
+        assert result.state == "overview", "should have returned to the overview page"
+
+        actual_feeder = context.app.services.feeders.photon.get(name)
+        assert actual_feeder is not None
+        assert actual_feeder.position == (1, 2, 3), "should have saved the position adjustment"
 
     await client.call("preflight.feeders.confirm")
 

@@ -10,165 +10,77 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from glimmer.common.events import Emitter
-from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import feeders
-from glimmer.dogfood.app.feeders.photon import ConfigUpdates
+from glimmer.dogfood.app.flows import setup_photon_feeder
+from glimmer.dogfood.common.wizard import StepOutcome
 
-from .machine import IMachine
-from .model import Check, FeederCheck
+from .model import Flow, State
 
 
 @dataclass(kw_only=True, slots=True)
 class Service:
-    machine: Final[IMachine]
     feeders: Final[feeders.Service]
 
-    on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
-    on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
+    setup_photon_feeder: setup_photon_feeder.Service
 
-    current_feeder: FeederService = field(init=False)
+    on_changed: Final[Emitter[Flow]] = field(default_factory=Emitter)
+    on_done: Final[Emitter[Flow]] = field(default_factory=Emitter)
 
-    _check: Check = field(default_factory=Check, init=False)
+    _flow: Flow = field(default_factory=Flow, init=False)
 
     def __post_init__(self):
-        self.current_feeder = FeederService(parent=self)
-        self.current_feeder.on_done(self._handle_feeder_done)
+        self.setup_photon_feeder.on_done(self._handle_photon_feeder_done)
 
-    def get(self) -> Check:
-        return self._check
+    def get(self) -> Flow:
+        return self._flow
 
     @contextmanager
-    def _mut(self) -> Generator[Check]:
-        yield self._check
+    def _mut(self) -> Generator[Flow]:
+        yield self._flow
         self.notify()
 
     def notify(self):
-        self.on_changed.emit(self._check)
-
-    def _handle_feeder_done(self, feeder: FeederCheck) -> None:
-        with self._mut() as check:
-            check.handle_feeder_done()
+        self.on_changed.emit(self._flow)
 
     def reset(self):
-        feeders = [feeder for feeder in self.feeders.photon.list() if feeder.is_enabled]
-        self._check = Check.create(feeders)
+        self._flow = Flow()
         self.notify()
 
-    def start(self) -> Check:
-        with self._mut() as check:
-            check.start()
+    def start(self) -> Flow:
+        with self._mut() as flow:
+            flow.state = flow.state.transition(State.INITIAL, State.OVERVIEW)
+            return flow
 
-            check.start_checking_presence()
-            self.notify()
+    def start_checking_feeder(self, feeder_name: str) -> Flow:
+        with self._mut() as flow:
+            flow.state = flow.state.transition(State.OVERVIEW, State.CHECKING_FEEDER)
+            feeder = self.feeders.get(feeder_name)
+            flow.current_feeder = feeder.name
 
-            present_feeders = self.feeders.photon.check_presence_all()
+            match feeder:
+                case feeders.PhotonFeeder():
+                    self.setup_photon_feeder.set_feeder(feeder.name)
+                    self.setup_photon_feeder.reset()
+                    self.setup_photon_feeder.start()
+                case _:
+                    msg = f"Unsupported feeder type: {type(feeder)!r}"
+                    raise ValueError(msg)
 
-            check.finish_checking_presence(present_feeders)
+            return flow
 
-            return check
+    def _handle_photon_feeder_done(self, photon_flow: setup_photon_feeder.Flow) -> None:
+        with self._mut() as flow:
+            if flow.state != State.CHECKING_FEEDER:
+                return
+            if flow.current_feeder != photon_flow.feeder_name:
+                return
+            flow.state = State.OVERVIEW
+            flow.current_feeder = None
 
-    def start_checking(self) -> Check:
-        with self._mut() as check:
-            check.start_checking_feeders()
-            return check
+    def confirm(self) -> Flow:
+        with self._mut() as flow:
+            flow.state = flow.state.transition(State.OVERVIEW, State.DONE)
+            flow.outcome = StepOutcome.COMPLETED
 
-    def confirm(self) -> Check:
-        with self._mut() as check:
-            check.confirm()
-
-        self.on_done.emit(check)
-        return check
-
-    def skip(self) -> Check:
-        with self._mut() as check:
-            check.skip()
-
-        self.on_done.emit(check)
-        return check
-
-
-@dataclass(kw_only=True, slots=True)
-class FeederService:
-    parent: Final[Service]
-
-    on_done: Final[Emitter[FeederCheck]] = field(default_factory=Emitter)
-
-    def get(self) -> FeederCheck | None:
-        return self.parent.get().current_feeder
-
-    @contextmanager
-    def _mut(self) -> Generator[FeederCheck]:
-        check = self.parent.get()
-        current_feeder = check.expect_current_feeder
-        yield current_feeder
-        self.notify()
-
-    def notify(self):
-        self.parent.notify()
-
-    def start(self) -> FeederCheck:
-        return self.check_presence()
-
-    def check_presence(self) -> FeederCheck:
-        with self._mut() as check:
-            check.start_checking_presence()
-            self.notify()
-
-            result = self.parent.feeders.photon.check_presence(feeder_name=check.name)
-
-            check.finish_checking_presence(result)
-            return check
-
-    def check_pick_position(self) -> FeederCheck:
-        with self._mut() as check:
-            if check.feeder.position is None:
-                default = self.parent.machine.get_default_pick_position()
-                self.parent.feeders.photon.set_config(
-                    check.name,
-                    ConfigUpdates(
-                        position=default,
-                    ),
-                )
-
-            nozzle, position = check.start_moving_to_pick_position()
-            self.notify()
-
-            self.parent.machine.move_nozzle(nozzle, position)
-
-            check.finish_moving_to_pick_position()
-            return check
-
-    def adjust_pick_position(self, position: Vec3) -> FeederCheck:
-        with self._mut() as check:
-            check.assert_can_adjust_pick_position()
-
-            self.parent.feeders.photon.set_config(
-                check.name,
-                ConfigUpdates(
-                    position=position,
-                ),
-            )
-
-            self.notify()
-
-            self.parent.machine.move_nozzle(check.feeder.nozzle, position)
-            return check
-
-    def confirm_pick_position(self) -> FeederCheck:
-        with self._mut() as check:
-            check.confirm()
-
-            self.parent.feeders.photon.confirm(check.name)
-
-            self.on_done.emit(check)
-            self.notify()
-
-            self.parent.machine.move_nozzle_to_safe_z(check.feeder.nozzle)
-
-            return check
-
-    def skip(self) -> FeederCheck:
-        with self._mut() as feeder:
-            feeder.skip()
-            self.on_done.emit(feeder)
-            return feeder
+        self.on_done.emit(flow)
+        return flow
