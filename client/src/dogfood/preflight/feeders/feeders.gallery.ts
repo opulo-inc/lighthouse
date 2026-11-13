@@ -4,29 +4,66 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { createExamples, examplesToEntries, setupExample } from "@glimmer/dogfood/common/gallery";
 import { html } from "@glimmer/lit";
 
+import { store as feedersStore } from "@glimmer/dogfood/feeders/store";
+import { store as jobStore } from "@glimmer/dogfood/job/store";
+
 import "./feeders";
-import type { Check, FeederCheck } from "./schema";
-import { feederStore, store } from "./store";
+import { store } from "./store";
 
-import examplesJson from "glob:./example-data/**/*.json";
+const entries = {
+    default: {
+        setup() {
+            feedersStore.set(feedersStore.getInitial());
+            feedersStore.set({
+                feeders: [
+                    {
+                        name: "photon:1",
+                        type: "photon",
+                        part: "example-part",
+                        position: [1, 2, 3],
+                        rotation: 90,
+                        is_enabled: true,
+                        is_configured: true,
+                        is_ready: true,
+                        is_confirmed: false,
+                        is_exhausted: false,
+                        nozzle: "left",
+                    },
+                ],
+            });
+            jobStore.set(jobStore.getInitial());
+            jobStore.set({
+                parts: [
+                    {
+                        name: "example-part",
+                        thickness: 1.0,
+                        size: [1, 2],
+                        nozzle: "left",
+                        light_sensitivity: 1.0,
+                        rotation_in_tape: 90,
+                        use_visual_align: true,
+                    },
+                    {
+                        name: "other-part",
+                        thickness: 1.0,
+                        size: [1, 2],
+                        nozzle: "left",
+                        light_sensitivity: 1.0,
+                        rotation_in_tape: 90,
+                        use_visual_align: true,
+                    },
+                ],
+            });
 
-const entries = examplesToEntries(createExamples<Check | FeederCheck>(examplesJson), (example) => ({
-    setup() {
-        if (example.name.endsWith(".feeder.json")) {
-            setupExample(feederStore, example.data as FeederCheck, {
-                busy: ["checking_presence", "moving_to_pick_position"].includes(example.data.state),
-            });
-        } else {
-            setupExample(store, example.data as Check, {
-                busy: ["checking_presence"].includes(example.data.state),
-            });
-        }
+            store.set(store.getInitial());
+            store.set({ state: "overview" });
+        },
+        render() {
+            return html`<pf-feeders></pf-feeders>`;
+        },
     },
-    render() {
-        return html`<pf-feeders></pf-feeders>`;
-    },
-}));
+};
+
 export default entries;

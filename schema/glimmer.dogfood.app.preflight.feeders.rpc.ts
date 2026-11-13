@@ -5,38 +5,19 @@
  * Generated from: host/src/glimmer/dogfood/app/preflight/feeders/rpc.py
  */
 
-import type { FeederState } from './glimmer.dogfood.app.preflight.feeders.model';
 import type { State } from './glimmer.dogfood.app.preflight.feeders.model';
 import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
 
 export type {
-    FeederState,
     State,
     StepOutcome,
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:135 */
-export interface Check {
+/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:51 */
+export interface Flow {
     state: State;
     current_feeder: string | null;
-    feeders: FeederCheck[];
-    is_optional: boolean;
-    is_all_feeders_done: boolean;
-    is_ready_for_flight: boolean;
-    is_done: boolean;
-    outcome: StepOutcome;
-}
-
-
-/** Defined in host/src/glimmer/dogfood/app/preflight/feeders/rpc.py:160 */
-export interface FeederCheck {
-    state: FeederState;
-    name: string;
-    is_present: boolean;
-    is_confirmed: boolean;
-    is_optional: boolean;
-    is_done: boolean;
     outcome: StepOutcome;
 }
 
