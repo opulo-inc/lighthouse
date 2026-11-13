@@ -46,7 +46,7 @@ async def client(
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    response = await client.call("machine_connection.get", result_type=Check)
+    response = await client.call("setup_wizard.machine_connection.get", result_type=Check)
     assert isinstance(response, Check)
     assert response.state == "initial"
 
@@ -59,10 +59,10 @@ async def test_basic_flow(
     settings_service: settings.Service,
 ):
     # Tests the flow where the machine hasn't been homed before.
-    check = await client.call("machine_connection.get", result_type=Check)
+    check = await client.call("setup_wizard.machine_connection.get", result_type=Check)
     assert check.state == "initial", "should be at the initial state, since it hasn't been started"
 
-    check = await client.call("machine_connection.start", result_type=Check)
+    check = await client.call("setup_wizard.machine_connection.start", result_type=Check)
 
     assert check.state == "not_connected", "should start out as not connected"
     assert check.result is None
@@ -71,7 +71,11 @@ async def test_basic_flow(
     # Attempt to connect with explicit port
     pstub.method(machine.connect).return_value = Ok("stub connection")
 
-    check = await client.call("machine_connection.connect", params=dict(port="/example/serial"), result_type=Check)
+    check = await client.call(
+        "setup_wizard.machine_connection.connect",
+        params=dict(port="/example/serial"),
+        result_type=Check,
+    )
 
     assert check.state == "connected"
     assert check.port == "/example/serial"
@@ -80,7 +84,7 @@ async def test_basic_flow(
 
     # Confirm
 
-    check = await client.call("machine_connection.confirm", result_type=Check)
+    check = await client.call("setup_wizard.machine_connection.confirm", result_type=Check)
 
     assert check.state == "done"
     assert check.outcome == "completed"
@@ -113,10 +117,14 @@ async def test_error_and_retry(
 ):
     pstub.method(machine.connect).return_value = Err(RuntimeError("connection failed"))
 
-    await client.call("machine_connection.start", result_type=Check)
+    await client.call("setup_wizard.machine_connection.start", result_type=Check)
 
     # Initial attempt that fails
-    check = await client.call("machine_connection.connect", params=dict(port=None), result_type=Check)
+    check = await client.call(
+        "setup_wizard.machine_connection.connect",
+        params=dict(port=None),
+        result_type=Check,
+    )
 
     assert check.state == "not_connected"
     assert isinstance(check.result, Err)
@@ -127,14 +135,18 @@ async def test_error_and_retry(
     # Retry that succeeds
     pstub.method(machine.connect).return_value = Ok("connected")
 
-    check = await client.call("machine_connection.connect", params=dict(port="123"), result_type=Check)
+    check = await client.call(
+        "setup_wizard.machine_connection.connect",
+        params=dict(port="123"),
+        result_type=Check,
+    )
 
     assert check.state == "connected"
     assert isinstance(check.result, Ok)
     assert check.port == "123"
 
     # Confirm
-    check = await client.call("machine_connection.confirm", result_type=Check)
+    check = await client.call("setup_wizard.machine_connection.confirm", result_type=Check)
     assert check.state == "done"
     assert check.outcome == "completed"
 
@@ -147,9 +159,9 @@ async def test_already_connected(
 ):
     pstub.method(machine.connection_status).return_value = Ok("already connected")
 
-    await client.call("machine_connection.start", result_type=Check)
+    await client.call("setup_wizard.machine_connection.start", result_type=Check)
 
-    check = await client.call("machine_connection.get", result_type=Check)
+    check = await client.call("setup_wizard.machine_connection.get", result_type=Check)
     assert check.state == "connected"
     assert isinstance(check.result, Ok)
     assert check.result.value == "already connected"

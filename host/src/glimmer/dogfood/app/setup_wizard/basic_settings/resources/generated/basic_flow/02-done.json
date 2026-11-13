@@ -41,6 +41,10 @@
       218.0,
       187.0
     ],
+    "homing_fiducial_hunt_position": [
+      0.0,
+      0.0
+    ],
     "top_camera_device": null,
     "top_camera_rotation": 0.0,
     "top_camera_flip_horizontal": false,

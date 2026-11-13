@@ -35,7 +35,7 @@ async def client(
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    response = await client.call("basic_settings.get", result_type=Check)
+    response = await client.call("setup_wizard.basic_settings.get", result_type=Check)
     assert isinstance(response, Check)
     assert response.state == "initial"
 
@@ -47,17 +47,19 @@ async def test_basic_flow(
     settings_service: settings.Service,
 ):
     # Tests the flow where the machine hasn't been homed before.
-    check = await client.call("basic_settings.get", result_type=Check)
+    check = await client.call("setup_wizard.basic_settings.get", result_type=Check)
     assert check.state == "initial", "should be at the initial state, since it hasn't been started"
 
-    check = await client.call("basic_settings.start", result_type=Check)
+    check = await client.call("setup_wizard.basic_settings.start", result_type=Check)
 
     assert check.state == "pending"
     assert check.versions == ("v2", "v3", "v4", "v4_1", "latest")
 
     # Select v4
 
-    check = await client.call("basic_settings.select_version", params=dict(version="v4"), result_type=Check)
+    check = await client.call(
+        "setup_wizard.basic_settings.select_version", params=dict(version="v4"), result_type=Check
+    )
     assert check.state == "pending"
 
     # NOTE: This is brittle, if we change the v4 settings this will break the test.
@@ -67,7 +69,7 @@ async def test_basic_flow(
 
     # Confirm
 
-    check = await client.call("basic_settings.confirm", result_type=Check)
+    check = await client.call("setup_wizard.basic_settings.confirm", result_type=Check)
 
     assert check.state == "done"
     assert check.outcome == "completed"

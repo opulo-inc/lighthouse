@@ -46,7 +46,7 @@ async def client(
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    response = await client.call("camera_connection.get", result_type=Check)
+    response = await client.call("setup_wizard.camera_connection.get", result_type=Check)
     assert isinstance(response, Check)
     assert response.state == "initial"
 
@@ -59,12 +59,12 @@ async def test_basic_flow(
     settings_service: settings.Service,
 ):
     # Tests the flow where the machine hasn't been homed before.
-    check = await client.call("camera_connection.get", result_type=Check)
+    check = await client.call("setup_wizard.camera_connection.get", result_type=Check)
     assert check.state == "initial", "should be at the initial state, since it hasn't been started"
 
-    check = await client.call("camera_connection.start", result_type=Check)
+    check = await client.call("setup_wizard.camera_connection.start", result_type=Check)
 
-    assert check.state == "not_connected", "should start out as not connected"
+    assert check.state == "not_connected", "setup_wizard.should start out as not connected"
     assert check.top_device is None
     assert is_err(check.top_status)
     assert check.bottom_device is None
@@ -74,7 +74,7 @@ async def test_basic_flow(
     pstub.method(machine.connect_top_camera).return_value = Ok("stub top connection")
 
     check = await client.call(
-        "camera_connection.connect",
+        "setup_wizard.camera_connection.connect",
         params=dict(
             top_device="/example/top",
             bottom_device=None,
@@ -93,7 +93,7 @@ async def test_basic_flow(
     pstub.method(machine.connect_bottom_camera).return_value = Ok("stub bottom connection")
 
     check = await client.call(
-        "camera_connection.connect",
+        "setup_wizard.camera_connection.connect",
         params=dict(
             top_device="/example/top",
             bottom_device="/example/bottom",
@@ -109,7 +109,7 @@ async def test_basic_flow(
 
     # Confirm
 
-    check = await client.call("camera_connection.confirm", result_type=Check)
+    check = await client.call("setup_wizard.camera_connection.confirm", result_type=Check)
 
     assert check.state == "done"
     assert check.outcome == "completed"
