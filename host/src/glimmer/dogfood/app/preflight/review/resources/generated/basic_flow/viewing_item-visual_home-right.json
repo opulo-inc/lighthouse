@@ -1,12 +1,11 @@
 {
   "state": "viewing_item",
+  "outcome": "not_done",
   "view": "right",
   "item": "visual_home",
   "position": [
     218.0,
     187.0,
     5.0
-  ],
-  "is_done": false,
-  "outcome": "not_done"
+  ]
 }

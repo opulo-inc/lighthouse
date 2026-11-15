@@ -1,5 +1,6 @@
 {
   "state": "viewing_item",
+  "outcome": "not_done",
   "view": "left",
   "item": [
     "feeder",
@@ -9,7 +10,5 @@
     50.0,
     100.0,
     5.0
-  ],
-  "is_done": false,
-  "outcome": "not_done"
+  ]
 }

@@ -201,7 +201,7 @@ async def test_full_flow(context: Context):
     result = await _get_wizard(client)
     assert result.current_step == "review", "should have moved on to review step"
 
-    result = await client.call("preflight.review.get", result_type=review.rpc.Check)
+    result = await client.call("preflight.review.get", result_type=review.rpc.Flow)
     assert result.state == "ready", "review should start in ready state"
 
     await client.call("preflight.review.confirm")

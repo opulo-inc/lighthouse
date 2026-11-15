@@ -1,5 +1,6 @@
 {
   "state": "viewing_item",
+  "outcome": "not_done",
   "view": "right",
   "item": [
     "placement",
@@ -10,7 +11,5 @@
     320.0,
     235.0,
     6.0
-  ],
-  "is_done": false,
-  "outcome": "not_done"
+  ]
 }

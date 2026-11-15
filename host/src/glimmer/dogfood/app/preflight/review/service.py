@@ -11,9 +11,10 @@ from typing import Final
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app import feeders, job, settings
+from glimmer.dogfood.common.wizard import StepOutcome
 
 from .machine import IMachine
-from .model import Check, View, ViewableItem
+from .model import Flow, State, View, ViewableItem
 
 # TODO: Eventually this should be provided via settings.
 PLACEMENT_Z_CLEARANCE = 1.0
@@ -26,44 +27,47 @@ class Service:
     machine: Final[IMachine]
     settings: Final[settings.Service]
 
-    on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
-    on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
-    _check: Check = field(init=False, repr=False, default_factory=Check)
+    on_changed: Final[Emitter[Flow]] = field(default_factory=Emitter)
+    on_done: Final[Emitter[Flow]] = field(default_factory=Emitter)
+    _flow: Flow = field(init=False, repr=False, default_factory=Flow)
 
-    def get(self) -> Check:
-        return self._check
+    def get(self) -> Flow:
+        return self._flow
 
     @contextmanager
     def _mut(self):
-        yield self._check
-        self._notify()
+        yield self._flow
+        self.notify()
 
-    def _notify(self):
-        self.on_changed.emit(self._check)
+    def notify(self):
+        self.on_changed.emit(self._flow)
 
     def reset(self):
-        self._check = Check()
-        self.on_changed.emit(self._check)
+        self._flow = Flow()
+        self.on_changed.emit(self._flow)
 
-    def start(self) -> Check:
-        with self._mut() as check:
-            check.start()
-            return check
+    def start(self) -> Flow:
+        with self._mut() as flow:
+            flow.state = flow.state.transition(State.INITIAL, State.READY)
+            return flow
 
-    def move_to_park(self) -> Check:
-        with self._mut() as check:
-            check.stop_viewing()
-            self._notify()
+    def stop_viewing(self) -> Flow:
+        with self._mut() as flow:
+            flow.state = flow.state.transition((State.READY, State.VIEWING_ITEM), State.READY)
+            flow.item = None
+            flow.view = None
+            flow.position = None
+            self.notify()
 
             self.machine.move_to_park()
 
-            return check
+            return flow
 
-    def view_item(self, item: ViewableItem, view: View) -> Check:
+    def view_item(self, item: ViewableItem, view: View) -> Flow:
         settings = self.settings.simplified()
         job = self.job.get()
 
-        with self._mut() as check:
+        with self._mut() as flow:
             match item:
                 case "visual_home":
                     position = Vec3(settings.nominal_homing_fiducial_position, settings.workplane_z)
@@ -83,12 +87,19 @@ class Service:
                     z = settings.workplane_z + PLACEMENT_Z_CLEARANCE
                     position = Vec3(xy, z)
 
-            check.start_viewing(item, view, position)
-            self._notify()
-
             if position is None:
-                self.move_to_park()
-                return check
+                self.stop_viewing()
+                return flow
+
+            flow.state = flow.state.transition(
+                (State.READY, State.VIEWING_ITEM),
+                State.VIEWING_ITEM,
+            )
+            flow.item = item
+            flow.view = view
+            flow.position = position
+
+            self.notify()
 
             match view:
                 case "head":
@@ -101,15 +112,16 @@ class Service:
                         position,
                     )
 
-            return check
+            return flow
 
-    def confirm(self) -> Check:
-        with self._mut() as check:
-            if check.is_viewing:
-                self.move_to_park()
+    def confirm(self) -> Flow:
+        with self._mut() as flow:
+            if flow.state == State.VIEWING_ITEM:
+                self.stop_viewing()
 
-            check.confirm()
+            flow.state = flow.state.transition(State.READY, State.DONE)
+            flow.outcome = StepOutcome.COMPLETED
 
-        self.on_done.emit(check)
+        self.on_done.emit(flow)
 
-        return check
+        return flow

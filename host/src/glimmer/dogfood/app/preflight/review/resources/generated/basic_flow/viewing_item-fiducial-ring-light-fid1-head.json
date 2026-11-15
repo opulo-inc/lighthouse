@@ -1,5 +1,6 @@
 {
   "state": "viewing_item",
+  "outcome": "not_done",
   "view": "head",
   "item": [
     "fiducial",
@@ -10,7 +11,5 @@
     315.75,
     231.0,
     5.0
-  ],
-  "is_done": false,
-  "outcome": "not_done"
+  ]
 }

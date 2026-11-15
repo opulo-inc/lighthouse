@@ -21,12 +21,11 @@ export type {
 
 
 /** Defined in host/src/glimmer/dogfood/app/preflight/review/rpc.py:58 */
-export interface Check {
+export interface Flow {
     state: State;
+    outcome: StepOutcome;
     view: View | null;
     item: ViewableItem | null;
     position: Vec3 | null;
-    is_done: boolean;
-    outcome: StepOutcome;
 }
 

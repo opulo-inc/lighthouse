@@ -62,7 +62,7 @@ SCHEMA = [
     glimmer.dogfood.app.preflight.boards.rpc.Check,
     glimmer.dogfood.app.preflight.feeders.rpc.Flow,
     glimmer.dogfood.app.preflight.fiducial.rpc.Check,
-    glimmer.dogfood.app.preflight.review.rpc.Check,
+    glimmer.dogfood.app.preflight.review.rpc.Flow,
     glimmer.dogfood.app.projects.rpc.ProjectsList,
     glimmer.dogfood.app.rpc.app.AppState,
     glimmer.dogfood.app.rpc.cameraio.CameraIOState,

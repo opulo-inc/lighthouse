@@ -22,54 +22,52 @@ class Controller:
     svc: Final[Service]
 
     def __post_init__(self):
-        def notify_changed(check: m.Check):
+        def notify_changed(flow: m.Flow):
             self.rpcsvc.notify(
-                rpc.join_prefix("preflight.review"),
-                Check.from_model(check),
+                "preflight.review",
+                Flow.from_model(flow),
             )
 
         self.svc.on_changed(notify_changed)
 
     @rpc.method
-    async def get(self) -> Check:
-        return Check.from_model(self.svc.get())
+    async def get(self) -> Flow:
+        return Flow.from_model(self.svc.get())
 
     @rpc.method
-    def start(self) -> Check:
-        check = self.svc.start()
-        return Check.from_model(check)
+    def start(self) -> Flow:
+        flow = self.svc.start()
+        return Flow.from_model(flow)
 
     @rpc.method
-    def move_to_park(self) -> Check:
-        check = self.svc.move_to_park()
-        return Check.from_model(check)
+    def stop_viewing(self) -> Flow:
+        flow = self.svc.stop_viewing()
+        return Flow.from_model(flow)
 
     @rpc.method
-    def view_item(self, item: m.ViewableItem, view: m.View) -> Check:
-        check = self.svc.view_item(item, view)
-        return Check.from_model(check)
+    def view_item(self, item: m.ViewableItem, view: m.View) -> Flow:
+        flow = self.svc.view_item(item, view)
+        return Flow.from_model(flow)
 
     @rpc.method
-    def confirm(self) -> Check:
-        check = self.svc.confirm()
-        return Check.from_model(check)
+    def confirm(self) -> Flow:
+        flow = self.svc.confirm()
+        return Flow.from_model(flow)
 
 
-class Check(Schema, frozen=True):
+class Flow(Schema, frozen=True):
     state: m.State
+    outcome: m.StepOutcome
     view: m.View | None
     item: m.ViewableItem | None
     position: Vec3 | None
-    is_done: bool
-    outcome: m.StepOutcome
 
     @classmethod
-    def from_model(cls, review: m.Check):
+    def from_model(cls, review: m.Flow):
         return cls(
             state=review.state,
+            outcome=review.outcome,
             item=review.item,
             view=review.view,
             position=review.position,
-            is_done=review.is_done,
-            outcome=review.outcome,
         )

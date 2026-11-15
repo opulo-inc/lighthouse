@@ -14,7 +14,7 @@ from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.common import rpc
 
 from .machine import IMachine, create_machine_stub
-from .rpc import Check, Controller
+from .rpc import Controller, Flow
 from .service import Service
 
 
@@ -49,8 +49,8 @@ async def client(
     machine: IMachine,
     settings_service: settings.Service,
     feeders_service: feeders.Service,
-    ready_job: job.Job,
     job_service: job.Service,
+    ready_job: job.Job,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
         feeders=feeders_service,
@@ -69,34 +69,34 @@ async def client(
 
 @pytest.mark.asyncio
 async def test_get(client: rpc.TestClient):
-    check = await client.call("preflight.review.get", result_type=Check)
-    assert check.state == "initial"
+    flow = await client.call("preflight.review.get", result_type=Flow)
+    assert flow.state == "initial"
 
 
 @pytest.mark.asyncio
 async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOutputFixture):
-    check = await client.call("preflight.review.start", result_type=Check)
+    flow = await client.call("preflight.review.start", result_type=Flow)
 
-    assert check.state == "ready"
-    assert check.item is None
-    assert check.view is None
-    generated_output.save("ready", check)
+    assert flow.state == "ready"
+    assert flow.item is None
+    assert flow.view is None
+    generated_output.save("ready", flow)
 
-    check = await client.call(
+    flow = await client.call(
         "preflight.review.view_item",
         dict(item="visual_home", view="head"),
-        result_type=Check,
+        result_type=Flow,
     )
 
-    assert check.state == "viewing_item"
-    assert check.item == "visual_home"
-    assert check.view == "head"
+    assert flow.state == "viewing_item"
+    assert flow.item == "visual_home"
+    assert flow.view == "head"
 
-    check = await client.call("preflight.review.move_to_park", result_type=Check)
+    flow = await client.call("preflight.review.stop_viewing", result_type=Flow)
 
-    assert check.state == "ready", "should be back to ready state after park"
-    assert check.item is None
-    assert check.view is None
+    assert flow.state == "ready", "should be back to ready state after stopping viewing"
+    assert flow.item is None
+    assert flow.view is None
 
     # Step through other views to generate example data
     all_views = (
@@ -118,22 +118,21 @@ async def test_basic_flow(client: rpc.TestClient, generated_output: GeneratedOut
     )
 
     for item, view in all_views:
-        check = await client.call(
+        flow = await client.call(
             "preflight.review.view_item",
             dict(item=item, view=view),
-            result_type=Check,
+            result_type=Flow,
         )
-        assert check.state == "viewing_item"
-        assert check.item == item
-        assert check.view == view
+        assert flow.state == "viewing_item"
+        assert flow.item == item
+        assert flow.view == view
 
         item_name = "-".join(item) if isinstance(item, tuple) else item
-        generated_output.save(f"{check.state}-{item_name}-{view}", check)
+        generated_output.save(f"{flow.state}-{item_name}-{view}", flow)
 
     await client.call("preflight.review.confirm")
 
-    check = await client.call("preflight.review.get", result_type=Check)
-    assert check.is_done is True
-    assert check.state == "done"
-    assert check.outcome == "completed"
-    generated_output.save("done", check)
+    flow = await client.call("preflight.review.get", result_type=Flow)
+    assert flow.state == "done"
+    assert flow.outcome == "completed"
+    generated_output.save("done", flow)

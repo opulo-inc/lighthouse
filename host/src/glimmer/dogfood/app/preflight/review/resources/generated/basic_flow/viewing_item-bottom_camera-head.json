@@ -1,12 +1,11 @@
 {
   "state": "viewing_item",
+  "outcome": "not_done",
   "view": "head",
   "item": "bottom_camera",
   "position": [
     218.25,
     141.4,
     31.5
-  ],
-  "is_done": false,
-  "outcome": "not_done"
+  ]
 }

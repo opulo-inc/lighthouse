@@ -6,29 +6,15 @@
 
 import { create } from "@glimmer/rpc/controller";
 
-import type { Check, ViewableItemKey } from "./schema";
+import type { Flow, View, ViewableItem } from "./schema";
+export type { Flow, View, ViewableItem };
 
-const { store, mutate, isBusy } = create<Check>("preflight.review", {
-    job: {
-        feeders: [],
-        parts: [],
-        boards: [],
-    },
+const { store, mutate, isBusy } = create<Flow>("preflight.review", {
     state: "initial",
-    current_key: null,
-    current_item: null,
-    current_view: null,
-    settings: {
-        nominal_homing_fiducial_position: [0, 0],
-        bottom_camera_position: [0, 0],
-        bottom_camera_pixels_per_mm: 0,
-        bottom_camera_focal_z: 0,
-        left_nozzle_offset: [0, 0],
-        right_nozzle_offset: [0, 0],
-        workplane_z: 0,
-    },
-    is_done: false,
     outcome: "not_done",
+    item: null,
+    view: null,
+    position: null,
 });
 
 export { isBusy, store };
@@ -37,11 +23,11 @@ export const actions = {
     async start() {
         return await mutate("start");
     },
-    async moveToPark() {
-        return await mutate("move_to_park");
+    async stopViewing() {
+        return await mutate("stop_viewing");
     },
-    async viewItem(key: ViewableItemKey) {
-        return await mutate("view_item", { key });
+    async viewItem(item: ViewableItem, view: View) {
+        return await mutate("view_item", { item, view });
     },
     async confirm() {
         return await mutate("confirm");

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
-from typing import ClassVar, Literal
+from typing import Literal
 
 from glimmer.common.geometry import Vec3
 from glimmer.common.statemachine import StateEnum
@@ -37,39 +37,10 @@ type ViewableItem = (
 
 
 @dataclass(kw_only=True)
-class Check(BaseCheck):
-    NAME: ClassVar[str] = "review"
-
+class Flow(BaseCheck):
     state: State = field(init=False, default=State.INITIAL)
+    outcome: StepOutcome = field(init=False, default=StepOutcome.NOT_DONE)
 
     item: ViewableItem | None = field(init=False, default=None)
     view: View | None = field(init=False, default=None)
     position: Vec3 | None = field(init=False, default=None)
-
-    @property
-    def is_viewing(self) -> bool:
-        return self.state == State.VIEWING_ITEM
-
-    def start(self):
-        self.state.assert_in(State.INITIAL)
-        self.state = State.READY
-
-    def start_viewing(self, item: ViewableItem, view: View, position: Vec3 | None):
-        self.state = self.state.transition(
-            (State.READY, State.VIEWING_ITEM),
-            State.VIEWING_ITEM,
-        )
-
-        self.item = item
-        self.view = view
-        self.position = position
-
-    def stop_viewing(self):
-        self.state = self.state.transition((State.READY, State.VIEWING_ITEM), State.READY)
-        self.item = None
-        self.view = None
-        self.position = None
-
-    def confirm(self):
-        self.state = self.state.transition(State.READY, State.DONE)
-        self.outcome = StepOutcome.COMPLETED

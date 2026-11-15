@@ -7,25 +7,23 @@
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/cameras";
+import { store as feedersStore, type Feeder } from "@glimmer/dogfood/feeders/store";
+import { store as jobStore, type Board } from "@glimmer/dogfood/job/store";
+import { store as settingsStore, type SimplifiedSettings } from "@glimmer/dogfood/settings/store";
 import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
 import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { css, element, html, nothing } from "@glimmer/lit";
 
-import type {
-    Board,
-    CalibrationSettings,
-    Check,
-    Feeder,
-    Fiducial,
-    Job,
-    Placement,
-    View,
-    ViewableItem,
-    ViewableItemKey,
-} from "./schema";
+import type { Flow, View, ViewableItem } from "./schema";
 import { actions, isBusy, store } from "./store";
+
+function statusBadge({ cls, title, text, variant }: { text: string; cls?: string; title?: string; variant?: string }) {
+    return html`<gl-badge class="status ${cls}" variant=${variant ?? "primary"} pill title=${title ?? text}>
+        <span>${text}</span>
+    </gl-badge>`;
+}
 
 @element
 export class PfReview extends GlimmerElement {
@@ -40,23 +38,17 @@ export class PfReview extends GlimmerElement {
         `,
     ];
 
-    @watch(store.leaves.job)
-    accessor _job!: Job;
+    @watch(store.select((flow) => flow))
+    accessor _flow!: Flow;
 
-    @watch(store.leaves.state)
-    accessor _state!: Check["state"];
+    @watch(jobStore.leaves.boards)
+    accessor _boards!: Board[];
 
-    @watch(store.leaves.current_item)
-    accessor _currentItem!: ViewableItem | null;
+    @watch(feedersStore.leaves.feeders)
+    accessor _feeders!: Feeder[];
 
-    @watch(store.leaves.current_key)
-    accessor _currentKey!: ViewableItemKey | null;
-
-    @watch(store.leaves.current_view)
-    accessor _currentView!: View | null;
-
-    @watch(store.leaves.settings)
-    accessor _settings!: CalibrationSettings;
+    @watch(settingsStore.leaves.settings)
+    accessor _settings!: SimplifiedSettings;
 
     @watch(isBusy)
     accessor _isBusy!: boolean;
@@ -64,11 +56,11 @@ export class PfReview extends GlimmerElement {
     private _buttons = defineButtons(
         {
             park: {
-                action: actions.moveToPark,
+                action: actions.stopViewing,
             },
             parkAndReturn: {
                 label: "Back to review",
-                action: actions.moveToPark,
+                action: actions.stopViewing,
                 variant: "success",
                 icon: "arrow_back",
             },
@@ -102,24 +94,21 @@ export class PfReview extends GlimmerElement {
     );
 
     protected override render(): unknown {
-        const { _state, _buttons: buttons } = this;
+        const { _flow, _buttons: buttons } = this;
+        const { state } = _flow;
 
         const parts = {
             initial: () => html`<p>Initializing...</p>`,
             ready: () => this._renderReady(),
             viewing_item: () => this._renderCurrentItem(),
             done: () => html`<p>Done!</p>`,
-        }[_state];
+        }[state];
 
         return html` <df-step-layout label="Review"> ${buttons.cancelAndBusy()} ${parts()} </df-step-layout> `;
     }
 
     private _renderReady() {
-        const {
-            _buttons: buttons,
-            _job: { boards, feeders },
-            _settings,
-        } = this;
+        const { _buttons: buttons, _boards: boards, _feeders: feeders, _settings } = this;
 
         const calibrationTable = this._renderCalibrationTable(_settings);
         const feedersTable = this._renderFeedersTable(feeders);
@@ -146,7 +135,7 @@ export class PfReview extends GlimmerElement {
         bottom_camera_focal_z: bz,
         bottom_camera_position: [bx, by],
         bottom_camera_pixels_per_mm: pxmm,
-    }: CalibrationSettings) {
+    }: SimplifiedSettings) {
         return html`<div class="table-scroll-x">
             <table class="feeders is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
@@ -197,7 +186,7 @@ export class PfReview extends GlimmerElement {
                                 action
                                 variant="primary"
                                 icon="filter_center_focus"
-                                data-view-item="bottom-camera"
+                                data-view-item="bottom_camera"
                                 data-view-name="left"></gl-button>
                         </td>
                     </tr>
@@ -211,7 +200,7 @@ export class PfReview extends GlimmerElement {
                                 action
                                 variant="accent"
                                 icon="filter_center_focus"
-                                data-view-item="bottom-camera"
+                                data-view-item="bottom_camera"
                                 data-view-name="right"></gl-button>
                         </td>
                     </tr>
@@ -226,7 +215,7 @@ export class PfReview extends GlimmerElement {
                                 action
                                 variant="primary"
                                 icon="distance"
-                                data-view-item="bottom-camera"
+                                data-view-item="bottom_camera"
                                 data-view-name="left"></gl-button>
                             <gl-button
                                 name="moveNozzle"
@@ -234,7 +223,7 @@ export class PfReview extends GlimmerElement {
                                 action
                                 variant="accent"
                                 icon="distance"
-                                data-view-item="bottom-camera"
+                                data-view-item="bottom_camera"
                                 data-view-name="right"></gl-button>
                         </td>
                     </tr>
@@ -244,63 +233,92 @@ export class PfReview extends GlimmerElement {
     }
 
     private _renderFeedersTable(feeders: Feeder[]) {
+        /* TODO: This duplicates a lot of code from setup-job and preflight/feeders */
+        const rows = feeders.map(
+            ({
+                type,
+                is_enabled,
+                name,
+                part,
+                nozzle,
+                position,
+                rotation,
+                is_configured,
+                is_confirmed,
+                is_exhausted,
+                is_ready,
+            }) => {
+                const [x, y, z] = position?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
+
+                let status: any = nothing;
+
+                if (!is_enabled) {
+                    status = statusBadge({ variant: "danger", cls: "disabled", text: "disabled" });
+                } else if (is_ready) {
+                    status = statusBadge({ variant: "success", cls: "ready", text: "ready to go" });
+                } else if (is_configured && is_exhausted) {
+                    status = statusBadge({ variant: "danger", cls: "exhausted", text: "exhausted" });
+                } else if (is_configured) {
+                    status = statusBadge({
+                        variant: "primary",
+                        cls: "configured",
+                        title: "configured, not confirmed",
+                        text: "configured",
+                    });
+                } else {
+                    status = statusBadge({ variant: "danger", cls: "not-configured", text: "not configured" });
+                }
+
+                return html`<tr>
+                    <td>${type}</td>
+                    <td class="grow">${name}</td>
+                    <td align="right" class="ref">${part ?? "-"}</td>
+                    <td align="right">${nozzle}</td>
+                    <td align="right"><code>${x}, ${y}, ${z} mm ${Formatters.degrees(rotation)}°</code></td>
+                    <td align="right">
+                        <span>${status}</span>
+                    </td>
+                    <td align="right">
+                        <gl-button
+                            name="moveHead"
+                            title="Move camera to feeder"
+                            action
+                            icon="filter_center_focus"
+                            data-view-item="feeder"
+                            data-view-name="head"
+                            data-feeder-name=${name}></gl-button>
+                        <gl-button
+                            name="moveNozzle"
+                            title="Move ${nozzle} nozzle to feeder"
+                            action
+                            variant=${nozzle == "left" ? "primary" : "accent"}
+                            icon="distance"
+                            data-view-item="feeder"
+                            data-view-name=${nozzle}
+                            data-feeder-name=${name}></gl-button>
+                    </td>
+                </tr>`;
+            },
+        );
+
         return html`<div class="table-scroll-x">
-            <table class="feeders is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
+            <table class="is-full-width has-fitted-columns" @--button-click=${this._handleButtonViewAction}>
                 <caption>
                     Feeders
                 </caption>
                 <thead>
                     <tr>
-                        <th class="index">#</th>
-                        <th class="grow name">Name</th>
-                        <th class="address" align="right">Address</th>
-                        <th class="part" align="right">Part</th>
-                        <th class="nozzle" align="right">Nozzle</th>
-                        <th class="feed-distance" align="right">Feed distance</th>
-                        <th class="part-rotation" align="right">Part rotation</th>
-                        <th class="position" align="right">Pick position</th>
-                        <th class="actions" align="right"></th>
+                        <th>Type</th>
+                        <th class="grow">Name</th>
+                        <th align="right">Part</th>
+                        <th align="right">Nozzle</th>
+                        <th align="right">Position</th>
+                        <th align="right">Status</th>
+                        <th align="right"></th>
                     </tr>
                 </thead>
                 <tbody>
-                    ${feeders.map(
-                        (
-                            { name, photon_address, part, nozzle, rotation_in_tape, feed_distance_mm, pick_position },
-                            index,
-                        ) => {
-                            const [x, y, z] = pick_position?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
-
-                            return html`<tr class="feeder">
-                                <td>${index + 1}</td>
-                                <td class="grow">${name}</td>
-                                <td align="right">${photon_address}</td>
-                                <td align="right">${part ?? "-"}</td>
-                                <td align="right">${nozzle ?? "-"}</td>
-                                <td align="right">${Formatters.mm(feed_distance_mm)} mm</td>
-                                <td align="right">${Formatters.degrees(rotation_in_tape)} °</td>
-                                <td align="right">${x}, ${y}, ${z} mm</td>
-                                <td align="right">
-                                    <gl-button
-                                        name="moveHead"
-                                        title="Move camera to feeder"
-                                        action
-                                        icon="filter_center_focus"
-                                        data-view-item="feeder"
-                                        data-view-name="head"
-                                        data-feeder-name=${name}></gl-button>
-                                    <gl-button
-                                        name="moveNozzle"
-                                        title="Move ${nozzle} nozzle to feeder"
-                                        action
-                                        variant=${nozzle == "left" ? "primary" : "accent"}
-                                        icon="distance"
-                                        data-view-item="feeder"
-                                        data-view-name=${nozzle}
-                                        data-feeder-name=${name}></gl-button>
-                                </td>
-                            </tr>`;
-                        },
-                    )}
+                    ${rows}
                 </tbody>
             </table>
         </div>`;
@@ -474,55 +492,47 @@ export class PfReview extends GlimmerElement {
     }
 
     private *_renderCurrentItem() {
-        const { _buttons: buttons, _currentKey, _currentItem, _currentView } = this;
+        const {
+            _buttons: buttons,
+            _flow: { item, view },
+        } = this;
 
-        if (!_currentKey || !_currentItem || !_currentView) return nothing;
+        if (!item || !view) return nothing;
 
-        const [viewItemType, ..._] = _currentKey;
-
-        yield buttons.showWithLeftNozzle(_currentView !== "left");
-        yield buttons.showWithRightNozzle(_currentView !== "right");
-        yield buttons.showInCamera(_currentView !== "head");
+        yield buttons.showWithLeftNozzle(view !== "left");
+        yield buttons.showWithRightNozzle(view !== "right");
+        yield buttons.showInCamera(view !== "head");
         yield buttons.parkAndReturn();
-        const viewNamePart = {
+        const viewName = {
             head: "top camera",
-            nozzle: `${_currentView} nozzle`,
             left: "left nozzle",
             right: "right nozzle",
-        }[_currentView];
+        }[view];
 
-        switch (viewItemType) {
+        switch (item) {
             case "visual_home":
-                yield html`<p>Showing visual home with ${viewNamePart}</p>`;
+                yield html`<p>Showing <strong>visual home</strong> with ${viewName}</p>`;
                 break;
             case "bottom_camera":
                 yield html`<df-cameras slot="camera" show-bottom></df-cameras>`;
-                yield html`<p>Showing bottom camera with ${viewNamePart}</p>`;
+                yield html`<p>Showing <strong>bottom camera</strong> with ${viewName}</p>`;
                 break;
-            case "feeder": {
-                const feeder = _currentItem as Feeder;
-                yield html`<p>Showing feeder ${feeder.name} with ${viewNamePart}</p>`;
-                break;
-            }
-            case "fiducial": {
-                const fiducial = _currentItem as Fiducial;
-                yield html`<p>Showing fiducial ${fiducial.board_name} : ${fiducial.name} with ${viewNamePart}</p>`;
-                break;
-            }
-            case "placement": {
-                const placement = _currentItem as Placement;
-                yield html`
-                    <p>Showing placement ${placement.board_name} : ${placement.name} with ${viewNamePart}</p>
-                    <p>
+            default: {
+                const [itemType, ...itemNames] = item;
+                yield html`<p>
+                    Showing <strong>${itemType}</strong> <code>${itemNames.join(" ")}</code> with ${viewName}
+                </p>`;
+
+                if (itemType == "placement" && view !== "head") {
+                    yield html`<p>
                         <strong>Note:</strong> the nozzle is 1mm higher than the placement to avoid touching
                         solderpaste.
-                    </p>
-                `;
-                break;
+                    </p>`;
+                }
             }
         }
 
-        if (_currentView === "head") {
+        if (view === "head") {
             yield html`<df-cameras slot="camera" show-top></df-cameras>`;
         }
 
@@ -548,20 +558,19 @@ export class PfReview extends GlimmerElement {
             return console.error("button is missing viewItem and viewName data attributes", { name });
         }
 
-        let key: ViewableItemKey | null = null;
+        const view = viewName as View;
+        let item: ViewableItem | null = null;
 
         switch (viewItem) {
             case "visual_home":
-                key = ["visual_home", viewName as View];
-                break;
-            case "bottom-camera":
-                key = ["bottom_camera", viewName as View];
+            case "bottom_camera":
+                item = viewItem;
                 break;
             case "feeder":
                 if (!feederName) {
                     return console.error("feeder button is missing feederName data attribute", { name });
                 }
-                key = ["feeder", feederName, viewName as View];
+                item = ["feeder", feederName];
                 break;
             case "fiducial":
                 if (!boardName || !fiducialName) {
@@ -569,7 +578,7 @@ export class PfReview extends GlimmerElement {
                         name,
                     });
                 }
-                key = ["fiducial", boardName, fiducialName, viewName as View];
+                item = ["fiducial", boardName, fiducialName];
                 break;
             case "placement":
                 if (!boardName || !placementName) {
@@ -577,26 +586,28 @@ export class PfReview extends GlimmerElement {
                         name,
                     });
                 }
-                key = ["placement", boardName, placementName, viewName as View];
+                item = ["placement", boardName, placementName];
                 break;
             default:
                 return console.error("button has unknown viewItem data attribute", { name, viewItem });
         }
 
-        return await this._viewItem(key);
+        if (!item) {
+            return;
+        }
+
+        return await this._viewItem(item, view);
     }
 
-    private async _changeCurrentView(view: View) {
-        const { _currentKey } = this;
-        if (!_currentKey) return console.error("can not perform view action on invalid key");
+    private async _changeCurrentView(newView: View) {
+        const { item, view } = this._flow;
+        if (!item || !view) return console.error("can not perform view action on invalid key");
 
-        const newKey = [..._currentKey.slice(0, -1), view] as ViewableItemKey;
-
-        return await this._viewItem(newKey);
+        return await this._viewItem(item, newView);
     }
 
-    private async _viewItem(key: ViewableItemKey) {
-        console.log("viewing item", key);
-        return await actions.viewItem(key);
+    private async _viewItem(item: ViewableItem, view: View) {
+        console.log("viewing item", { item, view });
+        return await actions.viewItem(item, view);
     }
 }

@@ -1,8 +1,7 @@
 {
   "state": "ready",
+  "outcome": "not_done",
   "view": null,
   "item": null,
-  "position": null,
-  "is_done": false,
-  "outcome": "not_done"
+  "position": null
 }
