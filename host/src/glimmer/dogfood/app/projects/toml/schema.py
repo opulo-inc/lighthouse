@@ -76,21 +76,14 @@ class DogtreatFeeder(_BaseFeeder):
 
 class StripFeeder(_BaseFeeder):
     type: Literal["strip"] = "strip"
+    mode: Literal["strip", "tray"] = "strip"
     step_distance: Vec2 | None = None
-    total: int = 0
-
-
-class TrayFeeder(_BaseFeeder):
-    type: Literal["tray"] = "tray"
-    minor_step_distance: Vec2 | None = None
     major_step_distance: Vec2 | None = None
     stride: int = 0
     total: int = 0
 
 
-type Feeder = Annotated[
-    UnknownFeeder | PhotonFeeder | DogtreatFeeder | StripFeeder | TrayFeeder, Field(discriminator="type")
-]
+type Feeder = Annotated[UnknownFeeder | PhotonFeeder | DogtreatFeeder | StripFeeder, Field(discriminator="type")]
 
 
 class Board(Schema):

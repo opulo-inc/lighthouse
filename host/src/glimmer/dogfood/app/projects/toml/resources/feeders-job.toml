@@ -15,7 +15,7 @@ rotation = 45.0
 is_enabled = true
 type = "photon"
 feed_distance_mm = 4
-photon_address = 1
+address = 1
 
 [[feeders]]
 name = "strip:1"
@@ -24,7 +24,9 @@ position = [50.0, 100.0, 5.0]
 rotation = 90.0
 is_enabled = true
 type = "strip"
+mode = "strip"
 step_distance = [4.0, 0.0]
+stride = 0
 total = 20
 
 [[feeders]]
@@ -33,8 +35,9 @@ part = "R-0805-330R"
 position = [50.0, 100.0, 5.0]
 rotation = 0.0
 is_enabled = true
-type = "tray"
-minor_step_distance = [4.0, 0.0]
+type = "strip"
+mode = "tray"
+step_distance = [4.0, 0.0]
 major_step_distance = [-16.0, 4.0]
 stride = 4
 total = 40

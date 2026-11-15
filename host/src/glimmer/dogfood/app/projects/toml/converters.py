@@ -94,8 +94,6 @@ def feeder_from_schema(schema: s.Feeder) -> feeders_m.Feeder:
             return feeders_m.photon.PhotonFeeder(**kwargs)
         case s.StripFeeder():
             return feeders_m.strip.StripFeeder(**kwargs)
-        # case s.TrayFeeder():
-        #     return m.TrayFeeder(job=job, **kwargs)
         # case s.DogtreatFeeder():
         #     return feedersm.dogtreat.Feeder(job=job, **kwargs)
         case s.UnknownFeeder() | _:
@@ -109,8 +107,6 @@ def feeder_to_schema(feeder: feeders_m.Feeder) -> s.Feeder:
             return s.PhotonFeeder.model_validate(feeder, from_attributes=True)
         case feeders_m.strip.StripFeeder():
             return s.StripFeeder.model_validate(feeder, from_attributes=True)
-        # case m.TrayFeeder():
-        #     return s.TrayFeeder.model_validate(feeder, from_attributes=True)
         # case m.DogtreatFeeder():
         #     return s.DogtreatFeeder.model_validate(feeder, from_attributes=True)
         case _:
