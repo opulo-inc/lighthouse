@@ -36,12 +36,24 @@ class Controller:
         return StripFeedersList(feeders=[StripFeeder.from_model(feeder) for feeder in self.svc.list()])
 
     @rpc.method
-    def set_enabled(self, *, feeder_name: str, enabled: bool):
-        self.svc.set_enabled(feeder_name, enabled=enabled)
+    async def get(self, feeder_name: str) -> StripFeeder | None:
+        if (feeder := self.svc.get(feeder_name)) is None:
+            return None
+        return StripFeeder.from_model(feeder)
 
     @rpc.method
-    def set_part(self, feeder_name: str, part_name: str | None):
-        self.svc.set_part(feeder_name, part_name)
+    async def add(self, feeder_name: str) -> StripFeeder:
+        return StripFeeder.from_model(
+            self.svc.add(
+                s.StripFeeder(
+                    name=feeder_name,
+                )
+            )
+        )
+
+    @rpc.method
+    async def remove(self, feeder_name: str) -> None:
+        self.svc.remove(feeder_name)
 
     @rpc.method
     def set_config(self, feeder_name: str, updates: s.ConfigUpdates):

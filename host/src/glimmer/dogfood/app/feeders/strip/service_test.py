@@ -77,14 +77,14 @@ def test_setup_config(service: Service):
     assert "total" not in f1.validation_errors, "total should no longer be in validation errors"
 
     # Set part to non-existent part
-    service.set_part(f1.name, "NON_EXISTENT_PART")
+    service.set_config(f1.name, ConfigUpdates(part="NON_EXISTENT_PART"))
 
     assert f1.resolved_part is None
     assert f1.validation_errors is not None, "should still have validation errors"
     assert "part" in f1.validation_errors, "part should still be in validation errors"
 
     # Set to valid part
-    service.set_part(f1.name, "WS2812B")
+    service.set_config(f1.name, ConfigUpdates(part="WS2812B"))
 
     assert f1.part == "WS2812B"
     assert f1.resolved_part is not None
@@ -135,7 +135,7 @@ def test_feed(service: Service):
     assert f1.is_exhausted is True, "feeder should still be exhausted"
 
     # Clear count, try again
-    service.set_count(f1.name, 0)
+    service.set_config(f1.name, ConfigUpdates(count=0))
     service.confirm(f1.name)
 
     assert f1.is_exhausted is False, "should no longer be exhausted"

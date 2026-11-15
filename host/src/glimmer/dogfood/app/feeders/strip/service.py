@@ -86,9 +86,10 @@ class Service:
     def get(self, feeder_name: str) -> StripFeeder | None:
         return self.feeders.get(feeder_name)
 
-    def add(self, feeder: StripFeeder) -> None:
+    def add(self, feeder: StripFeeder) -> StripFeeder:
         self._update(feeder)
         self.notify()
+        return feeder
 
     def remove(self, feeder_name: str) -> None:
         self.feeders.pop(feeder_name, None)
@@ -131,18 +132,6 @@ class Service:
     def _reset_flags(self, feeder: StripFeeder):
         coreops.reset_flags(feeder)
 
-    def set_enabled(self, feeder_name: str, *, enabled: bool):
-        with self._modify(feeder_name) as feeder:
-            feeder.is_enabled = enabled
-
-    def set_count(self, feeder_name: str, count: int = 0):
-        with self._modify(feeder_name) as feeder:
-            feeder.count = count
-
-    def set_part(self, feeder_name: str, part_name: str | None = None):
-        with self._modify(feeder_name) as feeder:
-            feeder.part = part_name
-
     def set_config(self, feeder_name: str, updates: ConfigUpdates) -> None:
         with self._modify(feeder_name) as feeder:
             coreops.set_config(feeder, updates)
@@ -160,11 +149,8 @@ class Service:
             if updates.count is not None:
                 feeder.count = updates.count
 
-            # TODO: Should part saving be moved elsewhere??
-            if part := feeder.resolved_part:
-                job = self.job.get()
-                job.parts[part.name] = part
-                self.job.update(job)
+            if part := coreops.set_part_config(feeder, updates):
+                self.job.update_part(part)
 
     def confirm(self, feeder_name: str) -> Result[None]:
         with self._modify(feeder_name) as feeder:
