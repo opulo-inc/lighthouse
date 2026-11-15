@@ -12,7 +12,9 @@ from glimmer.common import logging, resources
 from glimmer.common.geometry import Angle, BBox2, BBox3, Vec2, Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.common.result import Err, Ok, Result, is_err
+from glimmer.dogfood.app import feeders as feederspkg
 from glimmer.dogfood.app import job as jobpkg
+from glimmer.dogfood.app import projects as projectspkg
 from glimmer.dogfood.app import settings as settingspkg
 from glimmer.pnp import types as pnptypes
 from glimmer.pnp.board_pose import BoardPose
@@ -42,7 +44,7 @@ class Importer:
     def settings(self) -> Result[settingspkg.FullSettings, ImporterError]:
         return import_settings(self.cfg.machine)
 
-    def job(self) -> Result[jobpkg.Job, ImporterError]:
+    def project(self) -> Result[projectspkg.Project, ImporterError]:
         if not self.cfg.jobs:
             return Err(ImporterError("no job files found in configuration"))
 
@@ -51,7 +53,7 @@ class Importer:
 
         src = first(self.cfg.jobs.values())
 
-        return import_job(self.cfg, src)
+        return import_project(self.cfg, src)
 
 
 def default_settings() -> settingspkg.FullSettings:
@@ -235,14 +237,15 @@ def _apply_controls(src: opnp.schema.Camera, dst: cameraio.CameraControlValues):
         dst.white_balance_temperature = v
 
 
-def import_job(cfg: opnp.Config, src: opnp.schema.Job) -> Result[jobpkg.Job, ImporterError]:
-    dst = jobpkg.Job()
+def import_project(cfg: opnp.Config, src: opnp.schema.Job) -> Result[projectspkg.Project, ImporterError]:
+    job = jobpkg.Job()
+    feeders = []
 
-    if is_err(err := _import_parts(cfg, dst)):
+    if is_err(err := _import_parts(cfg, job)):
         return err
 
     for src_board_rec in src.boards:
-        match _import_board(cfg, src_board_rec, dst):
+        match _import_board(cfg, src_board_rec, job):
             case Err() as err:
                 return err
             case Ok():
@@ -250,13 +253,18 @@ def import_job(cfg: opnp.Config, src: opnp.schema.Job) -> Result[jobpkg.Job, Imp
 
     assert cfg.machine is not None
     for src_feeder_rec in cfg.machine.photon_feeder_slots:
-        match _import_photon_feeder(cfg, src_feeder_rec, dst):
+        match _import_photon_feeder(cfg, src_feeder_rec):
             case Err(err):
                 log.warn(f"feeder slot {src_feeder_rec.address} could not be imported: {err.message}")
-            case Ok():
-                pass
+            case Ok(feeder):
+                feeders.append(feeder)
 
-    return Ok(dst)
+    return Ok(
+        projectspkg.Project(
+            job=job,
+            feeders=feeders,
+        )
+    )
 
 
 def _import_parts(cfg: opnp.Config, dst_job: jobpkg.Job) -> Result[None, ImporterError]:
@@ -339,8 +347,7 @@ def _import_board(
 def _import_photon_feeder(
     cfg: opnp.Config,
     src_rec: opnp.schema.PhotonFeederSlot,
-    dst_job: jobpkg.Job,
-) -> Result[jobpkg.Feeder, ImporterError]:
+) -> Result[feederspkg.PhotonFeeder, ImporterError]:
     if (src_loc := src_rec.location) is None:
         return Err(ImporterError("photon feeder slot is missing location"))
 
@@ -350,9 +357,8 @@ def _import_photon_feeder(
         return Err(ImporterError("photon feeder slot has invalid location (0, 0, 0)"))
 
     return Ok(
-        jobpkg.PhotonFeeder(
-            job=dst_job,
-            photon_address=src_rec.address,
+        feederspkg.PhotonFeeder(
+            address=src_rec.address,
             name=f"photon:{src_rec.address}",
             position=position,
             part="todo",

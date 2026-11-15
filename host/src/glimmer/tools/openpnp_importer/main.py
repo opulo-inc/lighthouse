@@ -63,28 +63,28 @@ def main():
         log.success("created settings.toml")
 
     if config.jobs:
-        match imp.job():
+        match imp.project():
             case Err(err):
                 log.error(f"failed to import job file: {err}")
                 return 1
-            case Ok(job):
+            case Ok(project):
                 pass
 
-        exporter.save_job(dst_path / "job.toml", job)
-        log.success("created job.toml")
+        exporter.save_project(dst_path / "project.toml", project)
+        log.success("created project.toml")
 
     log.success(
-        f"converted files have been saved to {dst_path}.\nThese must be copied to ~/.config/glimmer/dogfood on the Raspberry Pi"
+        f"converted files have been saved to {dst_path}.\nThese must be copied to ~/.config/glimmer/beta on the Raspberry Pi"
     )
 
     log.warning("""\
-Review job.toml and settings.toml before using them!
+Review project.toml and settings.toml before using them!
 
 Double check these settings:
 - `pnp.workplane_z` should be set to where the nozzle just touches the surface of the datum board, this is typically around 5 mm.
 - `pnp.bottom_camera.focal_plane_z` should be 31.5 mm for v3 and ~5 mm for v4
 
-Finalize job.toml:
+Finalize project.toml:
 - Feeders need to be updated with part, feed distance, and rotation.
 - Parts need to have nozzles assigned (all parts are assigned to the left nozzle by default).
 

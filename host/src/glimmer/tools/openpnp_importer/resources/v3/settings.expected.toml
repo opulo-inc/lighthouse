@@ -1,13 +1,7 @@
-[machineio]
-
 [cameraio.top.config]
 type = "ustreamer"
 
 [cameraio.top.transforms]
-flip_vertical = false
-flip_horizontal = false
-scale = [1.0, 1.0]
-translate = [0.0, 0.0]
 rotate = 180.0
 
 [cameraio.top.controls]
@@ -31,10 +25,6 @@ type = "ustreamer"
 
 [cameraio.bottom.transforms]
 flip_vertical = true
-flip_horizontal = false
-scale = [1.0, 1.0]
-translate = [0.0, 0.0]
-rotate = 0.0
 
 [cameraio.bottom.controls]
 auto_exposure_mode = 1
@@ -56,28 +46,20 @@ sharpness = 0
 park_position = [0.0, 0.0]
 homing_fiducial_position = [218.198, 187.419]
 discard_position = [27.896, 39.282]
-staging_plate_z = -5.0
 workplane_z = 4.5
-pick_dwell_time = 0.2
-place_dwell_time = 0.2
 
 [pnp.top_camera]
-image_size = [1280, 720]
-position = [0.0, 0.0]
 pixels_per_mm = 77.39947066502012
-flip_y = true
-settle_time = 0.5
 
 [pnp.bottom_camera]
-image_size = [1280, 720]
 position = [218.175, 143.524]
 pixels_per_mm = 29.41176470588235
-flip_y = true
-settle_time = 0.5
-focal_plane_z = 31.5
 
 [pnp.nozzles.left]
 offset = [-22.811, -73.162]
 
 [pnp.nozzles.right]
 offset = [24.016, -72.561]
+
+[machineio.motion]
+velocity_mm_s = 200.0

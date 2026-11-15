@@ -7,8 +7,8 @@
 # [[feeders]]
 # type = "photon"
 # name = "photon:1"
-# photon_address = 1
-# pick_position = [50, 100, 5]
+# address = 1
+# position = [50, 100, 5]
 # is_enabled = true               # Set to true
 # part = "R-0805-330R"            # Set to a valid part name
 # rotation = 0                    # Set to the part's rotation in the tape
@@ -99,23 +99,23 @@ rotation_in_tape = 0
 
 [[feeders]]
 name = "photon:1"
-is_enabled = false
 part = "todo"
-pick_position = [194.439, 120.801, 31.5]
+position = [194.439, 120.801, 31.5]
 rotation = 0
-feed_distance_mm = 0
+is_enabled = false
 type = "photon"
-photon_address = 1
+feed_distance_mm = 0
+address = 1
 
 [[feeders]]
 name = "photon:6"
-is_enabled = false
 part = "todo"
-pick_position = [106.439, 49.801, 4.5]
+position = [106.439, 49.801, 4.5]
 rotation = 0
-feed_distance_mm = 0
+is_enabled = false
 type = "photon"
-photon_address = 6
+feed_distance_mm = 0
+address = 6
 
 [[boards]]
 name = "ftpBrd1"

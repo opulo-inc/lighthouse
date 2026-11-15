@@ -55,4 +55,4 @@ def test_invalid_path(run):
 def test_v3(workdir, run):
     run(resources.path("v3"))
     assert (workdir / "settings.toml").read_text() == resources.read_text("v3/settings.expected.toml")
-    assert (workdir / "job.toml").read_text() == resources.read_text("v3/job.expected.toml")
+    assert (workdir / "project.toml").read_text() == resources.read_text("v3/job.expected.toml")

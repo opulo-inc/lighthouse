@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from glimmer.dogfood.app import job as jobpkg
+from glimmer.dogfood.app import projects as projectspkg
 from glimmer.dogfood.app import settings as settingspkg
 
 _FEEDERS_BANNER = """\
@@ -19,8 +19,8 @@ _FEEDERS_BANNER = """\
 # [[feeders]]
 # type = "photon"
 # name = "photon:1"
-# photon_address = 1
-# pick_position = [50, 100, 5]
+# address = 1
+# position = [50, 100, 5]
 # is_enabled = true               # Set to true
 # part = "R-0805-330R"            # Set to a valid part name
 # rotation = 0                    # Set to the part's rotation in the tape
@@ -30,10 +30,10 @@ _FEEDERS_BANNER = """\
 """
 
 
-def save_job(path: Path | str, job: jobpkg.Job):
+def save_project(path: Path | str, project: projectspkg.Project):
     path = Path(path)
 
-    jobpkg.toml.encoder.encode_to(job, path)
+    projectspkg.toml.encoder.encode_to(project, path)
 
     content = path.read_text()
     content = f"{_FEEDERS_BANNER}\n{content}"
