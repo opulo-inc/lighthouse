@@ -5,9 +5,8 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Final
-
-from attr import dataclass
 
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.schema import Schema
@@ -97,7 +96,7 @@ class BoardController:
         def notify_changed(check: m.Check):
             board = check.current_board
             self.rpcsvc.notify(
-                "preflight.boards",
+                "preflight.board",
                 BoardCheck.from_model(board) if board is not None else None,
             )
 

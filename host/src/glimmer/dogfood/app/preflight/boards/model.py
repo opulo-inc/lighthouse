@@ -81,24 +81,26 @@ class Check(BaseCheck):
         self.state = State.CHECKING_BOARDS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
-        self.advance()
+        return self.advance()
+
+    def handle_board_done(self, board: BoardCheck):
+        return self.advance()
 
     def advance(self):
         if self.state != State.CHECKING_BOARDS:
-            return
+            return None
 
         if self.is_all_boards_done:
             self.finish_checking_boards()
-            return
+            return None
 
         if (current_board := self.current_board) is None:
-            return
+            return None
 
         if current_board.state == BoardState.INITIAL:
-            current_board.start_checking_fiducials()
+            return current_board
 
-    def handle_board_done(self, board: BoardCheck):
-        self.advance()
+        return None
 
     def finish_checking_boards(self):
         self.state = self.state.transition(
@@ -203,23 +205,22 @@ class BoardCheck(BaseCheck):
             raise InvalidStateError(msg)
         return fiducial
 
-    def start_checking_fiducials(self):
+    def start_checking_fiducials(self) -> fiducial.Check:
         self.state = BoardState.CHECKING_FIDUCIALS
         # once checking starts, finishing this is no longer optional.
         self.is_optional = False
 
         assert self.current_fiducial is not None
-        self.current_fiducial.start()
+        return self.current_fiducial
 
     def handle_fiducial_done(self, fiducial_: fiducial.Check):
         if self.state == BoardState.CHECKING_FIDUCIALS:
             if self.is_all_fiducials_done:
                 self.finish_checking_fiducials()
-                return
+                return None
 
-            if (fiducial := self.current_fiducial) is not None:
-                fiducial.start()
-                return
+            return self.current_fiducial
+        return None
 
     def finish_checking_fiducials(self):
         self.state = self.state.transition(
