@@ -66,12 +66,14 @@ class Service:
 
     def start_checking(self) -> Check:
         with self._mut() as check:
-            check.start_checking_boards()
+            if check.start_checking_boards():
+                self.current_board.start()
             return check
 
     def _handle_board_done(self, board: BoardCheck):
         with self._mut() as (check):
-            check.handle_board_done(board)
+            if check.handle_board_done(board):
+                self.current_board.start()
 
     def skip(self):
         with self._mut() as check:
@@ -123,17 +125,18 @@ class BoardService:
         with self._mut() as board:
             if board.state == BoardState.INITIAL:
                 return self.start_checking()
-
             return board
 
     def start_checking(self):
         with self._mut() as board:
-            board.start_checking_fiducials()
+            if board.start_checking_fiducials():
+                self.current_fiducial.start()
             return board
 
     def _handle_fiducial_done(self, fiducial_: fiducial.Check):
         with self._mut() as board:
-            board.handle_fiducial_done(fiducial_)
+            if board.handle_fiducial_done(fiducial_):
+                self.current_fiducial.start()
 
     def skip(self):
         with self._mut() as board:
