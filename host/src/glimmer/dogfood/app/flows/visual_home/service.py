@@ -150,6 +150,11 @@ class Service:
 
             confirmed_position = flow.position
 
+            # save the changed hunt position
+            settings = self.settings.simplified()
+            settings.homing_fiducial_hunt_position = confirmed_position
+            self.settings.save(settings)
+
         self.machine.confirm_visual_home_position(confirmed_position)
         self.on_done.emit(flow)
 
