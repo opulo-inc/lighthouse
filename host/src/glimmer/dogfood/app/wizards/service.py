@@ -56,13 +56,18 @@ class Service:
 
     def start(self, wizard: wizardpkg.Service):
         with self.mut() as current:
-            if current is not None and current is not wizard:
-                msg = f"Can not start '{wizard.get().name}' wizard while '{current.get().name}' is active"
-                raise InvalidStateError(msg)
+            if current is not None:
+                is_done = current.get().is_done
+                is_same = current is wizard
 
-            if current is not None and not current.get().is_done:
-                current.cancel()
-                self.notify()
+                if is_done:
+                    pass
+                elif is_same:
+                    current.cancel()
+                    self.notify()
+                else:
+                    msg = f"Can not start '{wizard.get().name}' wizard while '{current.get().name}' is active"
+                    raise InvalidStateError(msg)
 
             self._previous = current
             self._current = wizard
