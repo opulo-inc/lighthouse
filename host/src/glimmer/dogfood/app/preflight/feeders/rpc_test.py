@@ -13,7 +13,7 @@ from glimmer.common import protocol_stub as pstub
 from glimmer.dogfood.app import feeders
 from glimmer.dogfood.app.conftest import GeneratedOutputFixture
 from glimmer.dogfood.app.feeders.photon import IPhotonIO
-from glimmer.dogfood.app.flows import setup_photon_feeder
+from glimmer.dogfood.app.flows import setup_photon_feeder, setup_strip_feeder
 from glimmer.dogfood.common import rpc
 
 from .rpc import Controller, Flow
@@ -35,14 +35,29 @@ def setup_photon_feeder_service(
 
 
 @pytest.fixture
+def setup_strip_feeder_service(
+    feeders_service: feeders.Service,
+    settings_service,
+) -> setup_strip_feeder.Service:
+    machine_stub = setup_strip_feeder.create_machine_stub()
+    return setup_strip_feeder.Service(
+        strip=feeders_service.strip,
+        settings=settings_service,
+        machine=machine_stub,
+    )
+
+
+@pytest.fixture
 def service(
     feeders_service: feeders.Service,
     setup_photon_feeder_service: setup_photon_feeder.Service,
+    setup_strip_feeder_service: setup_strip_feeder.Service,
 ) -> Service:
 
     svc = Service(
         feeders=feeders_service,
         setup_photon_feeder=setup_photon_feeder_service,
+        setup_strip_feeder=setup_strip_feeder_service,
     )
     svc.reset()
 

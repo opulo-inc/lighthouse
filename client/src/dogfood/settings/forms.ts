@@ -392,7 +392,7 @@ export const FieldDataHelpers = {
     },
 };
 
-function xyField(xy: Vec2 | null, name: string) {
+export function xyField(xy: Vec2 | null, name: string) {
     const [x, y] = xy ?? [0, 0];
     return html`
         <label class="x">X</label>
@@ -412,7 +412,7 @@ function xyField(xy: Vec2 | null, name: string) {
     `;
 }
 
-function xyzField(xyz: Vec3 | null, name: string) {
+export function xyzField(xyz: Vec3 | null, name: string) {
     const [x, y, z] = xyz ?? [0, 0, 0];
     return html`
         <label class="x">X</label>
@@ -439,7 +439,7 @@ function xyzField(xyz: Vec3 | null, name: string) {
     `;
 }
 
-function rgbwField(rgbw: LightRGBA | null, name: string) {
+export function rgbwField(rgbw: LightRGBA | null, name: string) {
     const [r, g, b, w] = rgbw ?? [0, 0, 0, 0];
     return html`
         <label class="r">R</label>

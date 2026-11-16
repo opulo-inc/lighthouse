@@ -12,6 +12,7 @@ import { classMap, css, element, html, nothing } from "@glimmer/lit";
 import Formatters from "../common/formatters";
 import { actions as photonActions } from "../feeders/photon/store";
 import { store as feedersStore, type Feeder } from "../feeders/store";
+import { actions as stripActions } from "../feeders/strip/store";
 import { actions as appActions } from "../stores/app";
 import type { Board, Part } from "./schema";
 import { actions, store } from "./store";
@@ -382,7 +383,6 @@ export class DfSetupJob extends GlimmerElement {
             return;
         }
 
-        console.log(feederType, feederName);
         if (feederType === "photon") {
             switch (action) {
                 case "enabled":
@@ -394,6 +394,22 @@ export class DfSetupJob extends GlimmerElement {
                 case "remove":
                     if (await confirm(`Are you sure you want to remove ${feederName}?`)) {
                         await photonActions.remove(feederName);
+                    }
+                    break;
+            }
+        }
+
+        if (feederType === "strip") {
+            switch (action) {
+                case "enabled":
+                    await stripActions.setEnabled(feederName, checked);
+                    break;
+                case "setup":
+                    await appActions.startSetupStripFeederWizard(feederName);
+                    break;
+                case "remove":
+                    if (await confirm(`Are you sure you want to remove ${feederName}?`)) {
+                        await stripActions.remove(feederName);
                     }
                     break;
             }
@@ -426,12 +442,16 @@ export class DfSetupJob extends GlimmerElement {
         const feederName = result.formData["feeder_name"];
         const feederType = result.formData["feeder_type"];
 
-        if (feederType == "photon") {
-            await photonActions.add(feederName as string);
-            return;
+        switch (feederType) {
+            case "photon":
+                await photonActions.add(feederName as string);
+                break;
+            case "strip":
+                await stripActions.add(feederName as string);
+                break;
+            default:
+                console.warn("Unimplemented feeder type:", feederType);
         }
-
-        console.warn("Unimplemented feeder type:", feederType);
     };
 
     private _renderPartsTable(parts: Part[]) {

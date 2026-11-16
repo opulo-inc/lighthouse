@@ -15,6 +15,8 @@ from glimmer.dogfood.common import rpc
 
 from . import service as s
 
+ConfigUpdates = s.ConfigUpdates
+
 
 @rpc.controller(prefix="feeders.strip")
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -25,11 +27,16 @@ class Controller:
     def __post_init__(self):
         def notify_feeders(feeders: Mapping[str, s.StripFeeder]):
             self.rpcsvc.notify(
-                "feeders.strip", {feeder.name: StripFeeder.from_model(feeder) for feeder in feeders.values()}
+                "feeders.strip",
+                StripFeedersMap(feeders={feeder.name: StripFeeder.from_model(feeder) for feeder in feeders.values()}),
             )
 
         notify_feeders(self.svc.all())
         self.svc.on_changed(notify_feeders)
+
+    @rpc.method
+    async def all(self) -> StripFeedersMap:
+        return StripFeedersMap(feeders={feeder.name: StripFeeder.from_model(feeder) for feeder in self.svc.list()})
 
     @rpc.method
     async def list(self) -> StripFeedersList:
@@ -67,14 +74,20 @@ class Controller:
 class StripFeeder(core.rpc.BaseFeeder, frozen=True):
     type: Literal["strip"] = "strip"
 
+    mode: Literal["strip", "tray"] = "strip"
     step_distance: Vec2 | None = None
+    major_step_distance: Vec2 | None = None
+    stride: int = 0
     total: int = 0
     count: int = 0
 
     @classmethod
     def from_model(cls, feeder: s.StripFeeder):
         return cls(
+            mode=feeder.mode,
             step_distance=feeder.step_distance,
+            major_step_distance=feeder.major_step_distance,
+            stride=feeder.stride,
             total=feeder.total,
             count=feeder.count,
             **core.rpc.BaseFeeder.from_model_kwargs(feeder),

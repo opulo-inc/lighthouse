@@ -11,6 +11,7 @@ from glimmer.dogfood.app.flows import (
     primary_nozzle,
     secondary_nozzle,
     setup_photon_feeder,
+    setup_strip_feeder,
     visual_home,
 )
 from glimmer.dogfood.app.preflight import boards as preflight_boards
@@ -125,6 +126,12 @@ def setup(app: App, rpcsvc: rpc.Service):
         setup_photon_feeder.rpc.Controller(
             rpcsvc=rpcsvc,
             svc=app.services.flows.setup_photon_feeder,
+        )
+    )
+    rpcsvc.register(
+        setup_strip_feeder.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.flows.setup_strip_feeder,
         )
     )
 

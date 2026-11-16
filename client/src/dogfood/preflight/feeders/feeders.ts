@@ -8,6 +8,7 @@ import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { actions as photonActions } from "@glimmer/dogfood/feeders/photon/store";
 import { store as feedersStore, type Feeder } from "@glimmer/dogfood/feeders/store";
+import { actions as stripActions } from "@glimmer/dogfood/feeders/strip/store";
 import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
 import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
@@ -73,14 +74,24 @@ export class PfFeeders extends GlimmerElement {
 
     protected override render() {
         const { _parts, _feeders, _buttons, _flow } = this;
-        const { state } = _flow;
+        const { state, current_feeder } = _flow;
 
         if (state == "initial" || state == "done") {
             return nothing;
         }
 
         if (state == "checking_feeder") {
-            return html`<df-setup-photon-feeder></df-setup-photon-feeder>`;
+            const feeder = _feeders.find((f) => f.name == current_feeder);
+            if (!feeder) {
+                return html`<p>No feeder named ${current_feeder}</p>`;
+            }
+
+            switch (feeder.type) {
+                case "photon":
+                    return html`<df-setup-photon-feeder></df-setup-photon-feeder>`;
+                case "strip":
+                    return html`<df-setup-strip-feeder></df-setup-strip-feeder>`;
+            }
         }
 
         const partsFeeders = getPartsFeeders(_parts, _feeders);
@@ -193,11 +204,20 @@ export class PfFeeders extends GlimmerElement {
             return;
         }
 
-        console.log(feederType, feederName);
         if (feederType === "photon") {
             switch (action) {
                 case "enabled":
                     await photonActions.setEnabled(feederName, checked);
+                    break;
+                case "setup":
+                    await actions.startCheckingFeeder(feederName);
+                    break;
+            }
+        }
+        if (feederType === "strip") {
+            switch (action) {
+                case "enabled":
+                    await stripActions.setEnabled(feederName, checked);
                     break;
                 case "setup":
                     await actions.startCheckingFeeder(feederName);

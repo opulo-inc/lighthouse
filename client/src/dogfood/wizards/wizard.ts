@@ -14,6 +14,7 @@ import "@glimmer/dogfood/flows/mechanical-home";
 import "@glimmer/dogfood/flows/primary-nozzle";
 import "@glimmer/dogfood/flows/secondary-nozzle";
 import "@glimmer/dogfood/flows/setup-photon-feeder";
+import "@glimmer/dogfood/flows/setup-strip-feeder";
 import "@glimmer/dogfood/flows/visual-home";
 import "@glimmer/dogfood/preflight/boards";
 import "@glimmer/dogfood/preflight/feeders";
@@ -74,6 +75,10 @@ export const Steps: Record<string, { title: string; templ: ReturnType<typeof htm
     setup_photon_feeder: {
         title: "Setup photon feeder",
         templ: html`<df-setup-photon-feeder></df-setup-photon-feeder>`,
+    },
+    setup_strip_feeder: {
+        title: "Setup strip feeder",
+        templ: html`<df-setup-strip-feeder></df-setup-strip-feeder>`,
     },
 };
 

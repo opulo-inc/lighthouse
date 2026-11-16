@@ -27,7 +27,6 @@ import type { Flow } from "./schema";
 import { actions, isBusy, store } from "./store";
 
 const currentFeeder = computed([store.leaves.feeder_name(), photonStore.leaves.feeders()], ([feeder_name, feeders]) => {
-    console.log("current feeder updated", feeders);
     const feeder = feeders[feeder_name];
     return feeder;
 });

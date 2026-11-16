@@ -20,3 +20,10 @@ part_rotation_in_tape = 180
 part = "SOT-353_SC-70-5"
 address = 4
 part_rotation_in_tape = 180
+
+[[strip_feeders]]
+part = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+part_rotation_in_tape = 180
+minor_step = [0, -16]
+total = 10
+xyz = [50, 50, 20]

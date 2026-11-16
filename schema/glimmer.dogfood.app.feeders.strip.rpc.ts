@@ -32,7 +32,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:55 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:69 */
 export interface StripFeeder {
     type: "strip";
     name: string;
@@ -49,19 +49,22 @@ export interface StripFeeder {
     initial_part_rotation: Angle;
     nozzle: string;
     rotation_in_tape: Angle;
+    mode: "strip" | "tray";
     step_distance: Vec2 | null;
+    major_step_distance: Vec2 | null;
+    stride: number;
     total: number;
     count: number;
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:72 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:92 */
 export interface StripFeedersList {
     feeders: StripFeeder[];
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:76 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:96 */
 export interface StripFeedersMap {
     feeders: Record<string, StripFeeder>;
 }

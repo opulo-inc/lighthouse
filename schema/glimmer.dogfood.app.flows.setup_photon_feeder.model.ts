@@ -5,20 +5,6 @@
  * Generated from: host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py
  */
 
-import type { StepOutcome } from './glimmer.dogfood.common.wizard.model';
-
-export type {
-    StepOutcome,
-};
-
-
-/** Defined in host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py:31 */
-export interface Flow {
-    feeder_name: string;
-    state: State;
-    outcome: StepOutcome;
-}
-
 
 /** Defined in host/src/glimmer/dogfood/app/flows/setup_photon_feeder/model.py:14 */
 export type State =

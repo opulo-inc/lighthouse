@@ -18,6 +18,7 @@ from glimmer.dogfood.app.flows import (
     primary_nozzle,
     secondary_nozzle,
     setup_photon_feeder,
+    setup_strip_feeder,
     visual_home,
 )
 from glimmer.pnp import PickAndPlace
@@ -269,6 +270,25 @@ class SecondaryNozzleMachine(secondary_nozzle.IMachine):
 @dataclass(kw_only=True, frozen=True)
 class SetupPhotonFeederMachine(setup_photon_feeder.IMachine):
     pnp: PickAndPlace
+
+    @override
+    def move_nozzle(self, nozzle, position):
+        self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
+        self.pnp.move_nozzle_z(nozzle, z=position.z)
+
+    @override
+    def move_nozzle_to_safe_z(self, nozzle):
+        self.pnp.move_safe_z()
+
+
+@dataclass(kw_only=True, frozen=True)
+class SetupStripFeederMachine(setup_strip_feeder.IMachine):
+    pnp: PickAndPlace
+
+    @override
+    def move_camera(self, position):
+        self.pnp.move_safe_z()
+        self.pnp.move_xy(*position)
 
     @override
     def move_nozzle(self, nozzle, position):

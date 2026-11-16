@@ -38,6 +38,9 @@ export const actions = {
     async startSetupPhotonFeederWizard(feeder_name: string) {
         return await mutate("start_setup_photon_feeder_wizard", { feeder_name });
     },
+    async startSetupStripFeederWizard(feeder_name: string) {
+        return await mutate("start_setup_strip_feeder_wizard", { feeder_name });
+    },
     async startPreflight() {
         return await mutate("start_preflight");
     },

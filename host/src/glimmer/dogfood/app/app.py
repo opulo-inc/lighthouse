@@ -38,7 +38,15 @@ from . import (
     setup_wizard_machine_adapters,
     wizards,
 )
-from .flows import bottom_camera, mechanical_home, primary_nozzle, secondary_nozzle, setup_photon_feeder, visual_home
+from .flows import (
+    bottom_camera,
+    mechanical_home,
+    primary_nozzle,
+    secondary_nozzle,
+    setup_photon_feeder,
+    setup_strip_feeder,
+    visual_home,
+)
 from .model import AppState, Mode
 from .preflight import boards as preflight_boards
 from .preflight import feeders as preflight_feeders
@@ -49,6 +57,7 @@ from .setup_wizard import basic_settings, camera_connection, machine_connection
 class WizardName(StateEnum):
     SETUP = enum.auto()
     SETUP_PHOTON_FEEDER = enum.auto()
+    SETUP_STRIP_FEEDER = enum.auto()
     PREFLIGHT = enum.auto()
 
 
@@ -63,6 +72,7 @@ class Flows:
     primary_nozzle: Final[primary_nozzle.Service]
     secondary_nozzle: Final[secondary_nozzle.Service]
     setup_photon_feeder: Final[setup_photon_feeder.Service]
+    setup_strip_feeder: Final[setup_strip_feeder.Service]
     preflight_boards: Final[preflight_boards.Service]
     preflight_feeders: Final[preflight_feeders.Service]
     preflight_review: Final[preflight_review.Service]
@@ -84,6 +94,7 @@ class Services:
     preflight: Final[preflight.PreflightWizardService]
     setup_wizard: Final[setup_wizard.SetupWizardService]
     setup_photon_feeder_wizard: Final[wizardpkg.Service]
+    setup_strip_feeder_wizard: Final[wizardpkg.Service]
     wizards: Final[wizards.Service]
 
 
@@ -184,6 +195,14 @@ class App:
                 photon=feeders_.photon,
             )
 
+            setup_strip_feeder_ = setup_strip_feeder.Service(
+                machine=check_machine_adapters.SetupStripFeederMachine(
+                    pnp=self.pnp,
+                ),
+                strip=feeders_.strip,
+                settings=settings_,
+            )
+
             flows_ = Flows(
                 machine_connection=machine_connection.Service(
                     machine=sw_machine.machine_connection,
@@ -219,6 +238,7 @@ class App:
                     images=images,
                 ),
                 setup_photon_feeder=setup_photon_feeder_,
+                setup_strip_feeder=setup_strip_feeder_,
                 preflight_boards=preflight_boards.Service(
                     machine=pf_machine.boards,
                     job=job_,
@@ -227,6 +247,7 @@ class App:
                 preflight_feeders=preflight_feeders.Service(
                     feeders=feeders_,
                     setup_photon_feeder=setup_photon_feeder_,
+                    setup_strip_feeder=setup_strip_feeder_,
                 ),
                 preflight_review=preflight_review.Service(
                     machine=pf_machine.review,
@@ -255,6 +276,15 @@ class App:
                     "mechanical_home": flows_.mechanical_home,
                     "visual_home": flows_.visual_home,
                     "setup_photon_feeder": flows_.setup_photon_feeder,
+                },
+            )
+
+            setup_strip_feeder_wizard = wizardpkg.Service(
+                WizardName.SETUP_STRIP_FEEDER,
+                step_services={
+                    "mechanical_home": flows_.mechanical_home,
+                    "visual_home": flows_.visual_home,
+                    "setup_strip_feeder": flows_.setup_strip_feeder,
                 },
             )
 
@@ -303,6 +333,7 @@ class App:
                 wizards=wizards_,
                 flows=flows_,
                 setup_photon_feeder_wizard=setup_photon_feeder_wizard,
+                setup_strip_feeder_wizard=setup_strip_feeder_wizard,
             )
 
         self.log.success("created all services, ready to start")
@@ -378,8 +409,8 @@ class App:
                     case WizardName.PREFLIGHT:
                         self.log.info("preflight wizard done")
                         handle_preflight_wizard_done(wizard)
-                    case WizardName.SETUP_PHOTON_FEEDER:
-                        self.log.info("setup photon feeder wizard done")
+                    case WizardName.SETUP_PHOTON_FEEDER | WizardName.SETUP_STRIP_FEEDER:
+                        self.log.info("setup feeder wizard done")
                         self._change_mode(Mode.EDIT_JOB)
                     case unknown:
                         self.log.warning(f"unknown wizard done: {unknown}")
@@ -452,6 +483,23 @@ class App:
             svcs.flows.setup_photon_feeder.set_feeder(feeder_name=feeder_name)
 
             svcs.wizards.start(svcs.setup_photon_feeder_wizard)
+
+            if self.pnp.is_homed():
+                self.log.info("skipping mechanical home")
+                svcs.flows.mechanical_home.skip()
+            if self.pnp.is_xy_calibrated():
+                self.log.info("skipping visual home")
+                svcs.flows.visual_home.skip()
+
+            self._change_mode(Mode.WIZARD)
+
+    def start_setup_strip_feeeder_wizard(self, feeder_name: str):
+        with self.context() as svcs:
+            self.get_state().mode.assert_in(Mode.EDIT_JOB)
+
+            svcs.flows.setup_strip_feeder.set_feeder(feeder_name=feeder_name)
+
+            svcs.wizards.start(svcs.setup_strip_feeder_wizard)
 
             if self.pnp.is_homed():
                 self.log.info("skipping mechanical home")

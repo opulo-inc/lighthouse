@@ -13,6 +13,7 @@ import glimmer.dogfood.app.flows.mechanical_home.rpc
 import glimmer.dogfood.app.flows.primary_nozzle.rpc
 import glimmer.dogfood.app.flows.secondary_nozzle.rpc
 import glimmer.dogfood.app.flows.setup_photon_feeder.rpc
+import glimmer.dogfood.app.flows.setup_strip_feeder.rpc
 import glimmer.dogfood.app.flows.visual_home.rpc
 import glimmer.dogfood.app.job.rpc
 import glimmer.dogfood.app.preflight.boards.rpc
@@ -47,6 +48,7 @@ SCHEMA = [
     glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersMap,
     glimmer.dogfood.app.feeders.rpc.Feeder,
     glimmer.dogfood.app.feeders.rpc.FeedersList,
+    glimmer.dogfood.app.feeders.strip.rpc.ConfigUpdates,
     glimmer.dogfood.app.feeders.strip.rpc.StripFeeder,
     glimmer.dogfood.app.feeders.strip.rpc.StripFeedersList,
     glimmer.dogfood.app.feeders.strip.rpc.StripFeedersMap,
@@ -55,7 +57,8 @@ SCHEMA = [
     glimmer.dogfood.app.flows.mechanical_home.rpc.Flow,
     glimmer.dogfood.app.flows.primary_nozzle.rpc.Flow,
     glimmer.dogfood.app.flows.secondary_nozzle.rpc.Flow,
-    glimmer.dogfood.app.flows.setup_photon_feeder.rpc.m.Flow,
+    glimmer.dogfood.app.flows.setup_photon_feeder.rpc.Flow,
+    glimmer.dogfood.app.flows.setup_strip_feeder.rpc.Flow,
     glimmer.dogfood.app.flows.visual_home.rpc.Flow,
     glimmer.dogfood.app.job.rpc.Job,
     glimmer.dogfood.app.preflight.boards.rpc.BoardCheck,
