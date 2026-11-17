@@ -8,6 +8,7 @@ from .cameraio import CameraIO, CameraIOSettings, CameraIOState, CameraIOStub, C
 from .errors import CameraError, ControlError, SnapshotError
 from .managed_camera import ManagedCamera
 from .types import CameraControls, CameraControlValues, CameraSettings, CameraState
+from .v4l2 import DeviceInfo
 
 __all__ = [
     "Camera",
@@ -22,6 +23,7 @@ __all__ = [
     "CameraSettings",
     "CameraState",
     "ControlError",
+    "DeviceInfo",
     "ICameraIO",
     "ManagedCamera",
     "SnapshotError",

@@ -67,17 +67,19 @@ class ManagedCamera(ICamera):
         return self._settings
 
     def set_settings(self, settings: CameraSettings):
+        self._log.debug("applying settings...")
         self._settings = settings.model_copy(deep=True)
-
-        was_streaming = self.camera.is_streaming()
 
         self.camera, replaced = apply_settings_or_replace_camera(self.camera, self.port, settings)
 
         if replaced:
+            self._log.debug("config changed, re-created camera", config=self.camera.state().config.summary)
             self._attach_listeners()
 
-        if (replaced and was_streaming) and self.camera.supports_streaming():
+        if self.camera.supports_streaming() and not self.camera.is_streaming():
+            self._log.info("starting stream...")
             self.camera.start_streaming()
+            self._log.info(f"streaming to {self.camera.state().stream_url}")
 
     def set_config(self, config: CameraConfig) -> None:
         settings = model_replace(self._settings, config=config)
