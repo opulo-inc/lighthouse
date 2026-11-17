@@ -9,15 +9,17 @@ import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import InitVar, dataclass, field
-from typing import Final
+from typing import Final, Literal
 
-from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO
+from glimmer import simulator
+from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO, cameraio
 from glimmer.common import lifespan, logging
 from glimmer.common.app_paths import AppPaths
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.common import wizard as wizardpkg
 from glimmer.machineio import IMachineIO
+from glimmer.machineio.lumen import find_lumen_serial_port
 from glimmer.machineio.lumen_machineio import LumenMachineIO, LumenMachineIOSettings
 from glimmer.pnp import PickAndPlace
 
@@ -98,6 +100,9 @@ class Services:
     wizards: Final[wizards.Service]
 
 
+log = logging.named("app")
+
+
 @dataclass(kw_only=True, repr=False, slots=True)
 class App:
     app_paths: Final[AppPaths] = field(
@@ -116,33 +121,35 @@ class App:
     pnp: PickAndPlace = field(init=False)
 
     on_state_changed: Final[Emitter[AppState]] = field(init=False, repr=False, default_factory=Emitter)
-    log: logging.Logger = field(init=False, default_factory=lambda: logging.named("app"))
 
     services: Services = field(init=False, repr=False)
 
     _state: AppState = field(init=False, repr=False, default_factory=AppState)
     _op_lock: Final[threading.RLock] = field(init=False, default_factory=threading.RLock, repr=False)
+    _simulator_instance: simulator.RunningInstance | None = field(
+        init=False, default_factory=simulator.get_running_instance, repr=False
+    )
 
     def __post_init__(
         self,
         machineio_creator: Callable[[LumenMachineIOSettings], IMachineIO],
         cameraio_creator,
     ):
-        self.log.debug(
+        log.debug(
             "initializing app",
             config_path=self.app_paths.config,
             state_path=self.app_paths.state,
         )
-        self.log.info("creating app services...")
+        log.info("creating app services...")
 
         with self._op_lock:
-            self.log.info("loading settings...")
+            log.info("loading settings...")
             settings_ = settings.Service(
                 path=self.app_paths.config / "settings.toml",
             )
             loaded_settings = settings_.get_full()
 
-            self.log.info("creating low-level services: machineio, cameraio, and pnp...")
+            log.info("creating low-level services: machineio, cameraio, and pnp...")
             self.machineio = machineio_creator(loaded_settings.machineio)
             self.cameraio = cameraio_creator(loaded_settings.cameraio)
             self.pnp = PickAndPlace(
@@ -156,7 +163,7 @@ class App:
                 pnp=self.pnp,
             )
 
-            self.log.info("creating high-level services...")
+            log.info("creating high-level services...")
             images = managed_images.Store(
                 root_path=self.app_paths.state / "images",
             )
@@ -336,7 +343,7 @@ class App:
                 setup_strip_feeder_wizard=setup_strip_feeder_wizard,
             )
 
-        self.log.success("created all services, ready to start")
+        log.success("created all services, ready to start")
 
     @contextmanager
     def context(self) -> Generator[Services]:
@@ -351,7 +358,7 @@ class App:
         self.on_state_changed.emit(state)
 
     def lifespan(self):
-        self.log.info("starting...")
+        log.info("starting...")
 
         with lifespan.Stack() as stack:
             stack.enter(lifespan.StartupShutdown(self.machineio))
@@ -361,19 +368,20 @@ class App:
             stack.enter(self.services.flight_report)
             stack.enter(self._job_persistence)
 
+            self._setup_low_level_services()
             self._setup_events()
             self._set_initial_mode()
 
-            self.log.success("startup complete")
+            log.success("startup complete")
 
             yield
 
-            self.log.info("shutting down...")
+            log.info("shutting down...")
 
-        self.log.success("shutdown complete")
+        log.success("shutdown complete")
 
     def _change_mode(self, new_mode: Mode):
-        self.log.info(f"changing mode to {new_mode}...")
+        log.info(f"changing mode to {new_mode}...")
         appstate = self.get_state()
         appstate.mode = new_mode
         self._set_state(appstate)
@@ -383,62 +391,83 @@ class App:
         def handle_preflight_wizard_done(preflight_: preflight.PreflightWizard):
             match preflight_.outcome:
                 case wizardpkg.Outcome.COMPLETED:
-                    self.log.info("preflight completed, starting flight...")
+                    log.info("preflight completed, starting flight...")
                     self._start_flight()
                 case wizardpkg.Outcome.CANCELLED:
-                    self.log.info("preflight cancelled, returning to edit job...")
+                    log.info("preflight cancelled, returning to edit job...")
                     self._change_mode(Mode.EDIT_JOB)
                 case wizardpkg.Outcome.NOT_DONE:
-                    self.log.warning("preflight unexpectedly wasn't done?")
+                    log.warning("preflight unexpectedly wasn't done?")
                     return
 
         def handle_wizard_done(wizard: wizardpkg.Wizard):
             with self.context() as svcs:
-                self.log.info(f"wizard {wizard.name} done")
+                log.info(f"wizard {wizard.name} done")
 
                 if (mode := self.get_state().mode) != Mode.WIZARD:
-                    self.log.warning(f"wizard done but not in wizard mode, current mode: {mode}")
+                    log.warning(f"wizard done but not in wizard mode, current mode: {mode}")
                     return
 
                 svcs.wizards.expect_is_current_and_done(wizard.name)
 
                 match wizard.name:
                     case WizardName.SETUP:
-                        self.log.info("setup wizard done")
+                        log.info("setup wizard done")
                         self._change_mode(Mode.EDIT_SETTINGS)
                     case WizardName.PREFLIGHT:
-                        self.log.info("preflight wizard done")
+                        log.info("preflight wizard done")
                         handle_preflight_wizard_done(wizard)
                     case WizardName.SETUP_PHOTON_FEEDER | WizardName.SETUP_STRIP_FEEDER:
-                        self.log.info("setup feeder wizard done")
+                        log.info("setup feeder wizard done")
                         self._change_mode(Mode.EDIT_JOB)
                     case unknown:
-                        self.log.warning(f"unknown wizard done: {unknown}")
+                        log.warning(f"unknown wizard done: {unknown}")
                         self._change_mode(Mode.EDIT_SETTINGS)
 
         self.services.wizards.on_wizard_done(handle_wizard_done)
+
+    def _setup_low_level_services(self):
+        with self.context() as svcs:
+            log.info("autoconfiguring devices...")
+            settings = svcs.settings.simplified()
+            has_sim = self._simulator_instance is not None
+
+            if has_sim or not settings.serial_port:
+                log.info("attempting to find serial port...")
+                settings.serial_port = self._find_serial_port()
+
+            if has_sim or not settings.top_camera_device:
+                log.info("attempting to find top camera...")
+                settings.top_camera_device = self._find_camera("top")
+
+            if has_sim or not settings.bottom_camera_device:
+                log.info("attempting to find bottom camera...")
+                settings.bottom_camera_device = self._find_camera("bottom")
+
+            log.info("applying settings to low-level services...")
+            svcs.settings.apply(settings)
 
     def _set_initial_mode(self):
         with self.context() as svcs:
             if svcs.settings.has_settings_file():
                 self._change_mode(Mode.MANAGE_PROJECTS)
             else:
-                self.log.warning("no settings file found, starting setup wizard...")
+                log.warning("no settings file found, starting setup wizard...")
                 self.start_setup_wizard()
 
     def _job_persistence(self):
         yield
         with self.context() as svcs:
             job = svcs.job.get()
-            self.log.info(f"saving project '{job.name}' before exiting...")
+            log.info(f"saving project '{job.name}' before exiting...")
             svcs.session.save()
 
     def reload_config(self):
-        self.log.info("reloading settings & job...")
+        log.info("reloading settings & job...")
         with self.context() as svcs:
             svcs.settings.reload_and_apply()
             svcs.session.reload()
-        self.log.success("done reloading")
+        log.success("done reloading")
 
     def edit_settings(self):
         """Moves the app into edit settings mode."""
@@ -448,6 +477,54 @@ class App:
             Mode.EDIT_JOB,
         )
         self._change_mode(Mode.EDIT_SETTINGS)
+
+    def autoconfigure_serial_port(self):
+        with self.context() as svcs:
+            settings = svcs.settings.simplified()
+            settings.serial_port = self._find_serial_port()
+            svcs.settings.apply(settings)
+
+    def _find_serial_port(self):
+        if sim := self._simulator_instance:
+            log.success(f"found running simulator with PID {sim.pid}, will use simulator port")
+            return sim.port
+
+        if port := find_lumen_serial_port():
+            log.success(f"found lumen motherboard at {port}")
+            return port
+
+        log.warn("no serial port found")
+        return None
+
+    def autoconfigure_camera(self, which: Literal["top", "bottom"]):
+        with self.context() as svcs:
+            settings = svcs.settings.simplified()
+
+            path = self._find_camera(which)
+
+            match which:
+                case "top":
+                    settings.top_camera_device = path
+                case "bottom":
+                    settings.bottom_camera_device = path
+
+            svcs.settings.apply(settings)
+
+    def _find_camera(self, which: Literal["top", "bottom"]):
+        if sim := self._simulator_instance:
+            log.success(f"found running simulator with PID {sim.pid}, will use simulator camera")
+            match which:
+                case "top":
+                    return sim.top_camera_url
+                case "bottom":
+                    return sim.boardview_camera_url
+
+        for device in cameraio.list_devices():
+            if which.lower() in device.name.lower():
+                log.success(f"found {which} camera at {device.path} : {device.name}")
+                return device.path
+        log.warn(f"could not find {which} camera")
+        return None
 
     def manage_projects(self):
         """Saves the current project and move the app back to manage projects mode."""
@@ -485,10 +562,10 @@ class App:
             svcs.wizards.start(svcs.setup_photon_feeder_wizard)
 
             if self.pnp.is_homed():
-                self.log.info("skipping mechanical home")
+                log.info("skipping mechanical home")
                 svcs.flows.mechanical_home.skip()
             if self.pnp.is_xy_calibrated():
-                self.log.info("skipping visual home")
+                log.info("skipping visual home")
                 svcs.flows.visual_home.skip()
 
             self._change_mode(Mode.WIZARD)
@@ -502,10 +579,10 @@ class App:
             svcs.wizards.start(svcs.setup_strip_feeder_wizard)
 
             if self.pnp.is_homed():
-                self.log.info("skipping mechanical home")
+                log.info("skipping mechanical home")
                 svcs.flows.mechanical_home.skip()
             if self.pnp.is_xy_calibrated():
-                self.log.info("skipping visual home")
+                log.info("skipping visual home")
                 svcs.flows.visual_home.skip()
 
             self._change_mode(Mode.WIZARD)
@@ -582,10 +659,10 @@ class App:
                 msg = "cannot exit flight if flight is not done"
                 raise InvalidStateError(msg)
 
-            self.log.info("exiting flight, saving report")
+            log.info("exiting flight, saving report")
 
             svcs.flight_report.finish()
 
-            self.log.info("report saved, returning to edit job...")
+            log.info("report saved, returning to edit job...")
 
             self._change_mode(Mode.EDIT_JOB)
