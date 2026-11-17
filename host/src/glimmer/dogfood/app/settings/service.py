@@ -40,11 +40,11 @@ class Service:
 
     @contextmanager
     def _mut(self):
-        def notify():
-            self.on_changed.emit(self._state)
+        yield self._state
+        self.notify()
 
-        yield self._state, notify
-        notify()
+    def notify(self):
+        self.on_changed.emit(self._state)
 
     # Simplified methods
 
@@ -57,17 +57,23 @@ class Service:
     def save(self, simplified: SimplifiedSettings) -> SettingsState:
         """Saves but does not immediately apply settings"""
 
-        with self._mut() as (state, _):
+        with self._mut() as state:
             full = state.update_from_simplified(simplified)
             self.save_full(full)
 
         return self._state
 
+    def apply(self, simplified: SimplifiedSettings) -> Result[SimplifiedSettings, CapturedException]:
+        with self._mut() as state:
+            full = state.update_from_simplified(simplified)
+            apply_result = self.apply_full(full)
+            return map_ok(apply_result, lambda _: state.simplified)
+
     def save_and_apply(self, simplified: SimplifiedSettings) -> Result[SimplifiedSettings, CapturedException]:
         """Saves and applies changed settings"""
-        state = self.save(simplified)
-        result = self.save_and_apply_full(state.full)
-        return map_ok(result, lambda _: self.get().simplified)
+        self.save(simplified)
+        result = self.save_and_apply_full(self._state.full)
+        return map_ok(result, lambda _: self._state.simplified)
 
     def reload_and_apply(self) -> ApplyResult:
         full = self.load_full() or self._state.full
@@ -84,7 +90,7 @@ class Service:
     # TODO: Eventually these should be removed when services no longer need them.
 
     def load_full(self) -> FullSettings | None:
-        with self._mut() as (state, _), suppress(store.DoesNotExistError):
+        with self._mut() as state, suppress(store.DoesNotExistError):
             state.full = self._file_store.get()
             return state.full
         return None
@@ -95,19 +101,19 @@ class Service:
         return FullSettings()
 
     def save_full(self, settings: FullSettings):
-        with self._mut() as (state, _):
+        with self._mut() as state:
             self._file_store.save(settings)
             state.full = settings
         return settings
 
-    def save_and_apply_full(self, settings: FullSettings) -> ApplyResult:
-        with self._mut() as (state, notify):
-            full = self.save_full(settings)
-            full, actions = state.start_apply()
-
-            notify()
-
-            apply_result = self.applier(full, actions)
+    def apply_full(self, settings: FullSettings) -> ApplyResult:
+        with self._mut() as state:
+            state.full = settings
+            actions = state.start_apply()
+            apply_result = self.applier(settings, actions)
             result = state.finish_apply(apply_result)
+            return result
 
-        return result
+    def save_and_apply_full(self, settings: FullSettings) -> ApplyResult:
+        self.save_full(settings)
+        return self.apply_full(settings)

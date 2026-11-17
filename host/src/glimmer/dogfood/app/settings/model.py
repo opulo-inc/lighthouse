@@ -198,7 +198,15 @@ class SimplifiedSettings:
         settings.homing_fiducial_margin = self.homing_fiducial_margin
         settings.pnp.nozzles["left"].offset = self.left_nozzle_offset
         settings.pnp.nozzles["right"].offset = self.right_nozzle_offset
+
+        if (device := self.top_camera_device) is not None:
+            if device.startswith("http"):
+                settings.cameraio.top.config.type = "external"
+            else:
+                settings.cameraio.top.config.type = "ustreamer"
+
         settings.cameraio.top.config.device = self.top_camera_device
+
         settings.cameraio.top.transforms.rotate = self.top_camera_rotation
         settings.cameraio.top.transforms.flip_horizontal = self.top_camera_flip_horizontal
         settings.cameraio.top.transforms.flip_vertical = self.top_camera_flip_vertical
@@ -212,6 +220,13 @@ class SimplifiedSettings:
         settings.pnp.top_camera.settle_time = self.top_camera_settle_time
         settings.pnp.top_camera.focal_plane_z = self.top_camera_focal_z
         settings.machineio.motion.default_top_light = self.top_camera_light
+
+        if (device := self.bottom_camera_device) is not None:
+            if device.startswith("http"):
+                settings.cameraio.bottom.config.type = "external"
+            else:
+                settings.cameraio.bottom.config.type = "ustreamer"
+
         settings.cameraio.bottom.config.device = self.bottom_camera_device
         settings.cameraio.bottom.transforms.rotate = self.bottom_camera_rotation
         settings.cameraio.bottom.transforms.flip_horizontal = self.bottom_camera_flip_horizontal
@@ -282,11 +297,11 @@ class SettingsState:
             self.pending_apply_actions |= actions
         return self.pending_apply_actions
 
-    def start_apply(self):
+    def start_apply(self) -> ApplyActions:
         self.apply_result = None
         if self.pending_apply_actions is None:
             self.pending_apply_actions = ApplyActions.all()
-        return self.full, self.pending_apply_actions
+        return self.pending_apply_actions
 
     def finish_apply(self, result: Result[None, ExceptionGroup]) -> ApplyResult:
         actions = self.pending_apply_actions or ApplyActions.all()
