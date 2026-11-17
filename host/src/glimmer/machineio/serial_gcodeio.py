@@ -72,7 +72,7 @@ class SerialGCodeIO(IGCodeIO):
 
         except (SerialException, OSError, RuntimeError) as err:
             self._log.error(f"could not connect to {port}", error=err)
-            self._update_state(connected=False, port=port, error=err)
+            self._update_state(connected=False, port=port, error=CapturedException.create(err))
             msg = f"could not connected to {port}"
             raise FatalError(msg) from err
 
