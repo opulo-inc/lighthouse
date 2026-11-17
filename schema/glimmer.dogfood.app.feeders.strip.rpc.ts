@@ -32,7 +32,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:69 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:74 */
 export interface StripFeeder {
     type: "strip";
     name: string;
@@ -58,13 +58,13 @@ export interface StripFeeder {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:92 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:97 */
 export interface StripFeedersList {
     feeders: StripFeeder[];
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:96 */
+/** Defined in host/src/glimmer/dogfood/app/feeders/strip/rpc.py:101 */
 export interface StripFeedersMap {
     feeders: Record<string, StripFeeder>;
 }

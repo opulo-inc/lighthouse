@@ -6,7 +6,7 @@
  */
 
 
-/** Defined in host/src/glimmer/dogfood/app/preflight/boards/model.py:126 */
+/** Defined in host/src/glimmer/dogfood/app/preflight/boards/model.py:128 */
 export type BoardState =
     | 'initial'
     | 'checking_fiducials'
