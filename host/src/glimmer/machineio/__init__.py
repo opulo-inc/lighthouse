@@ -5,6 +5,7 @@
 from .gcode import Command, encode, parse, parse_position_report
 from .gcodeio import CommandError, FatalError, GCodeIOError, GCodeIOState, GCodeIOStub, IGCodeIO, NotConnectedError
 from .i2cio import II2CIO, I2CError, I2CIOStub
+from .lumen import find_lumen_serial_port
 from .lumen_machineio import LumenMachineIO
 from .lumen_motion_controller import LumenMotionController
 from .machineio import IMachineIO, MachineIOStub
@@ -64,6 +65,7 @@ __all__ = [
     "RS485WriteError",
     "SerialGCodeIO",
     "encode",
+    "find_lumen_serial_port",
     "parse",
     "parse_position_report",
 ]
