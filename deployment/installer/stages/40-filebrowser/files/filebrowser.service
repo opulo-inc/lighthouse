@@ -8,8 +8,8 @@ After=filebrowser-helper.service
 AssertPathIsDirectory=%h/.config/filebrowser
 AssertFileExists=%h/.config/filebrowser/config.yaml
 AssertPathIsDirectory=%h/.local/state/filebrowser
-AssertPathIsDirectory=%h/.config/glimmer/dogfood
-AssertPathIsDirectory=%h/.local/state/glimmer/dogfood
+AssertPathIsDirectory=%h/.config/glimmer
+AssertPathIsDirectory=%h/.local/state/glimmer
 AssertFileIsExecutable=%h/.local/bin/filebrowser
 
 [Service]
@@ -33,8 +33,8 @@ BindPaths=%h/.local/state/filebrowser:/opt/filebrowser/state
 BindPaths=%h/.local/bin/filebrowser:/opt/filebrowser/filebrowser
 
 # We also use bind mounts to put the files we want editable under /run, since filebrowser doesn't like symlinks.
-BindPaths=%h/.config/glimmer/dogfood:/opt/filebrowser/files/config
-BindPaths=%h/.local/state/glimmer/dogfood:/opt/filebrowser/files/state
+BindPaths=%h/.config/glimmer:/opt/filebrowser/files/config
+BindPaths=%h/.local/state/glimmer:/opt/filebrowser/files/state
 
 # Allow oomd to preferentially kill this service when under memory pressure,
 # as it shouldn't need to persist anything.
