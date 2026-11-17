@@ -26,6 +26,12 @@ export const actions = {
     async editSettings() {
         return await mutate("edit_settings");
     },
+    async autoconfigureSerialPort() {
+        return await mutate("autoconfigure_serial_port");
+    },
+    async autoconfigureCamera(which: "top" | "bottom") {
+        return await mutate("autoconfigure_camera", { which });
+    },
     async startSetupWizard() {
         return await mutate("start_setup_wizard");
     },

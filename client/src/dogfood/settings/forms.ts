@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { actions as appActions } from "@glimmer/dogfood/stores/app";
 import "@glimmer/elements";
 import { html } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
@@ -18,13 +19,12 @@ export const Templates = {
         const { isInitial } = options;
         return html`<gl-field
                 label="Serial port"
-                caption=${isInitial
-                    ? "Set during previous steps"
-                    : "Full path to the serial port device, leave blank for auto-detection"}>
+                caption="Full path to the serial port device, use auto to attempt to find it automatically.">
                 <gl-text-input
                     name="serial_port"
                     value="${settings.serial_port ?? ""}"
                     ?readonly=${isInitial}></gl-text-input>
+                <gl-button @--button-click=${appActions.autoconfigureSerialPort} ?disabled=${isInitial}>Auto</gl-button>
             </gl-field>
             <gl-field label="Axis limits">
                 <gl-field horizontal label="Low"> ${xyzField(settings.axes_limits_low, "axes_limits_low")} </gl-field>
@@ -113,6 +113,8 @@ export const Templates = {
                 caption="Used by machine vision to detect the homing fiducial">
                 <gl-slider
                     step="0.01"
+                    min="0"
+                    max="1"
                     name="homing_fiducial_light_sensitivity"
                     value=${settings.homing_fiducial_light_sensitivity ?? 0}></gl-slider>
             </gl-field>
@@ -134,15 +136,16 @@ export const Templates = {
     topCameraFields(settings: SimplifiedSettings, options: { isInitial?: boolean } = {}) {
         const { isInitial } = options;
         return html` <df-cameras show-top></df-cameras>
-            <gl-field
-                label="Device"
-                caption=${isInitial
-                    ? "Set during previous steps"
-                    : "Full path to the camera device, leave blank for auto-detection"}>
+            <gl-field label="Device" caption="Full path to the camera device, use auto to try to find it automatically">
                 <gl-text-input
                     name="top_camera_device"
                     value="${settings.top_camera_device ?? ""}"
                     ?readonly=${isInitial}></gl-text-input>
+                <gl-button
+                    @--button-click=${async () => await appActions.autoconfigureCamera("top")}
+                    ?disabled=${isInitial}>
+                    Auto
+                </gl-button>
             </gl-field>
             <gl-field label="Rotation">
                 <gl-combobox name="top_camera_rotation" value=${settings.top_camera_rotation ?? 0}>
@@ -237,15 +240,16 @@ export const Templates = {
     bottomCameraFields(settings: SimplifiedSettings, options: { isInitial?: boolean } = {}) {
         const { isInitial } = options;
         return html` <df-cameras show-bottom></df-cameras>
-            <gl-field
-                label="Device"
-                caption=${isInitial
-                    ? "Set during previous steps"
-                    : "Full path to the camera device, leave blank for auto-detection"}>
+            <gl-field label="Device" caption="Full path to the camera device, use auto to try to find it automatically">
                 <gl-text-input
                     name="bottom_camera_device"
                     value="${settings.bottom_camera_device ?? ""}"
                     ?readonly=${isInitial}></gl-text-input>
+                <gl-button
+                    @--button-click=${async () => await appActions.autoconfigureCamera("top")}
+                    ?disabled=${isInitial}>
+                    Auto
+                </gl-button>
             </gl-field>
             <gl-field label="Rotation">
                 <gl-combobox name="bottom_camera_rotation" value=${settings.bottom_camera_rotation ?? 0}>
