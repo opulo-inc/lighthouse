@@ -174,7 +174,7 @@ class Service:
         self.machine.confirm_secondary_nozzle_offset(confirmed_offset)
 
         settings = self.settings.simplified()
-        settings.left_nozzle_offset = confirmed_offset.xy
+        settings.right_nozzle_offset = confirmed_offset.xy
         self.settings.save(settings)
 
     def skip(self) -> Flow:

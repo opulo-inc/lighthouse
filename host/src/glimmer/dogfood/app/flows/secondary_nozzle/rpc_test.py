@@ -119,7 +119,7 @@ async def test_basic_flow(
 
     # Check saved calibration
     settings = settings_service.simplified()
-    assert settings.left_nozzle_offset == INITIAL_OFFSET.xy, "should've saved the nozzle offset to calibration"
+    assert settings.right_nozzle_offset == INITIAL_OFFSET.xy, "should've saved the nozzle offset to calibration"
 
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Flow), key=lambda c: c.state))
@@ -183,4 +183,4 @@ async def test_measure_fail_and_manual_flow(
     )
 
     settings = settings_service.simplified()
-    assert settings.left_nozzle_offset == check.offset.xy, "should've saved the nozzle offset to calibration"
+    assert settings.right_nozzle_offset == check.offset.xy, "should've saved the nozzle offset to calibration"
