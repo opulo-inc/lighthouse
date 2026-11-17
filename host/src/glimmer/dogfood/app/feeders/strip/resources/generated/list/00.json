@@ -21,7 +21,10 @@
       "initial_part_rotation": 0,
       "nozzle": "left",
       "rotation_in_tape": 0,
+      "mode": "strip",
       "step_distance": null,
+      "major_step_distance": null,
+      "stride": 0,
       "total": 0,
       "count": 0
     },
@@ -46,7 +49,10 @@
       "initial_part_rotation": 0,
       "nozzle": "left",
       "rotation_in_tape": 0,
+      "mode": "strip",
       "step_distance": null,
+      "major_step_distance": null,
+      "stride": 0,
       "total": 0,
       "count": 0
     }

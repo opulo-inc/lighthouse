@@ -25,7 +25,6 @@
       0.0,
       0.0
     ],
-    "staging_plate_z": -5.0,
     "workplane_z": 5.0,
     "pick_dwell_time": 0.2,
     "place_dwell_time": 0.2,
@@ -45,6 +44,9 @@
       0.0,
       0.0
     ],
+    "homing_fiducial_light_sensitivity": 0.5,
+    "homing_fiducial_diameter": 1.0,
+    "homing_fiducial_margin": 0.25,
     "top_camera_device": null,
     "top_camera_rotation": 0.0,
     "top_camera_flip_horizontal": false,
