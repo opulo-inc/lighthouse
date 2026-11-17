@@ -107,6 +107,28 @@ export const Templates = {
                 label="Homing fiducial nominal position"
                 caption="After visually homing, this is the 'true' calibrated position. Changing this invalidates positions of other items, like the bottom camera and feeders.">
                 ${xyField(settings.nominal_homing_fiducial_position, "nominal_homing_fiducial_position")}
+            </gl-field>
+            <gl-field
+                label="Homing fiducial light sensitivity"
+                caption="Used by machine vision to detect the homing fiducial">
+                <gl-slider
+                    step="0.01"
+                    name="homing_fiducial_light_sensitivity"
+                    value=${settings.homing_fiducial_light_sensitivity ?? 0}></gl-slider>
+            </gl-field>
+            <gl-field label="Homing fiducial diameter" caption="Used by machine vision to detect the homing fiducial">
+                <gl-text-input
+                    type="number"
+                    step="0.01"
+                    name="homing_fiducial_diameter"
+                    value=${settings.homing_fiducial_diameter ?? 1}></gl-text-input>
+            </gl-field>
+            <gl-field label="Homing fiducial margin" caption="Used by machine vision to detect the homing fiducial">
+                <gl-text-input
+                    type="number"
+                    step="0.01"
+                    name="homing_fiducial_margin"
+                    value=${settings.homing_fiducial_margin ?? 0.25}></gl-text-input>
             </gl-field>`;
     },
     topCameraFields(settings: SimplifiedSettings, options: { isInitial?: boolean } = {}) {
@@ -289,8 +311,7 @@ export const Templates = {
                 label="Pixels per mm"
                 caption=${isInitial
                     ? "Will be calibrated during the next steps"
-                    : "Can be calibrated using machine setup"}
-                >>
+                    : "Can be calibrated using machine setup"}>
                 <gl-text-input
                     type="number"
                     step="0.001"
@@ -318,8 +339,8 @@ export const Templates = {
                 label="Bottom camera position"
                 caption=${isInitial
                     ? "Will be calibrated during the next steps"
-                    : "Can be calibrated using machine setup"}
-                >> ${xyField(settings.bottom_camera_position, "bottom_camera_position")}
+                    : "Can be calibrated using machine setup"}>
+                ${xyField(settings.bottom_camera_position, "bottom_camera_position")}
             </gl-field>
             <gl-field label="Light" class="is-color">
                 ${rgbwField(settings.bottom_camera_light ?? null, "bottom_camera_light")}

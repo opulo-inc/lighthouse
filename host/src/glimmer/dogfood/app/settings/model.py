@@ -27,6 +27,9 @@ class FullSettings:
     machineio: LumenMachineIOSettings = field(default_factory=LumenMachineIOSettings)
 
     homing_fiducial_hunt_position: Vec2 = field(default_factory=Vec2)
+    homing_fiducial_light_sensitivity: float = field(default=0.5)
+    homing_fiducial_diameter: float = field(default=1.0)
+    homing_fiducial_margin: float = field(default=0.25)
 
 
 @dataclass(kw_only=True, slots=True)
@@ -52,6 +55,9 @@ class SimplifiedSettings:
     nominal_homing_fiducial_position: Vec2
     # This is the uncalibrated starting position for finding the homing fiducial.
     homing_fiducial_hunt_position: Vec2
+    homing_fiducial_light_sensitivity: float
+    homing_fiducial_diameter: float
+    homing_fiducial_margin: float
 
     # Camera configuration
     top_camera_device: str | None = None
@@ -105,6 +111,9 @@ class SimplifiedSettings:
             place_dwell_time=settings.pnp.place_dwell_time,
             nominal_homing_fiducial_position=settings.pnp.homing_fiducial_position,
             homing_fiducial_hunt_position=settings.homing_fiducial_hunt_position,
+            homing_fiducial_light_sensitivity=settings.homing_fiducial_light_sensitivity,
+            homing_fiducial_diameter=settings.homing_fiducial_diameter,
+            homing_fiducial_margin=settings.homing_fiducial_margin,
             left_nozzle_offset=settings.pnp.nozzles["left"].offset,
             right_nozzle_offset=settings.pnp.nozzles["right"].offset,
             top_camera_device=settings.cameraio.top.config.device,
@@ -184,6 +193,9 @@ class SimplifiedSettings:
         settings.pnp.place_dwell_time = self.place_dwell_time
         settings.pnp.homing_fiducial_position = self.nominal_homing_fiducial_position
         settings.homing_fiducial_hunt_position = self.homing_fiducial_hunt_position
+        settings.homing_fiducial_light_sensitivity = self.homing_fiducial_light_sensitivity
+        settings.homing_fiducial_diameter = self.homing_fiducial_diameter
+        settings.homing_fiducial_margin = self.homing_fiducial_margin
         settings.pnp.nozzles["left"].offset = self.left_nozzle_offset
         settings.pnp.nozzles["right"].offset = self.right_nozzle_offset
         settings.cameraio.top.config.device = self.top_camera_device

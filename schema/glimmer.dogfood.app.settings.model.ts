@@ -28,7 +28,7 @@ export type {
 };
 
 
-/** Defined in host/src/glimmer/dogfood/app/settings/model.py:32 */
+/** Defined in host/src/glimmer/dogfood/app/settings/model.py:35 */
 export interface SimplifiedSettings {
     serial_port: string | null;
     axes_limits_low: Vec3;
@@ -45,6 +45,9 @@ export interface SimplifiedSettings {
     right_nozzle_offset: Vec2;
     nominal_homing_fiducial_position: Vec2;
     homing_fiducial_hunt_position: Vec2;
+    homing_fiducial_light_sensitivity: number;
+    homing_fiducial_diameter: number;
+    homing_fiducial_margin: number;
     top_camera_device: string | null;
     top_camera_rotation: number;
     top_camera_flip_horizontal: boolean;
@@ -77,7 +80,7 @@ export interface SimplifiedSettings {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/settings/model.py:222 */
+/** Defined in host/src/glimmer/dogfood/app/settings/model.py:234 */
 export interface ApplyActions {
     restart_machineio: boolean;
     update_machineio: boolean;

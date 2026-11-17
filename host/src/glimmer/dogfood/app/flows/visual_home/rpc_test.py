@@ -84,6 +84,7 @@ async def test_basic_flow(
     client: rpc.TestClient,
     machine: IMachine,
     generated_output: GeneratedOutputFixture,
+    settings_service: settingspkg.Service,
 ):
     # Runs through the typical workflow where visual home is required and just requires a single, successful measurement
     # to finish
@@ -112,6 +113,13 @@ async def test_basic_flow(
     assert flow.state == "done", "should be done after confirming measured"
     assert flow.was_manual is False
     assert flow.outcome == "completed"
+
+    # Check saved settings
+    settings = settings_service.simplified()
+    assert settings.homing_fiducial_hunt_position == (42, 24), "should have saved the measured position"
+    assert settings.homing_fiducial_light_sensitivity == flow.options.light_sensitivity
+    assert settings.homing_fiducial_diameter == flow.options.diameter
+    assert settings.homing_fiducial_margin == flow.options.margin
 
     # Check notifications
     notified = list(unique_justseen(client.notifications.of_type(type=Flow), key=lambda c: c.state))

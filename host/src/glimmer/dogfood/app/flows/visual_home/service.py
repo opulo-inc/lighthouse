@@ -50,6 +50,7 @@ class Service:
     def start(self) -> Flow:
         with self._mut() as flow:
             settings = self.settings.simplified()
+
             rough_position = settings.homing_fiducial_hunt_position
             is_homed = self.machine.is_visually_homed()
 
@@ -57,6 +58,11 @@ class Service:
             flow.is_optional = is_homed
             flow.initial_position = rough_position
             flow.position = rough_position
+            flow.options = measurement.FiducialOptions(
+                light_sensitivity=settings.homing_fiducial_light_sensitivity,
+                diameter=settings.homing_fiducial_diameter,
+                margin=settings.homing_fiducial_margin,
+            )
 
             return flow
 
@@ -135,6 +141,18 @@ class Service:
             flow.options = options
             return flow
 
+    def _save_changes(self, flow: Flow):
+        settings = self.settings.simplified()
+
+        settings.homing_fiducial_hunt_position = flow.position
+        settings.homing_fiducial_light_sensitivity = flow.options.light_sensitivity
+        settings.homing_fiducial_diameter = flow.options.diameter
+        settings.homing_fiducial_margin = flow.options.margin
+
+        self.settings.save(settings)
+
+        self.machine.confirm_visual_home_position(flow.position)
+
     def confirm_measured(self) -> Flow:
         with self._mut() as flow:
             flow.state = flow.state.transition(
@@ -147,15 +165,8 @@ class Service:
             )
             flow.was_manual = False
             flow.outcome = StepOutcome.COMPLETED
+            self._save_changes(flow)
 
-            confirmed_position = flow.position
-
-            # save the changed hunt position
-            settings = self.settings.simplified()
-            settings.homing_fiducial_hunt_position = confirmed_position
-            self.settings.save(settings)
-
-        self.machine.confirm_visual_home_position(confirmed_position)
         self.on_done.emit(flow)
 
         return flow
@@ -168,15 +179,8 @@ class Service:
             )
             flow.was_manual = True
             flow.outcome = StepOutcome.COMPLETED
+            self._save_changes(flow)
 
-            confirmed_position = flow.position
-
-            # save the changed hunt position
-            settings = self.settings.simplified()
-            settings.homing_fiducial_hunt_position = confirmed_position
-            self.settings.save(settings)
-
-        self.machine.confirm_visual_home_position(confirmed_position)
         self.on_done.emit(flow)
 
         return flow
