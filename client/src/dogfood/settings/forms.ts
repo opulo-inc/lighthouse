@@ -68,16 +68,6 @@ export const Templates = {
                     step="0.001"
                     suffix="mm"></gl-text-input>
             </gl-field>
-            <gl-field
-                label="Staging plate Z"
-                caption="Z-height of the staging plate, below the workplane, typically -5mm">
-                <gl-text-input
-                    name="staging_plate_z"
-                    value=${Formatters.mm(settings.staging_plate_z)}
-                    type="number"
-                    step="0.001"
-                    suffix="mm"></gl-text-input>
-            </gl-field>
             <gl-field label="Pick dwell time">
                 <gl-text-input
                     name="pick_dwell_time"

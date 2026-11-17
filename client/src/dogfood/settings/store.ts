@@ -22,7 +22,6 @@ const { store, query, mutate, isBusy, isMutating } = create<SettingsState>("sett
         safe_z: 0,
         park_position: [0, 0],
         discard_position: [0, 0],
-        staging_plate_z: 0,
         workplane_z: 0,
         pick_dwell_time: 0,
         place_dwell_time: 0,

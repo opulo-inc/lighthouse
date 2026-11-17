@@ -38,7 +38,6 @@ export interface SimplifiedSettings {
     safe_z: number;
     park_position: Vec2;
     discard_position: Vec2;
-    staging_plate_z: number;
     workplane_z: number;
     pick_dwell_time: number;
     place_dwell_time: number;
@@ -78,7 +77,7 @@ export interface SimplifiedSettings {
 }
 
 
-/** Defined in host/src/glimmer/dogfood/app/settings/model.py:225 */
+/** Defined in host/src/glimmer/dogfood/app/settings/model.py:222 */
 export interface ApplyActions {
     restart_machineio: boolean;
     update_machineio: boolean;

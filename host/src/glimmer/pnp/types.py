@@ -64,7 +64,6 @@ class PickAndPlaceSettings(pydantic.BaseModel):
     park_position: Vec2 = Vec2(218, 400)
     homing_fiducial_position: Vec2 = Vec2(218, 187)
     discard_position: Vec2 = Vec2()
-    staging_plate_z: float = -5
     workplane_z: float = 5
     top_camera: CameraSettings = pydantic.Field(default_factory=CameraSettings.create_default_top)
     bottom_camera: CameraSettings = pydantic.Field(default_factory=CameraSettings.create_default_bottom)

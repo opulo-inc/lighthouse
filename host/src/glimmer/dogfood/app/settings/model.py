@@ -40,7 +40,6 @@ class SimplifiedSettings:
     safe_z: float
     park_position: Vec2
     discard_position: Vec2
-    staging_plate_z: float
     workplane_z: float
     pick_dwell_time: float
     place_dwell_time: float
@@ -101,7 +100,6 @@ class SimplifiedSettings:
             safe_z=settings.machineio.motion.safe_z,
             park_position=settings.pnp.park_position,
             discard_position=settings.pnp.discard_position,
-            staging_plate_z=settings.pnp.staging_plate_z,
             workplane_z=settings.pnp.workplane_z,
             pick_dwell_time=settings.pnp.pick_dwell_time,
             place_dwell_time=settings.pnp.place_dwell_time,
@@ -181,7 +179,6 @@ class SimplifiedSettings:
         settings.machineio.motion.safe_z = self.safe_z
         settings.pnp.park_position = self.park_position
         settings.pnp.discard_position = self.discard_position
-        settings.pnp.staging_plate_z = self.staging_plate_z
         settings.pnp.workplane_z = self.workplane_z
         settings.pnp.pick_dwell_time = self.pick_dwell_time
         settings.pnp.place_dwell_time = self.place_dwell_time
