@@ -11,7 +11,7 @@ from pathlib import Path
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.result import Err, Ok, Result
 from glimmer.dogfood.app.feeders import PhotonFeeder
-from glimmer.dogfood.app.job.models import Board, Job, Part, Placement
+from glimmer.dogfood.app.job.models import Board, Fiducial, Job, Part, Placement
 
 from .model import Project
 
@@ -66,18 +66,29 @@ def _import(name: str, reader: io.TextIOBase) -> Result[Project, ImportError]:
         ref, val, package, posx, posy, rot, _ = values
 
         try:
+            position = Vec2(float(posx), float(posy))
+            rotation = Angle(degrees=float(rot))
+        except ValueError as e:
+            msg = f"could not parse line {n}: {line.strip()}: {e!s}"
+            return Err(ImportError(msg))
+
+        if ref.lower().startswith("fid"):
+            Fiducial(
+                board=board,
+                name=ref,
+                position=position,
+            )
+
+        else:
             Placement(
                 board=board,
                 name=ref,
                 part=f"{package}_{val}",
-                position=Vec2(float(posx), float(posy)),
-                rotation=Angle(degrees=float(rot)),
+                position=position,
+                rotation=rotation,
                 value=val,
                 package=package,
             )
-        except ValueError as e:
-            msg = f"could not parse line {n}: {line.strip()}: {e!s}"
-            return Err(ImportError(msg))
 
     if len(board.placements) == 0:
         return Err(ImportError("no placements found"))

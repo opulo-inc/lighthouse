@@ -18,9 +18,10 @@ def test_import_ring_light():
     assert len(job.boards) == 1
     board = job.boards["ringlight-top-board"]
 
-    assert len(board.placements) == 22
-    assert len(job.parts) == 5
-    assert len(sess.feeders) == 5
+    assert len(board.placements) == 19
+    assert len(board.fiducials) == 3
+    assert len(job.parts) == 4
+    assert len(sess.feeders) == 4
 
     expected_placements = (
         ("C1", "100nF", "C_0805_2012Metric", 15.0985, 35.5456, -90.0000),
@@ -40,9 +41,6 @@ def test_import_ring_light():
         ("D6", "WS2812B", "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm", 30.6066, 9.3934, -135.0000),
         ("D7", "WS2812B", "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm", 35.0000, 20.0000, -90.0000),
         ("D8", "WS2812B", "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm", 30.6066, 30.6066, -45.0000),
-        ("FID1", "Fiducial", "Fiducial_1mm_Mask2mm", 15.7500, 31.0000, 0.0000),
-        ("FID2", "Fiducial", "Fiducial_1mm_Mask2mm", 9.2500, 15.2500, 0.0000),
-        ("FID3", "Fiducial", "Fiducial_1mm_Mask2mm", 31.0000, 15.4000, 0.0000),
         ("R1", "330R", "R_0805_2012Metric", 25.3000, 36.3000, 180.0000),
         ("U1", "74AHCT1G32", "SOT-353_SC-70-5", 25.1000, 33.7000, 180.0000),
     )
@@ -55,10 +53,20 @@ def test_import_ring_light():
         assert placement.position.y == y
         assert placement.rotation.degrees == r
 
+    expected_fiducials = (
+        ("FID1", 15.7500, 31.0000),
+        ("FID2", 9.2500, 15.2500),
+        ("FID3", 31.0000, 15.4000),
+    )
+    for ref, x, y in expected_fiducials:
+        fiducial = board.fiducials[ref]
+        assert fiducial.name == ref
+        assert fiducial.position.x == x
+        assert fiducial.position.y == y
+
     expected_parts = (
         "C_0805_2012Metric_100nF",
         "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm_WS2812B",
-        "Fiducial_1mm_Mask2mm_Fiducial",
         "R_0805_2012Metric_330R",
         "SOT-353_SC-70-5_74AHCT1G32",
     )
