@@ -41,11 +41,7 @@ class _Headless extends GlimmerElement {
 }
 
 @element
-export class GlTabGroup extends HasSingleSelection(
-    GlimmerElement,
-    { role: "generic", itemRole: "tab" },
-    { direction: "horizontal", activation: "automatic" },
-) {
+export class GlTabGroup extends HasSingleSelection(GlimmerElement, { role: "generic", itemRole: "tab", noKbd: true }) {
     static override styles = [
         css`
             :host {

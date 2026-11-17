@@ -60,6 +60,7 @@ export type SelectionControllerOptions = {
     multiple: boolean;
     role: string;
     itemRole: string;
+    noKbd: boolean;
 };
 
 /**
@@ -72,6 +73,7 @@ export class SelectionController implements ReactiveController {
         multiple: false,
         role: "listbox",
         itemRole: "option",
+        noKbd: false,
     };
 
     constructor(
@@ -83,10 +85,12 @@ export class SelectionController implements ReactiveController {
 
         _host.addController(this);
 
-        _host.keyboardNavigationController ??= new KeyboardNavigationController(_host, {
-            ...kbdOptions,
-            elements: () => [...this.items],
-        });
+        if (!this._options.noKbd) {
+            _host.keyboardNavigationController ??= new KeyboardNavigationController(_host, {
+                ...kbdOptions,
+                elements: () => [...this.items],
+            });
+        }
     }
 
     hostConnected() {
@@ -203,7 +207,10 @@ export class SelectionController implements ReactiveController {
             item.selected = !item.selected;
         }
 
-        this._host.keyboardNavigationController.current = item;
+        const kbd = this._host.keyboardNavigationController;
+        if (kbd) {
+            kbd.current = item;
+        }
 
         this._onChange();
     };
