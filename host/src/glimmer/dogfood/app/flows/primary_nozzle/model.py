@@ -54,7 +54,7 @@ class Flow:
 
     @property
     def initial_position(self):
-        return self.reference_position - self.initial_offset
+        return self.reference_position - self.initial_offset + Vec3(0, 0, 5)
 
     def start_moving_to_reference(self) -> Vec3:
         self.state = State.MOVING_TO_REFERENCE

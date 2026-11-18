@@ -22,7 +22,7 @@ from .service import Service
 
 REFERENCE_POSITION = Vec3(10, 20, 5)
 INITIAL_OFFSET = Vec3(1, -1, 0)
-INITIAL_POSITION = REFERENCE_POSITION - INITIAL_OFFSET
+INITIAL_POSITION = (REFERENCE_POSITION - INITIAL_OFFSET) + Vec3(0, 0, 5)
 
 
 @pytest.fixture
@@ -100,6 +100,7 @@ async def test_basic_flow(
     # Check calibration
     settings = settings_service.simplified()
     assert settings.left_nozzle_offset == expected_offset.xy
+    assert settings.workplane_z == new_position.z
 
     # Check notifications
     notified = list(client.notifications.of_type(type=Flow))

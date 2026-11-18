@@ -92,6 +92,7 @@ class Service:
 
             settings = self.settings.simplified()
             settings.left_nozzle_offset = flow.offset.xy
+            settings.workplane_z = flow.position.z
             self.settings.save(settings)
 
             self.machine.confirm_primary_nozzle_offset(flow.offset)

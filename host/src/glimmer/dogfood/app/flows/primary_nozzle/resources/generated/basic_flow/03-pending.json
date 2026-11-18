@@ -14,17 +14,17 @@
   "position": [
     9.0,
     21.0,
-    5.0
+    10.0
   ],
   "initial_position": [
     9.0,
     21.0,
-    5.0
+    10.0
   ],
   "offset": [
     1.0,
     -1.0,
-    0.0
+    -5.0
   ],
   "outcome": "not_done"
 }

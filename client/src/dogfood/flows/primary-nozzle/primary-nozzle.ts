@@ -59,8 +59,9 @@ export class PfPrimaryNozzle extends GlimmerElement {
             initial: html`<p>initializing...</p>`,
             started: [
                 html`<p>
-                    Ready to check the primary nozzle offset. Ensure that the machine is clear and click continue to
-                    move the <code>${name}</code> nozzle to the homing fiducial, or skip to use the current offset.
+                    Ready to check the primary nozzle offset & workplane Z. Ensure that the machine is clear and click
+                    continue to move the <code>${name}</code> nozzle to the homing fiducial, or skip to use the current
+                    offset.
                 </p>`,
                 html`<gl-center>
                     <gl-panel label="Primary nozzle">
@@ -95,9 +96,13 @@ export class PfPrimaryNozzle extends GlimmerElement {
             moving_to_reference: html`<p>Moving the <code>${name}</code> nozzle to the homing fiducial...</p>`,
             pending: [
                 html`<p>
-                    Adjust the <code>${name}</code> nozzle position until it is exactly over the homing fiducial and
-                    click confirm to save the offset and continue.
-                </p>`,
+                        Adjust the <code>${name}</code> nozzle position until it is exactly over the homing fiducial and
+                        click confirm to save the offset and workplane Z.
+                    </p>
+                    <p>
+                        Note that the initial movement placed the nozzle 5mm above the workplane as a safety precaution.
+                        Ensure the nozzle tip is touching the homing fiducial before confirming.
+                    </p>`,
                 html` <gl-center>
                     ${joggerPart}
                     <gl-panel label="Primary nozzle">
