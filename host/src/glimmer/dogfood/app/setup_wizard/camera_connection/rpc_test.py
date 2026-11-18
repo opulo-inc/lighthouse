@@ -71,7 +71,7 @@ async def test_basic_flow(
     assert is_err(check.bottom_status)
 
     # Connect to top camera only
-    pstub.method(machine.connect_top_camera).return_value = Ok("stub top connection")
+    pstub.method(machine.top_camera_status).return_value = Ok("stub top connection")
 
     check = await client.call(
         "setup_wizard.camera_connection.connect",
@@ -90,7 +90,7 @@ async def test_basic_flow(
     assert is_err(check.bottom_status)
 
     # Connect to bottom camera, too.
-    pstub.method(machine.connect_bottom_camera).return_value = Ok("stub bottom connection")
+    pstub.method(machine.bottom_camera_status).return_value = Ok("stub bottom connection")
 
     check = await client.call(
         "setup_wizard.camera_connection.connect",

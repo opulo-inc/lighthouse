@@ -63,8 +63,13 @@ class Service:
             check.start_connecting(top_device=top_device, bottom_device=bottom_device)
             self._notify()
 
-            top_status = self.machine.connect_top_camera(top_device)
-            bottom_status = self.machine.connect_bottom_camera(bottom_device)
+            settings = self.settings.simplified()
+            settings.top_camera_device = top_device
+            settings.bottom_camera_device = bottom_device
+            self.settings.apply(settings)
+
+            top_status = self.machine.top_camera_status()
+            bottom_status = self.machine.bottom_camera_status()
 
             check.finish_connecting(top_status=top_status, bottom_status=bottom_status)
             return check
@@ -72,11 +77,7 @@ class Service:
     def confirm(self) -> Check:
         with self._mut() as check:
             check.confirm()
-
-            settings = self.settings.simplified()
-            settings.top_camera_device = check.top_device
-            settings.bottom_camera_device = check.bottom_device
-            self.settings.save(settings)
+            self.settings.save(self.settings.simplified())
 
         self.on_done.emit(check)
 

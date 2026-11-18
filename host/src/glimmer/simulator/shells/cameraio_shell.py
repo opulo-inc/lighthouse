@@ -70,9 +70,5 @@ class CameraIOShell(ICameraIO):
         pass
 
     @override
-    def connect_camera(self, camera_name: CameraName, device: str | None) -> CameraState:
-        raise NotImplementedError
-
-    @override
     def list_devices(self):
         return []

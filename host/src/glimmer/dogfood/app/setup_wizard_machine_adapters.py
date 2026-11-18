@@ -65,7 +65,7 @@ class CameraConnectionMachine(camera_connection.IMachine):
         if state.is_streaming and state.stream_url:
             return Ok(state.stream_url)
 
-        return Err(state.stream_error or CameraError("unknown error"))
+        return Err(state.stream_error or CameraError("camera is not streaming"))
 
     @override
     def bottom_camera_status(self) -> camera_connection.ConnectionStatus:
@@ -74,14 +74,4 @@ class CameraConnectionMachine(camera_connection.IMachine):
         if state.is_streaming and state.stream_url:
             return Ok(state.stream_url)
 
-        return Err(state.stream_error or CameraError("unknown error"))
-
-    @override
-    def connect_top_camera(self, device: str | None = None) -> camera_connection.ConnectionStatus:
-        self.cameraio.connect_camera("top", device)
-        return self.top_camera_status()
-
-    @override
-    def connect_bottom_camera(self, device: str | None = None) -> camera_connection.ConnectionStatus:
-        self.cameraio.connect_camera("bottom", device)
-        return self.bottom_camera_status()
+        return Err(state.stream_error or CameraError("camera is not streaming"))

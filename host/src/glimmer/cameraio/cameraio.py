@@ -47,7 +47,6 @@ class ICameraIO(Protocol):
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
     def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
     def apply_settings(self, settings: CameraIOSettings | None = None): ...
-    def connect_camera(self, camera_name: CameraName, device: str | None) -> CameraState: ...
     def list_devices(self) -> list[DeviceInfo]: ...
 
 
@@ -86,10 +85,6 @@ class CameraIOStub(ICameraIO):
     @override
     def list_devices(self):
         return []
-
-    @override
-    def connect_camera(self, camera_name: CameraName, device: str | None) -> CameraState:
-        raise NotImplementedError
 
     @override
     def apply_settings(self, settings: CameraIOSettings | None = None):
@@ -167,39 +162,6 @@ class CameraIO(ICameraIO):
         self._settings.top = self.top_camera.get_settings()
         self._settings.bottom = self.bottom_camera.get_settings()
         return self._settings
-
-    @override
-    def connect_camera(self, camera_name: CameraName, device: str | None) -> CameraState:
-        # TODO: This is very goofy. It's mostly here to make sure the setup wizard can attempt to connect to cameras.
-        # It goes through the settings route so that camera discovery still works.
-        # add it to the long list of weird stuff in cameraio.
-        settings = self.get_settings()
-
-        match camera_name:
-            case "top":
-                cam = self.top_camera
-                cam_settings = settings.top
-            case "bottom":
-                cam = self.bottom_camera
-                cam_settings = settings.bottom
-            case _:
-                msg = f"invalid camera name {camera_name}"
-                raise ValueError(msg)
-
-        if cam_settings.config.type == "external":
-            self._log.warn(f"{camera_name} is attached to simulator camera, not changing device")
-            return cam.state()
-
-        cam_settings.config.type = "ustreamer"
-        cam_settings.config.device = device
-
-        self.apply_settings(settings)
-
-        if cam.supports_streaming() and not cam.is_streaming():
-            self._log.info(f"starting stream for {camera_name} camera")
-            cam.start_streaming()
-
-        return cam.state()
 
     @override
     def list_devices(self) -> list[DeviceInfo]:

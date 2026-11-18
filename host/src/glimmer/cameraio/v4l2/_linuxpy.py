@@ -7,7 +7,7 @@ try:
     import linuxpy.video.device as v4l2
     from linuxpy.video.raw import v4l2_query_ext_ctrl
 
-except (ImportError, OSError):
+except ImportError, OSError:
     from ._linuxpy_stub import v4l2, v4l2_query_ext_ctrl
 
 

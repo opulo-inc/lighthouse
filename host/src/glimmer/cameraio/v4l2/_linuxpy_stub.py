@@ -4,6 +4,7 @@
 
 
 import enum
+from dataclasses import dataclass
 from types import ModuleType
 
 
@@ -38,8 +39,9 @@ class Control:
     pass
 
 
+@dataclass
 class Device:
-    pass
+    name: str
 
 
 v4l2 = ModuleType(
