@@ -137,18 +137,17 @@ export class PfCameraConnection extends GlimmerElement {
         return html`<df-step-layout label="Camera connection">
             <form @submit=${this._handleFormSubmit} ?inert=${_isBusy}>
                 <gl-stack padding="5 2" spacing="l">
-                    <gl-field
-                        label="Top device"
-                        caption="Full path to the top camera device, leave blank for auto-detection.">
+                    <gl-field label="Top device" caption="Full path to the top camera device">
                         <gl-text-input name="top_device" value="${_topDevice ?? ""}"></gl-text-input>
                     </gl-field>
-                    <gl-field
-                        label="Bottom device"
-                        caption="Full path to the bottom camera device, leave blank for auto-detection.">
+                    <gl-field label="Bottom device" caption="Full path to the bottom camera device">
                         <gl-text-input name="bottom_device" value="${_bottomDevice ?? ""}"></gl-text-input>
                     </gl-field>
                     <gl-button-group align="right">
-                        <gl-button variant="primary" icon="usb" @click=${this._handleConnect}> Connect </gl-button>
+                        <gl-button variant="accent" icon="search" @--button-click=${actions.find}>Find</gl-button>
+                        <gl-button variant="primary" icon="usb" @--button-click=${this._handleConnect}>
+                            Connect
+                        </gl-button>
                     </gl-button-group>
                     <gl-field label="Status"> ${status} </gl-field>
                 </gl-stack>

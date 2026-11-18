@@ -114,11 +114,14 @@ export class PfMachineConnection extends GlimmerElement {
                 <gl-stack padding="5 2" spacing="l">
                     <gl-field
                         label="Serial port"
-                        caption="Full path to the serial port device, leave blank for auto-detection.">
+                        caption="Full path to the serial port device. Use find to try to find it automatically.">
                         <gl-text-input name="port" value="${live(_port) ?? ""}"></gl-text-input>
                     </gl-field>
                     <gl-button-group align="right">
-                        <gl-button variant="primary" icon="usb" @click=${this._handleConnect}> Connect </gl-button>
+                        <gl-button variant="accent" icon="search" @--button-click=${actions.find}>Find</gl-button>
+                        <gl-button variant="primary" icon="usb" @--button-click=${this._handleConnect}>
+                            Connect
+                        </gl-button>
                     </gl-button-group>
                     <gl-field label="Status"> ${status} </gl-field>
                 </gl-stack>

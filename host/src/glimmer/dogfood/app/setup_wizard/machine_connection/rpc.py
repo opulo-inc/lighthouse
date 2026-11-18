@@ -42,6 +42,11 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
+    def find(self) -> Check:
+        check = self.svc.find()
+        return Check.from_model(check)
+
+    @rpc.method
     def connect(self, port: str | None) -> Check:
         check = self.svc.connect(port=port)
         return Check.from_model(check)

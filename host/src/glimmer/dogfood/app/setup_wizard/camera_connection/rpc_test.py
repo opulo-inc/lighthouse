@@ -30,10 +30,12 @@ def machine() -> IMachine:
 async def client(
     machine: IMachine,
     settings_service: settings.Service,
+    autoconfig_service: settings.Autoconfig,
 ) -> AsyncGenerator[rpc.TestClient]:
     service = Service(
         machine=machine,
         settings=settings_service,
+        autoconfig=autoconfig_service,
     )
 
     rpcsvc = rpc.ServiceStub()

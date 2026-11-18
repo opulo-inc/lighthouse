@@ -24,6 +24,9 @@ export const actions = {
     async get() {
         return await query<Check>("get");
     },
+    async find() {
+        await mutate("find");
+    },
     async connect(top_device: string | null, bottom_device: string | null) {
         await mutate("connect", { top_device, bottom_device });
     },

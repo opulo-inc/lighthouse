@@ -21,6 +21,7 @@ from .model import Check
 class Service:
     machine: Final[IMachine]
     settings: Final[settings.Service]
+    autoconfig: Final[settings.Autoconfig]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -44,15 +45,19 @@ class Service:
 
     def start(self) -> Check:
         with self._mut() as check:
-            port = self.settings.simplified().serial_port
+            settings = self.settings.simplified()
             status = self.machine.connection_status()
 
             check.start(
-                port=port,
+                port=settings.serial_port,
                 status=status,
             )
 
             return check
+
+    def find(self):
+        port = self.autoconfig.find_serial_port()
+        return self.connect(port)
 
     def connect(self, port: str | None = None) -> Check:
         with self._mut() as check:

@@ -22,6 +22,9 @@ export const actions = {
     async get() {
         return await query<Check>("get");
     },
+    async find() {
+        await mutate("find");
+    },
     async connect(port: string | null) {
         await mutate("connect", { port });
     },

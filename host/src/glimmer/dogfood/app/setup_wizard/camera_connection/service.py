@@ -20,6 +20,7 @@ from .model import Check
 class Service:
     machine: Final[IMachine]
     settings: Final[settings.Service]
+    autoconfig: Final[settings.Autoconfig]
 
     on_changed: Final[Emitter[Check]] = field(default_factory=Emitter)
     on_done: Final[Emitter[Check]] = field(default_factory=Emitter)
@@ -57,6 +58,11 @@ class Service:
             )
 
             return check
+
+    def find(self):
+        top_device = self.autoconfig.find_camera("top")
+        bottom_device = self.autoconfig.find_camera("bottom")
+        return self.connect(top_device=top_device, bottom_device=bottom_device)
 
     def connect(self, top_device: str | None = None, bottom_device: str | None = None) -> Check:
         with self._mut() as check:
