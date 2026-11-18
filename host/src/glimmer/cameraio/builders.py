@@ -58,7 +58,7 @@ def create_null_camera(name: str, config: CameraConfig | None = None):
 def apply_settings_or_replace_camera(camera: Camera, port: int, settings: CameraSettings) -> tuple[Camera, bool]:
     diff = model_diff(camera.state().config, settings.config)
 
-    if diff:
+    if diff or camera.state().stream_error:
         return replace_camera(camera, port, settings), True
 
     apply_transforms_and_controls_to_camera(camera, settings, force_all_controls=True)
