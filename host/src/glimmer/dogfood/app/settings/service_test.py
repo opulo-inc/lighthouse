@@ -24,15 +24,15 @@ def service(settings_path: Path) -> Service:
 
 
 def test_non_existent(service: Service):
-    settings = service.load_full()
+    settings = service._load_full()  # pyright: ignore[reportPrivateUsage]
     assert settings is None
 
 
 def test_full_round_trip(service: Service):
     settings = service.get_full()
     settings.pnp.park_position = Vec2(42, 24)
-    saved_settings = service.save_full(settings)
-    loaded_settings = service.load_full()
+    saved_settings = service._save_full(settings)  # pyright: ignore[reportPrivateUsage]
+    loaded_settings = service._load_full()  # pyright: ignore[reportPrivateUsage]
     assert loaded_settings == saved_settings
 
 
@@ -42,7 +42,7 @@ def test_modify_simplified(service: Service):
 
     actions = service.save(simplified).pending_apply_actions
 
-    updated_settings = service.load_full()
+    updated_settings = service._load_full()  # pyright: ignore[reportPrivateUsage]
     assert updated_settings is not None
     assert updated_settings.pnp.park_position == Vec2(42, 24)
 

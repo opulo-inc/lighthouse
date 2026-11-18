@@ -36,7 +36,7 @@ class Service:
             encode_to=toml.encoder.encode_to,
             decode_from=toml.decoder.decode_from,
         )
-        self.load_full()
+        self._load_full()
 
     @contextmanager
     def _mut(self):
@@ -59,14 +59,16 @@ class Service:
 
         with self._mut() as state:
             full = state.update_from_simplified(simplified)
-            self.save_full(full)
+            self._save_full(full)
 
         return self._state
 
-    def apply(self, simplified: SimplifiedSettings) -> Result[SimplifiedSettings, CapturedException]:
+    def apply(
+        self, simplified: SimplifiedSettings, *, all: bool = False
+    ) -> Result[SimplifiedSettings, CapturedException]:
         with self._mut() as state:
             full = state.update_from_simplified(simplified)
-            apply_result = self.apply_full(full)
+            apply_result = self._apply_full(full, all=all)
             return map_ok(apply_result, lambda _: state.simplified)
 
     def save_and_apply(self, simplified: SimplifiedSettings) -> Result[SimplifiedSettings, CapturedException]:
@@ -76,7 +78,7 @@ class Service:
         return map_ok(result, lambda _: self._state.simplified)
 
     def reload_and_apply(self) -> ApplyResult:
-        full = self.load_full() or self._state.full
+        full = self._load_full() or self._state.full
         self._state.add_pending_actions(ApplyActions.all())
         return self.save_and_apply_full(full)
 
@@ -89,31 +91,33 @@ class Service:
     # Legacy full settings methods
     # TODO: Eventually these should be removed when services no longer need them.
 
-    def load_full(self) -> FullSettings | None:
+    def get_full(self) -> FullSettings:
+        if (settings := self._load_full()) is not None:
+            return settings
+        return FullSettings()
+
+    def _load_full(self) -> FullSettings | None:
         with self._mut() as state, suppress(store.DoesNotExistError):
             state.full = self._file_store.get()
             return state.full
         return None
 
-    def get_full(self) -> FullSettings:
-        if (settings := self.load_full()) is not None:
-            return settings
-        return FullSettings()
-
-    def save_full(self, settings: FullSettings):
+    def _save_full(self, settings: FullSettings):
         with self._mut() as state:
             self._file_store.save(settings)
             state.full = settings
         return settings
 
-    def apply_full(self, settings: FullSettings) -> ApplyResult:
+    def _apply_full(self, settings: FullSettings, *, all: bool = False) -> ApplyResult:
         with self._mut() as state:
             state.full = settings
             actions = state.start_apply()
+            if all:
+                actions = ApplyActions.all()
             apply_result = self.applier(settings, actions)
             result = state.finish_apply(apply_result)
             return result
 
     def save_and_apply_full(self, settings: FullSettings) -> ApplyResult:
-        self.save_full(settings)
-        return self.apply_full(settings)
+        self._save_full(settings)
+        return self._apply_full(settings)
