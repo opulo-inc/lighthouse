@@ -200,6 +200,54 @@ async def test_measure_and_fail_manual_flow(client: rpc.TestClient, machine: IMa
     assert check.outcome == "completed"
 
 
+@pytest.mark.asyncio
+async def test_adjust_options_persists(
+    client: rpc.TestClient,
+    machine: IMachine,
+    generated_output: GeneratedOutputFixture,
+    fiducial: job.Fiducial,
+):
+    await client.call("preflight.fiducial.start", result_type=Check)
+    await client.call("preflight.fiducial.move_to_initial", result_type=Check)
+
+    pstub.method(machine.measure_fiducial_position).return_value = Ok(
+        measurement.XYMeasurement(
+            Vec2(55, 33),
+            image=VisionImage.create_empty(),
+        )
+    )
+
+    check = await client.call("preflight.fiducial.measure", result_type=Check)
+    assert check.state == "measured"
+
+    check = await client.call(
+        "preflight.fiducial.adjust_options",
+        params=dict(
+            options=dict(
+                light_sensitivity=0.42,
+                diameter=0.145,
+                margin=0.75,
+            )
+        ),
+        result_type=Check,
+    )
+
+    # Check that options are saved to the fiducial
+    assert fiducial.light_sensitivity == 0.42
+    assert fiducial.diameter == 0.145
+    assert fiducial.margin == 0.75
+
+    # And that they're used when measuring
+    check = await client.call("preflight.fiducial.measure", result_type=Check)
+    assert check.state == "measured"
+
+    last_call_args = pstub.method(machine.measure_fiducial_position).last_call
+    last_call_options = last_call_args.kwargs["options"]
+    assert last_call_options.light_sensitivity == 0.42
+    assert last_call_options.diameter == 0.145
+    assert last_call_options.margin == 0.75
+
+
 @pytest.fixture
 def confirmed_fiducial(service: Service) -> None:
     check = service.get()
