@@ -103,7 +103,9 @@ async def test_full_flow(context: Context):
     settings_.right_nozzle_offset = Vec2(context.simulator.lumen.right_nozzle.offset)
     settings_.bottom_camera_position = context.simulator.lumen.bottom_camera.xy()
     settings_.bottom_camera_pixels_per_mm = context.simulator.lumen.bottom_camera.pixels_per_mm
+    settings_.bottom_camera_focal_z = context.simulator.lumen.focal_z
     settings_.top_camera_pixels_per_mm = context.simulator.lumen.top_camera.pixels_per_mm
+    settings_.workplane_z = context.simulator.lumen.workplane_z
     await client.call("settings.save_and_apply", params=dict(settings=settings_))
 
     result = await client.call("setup_wizard.basic_settings.get", result_type=basic_settings.rpc.Check)
@@ -169,7 +171,8 @@ async def test_full_flow(context: Context):
     result = await _get_wizard(client)
     assert result.current_step == "primary_nozzle", "should have moved on to primary nozzle step"
 
-    true_offset = Vec3(context.simulator.lumen.left_nozzle.offset, 0)
+    true_offset = Vec2(context.simulator.lumen.left_nozzle.offset)
+    true_workplane_z = context.simulator.lumen.workplane_z
 
     result = await client.call("flows.primary_nozzle.get", result_type=primary_nozzle.rpc.Flow)
     assert result.state == "started", "should have been started"
@@ -179,7 +182,17 @@ async def test_full_flow(context: Context):
 
     result = await client.call("flows.primary_nozzle.get", result_type=primary_nozzle.rpc.Flow)
     assert result.state == "pending", "should be at reference point"
-    assert result.offset == true_offset, "should be at the true offset"
+    assert result.offset.xy == true_offset, "should be at the true offset"
+    assert result.position.z == true_workplane_z + 5, "should be 5mm above workplane"
+
+    # Note that we have to move the nozzle back down over the workplane, since primary nozzle moves it 5mm above
+    # for safety.
+    await client.call(
+        "flows.primary_nozzle.adjust_position",
+        params=dict(
+            position=[result.position.x, result.position.y, result.position.z - 5],
+        ),
+    )
 
     await client.call("flows.primary_nozzle.confirm")
 
@@ -188,7 +201,9 @@ async def test_full_flow(context: Context):
     assert result.steps[2].state == "done"
 
     saved_offset = context.pnp.settings.nozzles["left"].offset
-    assert saved_offset == true_offset.xy, "should have set the offset to the true offset"
+    assert saved_offset == true_offset, "should have set the offset to the true offset"
+    saved_workplane_z = context.pnp.settings.workplane_z
+    assert saved_workplane_z == true_workplane_z
 
     #
     # BOTTOM CAMERA

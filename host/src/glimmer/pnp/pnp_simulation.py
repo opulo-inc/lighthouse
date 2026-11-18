@@ -35,10 +35,12 @@ def create_settings_from_simulator(simulator: Simulator) -> PickAndPlaceSettings
     settings.bottom_camera.settle_time = 0
     settings.pick_dwell_time = 0
     settings.place_dwell_time = 0
+    settings.workplane_z = lumen.workplane_z
     settings.bottom_camera.position = lumen.bottom_camera.xy()
     settings.bottom_camera.pixels_per_mm = lumen.bottom_camera.pixels_per_mm
     settings.bottom_camera.flip_y = lumen.bottom_camera.flip_y
     settings.bottom_camera.image_size = lumen.bottom_camera.image_size
+    settings.bottom_camera.focal_plane_z = lumen.focal_z
     settings.top_camera.settle_time = 0
     settings.top_camera.pixels_per_mm = lumen.top_camera.pixels_per_mm
     settings.top_camera.flip_y = lumen.top_camera.flip_y

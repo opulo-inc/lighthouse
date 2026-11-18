@@ -115,6 +115,7 @@ class App:
         default=lambda s: LumenMachineIO(settings=s)
     )
     cameraio_creator: InitVar[Callable[[CameraIOSettings], ICameraIO]] = field(default=lambda s: CameraIO(settings=s))
+    autoconfig_enabled: bool = field(default=True)
 
     machineio: IMachineIO = field(init=False)
     cameraio: ICameraIO = field(init=False)
@@ -432,7 +433,10 @@ class App:
 
     def _setup_low_level_services(self):
         with self.context() as svcs:
-            settings = svcs.autoconfig.autoconfig_all()
+            if self.autoconfig_enabled:
+                settings = svcs.autoconfig.autoconfig_all()
+            else:
+                settings = svcs.settings.simplified()
 
             # NOTE: Even without autoconfig, this would be necessary to apply any existing settings during startup.
             svcs.settings.apply(settings, all=True)

@@ -53,6 +53,7 @@ async def context(
         app_paths=app_paths,
         machineio_creator=lambda _: machineio,
         cameraio_creator=lambda _: CameraIOShell(simulator_=simulator),
+        autoconfig_enabled=False,
     )
 
     # Updates the app's settings to match the simulator's configuration.
