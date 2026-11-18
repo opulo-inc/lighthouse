@@ -5,12 +5,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, Literal
 
 from glimmer.common.schema import Schema
 from glimmer.dogfood.common import rpc
 
 from . import model as m
+from .autoconfig import Autoconfig
 from .service import Service
 
 
@@ -19,6 +20,7 @@ from .service import Service
 class Controller:
     rpcsvc: Final[rpc.IService]
     svc: Final[Service]
+    autoconfig: Final[Autoconfig | None] = None
 
     def __post_init__(self):
         def notify_changed(state: m.SettingsState):
@@ -38,6 +40,21 @@ class Controller:
 
     @rpc.method
     def save_and_apply(self, settings: m.SimplifiedSettings) -> SettingsState:
+        self.svc.save_and_apply(settings)
+        return SettingsState.from_model(self.svc.get())
+
+    # TODO: These probably should be in a separate controller, but they're fine for now.
+    @rpc.method
+    def autoconfig_serial_port(self) -> SettingsState:
+        assert self.autoconfig is not None
+        settings = self.autoconfig.autoconfig_serial_port()
+        self.svc.save_and_apply(settings)
+        return SettingsState.from_model(self.svc.get())
+
+    @rpc.method
+    def autoconfig_camera(self, which: Literal["top", "bottom"]) -> SettingsState:
+        assert self.autoconfig is not None
+        settings = self.autoconfig.autoconfig_camera(which)
         self.svc.save_and_apply(settings)
         return SettingsState.from_model(self.svc.get())
 

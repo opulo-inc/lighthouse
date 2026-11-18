@@ -38,7 +38,11 @@ def setup(app: App, rpcsvc: rpc.Service):
     )
 
     rpcsvc.register(
-        settings.rpc.Controller(rpcsvc=rpcsvc, svc=app.services.settings),
+        settings.rpc.Controller(
+            rpcsvc=rpcsvc,
+            svc=app.services.settings,
+            autoconfig=app.services.autoconfig,
+        ),
     )
 
     rpcsvc.register(projects.rpc.Controller(rpcsvc=rpcsvc, svc=app.services.projects))

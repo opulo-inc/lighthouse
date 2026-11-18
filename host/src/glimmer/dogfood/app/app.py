@@ -9,17 +9,16 @@ import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import InitVar, dataclass, field
-from typing import Final, Literal
+from typing import Final
 
 from glimmer import simulator
-from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO, cameraio
+from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO
 from glimmer.common import lifespan, logging
 from glimmer.common.app_paths import AppPaths
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.common import wizard as wizardpkg
 from glimmer.machineio import IMachineIO
-from glimmer.machineio.lumen import find_lumen_serial_port
 from glimmer.machineio.lumen_machineio import LumenMachineIO, LumenMachineIOSettings
 from glimmer.pnp import PickAndPlace
 
@@ -83,6 +82,7 @@ class Flows:
 @dataclass(kw_only=True, repr=False, slots=True, frozen=True)
 class Services:
     settings: Final[settings.Service]
+    autoconfig: Final[settings.Autoconfig]
     images: Final[managed_images.Store]
     projects: Final[projects.Service]
     job: Final[job.Service]
@@ -148,6 +148,7 @@ class App:
                 path=self.app_paths.config / "settings.toml",
             )
             loaded_settings = settings_.get_full()
+            autoconfig = settings.Autoconfig(settings=settings_)
 
             log.info("creating low-level services: machineio, cameraio, and pnp...")
             self.machineio = machineio_creator(loaded_settings.machineio)
@@ -214,10 +215,12 @@ class App:
                 machine_connection=machine_connection.Service(
                     machine=sw_machine.machine_connection,
                     settings=settings_,
+                    autoconfig=autoconfig,
                 ),
                 camera_connection=camera_connection.Service(
                     machine=sw_machine.camera_connection,
                     settings=settings_,
+                    autoconfig=autoconfig,
                 ),
                 basic_settings=basic_settings.Service(
                     settings=settings_,
@@ -327,6 +330,7 @@ class App:
 
             self.services = Services(
                 settings=settings_,
+                autoconfig=autoconfig,
                 images=images,
                 job=job_,
                 projects=projects_,
@@ -428,24 +432,10 @@ class App:
 
     def _setup_low_level_services(self):
         with self.context() as svcs:
-            log.info("autoconfiguring devices...")
-            settings = svcs.settings.simplified()
-            has_sim = self._simulator_instance is not None
+            settings = svcs.autoconfig.autoconfig_all()
 
-            if has_sim or not settings.serial_port:
-                log.info("attempting to find serial port...")
-                settings.serial_port = self._find_serial_port()
-
-            if has_sim or not settings.top_camera_device:
-                log.info("attempting to find top camera...")
-                settings.top_camera_device = self._find_camera("top")
-
-            if has_sim or not settings.bottom_camera_device:
-                log.info("attempting to find bottom camera...")
-                settings.bottom_camera_device = self._find_camera("bottom")
-
-            log.info("applying settings to low-level services...")
-            svcs.settings.apply(settings)
+            # NOTE: Even without autoconfig, this would be necessary to apply any existing settings during startup.
+            svcs.settings.apply(settings, all=True)
 
     def _set_initial_mode(self):
         with self.context() as svcs:
@@ -477,54 +467,6 @@ class App:
             Mode.EDIT_JOB,
         )
         self._change_mode(Mode.EDIT_SETTINGS)
-
-    def autoconfigure_serial_port(self):
-        with self.context() as svcs:
-            settings = svcs.settings.simplified()
-            settings.serial_port = self._find_serial_port()
-            svcs.settings.apply(settings)
-
-    def _find_serial_port(self):
-        if sim := self._simulator_instance:
-            log.success(f"found running simulator with PID {sim.pid}, will use simulator port")
-            return sim.port
-
-        if port := find_lumen_serial_port():
-            log.success(f"found lumen motherboard at {port}")
-            return port
-
-        log.warn("no serial port found")
-        return None
-
-    def autoconfigure_camera(self, which: Literal["top", "bottom"]):
-        with self.context() as svcs:
-            settings = svcs.settings.simplified()
-
-            path = self._find_camera(which)
-
-            match which:
-                case "top":
-                    settings.top_camera_device = path
-                case "bottom":
-                    settings.bottom_camera_device = path
-
-            svcs.settings.apply(settings)
-
-    def _find_camera(self, which: Literal["top", "bottom"]):
-        if sim := self._simulator_instance:
-            log.success(f"found running simulator with PID {sim.pid}, will use simulator camera")
-            match which:
-                case "top":
-                    return sim.top_camera_url
-                case "bottom":
-                    return sim.boardview_camera_url
-
-        for device in cameraio.list_devices():
-            if which.lower() in device.name.lower():
-                log.success(f"found {which} camera at {device.path} : {device.name}")
-                return device.path
-        log.warn(f"could not find {which} camera")
-        return None
 
     def manage_projects(self):
         """Saves the current project and move the app back to manage projects mode."""

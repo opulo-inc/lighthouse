@@ -74,12 +74,16 @@ export const actions = {
     async get() {
         return await query<SettingsState>("get");
     },
-
     async save(settings: SimplifiedSettings) {
         return await mutate<SettingsState>("save", { settings });
     },
-
     async saveAndApply(settings: SimplifiedSettings) {
         return await mutate<SettingsState>("save_and_apply", { settings });
+    },
+    async autoconfigSerialPort() {
+        return await mutate("autoconfig_serial_port");
+    },
+    async autoconfigCamera(which: "top" | "bottom") {
+        return await mutate("autoconfig_camera", { which });
     },
 };

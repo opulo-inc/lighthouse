@@ -98,6 +98,7 @@ class Services:
     job: job.Service
     feeders: feeders.Service
     settings: settings.Service
+    autoconfig: settings.Autoconfig
     photonio: IPhotonIO
     images: managed_images.WriterStub
     session: session.Service
@@ -115,6 +116,7 @@ def services(example_project, tmp_path: Path):
     )
 
     settings_ = settings.Service(path=tmp_path / "settings.toml")
+    autoconfig = settings.Autoconfig(settings=settings_)
 
     session_ = session.Service(
         projects=projects.Service.create_with_file_storage(tmp_path / "projects"),
@@ -129,6 +131,7 @@ def services(example_project, tmp_path: Path):
         job=job_,
         feeders=feeders_,
         settings=settings_,
+        autoconfig=autoconfig,
         photonio=photonio_stub_,
         session=session_,
     )
@@ -157,6 +160,11 @@ def feeders_service(services: Services) -> feeders.Service:
 @pytest.fixture
 def settings_service(services: Services) -> settings.Service:
     return services.settings
+
+
+@pytest.fixture
+def autoconfig_service(services: Services) -> settings.Autoconfig:
+    return services.autoconfig
 
 
 @pytest.fixture

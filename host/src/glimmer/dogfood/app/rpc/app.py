@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Final
 
 from glimmer.dogfood.app import App, AppState
 from glimmer.dogfood.common import rpc
@@ -35,14 +35,6 @@ class AppController:
     @rpc.method
     def edit_settings(self) -> None:
         self.app.edit_settings()
-
-    @rpc.method
-    def autoconfigure_serial_port(self):
-        self.app.autoconfigure_serial_port()
-
-    @rpc.method
-    def autoconfigure_camera(self, which: Literal["top", "bottom"]):
-        self.app.autoconfigure_camera(which)
 
     @rpc.method
     def start_setup_wizard(self) -> None:
