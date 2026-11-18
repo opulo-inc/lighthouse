@@ -8,12 +8,15 @@ from dataclasses import dataclass
 from typing import Protocol, override
 
 from glimmer.cameraio.cameraio import ICameraIO
+from glimmer.common import logging
 from glimmer.common import protocol_stub as pstub
 from glimmer.common.result import Err, Ok, Result
 from glimmer.machineio import GCodeIOError, IMachineIO, LumenMachineIO
 from glimmer.pnp import PickAndPlace
 
 from .model import ApplyActions, FullSettings
+
+log = logging.named("settings.applier")
 
 
 class IApplier(Protocol):
@@ -41,6 +44,8 @@ class Applier(IApplier):
     @override
     def __call__(self, settings: FullSettings, actions: ApplyActions):
         errs = []
+
+        log.info("applying settings...", actions=actions)
 
         if actions.restart_machineio:
             self._apply_machineio_settings(settings)
