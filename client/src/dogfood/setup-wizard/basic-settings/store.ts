@@ -35,7 +35,7 @@ export const actions = {
     async get() {
         return await query<Check>("get");
     },
-    async selectVersion(version: string | null) {
+    async selectVersion(version: string) {
         await mutate("select_version", { version });
     },
     async confirm() {

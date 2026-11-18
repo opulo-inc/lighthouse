@@ -45,7 +45,7 @@ class Service:
             check.start(existing_settings=settings)
             return check
 
-    def select_version(self, version: str | None) -> Check:
+    def select_version(self, version: str) -> Check:
         with self._mut() as check:
             settings = check.select_version(
                 settings=self.settings.simplified(),

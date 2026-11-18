@@ -36,15 +36,10 @@ class Check(BaseCheck):
         self.state = self.state.transition((State.INITIAL,), State.PENDING)
         self.previous_settings = existing_settings
 
-    def select_version(self, *, settings: SimplifiedSettings, version: str | None) -> SimplifiedSettings:
+    def select_version(self, *, settings: SimplifiedSettings, version: str) -> SimplifiedSettings:
         self.state.assert_in(State.PENDING)
-
-        if version:
-            overrides = version_defaults.OVERRIDES.get(version, None)
-
-            if overrides is not None:
-                settings = replace(settings, **overrides)
-
+        overrides = version_defaults.OVERRIDES[version]
+        settings = replace(settings, **overrides)
         return settings
 
     def confirm(self) -> None:

@@ -10,7 +10,7 @@ import "@glimmer/dogfood/settings";
 import type { DfSettings } from "@glimmer/dogfood/settings";
 import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
 import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
-import { GlimmerElement } from "@glimmer/elements";
+import { confirm, GlimmerElement, GlMenu } from "@glimmer/elements";
 import { css, element, html, query } from "@glimmer/lit";
 
 import type { Check } from "./schema";
@@ -74,7 +74,8 @@ export class PfBasicSettings extends GlimmerElement {
         const versionSelector = html`<gl-field
             label="Hardware version"
             caption="Updates settings with default values for the selected hardware version"
-            ?inert=${_isBusy}>
+            ?inert=${_isBusy}
+            @change=${this._handleSelectVersion}>
             <gl-menu horizontal tabindex="0">
                 ${_versions.map(
                     (version) => html`<gl-menu-item value="${version}">${version.replace("_", ".")}</gl-menu-item>`,
@@ -97,5 +98,16 @@ export class PfBasicSettings extends GlimmerElement {
         }
 
         return html`<df-step-layout label="Basic settings"> ${content} ${_buttons.cancelAndBusy()} </df-step-layout>`;
+    }
+
+    private async _handleSelectVersion(e: Event) {
+        const selected = (e.target as GlMenu)?.selected;
+        if (!selected) {
+            return;
+        }
+        if (!(await confirm("this will overwrite your existing settings, are you sure?"))) {
+            return;
+        }
+        await actions.selectVersion(selected);
     }
 }

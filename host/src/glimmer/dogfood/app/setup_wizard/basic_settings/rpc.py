@@ -41,7 +41,7 @@ class Controller:
         return Check.from_model(check)
 
     @rpc.method
-    def select_version(self, version: str | None) -> Check:
+    def select_version(self, version: str) -> Check:
         check = self.svc.select_version(version=version)
         return Check.from_model(check)
 
