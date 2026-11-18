@@ -293,8 +293,8 @@ class PhotonIO:
         feed_attempts: int = 3,
         feed_retry_interval: float = 0.5,
         check_interval: float = 0.2,
-        min_timeout: float = 1,
-        grace_duration: float = 5,
+        min_timeout: float = 2,
+        grace_duration: float = 6,
     ) -> FeedResult:
         time_to_feed_ms = self.start_feed_with_retries(
             addr=addr,
@@ -303,7 +303,7 @@ class PhotonIO:
             retry_interval=feed_retry_interval,
         )
         time_to_feed_s = time_to_feed_ms / 1000
-        time_to_feed_s = min(min_timeout, time_to_feed_s)
+        time_to_feed_s = max(min_timeout, time_to_feed_s)
 
         t = Timeout(duration=time_to_feed_s + grace_duration)
         self._log.info("checking feed status", addr=addr, timeout=t.duration)
