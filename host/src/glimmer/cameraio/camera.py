@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import override
 
+from loglady import CapturedException
+
 from glimmer.common import canvas2d, logging
 from glimmer.common.events import Emitter
 from glimmer.common.simple_observable_state import SimpleObservableState
@@ -88,7 +90,7 @@ class Camera(ICamera):
 
         except Exception as err:
             self._log.error("failed to start stream", err=err)
-            self._update_state(stream_error=err)
+            self._update_state(stream_error=CapturedException.create(err))
             raise
 
         finally:
