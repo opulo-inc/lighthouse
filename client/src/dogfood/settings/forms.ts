@@ -163,42 +163,42 @@ export const Templates = {
                     type="number"
                     step="1"
                     name="top_camera_exposure"
-                    value=${settings.top_camera_exposure ?? 0}></gl-text-input>
+                    value=${settings.top_camera_exposure}></gl-text-input>
             </gl-field>
             <gl-field label="Gain">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="top_camera_gain"
-                    value=${settings.top_camera_gain ?? 0}></gl-text-input>
+                    value=${settings.top_camera_gain}></gl-text-input>
             </gl-field>
             <gl-field label="Gamma">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="top_camera_gamma"
-                    value=${settings.top_camera_gamma ?? 0}></gl-text-input>
+                    value=${settings.top_camera_gamma}></gl-text-input>
             </gl-field>
             <gl-field label="Brightness">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="top_camera_brightness"
-                    value=${settings.top_camera_brightness ?? 0}></gl-text-input>
+                    value=${settings.top_camera_brightness}></gl-text-input>
             </gl-field>
             <gl-field label="Contrast">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="top_camera_contrast"
-                    value=${settings.top_camera_contrast ?? 0}></gl-text-input>
+                    value=${settings.top_camera_contrast}></gl-text-input>
             </gl-field>
             <gl-field label="Saturation">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="top_camera_saturation"
-                    value=${settings.top_camera_saturation ?? 0}></gl-text-input>
+                    value=${settings.top_camera_saturation}></gl-text-input>
             </gl-field>
             <gl-field
                 label="Pixels per mm"
@@ -209,7 +209,7 @@ export const Templates = {
                     type="number"
                     step="0.0001"
                     name="top_camera_pixels_per_mm"
-                    value=${settings.top_camera_pixels_per_mm ?? 0}
+                    value=${settings.top_camera_pixels_per_mm}
                     suffix="px/mm"></gl-text-input>
             </gl-field>
             <gl-field label="Settle time">
@@ -217,7 +217,7 @@ export const Templates = {
                     type="number"
                     step="0.001"
                     name="top_camera_settle_time"
-                    value=${settings.top_camera_settle_time ?? 0}
+                    value=${settings.top_camera_settle_time}
                     suffix="s"></gl-text-input>
             </gl-field>
             <gl-field label="Focal Z">
@@ -225,7 +225,7 @@ export const Templates = {
                     type="number"
                     step="0.001"
                     name="top_camera_focal_z"
-                    value=${settings.top_camera_focal_z ?? 0}
+                    value=${settings.top_camera_focal_z}
                     suffix="mm"></gl-text-input>
             </gl-field>
             <gl-field label="Light" class="is-color">
@@ -267,42 +267,42 @@ export const Templates = {
                     type="number"
                     step="1"
                     name="bottom_camera_exposure"
-                    value=${settings.bottom_camera_exposure ?? 0}></gl-text-input>
+                    value=${settings.bottom_camera_exposure}></gl-text-input>
             </gl-field>
             <gl-field label="Gain">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="bottom_camera_gain"
-                    value=${settings.bottom_camera_gain ?? 0}></gl-text-input>
+                    value=${settings.bottom_camera_gain}></gl-text-input>
             </gl-field>
             <gl-field label="Gamma">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="bottom_camera_gamma"
-                    value=${settings.bottom_camera_gamma ?? 0}></gl-text-input>
+                    value=${settings.bottom_camera_gamma}></gl-text-input>
             </gl-field>
             <gl-field label="Brightness">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="bottom_camera_brightness"
-                    value=${settings.bottom_camera_brightness ?? 0}></gl-text-input>
+                    value=${settings.bottom_camera_brightness}></gl-text-input>
             </gl-field>
             <gl-field label="Contrast">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="bottom_camera_contrast"
-                    value=${settings.bottom_camera_contrast ?? 0}></gl-text-input>
+                    value=${settings.bottom_camera_contrast}></gl-text-input>
             </gl-field>
             <gl-field label="Saturation">
                 <gl-text-input
                     type="number"
                     step="1"
                     name="bottom_camera_saturation"
-                    value=${settings.bottom_camera_saturation ?? 0}></gl-text-input>
+                    value=${settings.bottom_camera_saturation}></gl-text-input>
             </gl-field>
             <gl-field
                 label="Pixels per mm"
@@ -313,7 +313,7 @@ export const Templates = {
                     type="number"
                     step="0.001"
                     name="bottom_camera_pixels_per_mm"
-                    value=${settings.bottom_camera_pixels_per_mm ?? 0}
+                    value=${settings.bottom_camera_pixels_per_mm}
                     suffix="px/mm"></gl-text-input>
             </gl-field>
             <gl-field label="Settle time">
@@ -321,7 +321,7 @@ export const Templates = {
                     type="number"
                     step="0.001"
                     name="bottom_camera_settle_time"
-                    value=${settings.bottom_camera_settle_time ?? 0}
+                    value=${settings.bottom_camera_settle_time}
                     suffix="s"></gl-text-input>
             </gl-field>
             <gl-field label="Focal Z">
@@ -329,7 +329,7 @@ export const Templates = {
                     type="number"
                     step="0.001"
                     name="bottom_camera_focal_z"
-                    value=${settings.bottom_camera_focal_z ?? 0}
+                    value=${settings.bottom_camera_focal_z}
                     suffix="mm"></gl-text-input>
             </gl-field>
             <gl-field
@@ -370,11 +370,30 @@ export function formToSimplifiedSettings(form: HTMLFormElement): SimplifiedSetti
     FieldDataHelpers.stringToNumber(data, "bottom_camera_rotation");
     FieldDataHelpers.xyToVec2(data, "bottom_camera_position");
     FieldDataHelpers.rgbwToArray(data, "bottom_camera_light");
+    for (const key of [
+        "top_camera_exposure",
+        "top_camera_gain",
+        "top_camera_gamma",
+        "top_camera_brightness",
+        "top_camera_contrast",
+        "top_camera_saturation",
+        "bottom_camera_exposure",
+        "bottom_camera_gain",
+        "bottom_camera_gamma",
+        "bottom_camera_brightness",
+        "bottom_camera_contrast",
+        "bottom_camera_saturation",
+    ]) {
+        FieldDataHelpers.NaNAsNull(data, key);
+    }
 
     return data as unknown as SimplifiedSettings;
 }
 
 export const FieldDataHelpers = {
+    NaNAsNull(data: Record<string, unknown>, key: string) {
+        data[key] = isNaN(data[key] as number) ? null : data[key];
+    },
     emptyStringAsNull(data: Record<string, unknown>, key: string) {
         data[key] = !data[key] ? null : data[key];
     },

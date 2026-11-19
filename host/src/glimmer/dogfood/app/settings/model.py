@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from loglady import CapturedException
 
 from glimmer.cameraio.cameraio import CameraIOSettings
+from glimmer.cameraio.v4l2.types import AutoExposureMode
 from glimmer.common import dataclasses_ext
 from glimmer.common.geometry import BBox3, Vec2, Vec3
 from glimmer.common.result import Err, Ok, Result
@@ -158,19 +159,19 @@ class SimplifiedSettings:
             update_cameraio=changes.any(
                 "top_camera_device",
                 "bottom_camera_device",
-                "top_camera_camera_rotation",
+                "top_camera_rotation",
                 "top_camera_flip_horizontal",
                 "top_camera_flip_vertical",
-                "top_camera_exposure_time",
+                "top_camera_exposure",
                 "top_camera_gain",
                 "top_camera_gamma",
                 "top_camera_brightness",
                 "top_camera_contrast",
                 "top_camera_saturation",
-                "bottom_camera_camera_rotation",
+                "bottom_camera_rotation",
                 "bottom_camera_flip_horizontal",
                 "bottom_camera_flip_vertical",
-                "bottom_camera_exposure_time",
+                "bottom_camera_exposure",
                 "bottom_camera_gain",
                 "bottom_camera_gamma",
                 "bottom_camera_brightness",
@@ -210,6 +211,7 @@ class SimplifiedSettings:
         settings.cameraio.top.transforms.rotate = self.top_camera_rotation
         settings.cameraio.top.transforms.flip_horizontal = self.top_camera_flip_horizontal
         settings.cameraio.top.transforms.flip_vertical = self.top_camera_flip_vertical
+        settings.cameraio.top.controls.auto_exposure_mode = AutoExposureMode.manual
         settings.cameraio.top.controls.exposure_time = self.top_camera_exposure
         settings.cameraio.top.controls.gain = self.top_camera_gain
         settings.cameraio.top.controls.gamma = self.top_camera_gamma
@@ -231,6 +233,7 @@ class SimplifiedSettings:
         settings.cameraio.bottom.transforms.rotate = self.bottom_camera_rotation
         settings.cameraio.bottom.transforms.flip_horizontal = self.bottom_camera_flip_horizontal
         settings.cameraio.bottom.transforms.flip_vertical = self.bottom_camera_flip_vertical
+        settings.cameraio.bottom.controls.auto_exposure_mode = AutoExposureMode.manual
         settings.cameraio.bottom.controls.exposure_time = self.bottom_camera_exposure
         settings.cameraio.bottom.controls.gain = self.bottom_camera_gain
         settings.cameraio.bottom.controls.gamma = self.bottom_camera_gamma
