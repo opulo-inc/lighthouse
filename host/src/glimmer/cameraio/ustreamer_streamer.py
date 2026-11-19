@@ -112,10 +112,13 @@ def _config_to_ustreamer_flags(port: int, config: CameraConfig) -> list[str]:
         f"--format={config.format}",
         f"--desired-fps={config.desired_fps}",
         f"--min-frame-size={config.min_frame_size}",
-        f"--quality={config.quality}",
         f"--device-timeout={config.device_timeout}",
         f"--device-error-delay={config.device_error_delay}",
+        "--tcp-nodelay",
     ]
+
+    if config.format == "MJPEG":
+        out.append("--encoder=hw")
 
     if config.persistent:
         out.append("--persistent")
