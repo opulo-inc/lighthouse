@@ -108,7 +108,7 @@ class CameraConfig(pydantic.BaseModel):
     desired_fps: int = 15
     min_frame_size: int = 256
     persistent: bool = True
-    quality: int = 80
+    quality: int = 80  # TODO: Unused
     device_timeout: int = 10
     device_error_delay: int = 1
     verbose: bool = False
