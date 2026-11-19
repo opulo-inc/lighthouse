@@ -36,6 +36,10 @@ class V4L2Controller:
         if not self.config.device:
             raise ControlWriteError()
 
+        # CURSED: HACK: Don't set contrast to < 2, it breaks the cameras. No, I'm not kidding.
+        if values.contrast is not None and values.contrast < 2:
+            values.contrast = 2
+
         try:
             controls = v4l2.write_device_controls(self.config.device, values)
         except V4L2Error as err:
