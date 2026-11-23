@@ -50,16 +50,10 @@ class Service:
         self._feeder_name = feeder_name
         self.reset()
 
-    def default_position(self) -> Vec3:
-        settings = self.settings.simplified()
-        xy = settings.park_position
-        z = settings.safe_z
-        return Vec3(xy, z)
-
     def feeder_position(self) -> Vec3:
         feeder = self.feeder()
-        if (position := feeder.position) is None:
-            position = self.default_position()
+        position = feeder.position
+        assert position is not None
         return position
 
     @contextmanager
@@ -76,10 +70,20 @@ class Service:
 
     def start(self) -> Flow:
         with self._mut() as flow:
+            feeder = self.feeder()
             flow.state = flow.state.transition(
                 (State.INITIAL, State.SET_XYZ, State.SET_CONFIG, State.REVIEW),
                 State.STARTED,
             )
+
+            if feeder.position is None:
+                self.strip.set_config(
+                    feeder.name,
+                    strip.ConfigUpdates(
+                        position=self.machine.get_nozzle_position(feeder.nozzle),
+                    ),
+                )
+
             return flow
 
     def move_to_initial(self):

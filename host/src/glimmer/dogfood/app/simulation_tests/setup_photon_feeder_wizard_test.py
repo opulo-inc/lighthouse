@@ -85,6 +85,7 @@ async def test_unconfigured(context: Context, helper: Helper, generated_output: 
     # - Done
 
     app = context.app
+    app.pnp.move_nozzle_to_bottom_camera("left")
 
     helper.feeder_name = "photon:new"
     app.services.feeders.photon.add(
@@ -122,6 +123,9 @@ async def test_unconfigured(context: Context, helper: Helper, generated_output: 
     assert result.state == State.SET_CONFIG
     feeder = await helper.get_feeder()
     assert feeder.part is None, "shouldn't have a part yet"
+    assert feeder.position == app.pnp.nozzle_position("left"), (
+        "should have assigned the nozzle's current position as default"
+    )
 
     # TODO: Every call through photon RPC represents a "leak" in the abstraction provided by the flow. Is it worthwhile
     # to make proxy methods on the Flow for these photon calls? It could be helpful in informing the client the exact

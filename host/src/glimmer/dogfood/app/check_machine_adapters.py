@@ -272,6 +272,10 @@ class SetupPhotonFeederMachine(setup_photon_feeder.IMachine):
     pnp: PickAndPlace
 
     @override
+    def get_nozzle_position(self, nozzle: str) -> Vec3:
+        return self.pnp.nozzle_position(nozzle)
+
+    @override
     def move_nozzle(self, nozzle, position):
         self.pnp.move_nozzle_xy(nozzle, x=position.x, y=position.y, safe_z=True)
         self.pnp.move_nozzle_z(nozzle, z=position.z)
@@ -284,6 +288,10 @@ class SetupPhotonFeederMachine(setup_photon_feeder.IMachine):
 @dataclass(kw_only=True, frozen=True)
 class SetupStripFeederMachine(setup_strip_feeder.IMachine):
     pnp: PickAndPlace
+
+    @override
+    def get_nozzle_position(self, nozzle: str) -> Vec3:
+        return self.pnp.nozzle_position(nozzle)
 
     @override
     def move_camera(self, position):

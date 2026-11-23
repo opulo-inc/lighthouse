@@ -80,6 +80,7 @@ async def test_unconfigured(context: Context, helper: Helper, generated_output: 
     # Tests running through a full configuration where the feeder doesn't have *anything* setup yet.
 
     app = context.app
+    app.pnp.move_nozzle_to_bottom_camera("left")
 
     helper.feeder_name = "strip:new"
     app.services.feeders.strip.add(
@@ -97,7 +98,9 @@ async def test_unconfigured(context: Context, helper: Helper, generated_output: 
     assert result.state == State.STARTED
 
     feeder = await helper.get_feeder()
-    assert feeder.position is None
+    assert feeder.position == app.pnp.nozzle_position("left"), (
+        "should have assigned position to the current nozzle position."
+    )
     assert feeder.is_configured is False
 
     # Start moving

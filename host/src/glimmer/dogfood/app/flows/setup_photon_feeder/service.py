@@ -108,6 +108,13 @@ class Service:
                     (feeder.is_present, "feeder must be present"),
                 ),
             )
+            if feeder.position is None:
+                self.photon.set_config(
+                    feeder.name,
+                    photon.ConfigUpdates(
+                        position=self.machine.get_nozzle_position(feeder.nozzle),
+                    ),
+                )
 
             return flow
 
