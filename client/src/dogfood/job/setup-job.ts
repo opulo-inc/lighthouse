@@ -71,18 +71,10 @@ export class DfSetupJob extends GlimmerElement {
                 </gl-tabnav>
                 <gl-button
                     slot="actions"
-                    variant="danger"
-                    quiet
-                    icon="list_alt_check"
-                    @click=${this._handleStartFlightClick}>
-                    Start Flight
-                </gl-button>
-                <gl-button
-                    slot="actions"
                     variant="accent"
                     icon="list_alt_check"
                     @click=${this._handleStartPreflightClick}>
-                    Start Preflight
+                    Start job
                 </gl-button>
             </gl-workbench-header>
             <gl-tab-panel name="placements">
@@ -99,10 +91,6 @@ export class DfSetupJob extends GlimmerElement {
 
     private _handleStartPreflightClick = async () => {
         await appActions.startPreflight();
-    };
-
-    private _handleStartFlightClick = async () => {
-        await appActions.internalDirectStartFlight();
     };
 
     private _renderBoardTable(board: Board) {

@@ -83,7 +83,7 @@ export class PfReview extends GlimmerElement {
                 icon: "distance",
             },
             confirm: {
-                label: "Start flight",
+                label: "Start job",
                 action: actions.confirm,
                 variant: "success",
             },
