@@ -243,7 +243,7 @@ export class DfSetupStripFeeder extends GlimmerElement {
         }[_state];
 
         return html`<df-step-layout label="Setup strip feeder : ${_name}">
-            ${parts} ${_buttons.cancelAndBusy()}
+            ${_buttons.cancelAndBusy()} ${parts}
         </df-step-layout>`;
     }
 

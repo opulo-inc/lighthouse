@@ -97,7 +97,7 @@ export class PfBasicSettings extends GlimmerElement {
                 break;
         }
 
-        return html`<df-step-layout label="Basic settings"> ${content} ${_buttons.cancelAndBusy()} </df-step-layout>`;
+        return html`<df-step-layout label="Basic settings"> ${_buttons.cancelAndBusy()} ${content} </df-step-layout>`;
     }
 
     private async _handleSelectVersion(e: Event) {

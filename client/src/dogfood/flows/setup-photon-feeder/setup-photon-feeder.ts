@@ -224,7 +224,7 @@ export class DfSetupPhotonFeeder extends GlimmerElement {
         }[_state];
 
         return html`<df-step-layout label="Setup photon feeder : ${_name}">
-            ${parts} ${_buttons.cancelAndBusy()}
+            ${_buttons.cancelAndBusy()} ${parts}
         </df-step-layout>`;
     }
 
