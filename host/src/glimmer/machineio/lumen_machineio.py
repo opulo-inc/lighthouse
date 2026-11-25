@@ -10,7 +10,6 @@ import pydantic
 
 from glimmer.common import logging
 
-from .gcodeio import GCodeIOError
 from .lumen_motion_controller import LumenMotionController, LumenMotionControllerSettings
 from .machineio import IMachineIO
 from .marlin_i2cio import MarlinI2CIO
@@ -67,12 +66,8 @@ class LumenMachineIO(IMachineIO):
 
     @override
     def startup(self):
-        if self.settings.port is not None:
-            try:
-                self.connect()
-            except GCodeIOError as err:
-                self._log.error("failed to connect to serial port during startup", err=err)
-                # Error is swallowed here.
+        pass
+        # TODO: Remove startup, since it is a no-op.
 
     @override
     def shutdown(self):
@@ -85,9 +80,12 @@ class LumenMachineIO(IMachineIO):
 
         if port := self.settings.port:
             self._gcodeio.connect_to_port(port)
-            self._log.success(f"connected to serial port at {port}")
-        else:
-            self._log.warning("not connected, no port available")
+
+            if self._gcodeio.connected() and self._motion.state().connected:
+                self._log.success(f"connected to serial port at {port}")
+                return
+
+        self._log.warning("not connected, no port available or connection failed")
 
     @override
     def disconnect(self):

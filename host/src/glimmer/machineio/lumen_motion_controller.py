@@ -10,6 +10,7 @@ import pydantic
 
 from glimmer.common import logging
 from glimmer.common.geometry import BBox3, Vec2, Vec3
+from glimmer.common.threading.promise import CancelledError
 
 from . import gcode
 from .backlash_compensation import NoBacklashCompensation, OneSidedBacklashCompensation
@@ -126,7 +127,11 @@ class LumenMotionController(IMotionController):
 
     def handle_connected(self, port: str):
         self._log.info("gcodeio connected, initalizing")
-        self.reset()
+        try:
+            self.reset()
+        except TimeoutError, CancelledError:
+            self._log.warn("failed to reset controller, returning to disconnected state")
+            self._reset_state()
 
     def handle_disconnected(self, err):
         self._log.info("gcodeio disconnected, resetting")
@@ -145,8 +150,8 @@ class LumenMotionController(IMotionController):
             # but actually trying to communicate will cause a timeout.
             firmware_info = self.read_firmware_info()
             self._log.success("connected, configuring motion controller", firmware_info=firmware_info)
-        except TimeoutError as err:
-            self._log.error("timeout while reading firmware info, connection invalid?", err=err)
+        except (TimeoutError, CancelledError) as err:
+            self._log.error("timeout/cancelled while reading firmware info, connection invalid?", err=err)
             raise
 
         # Set host keepalive

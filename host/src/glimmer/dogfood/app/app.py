@@ -148,16 +148,17 @@ class App:
             settings_ = settings.Service(
                 path=self.app_paths.config / "settings.toml",
             )
-            loaded_settings = settings_.get_full()
             autoconfig = settings.Autoconfig(settings=settings_)
 
+            initial_settings = settings_.get_full()
+
             log.info("creating low-level services: machineio, cameraio, and pnp...")
-            self.machineio = machineio_creator(loaded_settings.machineio)
-            self.cameraio = cameraio_creator(loaded_settings.cameraio)
+            self.machineio = machineio_creator(initial_settings.machineio)
+            self.cameraio = cameraio_creator(initial_settings.cameraio)
             self.pnp = PickAndPlace(
                 motion=self.machineio.motion(),
                 cameraio=self.cameraio,
-                settings=loaded_settings.pnp,
+                settings=initial_settings.pnp,
             )
             settings_.applier = settings.Applier(
                 cameraio=self.cameraio,

@@ -43,7 +43,7 @@ class Autoconfig:
 
     def find_serial_port(self):
         if sim := self.sim:
-            log.success(f"found running simulator with PID {sim.pid}, will use simulator port")
+            log.success(f"found running simulator with PID {sim.pid}, will use simulator port at {sim.port}")
             return sim.port
 
         if port := find_lumen_serial_port():
