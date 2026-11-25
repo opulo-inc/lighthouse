@@ -80,6 +80,14 @@ class Controller:
         }
 
     @rpc.method
+    def confirm(self, feeder_name: str) -> Result[None, CapturedException]:
+        return map_either(
+            self.svc.confirm(feeder_name),
+            lambda v: v,
+            lambda err: CapturedException.create(err, stack_limit=5),
+        )
+
+    @rpc.method
     def feed(self, feeder_name: str, *, require_ready: bool = True) -> core.rpc.FeedResult:
         return core.rpc.feed_result_from_model(self.svc.feed(feeder_name, require_ready=require_ready))
 

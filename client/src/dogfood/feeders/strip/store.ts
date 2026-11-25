@@ -29,6 +29,9 @@ export const actions = {
     async setEnabled(feeder_name: string, enabled: boolean) {
         return await actions.setConfig(feeder_name, { is_enabled: enabled });
     },
+    async confirm(feeder_name: string) {
+        await mutate("confirm", { feeder_name });
+    },
     async feed(feeder_name: string, require_ready: boolean = true) {
         await mutate("feed", { feeder_name, require_ready });
     },

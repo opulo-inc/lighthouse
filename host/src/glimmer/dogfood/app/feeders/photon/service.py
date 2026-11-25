@@ -38,6 +38,8 @@ def _validate_fields(feeder: PhotonFeeder):
         yield "address", "address must be greater than 0"
     if feeder.feed_distance_mm <= 0:
         yield "feed_distance_mm", "feed distance must be greater than 0"
+    if not feeder.is_present:
+        yield "presence", "feeder is not present or presence has not been checked"
 
 
 class ConfigUpdates(coreops.ConfigUpdates, frozen=True):

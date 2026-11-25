@@ -100,3 +100,11 @@ class Service:
                 return err
             case Ok((svc, feeder)):
                 return svc.correct_last_pick_position(feeder.name, position)
+
+    def confirm_all_configured(self):
+        """Confirms all configured and enabled feeders."""
+        for svc in (self.photon, self.strip):
+            for feeder in svc.list():
+                if not feeder.is_configured or not feeder.is_enabled:
+                    continue
+                svc.confirm(feeder.name)

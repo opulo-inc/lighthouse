@@ -7,7 +7,7 @@
 import { watch } from "@glimmer/common/yrsa";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import { actions as photonActions } from "@glimmer/dogfood/feeders/photon/store";
-import { store as feedersStore, type Feeder } from "@glimmer/dogfood/feeders/store";
+import { actions as feedersActions, store as feedersStore, type Feeder } from "@glimmer/dogfood/feeders/store";
 import { actions as stripActions } from "@glimmer/dogfood/feeders/strip/store";
 import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
 import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
@@ -124,7 +124,7 @@ export class PfFeeders extends GlimmerElement {
                 let status: any = nothing;
 
                 if (!is_enabled) {
-                    status = statusBadge({ variant: "danger", cls: "disabled", text: "disabled" });
+                    status = statusBadge({ variant: "secondary", cls: "disabled", text: "disabled" });
                 } else if (is_ready) {
                     status = statusBadge({ variant: "success", cls: "ready", text: "ready to go" });
                 } else if (is_configured && is_exhausted) {
@@ -140,6 +140,17 @@ export class PfFeeders extends GlimmerElement {
                     status = statusBadge({ variant: "danger", cls: "not-configured", text: "not configured" });
                 }
 
+                const quickConfirm = is_ready
+                    ? { variant: "success", title: "Feeder confirmed", icon: "check_circle", disabled: true }
+                    : is_configured && is_enabled
+                      ? { variant: "success", title: "Quick confirm feeder", icon: "done", disabled: false }
+                      : {
+                            variant: "danger",
+                            title: "Feeder not configured, can not quick confirm",
+                            icon: "check_indeterminate_small",
+                            disabled: true,
+                        };
+
                 return html`<tr>
                     <td>${type}</td>
                     <td class="grow">${name}</td>
@@ -151,6 +162,7 @@ export class PfFeeders extends GlimmerElement {
                     </td>
                     <td align="right">
                         <gl-button
+                            title="Enable/disable feeder"
                             data-feeder-type="${type}"
                             data-feeder-name="${name}"
                             name="enabled"
@@ -159,11 +171,21 @@ export class PfFeeders extends GlimmerElement {
                             checked-icon="toggle_on"
                             ?checked=${is_enabled}></gl-button>
                         <gl-button
+                            title="Setup feeder"
                             data-feeder-type="${type}"
                             data-feeder-name="${name}"
                             name="setup"
                             action
                             icon="tune"></gl-button>
+                        <gl-button
+                            variant=${quickConfirm.variant}
+                            title=${quickConfirm.title}
+                            data-feeder-type="${type}"
+                            data-feeder-name="${name}"
+                            name="confirm"
+                            action
+                            icon=${quickConfirm.icon}
+                            ?disabled=${quickConfirm.disabled}></gl-button>
                     </td>
                 </tr>`;
             },
@@ -182,7 +204,14 @@ export class PfFeeders extends GlimmerElement {
                         <th align="right">Nozzle</th>
                         <th align="right">Position</th>
                         <th align="right">Status</th>
-                        <th align="right"></th>
+                        <th align="right">
+                            <gl-button
+                                variant="success"
+                                title="Quick confirm all configured feeders"
+                                name="confirm_all"
+                                action
+                                icon="done_all"></gl-button>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -200,29 +229,42 @@ export class PfFeeders extends GlimmerElement {
                 checked,
             },
         } = e;
+
+        if (action == "confirm_all") {
+            await feedersActions.confirmAllConfigured();
+            return;
+        }
+
         if (!feederType || !feederName || !action) {
             return;
         }
 
-        if (feederType === "photon") {
-            switch (action) {
-                case "enabled":
-                    await photonActions.setEnabled(feederName, checked);
-                    break;
-                case "setup":
-                    await actions.startCheckingFeeder(feederName);
-                    break;
-            }
+        if (action === "setup") {
+            await actions.startCheckingFeeder(feederName);
+            return;
         }
-        if (feederType === "strip") {
-            switch (action) {
-                case "enabled":
-                    await stripActions.setEnabled(feederName, checked);
-                    break;
-                case "setup":
-                    await actions.startCheckingFeeder(feederName);
-                    break;
-            }
+
+        let feederActions;
+        switch (feederType) {
+            case "photon":
+                feederActions = photonActions;
+                break;
+            case "strip":
+                feederActions = stripActions;
+                break;
+            default:
+                throw new Error(`Unknown feeder type: ${feederType}`);
+        }
+
+        switch (action) {
+            case "enabled":
+                await feederActions.setEnabled(feederName, checked);
+                return;
+            case "confirm":
+                await feederActions.confirm(feederName);
+                return;
+            default:
+                throw new Error(`Unknown action: ${action}`);
         }
     };
 

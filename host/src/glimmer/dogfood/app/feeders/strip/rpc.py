@@ -8,7 +8,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from loglady import CapturedException
+
 from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.result import Result, map_either
 from glimmer.common.schema import Schema
 from glimmer.dogfood.app.feeders import core
 from glimmer.dogfood.common import rpc
@@ -65,6 +68,14 @@ class Controller:
     @rpc.method
     def set_config(self, feeder_name: str, updates: s.ConfigUpdates):
         self.svc.set_config(feeder_name, updates)
+
+    @rpc.method
+    def confirm(self, feeder_name: str) -> Result[None, CapturedException]:
+        return map_either(
+            self.svc.confirm(feeder_name),
+            lambda v: v,
+            lambda err: CapturedException.create(err, stack_limit=5),
+        )
 
     @rpc.method
     def feed(self, feeder_name: str) -> core.rpc.FeedResult:

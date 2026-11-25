@@ -10,7 +10,7 @@ import { type Feeder, type FeedersList } from "./schema";
 
 export type { Feeder };
 
-const { store, query } = create<FeedersList>("feeders", {
+const { store, query, mutate } = create<FeedersList>("feeders", {
     feeders: [],
 });
 
@@ -19,5 +19,8 @@ export { store };
 export const actions = {
     async list() {
         return await query<FeedersList>("list");
+    },
+    async confirmAllConfigured() {
+        return await mutate("confirm_all_configured");
     },
 };

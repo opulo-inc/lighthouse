@@ -56,6 +56,10 @@ class Controller:
     async def list(self) -> FeedersList:
         return FeedersList.from_model(self.svc.list())
 
+    @rpc.method
+    def confirm_all_configured(self):
+        self.svc.confirm_all_configured()
+
 
 class Feeder(Schema, frozen=True):
     type: str

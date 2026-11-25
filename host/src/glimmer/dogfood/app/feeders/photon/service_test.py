@@ -72,7 +72,7 @@ def test_initial_state(service: Service):
     assert f1.presence_result is None
 
 
-def test_setup_config(service: Service):
+def test_setup_config(service: Service, photon_stub: IPhotonIO):
     f1 = PhotonFeeder(name="feeder1")
     service.add(f1)
 
@@ -84,6 +84,7 @@ def test_setup_config(service: Service):
     assert "part" in errs
     assert "address" in errs
     assert "feed_distance_mm" in errs
+    assert "presence" in errs
 
     # Set position
     service.set_config(f1.name, ConfigUpdates(position=Vec3(1, 2, 3)))
@@ -119,6 +120,10 @@ def test_setup_config(service: Service):
     service.set_config(f1.name, ConfigUpdates(address=1))
 
     assert f1.address == 1
+
+    # All that is left is presence
+    pstub.method(photon_stub.initialize).side_effect = None
+    assert is_ok(service.check_presence(f1.name))
 
     assert f1.validation_errors is None
     assert f1.is_configured, "should now be completely configured"
