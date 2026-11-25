@@ -155,7 +155,12 @@ class SimplifiedSettings:
 
         result = ApplyActions(
             restart_machineio=changes.any("serial_port"),
-            update_machineio=changes.any("bottom_camera_light", "top_camera_light"),
+            update_machineio=changes.any(
+                "velocity_mm_s",
+                "acceleration_mm_s2",
+                "bottom_camera_light",
+                "top_camera_light",
+            ),
             update_cameraio=changes.any(
                 "top_camera_device",
                 "bottom_camera_device",
