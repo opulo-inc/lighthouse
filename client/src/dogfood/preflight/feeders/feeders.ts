@@ -11,7 +11,7 @@ import { actions as feedersActions, store as feedersStore, type Feeder } from "@
 import { actions as stripActions } from "@glimmer/dogfood/feeders/strip/store";
 import { defineButtons } from "@glimmer/dogfood/wizards/components/buttons";
 import { baseStepStyles } from "@glimmer/dogfood/wizards/components/step-layout";
-import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
+import { ButtonClickEvent, GlimmerElement, confirm } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing } from "@glimmer/lit";
 
@@ -64,7 +64,22 @@ export class PfFeeders extends GlimmerElement {
     private _buttons = defineButtons(
         {
             confirm: {
+                variant: "success",
                 action: actions.confirm,
+            },
+            confirmIncomplete: {
+                variant: "primary",
+                label: "Confirm",
+                action: async () => {
+                    return await confirm(
+                        "Some parts do not have valid feeders, placements using those parts will be skipped. Do you want to continue?",
+                    );
+                },
+            },
+            noFeeders: {
+                variant: "danger",
+                label: "No feeders",
+                action: async () => {},
             },
         },
         {
@@ -96,9 +111,19 @@ export class PfFeeders extends GlimmerElement {
 
         const partsFeeders = getPartsFeeders(_parts, _feeders);
 
+        const incompleteParts = _parts.filter((part) => !partsFeeders[part.name]?.length);
+        const isAllIncomplete = incompleteParts.length === _parts.length;
+        const isAnyIncomplete = incompleteParts.length > 0;
+
+        const confirmButton = isAllIncomplete
+            ? _buttons.noFeeders(false)
+            : isAnyIncomplete
+              ? _buttons.confirmIncomplete()
+              : _buttons.confirm();
+
         return html`<df-step-layout label="Check feeders">
+            ${_buttons.cancelAndBusy()} ${confirmButton}
             <gl-stack> ${this._renderFeedersTable(_feeders)} ${this._renderPartsTable(_parts, partsFeeders)} </gl-stack>
-            ${_buttons.confirm()} ${_buttons.cancelAndBusy()}
         </df-step-layout> `;
     }
 
