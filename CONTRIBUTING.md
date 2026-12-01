@@ -45,7 +45,7 @@ We don't have a strict commit message policy, but here's some rough guidelines:
 - Have a brief and concise title / subject line, like `Updated simulator to draw tape outline for strip feeders`
 - The body should be concise, but explanatory, and should focus on *why* this change is being made and the reasoning behind your approach.
 - The bottom of the body should contain [a reference][referencing-issues] to the relevant issue or discussion, for example, `Fixes #1234` If there's related commits or PRs, reference them as well.
-- Please **don't** use [conventional commits] (`feat:` and `fix:`) in your title..
+- Please **don't** use [conventional commits] (`feat:` and `fix:`) in your title.
 
 [referencing-issues]: https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue
 [conventional commits]: https://en.wikipedia.org/wiki/Conventional_Commits
