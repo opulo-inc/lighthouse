@@ -23,7 +23,7 @@ Feature requests are managed via [GitHub discussions][discussions]. Please searc
 [discussions]: https://github.com/opulo-inc/lumen-control/discussions
 
 > [!NOTE]
-> Please don't send pull requests for new features without an associated feature request or chatting with the project members. See [guidelines](#general-guidelines).
+> Please don't send pull requests for new features without an associated feature request or chatting with the project members.
 
 ## Minor fixes, documentation, and tests
 
