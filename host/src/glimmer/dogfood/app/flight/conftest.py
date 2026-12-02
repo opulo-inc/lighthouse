@@ -37,8 +37,8 @@ def service(
 ) -> Service:
     for feeder in feeders_service.photon.list():
         feeder.is_present = True
-        feeder.is_confirmed = True
-        assert feeder.is_ready
+        feeders_service.photon.confirm(feeder.name)
+        assert feeder.is_ready, f"expected feeder {feeder.name} to be ready, it's not. {feeder.validation_errors=}"
 
     return Service(
         job=job_service,

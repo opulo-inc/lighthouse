@@ -12,7 +12,8 @@
         "part": "part not set",
         "position": "position not set",
         "address": "address must be greater than 0",
-        "feed_distance_mm": "feed distance must be greater than 0"
+        "feed_distance_mm": "feed distance must be greater than 0",
+        "presence": "feeder is not present or presence has not been checked"
       },
       "is_confirmed": false,
       "is_exhausted": false,
@@ -38,7 +39,8 @@
         "part": "part not set",
         "position": "position not set",
         "address": "address must be greater than 0",
-        "feed_distance_mm": "feed distance must be greater than 0"
+        "feed_distance_mm": "feed distance must be greater than 0",
+        "presence": "feeder is not present or presence has not been checked"
       },
       "is_confirmed": false,
       "is_exhausted": false,
