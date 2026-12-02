@@ -15,8 +15,8 @@ export default css`
     }
 
     df-cameras {
-        width: 100%;
         aspect-ratio: 16 / 9;
+        width: 100%;
     }
 
     gl-field {
@@ -26,8 +26,8 @@ export default css`
             &::part(control) {
                 display: flex;
                 flex-direction: column;
-                align-items: stretch;
                 gap: var(--spacing-2);
+                align-items: stretch;
             }
         }
 
@@ -78,7 +78,7 @@ export default css`
                     color: var(--color-blue-700);
                 }
                 &.w {
-                    color: var(--color-white-700);
+                    color: var(--color-gray-700);
                 }
             }
         }
