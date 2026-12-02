@@ -17,6 +17,7 @@ export default css`
     :host([layout="workbench"]) {
         overflow: hidden;
         display: grid;
+
         width: 100%;
         height: 100%;
         max-height: 100%;
@@ -31,6 +32,7 @@ export default css`
         overflow: hidden;
         display: flex;
         flex-direction: column;
+
         width: 100%;
         height: 100%;
 
