@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from glimmer.common.build_info import BuildInfo
 from glimmer.dogfood.app import App, AppState
 from glimmer.dogfood.common import rpc
 
@@ -27,6 +28,10 @@ class AppController:
     @rpc.method
     async def get(self) -> AppState:
         return self.app.get_state()
+
+    @rpc.method
+    async def get_build_info(self) -> BuildInfo:
+        return self.app.build_info
 
     @rpc.method
     def reload_config(self) -> None:

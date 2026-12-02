@@ -6,9 +6,10 @@
 
 import { create } from "@glimmer/rpc/controller";
 
+import { type BuildInfo } from "@glimmer/schema/glimmer.common.build_info";
 import { type AppState, type Mode } from "@glimmer/schema/glimmer.dogfood.app.model";
 
-export type { AppState, Mode };
+export type { AppState, BuildInfo, Mode };
 
 const { store, query, mutate } = create<AppState>("app", {
     mode: "initializing",
@@ -19,6 +20,9 @@ export { store };
 export const actions = {
     async get() {
         return await query<AppState>("get");
+    },
+    async getBuildInfo(): Promise<BuildInfo> {
+        return await query("get_build_info");
     },
     async reloadConfig() {
         return await mutate("reload_config");

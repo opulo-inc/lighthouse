@@ -30,7 +30,7 @@ import glimmer.dogfood.app.setup_wizard.machine_connection.rpc
 import glimmer.dogfood.app.wizards.rpc
 import glimmer.dogfood.common.rpc.meta_controller
 import glimmer.dogfood.common.wizard.rpc
-from glimmer.common import git, logging
+from glimmer.common import build_info, git, logging
 from glimmer.common.geometry import Angle, Vec2, Vec3
 
 from .collector import Collector
@@ -42,6 +42,7 @@ log = logging.named("converter")
 # TODO: Eventually we should re-use rpc.Service and introspect all the controllers for their return types and
 # argument types, but manually wiring this up for now isn't too bad.
 SCHEMA = [
+    build_info.BuildInfo,
     glimmer.dogfood.app.feeders.photon.rpc.ConfigUpdates,
     glimmer.dogfood.app.feeders.photon.rpc.PhotonFeeder,
     glimmer.dogfood.app.feeders.photon.rpc.PhotonFeedersList,

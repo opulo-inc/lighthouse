@@ -9,7 +9,7 @@ import { watch } from "@glimmer/common/yrsa";
 import "@glimmer/components/connecting-to-host";
 import "@glimmer/components/shell";
 import { GlActivityBar, GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, state } from "@glimmer/lit";
+import { element, html, state } from "@glimmer/lit";
 import { connectionStatus, createWebSocket, Meta } from "@glimmer/rpc";
 
 import appStyles from "./app.styles";
@@ -19,7 +19,7 @@ import "./preflight";
 import "./projects";
 import "./settings";
 import "./setup-wizard";
-import { actions, store, type Mode } from "./stores/app";
+import { actions, store, type BuildInfo, type Mode } from "./stores/app";
 import "./wizards";
 
 @element
@@ -38,9 +38,16 @@ export class GlDogfoodApp extends GlimmerElement {
     @watch(Meta.isBusy)
     accessor _isBusy!: boolean;
 
+    @state()
+    buildInfo: BuildInfo | null = null;
+
     override connectedCallback(): void {
         createWebSocket();
         super.connectedCallback();
+
+        void (async () => {
+            this.buildInfo = await actions.getBuildInfo();
+        })();
     }
 
     override render() {
@@ -89,9 +96,13 @@ export class GlDogfoodApp extends GlimmerElement {
 
     private _renderTitlebar() {
         const { _isBusy } = this;
+        // const _isBusy = true;
 
         return html`<gl-title-bar slot="title-bar">
-            ${_isBusy ? html`<gl-icon spin title="host is busy"></gl-icon>` : nothing}
+            <gl-badge variant="ghost" class="build-info">${this.buildInfo?.revision ?? "unknown version"}</gl-badge>
+            ${_isBusy
+                ? html`<gl-icon class="host-status" spin title="host is busy"></gl-icon>`
+                : html`<gl-icon class="host-status" title="host connected">signal_wifi_4_bar</gl-icon>`}
         </gl-title-bar>`;
     }
 

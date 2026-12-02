@@ -12,4 +12,13 @@ export default css`
         width: 100%;
         height: 100%;
     }
+
+    .host-status {
+        color: var(--title-bar-title-fg);
+    }
+
+    .build-info {
+        user-select: all;
+        color: var(--title-bar-title-fg);
+    }
 `;

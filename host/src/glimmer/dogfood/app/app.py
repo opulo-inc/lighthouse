@@ -15,6 +15,7 @@ from glimmer import simulator
 from glimmer.cameraio import CameraIO, CameraIOSettings, ICameraIO
 from glimmer.common import lifespan, logging
 from glimmer.common.app_paths import AppPaths
+from glimmer.common.build_info import BuildInfo, get_build_info
 from glimmer.common.events import Emitter
 from glimmer.common.statemachine import InvalidStateError, StateEnum
 from glimmer.dogfood.common import wizard as wizardpkg
@@ -115,8 +116,10 @@ class App:
         default=lambda s: LumenMachineIO(settings=s)
     )
     cameraio_creator: InitVar[Callable[[CameraIOSettings], ICameraIO]] = field(default=lambda s: CameraIO(settings=s))
+
     autoconfig_enabled: bool = field(default=True)
 
+    build_info: BuildInfo = field(init=False, default_factory=get_build_info)
     machineio: IMachineIO = field(init=False)
     cameraio: ICameraIO = field(init=False)
     pnp: PickAndPlace = field(init=False)
@@ -141,6 +144,8 @@ class App:
             config_path=self.app_paths.config,
             state_path=self.app_paths.state,
         )
+
+        log.info(f"build info: {self.build_info}")
         log.info("creating app services...")
 
         with self._op_lock:
