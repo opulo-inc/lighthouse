@@ -54,12 +54,12 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/opulo-inc/lumen-control.git"
+        "url": "git+https://github.com/opulo-inc/lighthouse.git"
     },
     "author": "Opulo Inc",
     "license": "MPL-2.0",
     "bugs": {
-        "url": "https://github.com/opulo-inc/lumen-control/issues"
+        "url": "https://github.com/opulo-inc/lighthouse/issues"
     },
-    "homepage": "https://github.com/opulo-inc/lumen-control"
+    "homepage": "https://github.com/opulo-inc/lighthouse"
 }

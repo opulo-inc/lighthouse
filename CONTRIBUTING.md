@@ -13,14 +13,14 @@ We welcome contributions. Please take a moment to read this guide before you jum
 
 Please [search existing issues][search-issues] first to check that your bug hasn't already been reported, if not, go ahead and [open an issue][open-issue]. Try to answer the questions as completely as possible to help us understand and reproduce your issue. Please don't file feature requests as issues.
 
-[search-issues]: https://github.com/opulo-inc/lumen-control/search?q=&type=Issues
-[open-issue]: https://github.com/opulo-inc/lumen-control/issues
+[search-issues]: https://github.com/opulo-inc/lighthouse/search?q=&type=Issues
+[open-issue]: https://github.com/opulo-inc/lighthouse/issues
 
 ## Feature requests
 
 Feature requests are managed via [GitHub discussions][discussions]. Please search first to see if your feature (or a similar one) has already been requested.
 
-[discussions]: https://github.com/opulo-inc/lumen-control/discussions
+[discussions]: https://github.com/opulo-inc/lighthouse/discussions
 
 > [!NOTE]
 > Please don't send pull requests for new features without an associated feature request or chatting with the project members.

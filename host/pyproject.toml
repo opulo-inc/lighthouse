@@ -34,9 +34,9 @@ classifiers = [
 ]
 
 [project.urls]
-Documentation = "https://github.com/opulo-inc/lumen-control#readme"
-Issues = "https://github.com/opulo-inc/lumen-control/issues"
-Source = "https://github.com/opulo-inc/lumen-control"
+Documentation = "https://github.com/opulo-inc/lighthouse#readme"
+Issues = "https://github.com/opulo-inc/lighthouse/issues"
+Source = "https://github.com/opulo-inc/lighthouse"
 
 [project.scripts]
 glimmer-schema-generator = "glimmer.tools.generate_schema.__main__:main"

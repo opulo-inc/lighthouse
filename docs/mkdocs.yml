@@ -1,35 +1,35 @@
 site_name: Lumen Control Documentation
 site_url: https://glimmer.opulo.io
 copyright: "© 2023 Opulo Inc, licensed under Creative Commons CC BY-SA 4.0"
-repo_url: "https://github.com/opulo-inc/lumen-control"
+repo_url: "https://github.com/opulo-inc/lighthouse"
 edit_uri: edit/main/docs/docs
 theme:
-    name: material
+  name: material
 markdown_extensions:
-    - admonition
-    - def_list
-    - attr_list
-    - footnotes
-    - pymdownx.highlight
-    - pymdownx.superfences:
-          custom_fences:
-              - name: mermaid
-                class: mermaid
-                format: !!python/name:pymdownx.superfences.fence_code_format
-    - pymdownx.magiclink
-    - md_in_html
-    - toc:
-          toc_depth: 2-3
+  - admonition
+  - def_list
+  - attr_list
+  - footnotes
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.magiclink
+  - md_in_html
+  - toc:
+      toc_depth: 2-3
 nav:
-    - "Home": index.md
-    - "Changelog": changelog.md
-    - "Tech reports":
-          - "Vignettes overview": tech-reports/vignettes-overview.md
-          - "Camera capture": tech-reports/camera-capture.md
-          - "Camera evaluations": tech-reports/camera-evaluations.md
-          - "Video streaming": tech-reports/video-streaming.md
-          - "Camera control": tech-reports/camera-control.md
-          - "Machine vision": tech-reports/machine-vision.md
-          - "Machine control": tech-reports/machine-control.md
-          - "RPC": tech-reports/rpc.md
-          - "Debug app": tech-reports/debug-app.md
+  - "Home": index.md
+  - "Changelog": changelog.md
+  - "Tech reports":
+      - "Vignettes overview": tech-reports/vignettes-overview.md
+      - "Camera capture": tech-reports/camera-capture.md
+      - "Camera evaluations": tech-reports/camera-evaluations.md
+      - "Video streaming": tech-reports/video-streaming.md
+      - "Camera control": tech-reports/camera-control.md
+      - "Machine vision": tech-reports/machine-vision.md
+      - "Machine control": tech-reports/machine-control.md
+      - "RPC": tech-reports/rpc.md
+      - "Debug app": tech-reports/debug-app.md
