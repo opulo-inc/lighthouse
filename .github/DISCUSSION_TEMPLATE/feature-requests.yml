@@ -3,7 +3,6 @@ body:
     attributes:
       value: |
         Thank you for taking the time to suggest a new feature! Please take a moment to search existing feature requests before submitting a new one.
-        - type: textarea
   - type: textarea
     id: description
     attributes:
