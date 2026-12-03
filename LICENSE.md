@@ -1,6 +1,6 @@
-# Glimmer License and Copyright Notices
+# Lighthouse License and Copyright Notices
 
-Glimmer / Lumen Control is (c) 2023 by Opulo Inc
+Lighthouse / Glimmer is (c) 2023 by Opulo Inc
 
 This notice must be included in any distributions of this project or
 derivative works.

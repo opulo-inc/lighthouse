@@ -30,4 +30,4 @@ Take a look at our [Contributing Guide](CONTRIBUTING.md)
 
 ## License
 
-Glimmer open source! However, a project with lots of parts requires some extra thought with licensing, so please take a chance to review the [LICENSE](LICENSE.md) file. The majority is made available under the [Mozilla Public License](https://www.mozilla.org/en-US/MPL/).
+Lighthouse open source! However, a project with lots of parts requires some extra thought with licensing, so please take a chance to review the [LICENSE](LICENSE.md) file. The majority is made available under the [Mozilla Public License](https://www.mozilla.org/en-US/MPL/).
