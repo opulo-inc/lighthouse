@@ -1,0 +1,40 @@
+name: Bug Report
+description: File a bug report
+labels: ["bug"]
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a bug! Please take a second to search for existing issues before submitting a new one.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Be as detailed as possible, let us know what you expected to happen, what you tried, and what steps you took.
+      placeholder: I tried to home the machine but it actually ordered a sandwich...
+    validations:
+      required: true
+  - type: input
+    id: lighthouse-version
+    attributes:
+      label: Lighthouse version
+      description: This is visible at the top-right of the interface. If you can't get to that, feel free to put 'unknown'.
+    validations:
+      required: true
+  - type: input
+    id: lumen-version
+    attributes:
+      label: Lumen version
+      description: Typically V3 or V4.
+  - type: textarea
+    id: other
+    attributes:
+      label: Any other details?
+      description: Provide any additional context or information that might help us understand the issue, such as your browser and operating system.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: If you'd like to include any browser or rescue logs, please paste them here.
+      render: shell

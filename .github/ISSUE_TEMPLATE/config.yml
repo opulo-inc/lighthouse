@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Feature requests & discussions
+    url: https://github.com/opulo-inc/lighthouse/discussions
+    about: Discuss new features or ask questions about Lighthouse.
+  - name: Support requests
+    url: https://www.opulo.io/pages/contact-support
+    about: For non-Lighthouse issues or questions, contact Opulo support for help.
+  - name: Community Discord
+    url: https://discordapp.com/invite/TCwy6De
+    about: Join the community Discord to discuss Lighthouse, the LumenPnP, and connect with other users.

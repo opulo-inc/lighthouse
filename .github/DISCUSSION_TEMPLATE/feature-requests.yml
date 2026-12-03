@@ -1,0 +1,21 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to suggest a new feature! Please take a moment to search existing feature requests before submitting a new one.
+        - type: textarea
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Please explain your feature in detail, especially how it would be useful to you.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Ideal solution
+      description: If you have an idea of how to do this, let us know here.
+  - type: textarea
+    attributes:
+      label: Alternatives
+      description: If you've thought of other ways to achieve this, or workarounds, please describe them here.
