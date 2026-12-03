@@ -1,0 +1,1142 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://glimmer.opulo.io/tech-reports/camera-evaluations/">
+      
+      
+        <link rel="prev" href="../camera-capture/">
+      
+      
+        <link rel="next" href="../video-streaming/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Camera evaluations - Lumen Control Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#initial-evaluations" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Lumen Control Documentation" class="md-header__button md-logo" aria-label="Lumen Control Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Lumen Control Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Camera evaluations
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/opulo-inc/lighthouse" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Lumen Control Documentation" class="md-nav__button md-logo" aria-label="Lumen Control Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Lumen Control Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opulo-inc/lighthouse" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tech reports
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tech reports
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vignettes-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vignettes overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-capture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera capture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera evaluations
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera evaluations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#initial-evaluations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initial evaluations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#elp-usbfhd01-arducam-5mp-ov5648" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ELP-USBFHD01 &amp; Arducam 5MP OV5648
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#zcgd-cameras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ZCGD cameras
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../video-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Video streaming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-control/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../machine-vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machine vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../machine-control/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machine control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rpc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../debug-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debug app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#initial-evaluations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initial evaluations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#elp-usbfhd01-arducam-5mp-ov5648" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ELP-USBFHD01 &amp; Arducam 5MP OV5648
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#zcgd-cameras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ZCGD cameras
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="camera-evaluations">Camera evaluations</h1>
+<p>This report contains evaluation results and notes for various cameras. This report is supplementary to the <a href="../camera-capture/">camera capture</a> and <a href="../camera-control/">camera control</a> reports.</p>
+<div class="toc">
+<ul>
+<li><a href="#initial-evaluations">Initial evaluations</a></li>
+<li><a href="#elp-usbfhd01-arducam-5mp-ov5648">ELP-USBFHD01 &amp; Arducam 5MP OV5648</a></li>
+<li><a href="#zcgd-cameras">ZCGD cameras</a></li>
+</ul>
+</div>
+<h2 id="initial-evaluations">Initial evaluations</h2>
+<blockquote>
+<p>@theacodes, Aug 20, 2023</p>
+</blockquote>
+<p>This table is from the <a href="../camera-capture/">camera capture</a> report and is included as-is.</p>
+<p>I tested things out with a bunch of camera modules:</p>
+<table>
+<thead>
+<tr>
+<th>camera</th>
+<th>Sensor</th>
+<th>USB ID</th>
+<th>USB Manufacturer</th>
+<th>USB Product</th>
+<th>YUYV</th>
+<th>MJPEG</th>
+<th>Latency</th>
+<th>Invalid frames</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="http://www.webcamerausb.com/elp-10mp-free-driver-usb20-ov9712-cmos-sensor-hd-mjpeg-web-camera-board-720p-36mm-lens-p-116.html">ELP-USB100W03M</a></td>
+<td><a href="https://www.ovt.com/products/ov09712-v28a-1d/">OV9712</a>/<a href="https://www.arducam.com/product/1-4-hd-nt99141-cmos-sensor-standalone-camera-uc99141-a/">NT99141</a></td>
+<td>32e4:9310</td>
+<td>PnP Bottom Camera</td>
+<td>PnP Bottom Camera</td>
+<td>1280x720 @ 10 fps</td>
+<td>1280x720 @ 30 fps</td>
+<td>300ms to 2s</td>
+<td>88%</td>
+<td>This is the Lumen camera; latency is highly variable</td>
+</tr>
+<tr>
+<td><a href="https://www.aliexpress.us/item/3256803816369017.html">HBVCAM-W20217 V22</a></td>
+<td><a href="https://www.ovt.com/products/ov9732/">OV9732</a></td>
+<td>1e45:8022</td>
+<td>Generic</td>
+<td>USB HD Camera</td>
+<td>1280x720 @ 10 fps</td>
+<td>1280x720 @ 30 fps</td>
+<td>~200ms</td>
+<td>None</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://www.aliexpress.us/item/3256803429224113.html">HBVCAM-W202012HD V33</a></td>
+<td><a href="https://www.kynix.com/uploadfiles/pdf8798/OV09726-A40A-1D.pdf">OV9726</a></td>
+<td>1e45:8022</td>
+<td>Suyin</td>
+<td>HD Camera</td>
+<td>1280x720 @ 10 fps</td>
+<td>1280x720 @ 30 fps</td>
+<td>~200ms</td>
+<td>None</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://www.aliexpress.us/item/3256803750830178.html">HBVCAM-3W2111 V22</a></td>
+<td><a href="https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/unit/OV3660_CSP3_DS_1.3_sida.pdf">OV3660</a></td>
+<td>0c45:6366</td>
+<td>Sonix Technology Co., Ltd.</td>
+<td>Webcam</td>
+<td>2048x1536 @ 5 fps</td>
+<td>2048x1536 @ 30 fps</td>
+<td>~500ms</td>
+<td>None</td>
+<td>Frame data can contain null padding bytes</td>
+</tr>
+<tr>
+<td><a href="https://www.aliexpress.us/item/3256803449910509.html">HBVCAM-1M1922-720P V22</a></td>
+<td><a href="https://www.ovt.com/products/ov09712-v28a-1d/">OV9712</a></td>
+<td>058f:3822</td>
+<td>(empty)</td>
+<td>HBVCAM CAMERA</td>
+<td>1280x800 @ 10 fps</td>
+<td>1280x800 @ 30 fps</td>
+<td>~200ms</td>
+<td>None</td>
+<td>Frame data can contain null padding bytes</td>
+</tr>
+<tr>
+<td><a href="https://www.aliexpress.us/item/3256805557517652.html">DCX-IMX179-V1</a></td>
+<td><a href="http://www.camera-module.com/upfile/2021/10/20211007212945_257.pdf">IMX179</a></td>
+<td>0bda:5875</td>
+<td>Generic</td>
+<td>USB Camera</td>
+<td>3264x2448 @ 2 fps</td>
+<td>3264x2448 @ 15 fps</td>
+<td>~200ms</td>
+<td>None</td>
+<td>Uses a <a href="https://www.realtek.com/en/products/computer-peripheral-ics/item/rts5822">Realtek RTS5822</a> camera controller IC</td>
+</tr>
+<tr>
+<td><a href="https://www.arducam.com/product/arducam-2mp-wide-angle-usb2-0-camera-board-with-m12-lens-1-2-7-cmos-ov2710-uvc-usb-webcam-without-microphone-for-computer-laptop-android-device-and-raspberry-pi/">1/2.7" OV2710 1080P</a></td>
+<td><a href="https://www.ovt.com/products/ov02710-a68a-1e/">OV2710</a></td>
+<td>0c45:6369</td>
+<td>Sonix Technology Co., Ltd.</td>
+<td>USB 2.0 Camera</td>
+<td>1920x1080 @ 5 fps</td>
+<td>1920x1080 @ 30 fps</td>
+<td>~300ms</td>
+<td>None</td>
+<td>Arducam</td>
+</tr>
+<tr>
+<td><a href="http://www.webcamerausb.com/elp-high-speed-usb30-usb-camera-2mp-usb-camera-module-with-imx291-image-sensor-1920-108050fps-webcam-with-100-degree-no-distortion-lens-for-android-windows-linuxplugplay-webcam-p-249.html">SUSB1080P01</a></td>
+<td><a href="https://www.1stvision.com/cameras/sensor_specs/IMX290-IMX291-sensor-spec.pdf">IMX291</a></td>
+<td>32e4:3291</td>
+<td>3.0 USB Camera</td>
+<td>3.0 USB Camera</td>
+<td>1920x1080 @ 5 fps</td>
+<td>1920x1080 @ 60 fps</td>
+<td>~1s</td>
+<td>None</td>
+<td>ELP USB 3 camera</td>
+</tr>
+<tr>
+<td><a href="http://www.orangepi.org/orangepiwiki/index.php/USB_camera_test">Orange Pi USB webcam</a></td>
+<td>Unknown</td>
+<td>1bcf:2281</td>
+<td>Q8 HD Webcam</td>
+<td>Q8 HD Webcam</td>
+<td>1920x1080 @ 5 fps</td>
+<td>1920x1080 @ 30 fps</td>
+<td>~300ms</td>
+<td>None</td>
+<td>Uses a <a href="https://www.sunplusit.com/EN/Product/PcCamera/SPCA2281B3">Sunplus SPCA2281B3</a> camera controller IC</td>
+</tr>
+</tbody>
+</table>
+<h2 id="elp-usbfhd01-arducam-5mp-ov5648">ELP-USBFHD01 &amp; Arducam 5MP OV5648</h2>
+<blockquote>
+<p>@theacodes, Jul 31, 2024</p>
+</blockquote>
+<p>This section evaluates both the <a href="https://www.elpcctv.com/wide-angle-full-hd-usb-camera-module-1080p-usb20-ov2710-color-sensor-mjpeg-with-21mm-lens-p-204.html">ELP-USBFHD01</a> and Arducam <a href="https://www.arducam.com/product/5mp-ov5648-usb-camera-module-with-wide-angle-m12-lens-and-single-microphone-for-windows-linux-android-and-mac-os/">5MP OV5648</a>, candidates to replace the current <a href="http://www.webcamerausb.com/elp-10mp-free-driver-usb20-ov9712-cmos-sensor-hd-mjpeg-web-camera-board-720p-36mm-lens-p-116.html">ELP-USB100W03M</a> cameras.</p>
+<p>For the ELP camera, my exact model is the <code>ELP-USDFHD01-L21</code> which has a <code>2.1 mm</code> lens. This camera uses the same sensor as the Arducam <a href="https://www.arducam.com/product/arducam-2mp-wide-angle-usb2-0-camera-board-with-m12-lens-1-2-7-cmos-ov2710-uvc-usb-webcam-without-microphone-for-computer-laptop-android-device-and-raspberry-pi/">1/2.7" OV2710 1080P</a>, so that camera is included in the comparison below. I don't have another camera with the same sensor as the new Arducam to compare against.</p>
+<table>
+<thead>
+<tr>
+<th>Camera</th>
+<th>Sensor</th>
+<th>USB ID</th>
+<th>USB Manufacturer</th>
+<th>USB Product</th>
+<th>YUYV</th>
+<th>MJPEG</th>
+<th>Latency</th>
+<th>Invalid frames</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="http://www.webcamerausb.com/elp-10mp-free-driver-usb20-ov9712-cmos-sensor-hd-mjpeg-web-camera-board-720p-36mm-lens-p-116.html">ELP-USB100W03M</a></td>
+<td><a href="https://www.ovt.com/products/ov09712-v28a-1d/">OV9712</a>/<a href="https://www.arducam.com/product/1-4-hd-nt99141-cmos-sensor-standalone-camera-uc99141-a/">NT99141</a></td>
+<td>32e4:9310</td>
+<td>PnP Bottom Camera</td>
+<td>PnP Bottom Camera</td>
+<td>1280x720 @ 10 fps</td>
+<td>1280x720 @ 30 fps</td>
+<td>300ms to 2s</td>
+<td>88%</td>
+<td>This is the current Lumen camera</td>
+</tr>
+<tr>
+<td>Arducam <a href="https://www.arducam.com/product/arducam-2mp-wide-angle-usb2-0-camera-board-with-m12-lens-1-2-7-cmos-ov2710-uvc-usb-webcam-without-microphone-for-computer-laptop-android-device-and-raspberry-pi/">1/2.7" OV2710 1080P</a></td>
+<td><a href="https://www.ovt.com/products/ov02710-a68a-1e/">OV2710</a></td>
+<td>0c45:6369</td>
+<td>Sonix Technology Co., Ltd.</td>
+<td>USB 2.0 Camera</td>
+<td>1920x1080 @ 5 fps</td>
+<td>1920x1080 @ 30 fps</td>
+<td>~300ms</td>
+<td>None</td>
+<td>This my reference Arducam camera</td>
+</tr>
+<tr>
+<td>Arducam <a href="https://www.arducam.com/product/5mp-ov5648-usb-camera-module-with-wide-angle-m12-lens-and-single-microphone-for-windows-linux-android-and-mac-os/">5MP OV5648</a></td>
+<td><a href="https://media.digikey.com/pdf/Data%20Sheets/OmniVision%20PDFs/OV5648.pdf">OV5648</a></td>
+<td>1bcf:284c</td>
+<td>Sunplus Innovation Technology Inc.</td>
+<td>Arducam 5MP Camera Module</td>
+<td>1920x1080 @ 5 fps</td>
+<td>1920x1080 @ 30 fps</td>
+<td>~300ms</td>
+<td>None</td>
+<td>This is the candidate Arducam camera</td>
+</tr>
+<tr>
+<td><a href="https://www.elpcctv.com/wide-angle-full-hd-usb-camera-module-1080p-usb20-ov2710-color-sensor-mjpeg-with-21mm-lens-p-204.html">ELP-USBFHD01</a></td>
+<td><a href="https://www.ovt.com/products/ov02710-a68a-1e/">OV2710</a></td>
+<td>32e4:9230</td>
+<td>HD USB Camera</td>
+<td>HD USB Camera</td>
+<td>1920x1080 @ 6 fps</td>
+<td>1920x1080 @ 30 fps</td>
+<td>~300ms</td>
+<td>None</td>
+<td>This is the candidate ELP camera</td>
+</tr>
+</tbody>
+</table>
+<p>Initial tests demonstrate that the new cameras work well during capture, and neither demonstrates the current ELP camera's unique incomplete frame issue. <code>ustreamer</code> at <code>720p</code> results in a smooth experience with decent latency, and <code>ffmpeg</code> is able to transcode the stream to h264 without any trouble or warnings about corrupted frames.</p>
+<p>However, tests with controlling the manual exposure time revealed some interesting behavior across the cameras. The <code>exposure_time_absolute</code> UVC control is supposed to set the camera's exposure time in microseconds, but it seems this is wildly inconsistent across these cameras:</p>
+<table>
+<thead>
+<tr>
+<th>Camera</th>
+<th>Exposure range</th>
+<th>Behavior</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="http://www.webcamerausb.com/elp-10mp-free-driver-usb20-ov9712-cmos-sensor-hd-mjpeg-web-camera-board-720p-36mm-lens-p-116.html">ELP-USB100W03M</a></td>
+<td>1-5000</td>
+<td><strong>Normal</strong>: Actual exposure time increases with value</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://www.arducam.com/product/arducam-2mp-wide-angle-usb2-0-camera-board-with-m12-lens-1-2-7-cmos-ov2710-uvc-usb-webcam-without-microphone-for-computer-laptop-android-device-and-raspberry-pi/">1/2.7" OV2710 1080P</a></td>
+<td>1-5000</td>
+<td><strong>Normal</strong>: Actual exposure time increases with value</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://www.arducam.com/product/5mp-ov5648-usb-camera-module-with-wide-angle-m12-lens-and-single-microphone-for-windows-linux-android-and-mac-os/">5MP OV5648</a></td>
+<td>3-2047</td>
+<td><strong>Inverted</strong>: Actual exposure time decreases with value</td>
+<td>Exposure step seems very coarse</td>
+</tr>
+<tr>
+<td><a href="https://www.elpcctv.com/wide-angle-full-hd-usb-camera-module-1080p-usb20-ov2710-color-sensor-mjpeg-with-21mm-lens-p-204.html">ELP-USBFHD01</a></td>
+<td>1-5000</td>
+<td><strong>Weird</strong>: see explanation below</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The first two cameras behave as expected, but things get weirder with the new two.</p>
+<p>First, The <a href="https://www.arducam.com/product/5mp-ov5648-usb-camera-module-with-wide-angle-m12-lens-and-single-microphone-for-windows-linux-android-and-mac-os/">5MP OV5648</a>'s exposure time appears inverted, producing brighter frames at lower values. It's also rather coarse, further demonstrating that it's not treating the exposure time setting as "time in microseconds". It is, however, workable. The exposure is consistent and can be set low enough for us to use our ring lights to control the overall lighting and final exposure of the image.</p>
+<p>Next, the new <a href="https://www.elpcctv.com/wide-angle-full-hd-usb-camera-module-1080p-usb20-ov2710-color-sensor-mjpeg-with-21mm-lens-p-204.html">ELP-USBFHD01</a> has some truly bizarre behavior which is unworkable: the exposure time value appears to be incorrectly interpreted by the camera. This video shows captured frames at increasing exposure time values (exposure time is shown in the top-left):</p>
+<video controls>
+    <source src="../media/elp-exposure-issue.mp4" type="video/mp4" />
+</video>
+
+<p>Ideally, this video would show frames going from darker (underexposed) to lighter (overexposed) in a linear fashion over the full duration of the video. Instead, it appears that at certain points the exposure "wraps around" and starts over, sort of like it's only taking in the first <code>n</code> bits of the value. However, it's weirder than that as the pattern doesn't repeat at regular intervals and there's also outliers where the true exposure jumps around. This is unworkable.</p>
+<p>In summary:</p>
+<ul>
+<li>The old ELP camera remains uniquely terrible.</li>
+<li>The new ELP camera suffers exposure issues and will not work for us.</li>
+<li>The new Arducam camera has slightly unusual behavior but will work for us.</li>
+<li>The old Arducam in my possession seems totally fine across the board.</li>
+</ul>
+<h2 id="zcgd-cameras">ZCGD cameras</h2>
+<blockquote>
+<p>@theacodes, Aug 3, 2024</p>
+</blockquote>
+<p>This section evaluates the <a href="http://TODO">ZCGD</a> cameras, another candidate to replace the current <a href="http://www.webcamerausb.com/elp-10mp-free-driver-usb20-ov9712-cmos-sensor-hd-mjpeg-web-camera-board-720p-36mm-lens-p-116.html">ELP-USB100W03M</a> cameras.</p>
+<table>
+<thead>
+<tr>
+<th>Camera</th>
+<th>Sensor</th>
+<th>USB ID</th>
+<th>USB Manufacturer</th>
+<th>USB Product</th>
+<th>YUYV</th>
+<th>MJPEG</th>
+<th>Latency</th>
+<th>Invalid frames</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="http://www.webcamerausb.com/elp-10mp-free-driver-usb20-ov9712-cmos-sensor-hd-mjpeg-web-camera-board-720p-36mm-lens-p-116.html">ELP-USB100W03M</a></td>
+<td><a href="https://www.ovt.com/products/ov09712-v28a-1d/">OV9712</a>/<a href="https://www.arducam.com/product/1-4-hd-nt99141-cmos-sensor-standalone-camera-uc99141-a/">NT99141</a></td>
+<td>32e4:9310</td>
+<td>PnP Bottom Camera</td>
+<td>PnP Bottom Camera</td>
+<td>1280x720 @ 10 fps</td>
+<td>1280x720 @ 30 fps</td>
+<td>300ms to 2s</td>
+<td>88%</td>
+<td>This is the current Lumen camera</td>
+</tr>
+<tr>
+<td><a href="http://TODO">ZCGD</a></td>
+<td>Unknown?</td>
+<td>0c45:636b</td>
+<td>ZCGD ("Microdia")</td>
+<td>LumenPnP Top</td>
+<td>1920x1080 @ 5 fps</td>
+<td>1920x1080 @ 30fps</td>
+<td>~200ms</td>
+<td>None</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Initial tests demonstrate that the the camera works very during capture, and doesn't suffer from any frame issues like the ELP camera. Streaming via <code>ustreamer</code> at both <code>720p</code> and <code>1080p</code> results in a smooth experience with very good latency, and <code>ffmpeg</code> is able to transcode the stream to h264 without any trouble or warnings about corrupted frames.</p>
+<p>Further tests with the camera's UVC controls are also very promising. The camera's exposure control works as expected, and I was able to get very high quality exposures with blistering bright lights. Additionally, the camera didn't show any odd behavior when changing controls. The camera also worked well with our camera control vignette, as the program was able to restore the control values without issue.</p>
+<p>Note that while Linux reports the vendor as "Microdia", that's likely due to it just looking up= the USB Vendor ID. Sonix ASICs also use this vendor ID, so it's likely it's just using a Sonix ASIC. Another interesting aspect of this camera is that the default control values are quite different from the usuals, with exposure and white balance already configured for manual control, though it does still enable power line frequency compensation by default:</p>
+<div class="highlight"><pre><span></span><code>User Controls
+
+                     brightness 0x00980900 (int)    : min=-64 max=64 step=1 default=0 value=0
+                       contrast 0x00980901 (int)    : min=0 max=64 step=1 default=30 value=30
+                     saturation 0x00980902 (int)    : min=0 max=128 step=1 default=64 value=64
+                            hue 0x00980903 (int)    : min=-40 max=40 step=1 default=1 value=1
+        white_balance_automatic 0x0098090c (bool)   : default=0 value=0
+                          gamma 0x00980910 (int)    : min=72 max=500 step=1 default=100 value=100
+                           gain 0x00980913 (int)    : min=0 max=100 step=1 default=0 value=0
+           power_line_frequency 0x00980918 (menu)   : min=0 max=2 default=1 value=1
+                0: Disabled
+                1: 50 Hz
+                2: 60 Hz
+      white_balance_temperature 0x0098091a (int)    : min=2800 max=6500 step=1 default=4000 value=4000
+                      sharpness 0x0098091b (int)    : min=0 max=6 step=1 default=3 value=3
+         backlight_compensation 0x0098091c (int)    : min=0 max=6 step=1 default=3 value=3
+
+Camera Controls
+
+                  auto_exposure 0x009a0901 (menu)   : min=0 max=3 default=1 value=1
+                1: Manual Mode
+                3: Aperture Priority Mode
+         exposure_time_absolute 0x009a0902 (int)    : min=1 max=5000 step=1 default=78 value=78
+     exposure_dynamic_framerate 0x009a0903 (bool)   : default=0 value=1
+</code></pre></div>
+<p>The camera did get rather warm during testing, but survived 24 hours of continuous use at ambient room temperature.</p>
+<p>In summary:</p>
+<ul>
+<li>This camera seems to work well, and is a good candidate to replace the current cameras on the Lumen.</li>
+<li>Streaming performance is great.</li>
+<li>Exposure controls are great.</li>
+<li>Seems prone to getting hot, but was able to operate continuously without issue.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2023 Opulo Inc, licensed under Creative Commons CC BY-SA 4.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

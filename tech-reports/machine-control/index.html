@@ -1,0 +1,939 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://glimmer.opulo.io/tech-reports/machine-control/">
+      
+      
+        <link rel="prev" href="../machine-vision/">
+      
+      
+        <link rel="next" href="../rpc/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Machine control - Lumen Control Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#report-summary" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Lumen Control Documentation" class="md-header__button md-logo" aria-label="Lumen Control Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Lumen Control Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Machine control
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/opulo-inc/lighthouse" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Lumen Control Documentation" class="md-nav__button md-logo" aria-label="Lumen Control Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Lumen Control Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opulo-inc/lighthouse" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tech reports
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tech reports
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vignettes-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vignettes overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-capture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera capture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-evaluations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera evaluations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../video-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Video streaming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-control/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../machine-vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machine vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machine control
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machine control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#report-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#details" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Details
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#serial-port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serial port
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#g-code-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G-code session
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#machine-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Machine thread
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rpc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../debug-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debug app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#report-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#details" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Details
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#serial-port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serial port
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#g-code-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G-code session
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#machine-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Machine thread
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="machine-control-technical-report">Machine control technical report</h1>
+<blockquote>
+<p>@theacodes, Feb 18th, 2024</p>
+</blockquote>
+<p>This technical report covers activities related to the <em>machine control</em> vignette. This vignette focuses on communicating with the Lumen motherboard with G-code over USB serial.</p>
+<div class="toc">
+<ul>
+<li><a href="#report-summary">Report summary</a></li>
+<li><a href="#details">Details</a></li>
+<li><a href="#serial-port">Serial port</a></li>
+<li><a href="#g-code-session">G-code session</a></li>
+<li><a href="#machine-thread">Machine thread</a></li>
+</ul>
+</div>
+<h2 id="report-summary">Report summary</h2>
+<p>Glimmer's <code>./vignettes/src/vignettes/control</code> contains a working proof of concept that demonstrates communication with the Lumen motherboard. This can be run using:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>./vignettes
+hatch<span class="w"> </span>run<span class="w"> </span>machine-control<span class="w"> </span>/dev/ttyACM0
+</code></pre></div>
+<p>Additionally, there's a mock virtual motherboard useful for testing without the live machine:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>./vignettes
+hatch<span class="w"> </span>run<span class="w"> </span>machine-control-mock-mobo
+</code></pre></div>
+<h2 id="details">Details</h2>
+<p>Looking at <code>main.py</code> shows a deceptively simple high-level interface to working with the machine:</p>
+<div class="highlight"><pre><span></span><code><span class="n">mm</span> <span class="o">=</span> <span class="n">MachineManager</span><span class="p">()</span>
+<span class="n">mm</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+<span class="n">mm</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">serial_port_name</span><span class="o">=</span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">mm</span><span class="o">.</span><span class="n">machine</span><span class="o">.</span><span class="n">get_firmware_info</span><span class="p">())</span>
+</code></pre></div>
+<p>Beneath this lies a fair amount of code that handles:</p>
+<ul>
+<li>Opening and managing communication with the serial port.</li>
+<li>Tracking G-code commands and responses.</li>
+<li>Running all machine communication in a separate thread.</li>
+</ul>
+<p>Each of these responsibilities presents interesting challenges and implementation strategies.</p>
+<h2 id="serial-port">Serial port</h2>
+<p><code>serialio.py</code> encapsulates the fundamental parts of serial port communication, notably, <code>SerialTextIOWrapper</code> handles encoding writes and decoding reads from the port in a way that doesn't introduce unnecessary delays. In my experiments, tying to use Python's built-in <code>TextIOWrapper</code> introduced odd line buffering.</p>
+<h2 id="g-code-session">G-code session</h2>
+<p>The Lumen motherboard runs <a href="https://marlinfw.org/">Marlin</a>, which speaks its own flavor of <a href="https://en.wikipedia.org/wiki/G-code">G-code</a>. While G-code is fairly easy to understand and work with, it's a <em>one way</em> specification, as such, there really isn't any standardization on how controllers should receive and respond to G-code over a serial port. Most firmware <a href="https://reprap.org/wiki/G-code#Replies_from_the_RepRap_machine_to_the_host_computer">follows RepRap</a> by replying with <code>ok\n</code> when a command is received. However, since almost all firmwares <a href="https://reprap.org/wiki/G-code#Buffering">buffer</a> commands, this does not mean the requested action has actually been completed. There's also different replies when a "read" command is issued, such as a command to report the current machine position.</p>
+<p>All this is to say that communicating with with a G-code controller isn't as straightforward as one would hope, even if you're just streaming a G-code file from a host computer. This has lead to "G-Code Senders" like <a href="https://winder.github.io/ugs_website/">UGS</a>, and it's this sort of strategy we have to take for Glimmer.</p>
+<p>Glimmer's G-code sender takes many cues from <a href="https://github.com/OctoPrint/OctoPrint/blob/65a5533c5d645f7033f01056c8ef735a938339f0/src/octoprint/util/comm.py">OctoPrint's comms.py</a>, which in turn originated from <a href="https://github.com/daid/Cura">Cura</a>. Glimmer's <code>GCodeSession</code> class provides a simplified request/response interface. It manages sending a request and collecting any incoming lines from the controller. The collected lines between the sent request and the acknowledgment <code>ok</code> are returned as the response.</p>
+<div class="highlight"><pre><span></span><code><span class="n">session</span> <span class="o">=</span> <span class="n">GCodeSession</span><span class="p">(</span><span class="n">port</span><span class="p">)</span>
+<span class="n">position</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="s2">"M115"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">position</span><span class="p">)</span>
+</code></pre></div>
+<p><code>GCodeSession</code> works well for our proof of concept, but will need some additional work to be resilient enough for production. The two major things that will need to be addressed are sideband information and concurrently reading.</p>
+<p>Sideband information is additional information sent by Marlin that isn't necessarily part of the response. For example, if Marlin is busy doing something, it will periodically sent a <code>busy:processing\n</code> message. Right now Glimmer only handles these busy messages, but there's other ones that need to be handled as well such as <code>fatal:</code> and <code>error:</code>.</p>
+<p>Concurrently reading refers to the fact that Glimmer's current GCodeSession doesn't continuously <code>read()</code> from the serial port. It only calls <code>read()</code> after sending a request and stops once it receives an <code>ok</code> and doesn't <code>read()</code> again until the next request. While this works okay for our proof of concept, it unfortunately means that errors and other sideband information do not appear until the next request is made. OctoPrint solves this by reading from the port in a separate thread, and we could take a similar approach.</p>
+<h2 id="machine-thread">Machine thread</h2>
+<p>The final piece of this vignette is handling all machine operations communication in a separate thread. Machine operations are all carried out via the <code>Machine</code> class that presents a simple, synchronous, blocking interface. Glimmer needs to be able to do other stuff while the machine is completing operations, so the actual execution of this stuff happens in another thread.</p>
+<p>While not an enormous concept in theory, in practice, this can get tricky. As noted in the <a href="../machine-vision/">machine vision</a> tech report, coordinating operations between multiple threads and working with Python's <a href="https://docs.python.org/3/library/asyncio.html">asyncio</a> can be pretty daunting. I wanted to try a simpler approach here using only threads, especially since <code>pyserial</code> doesn't support asyncio. I think the result is much easier to work with than where we ended up with the machine vision vignette.</p>
+<p>The way this all works is that the <code>Machine</code> class and friends can be written like standard, synchronous, blocking code:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">enable_vacuum</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="s2">"M106 P0 S255"</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="s2">"M106 P1 S255"</span><span class="p">)</span>
+</code></pre></div>
+<p>Glimmer's other threads can interact with the <code>Machine</code> via a proxy object that automatically hands the call off to the machine thread:</p>
+<div class="highlight"><pre><span></span><code><span class="n">machine</span> <span class="o">=</span> <span class="n">machine_manager</span><span class="o">.</span><span class="n">manager</span>
+
+<span class="c1"># This blocks just like it would without the proxy, but the actual execution happens on the machine's thread.</span>
+<span class="n">position</span> <span class="o">=</span> <span class="n">machine</span><span class="o">.</span><span class="n">report_position</span><span class="p">()</span>
+</code></pre></div>
+<p>This is useful for threads that can block while waiting for the machine to do its work, but it's real magic trick is that every method also has a <code>promise()</code> version:</p>
+<div class="highlight"><pre><span></span><code><span class="n">machine</span> <span class="o">=</span> <span class="n">machine_manager</span><span class="o">.</span><span class="n">manager</span>
+
+<span class="c1"># Schedules the call on the machine thread, but returns immediately.</span>
+<span class="n">position_promise</span> <span class="o">=</span> <span class="n">machine</span><span class="o">.</span><span class="n">report_position</span><span class="o">.</span><span class="n">promise</span><span class="p">()</span>
+
+<span class="c1"># This thread can now do other work.</span>
+
+<span class="c1"># Waits for the operation to complete.</span>
+<span class="n">position</span> <span class="o">=</span> <span class="n">position_promise</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
+</code></pre></div>
+<p>This approach and the specific implementation give us three major advantages:</p>
+<ul>
+<li>Affinity: all code that interacts with the machine's serial port is run on the same thread.</li>
+<li>Sequential ordering: all calls are queued and made one at a time, in order.</li>
+<li>Sync/async agnostic: this can be used in both blocking, sync code and async, non-blocking code.</li>
+</ul>
+<p>This functionality is largely provided by the <code>Promise</code>, <code>SequentialDispatcher</code>, and <code>DeferredObjectProxy</code> classes, which work together to <em>defer</em> calls to the machine class to its own thread:</p>
+<pre class="mermaid"><code>sequenceDiagram
+  autonumber
+  participant other as Other Threads
+  participant proxy as MachineProxy
+  participant dispatcher as Machine Thread Dispatcher
+  participant machine as Machine
+  participant port as Serial Port
+  other-&gt;&gt;+proxy: report_position()
+  proxy--&gt;&gt;other: Promise
+  proxy-&gt;&gt;+dispatcher: defer(report_position)
+  deactivate proxy
+  Note over dispatcher: dispatch_one()
+  dispatcher-&gt;&gt;+machine: report_position()
+  machine-&gt;&gt;+port: M114
+  port--&gt;&gt;-machine: X:0 Y:0
+  machine--&gt;&gt;-dispatcher: X:0 Y:0
+  dispatcher--&gt;&gt;other: Promise.resolve()
+  Note over other: Promise.result()</code></pre>
+<p>While there's a few layers involved, the fundamental idea is <strong>deferring</strong> a function call to another thread and getting a <strong>promise</strong> back. The rest is sugar. Overall, this approach is much less complex conceptually and practically than the approach taken in the machine vision vignette.</p>
+<p>The comments in <code>dispatcher.py</code> go into much greater detail on the implementation and comparison with similar strategies.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2023 Opulo Inc, licensed under Creative Commons CC BY-SA 4.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
