@@ -31,14 +31,6 @@ export default css`
         flex: 1;
     }
 
-    ::slotted(gl-button[slot="center"]) {
-        --variant-bg: var(--shell-main-bg);
-        --focus-outline: none;
-
-        overflow: hidden;
-        width: 30%;
-    }
-
     [part="title"] {
         display: flex;
         align-items: center;
@@ -56,7 +48,17 @@ export default css`
         width: var(--activity-bar-item-size);
     }
 
+    ::slotted(gl-button[slot="center"]) {
+        --variant-bg: var(--shell-main-bg);
+        --focus-outline: none;
+
+        overflow: hidden;
+        width: 30%;
+    }
+
     ::slotted(gl-button:not([slot="center"])) {
-        --quiet-fg: var(--button-ghost-fg);
+        --fg: var(--title-bar-title-fg);
+        --focus-outline: none;
+        --border: none;
     }
 `;

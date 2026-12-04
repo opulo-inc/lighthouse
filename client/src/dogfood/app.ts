@@ -53,13 +53,36 @@ export class GlDogfoodApp extends GlimmerElement {
     override render() {
         const { _connectionStatus } = this;
 
-        if (_connectionStatus !== "connected") {
-            return html`<gl-theme>
-                <gl-connecting-to-host .status=${_connectionStatus}></gl-connecting-to-host>
-            </gl-theme>`;
+        let content;
+
+        if (_connectionStatus == "connected") {
+            content = this._renderShell();
+        } else {
+            content = html`<gl-connecting-to-host .status=${_connectionStatus}></gl-connecting-to-host>`;
         }
 
-        return html`<gl-theme>${this._renderShell()}</gl-theme>`;
+        return html`<gl-theme> ${content} ${this._renderFeedbackDialog()} </gl-theme>`;
+    }
+
+    private _renderFeedbackDialog() {
+        return html`<gl-dialog id="feedback-dialog" icon="bug_report" size="medium" label="Feedback" dismissable>
+            <ul>
+                <li>
+                    <a target="_blank" href="https://github.com/opulo-inc/lighthouse/discussions/categories/questions"
+                        >Ask a question</a
+                    >
+                </li>
+                <li><a target="_blank" href="https://github.com/opulo-inc/lighthouse/issues">Report a bug</a></li>
+                <li>
+                    <a
+                        target="_blank"
+                        href="https://github.com/opulo-inc/lighthouse/discussions/categories/feature_requests"
+                        >Request a feature</a
+                    >
+                </li>
+                <li><a target="_blank" href="https://discordapp.com/invite/TCwy6De">Join our Discord</a></li>
+            </ul>
+        </gl-dialog>`;
     }
 
     private _renderShell() {
@@ -96,13 +119,19 @@ export class GlDogfoodApp extends GlimmerElement {
 
     private _renderTitlebar() {
         const { _isBusy } = this;
-        // const _isBusy = true;
 
         return html`<gl-title-bar slot="title-bar">
             <gl-badge variant="ghost" class="build-info">${this.buildInfo?.revision ?? "unknown version"}</gl-badge>
             ${_isBusy
                 ? html`<gl-icon class="host-status" spin title="host is busy"></gl-icon>`
                 : html`<gl-icon class="host-status" title="host connected">signal_wifi_4_bar</gl-icon>`}
+            <gl-button
+                variant="primary"
+                quiet
+                action
+                icon="bug_report"
+                invoke-action="open"
+                invoke-target="feedback-dialog"></gl-button>
         </gl-title-bar>`;
     }
 
